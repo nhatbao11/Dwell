@@ -1,0 +1,75 @@
+'use client';
+
+import { useRef } from 'react';
+import { ArrowUpRight, Menu } from 'lucide-react';
+import Link from 'next/link';
+
+interface NavigationItem {
+  href: string;
+  label: string;
+}
+export function MobileNavigation({
+  items,
+  authenticated = false,
+}: {
+  items: NavigationItem[];
+  authenticated?: boolean;
+}) {
+  const ref = useRef<HTMLDetailsElement>(null);
+  return (
+    <details
+      ref={ref}
+      className="mobile-navigation xl:hidden"
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && ref.current) {
+          ref.current.open = false;
+          ref.current.querySelector('summary')?.focus();
+        }
+      }}
+    >
+      <summary aria-label="Menu điều hướng" className="icon-button text-white">
+        <Menu size={23} />
+      </summary>
+      <nav
+        aria-label="Điều hướng di động"
+        className="absolute inset-x-0 top-[68px] border-t border-white/15 bg-navy px-6 py-5 shadow-xl"
+      >
+        {items.map((item) => (
+          <a
+            key={item.href}
+            href={item.href}
+            onClick={() => {
+              if (ref.current) ref.current.open = false;
+            }}
+            className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
+          >
+            {item.label}
+            <ArrowUpRight size={16} />
+          </a>
+        ))}
+        {!authenticated && (
+          <div className="flex gap-6 pt-5 md:hidden">
+            <Link
+              href="/login"
+              className="text-link text-body"
+              onClick={() => {
+                if (ref.current) ref.current.open = false;
+              }}
+            >
+              Đăng nhập
+            </Link>
+            <Link
+              href="/register"
+              className="text-link text-body text-gold"
+              onClick={() => {
+                if (ref.current) ref.current.open = false;
+              }}
+            >
+              Đăng ký
+            </Link>
+          </div>
+        )}
+      </nav>
+    </details>
+  );
+}

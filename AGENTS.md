@@ -39,12 +39,12 @@ Hệ thống phải hỗ trợ tối thiểu 4 nhóm quyền chính:
 
 ## 3. CẤU TRÚC KỸ THUẬT TIÊU CHUẨN (STANDARD TECH STACK)
 - **Monorepo Structure:**
-  - `apps/api`: NestJS (REST API, WebSocket, Prisma/PostgreSQL, Redis)
-  - `apps/web`: Next.js (App Router, TailwindCSS, Leaflet/Mapbox)
-  - `apps/mobile`: React Native / Expo (Cross-platform iOS & Android)
-  - `packages/shared`: Shared Types, Enums, DTOs, Zod Validation Schemas
+  - `apps/api`: NestJS (REST API, WebSocket, Prisma/PostgreSQL, Redis, BullMQ) - Xem chi tiết tại [apps/api/AGENTS.md](file:///home/bao/Documents/Dwell/apps/api/AGENTS.md)
+  - `apps/web`: Next.js (App Router, TailwindCSS v4, Leaflet/Mapbox) - Xem chi tiết tại [apps/web/AGENTS.md](file:///home/bao/Documents/Dwell/apps/web/AGENTS.md)
+  - `apps/mobile`: React Native / Expo (Cross-platform iOS & Android) - Xem chi tiết tại [apps/mobile/AGENTS.md](file:///home/bao/Documents/Dwell/apps/mobile/AGENTS.md)
+  - `packages/types`: Shared Types, Enums, Models & API DTOs (`@dwell/types`)
 - **Database:** PostgreSQL 16+ tích hợp PostGIS extension.
-- **Cache & Task Queue:** Redis + BullMQ (xử lý nhắc hạn hóa đơn, gửi OTP, xử lý ảnh nền).
+- **Cache & Task Queue:** Redis 7+ + BullMQ (xử lý nhắc hạn hóa đơn, gửi OTP qua SMS/ZNS, xử lý ảnh nền).
 - **Media Storage:** Cloudflare R2 / S3 (tối ưu chi phí băng thông hình ảnh).
 
 ---

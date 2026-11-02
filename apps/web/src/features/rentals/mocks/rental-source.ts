@@ -1,0 +1,93 @@
+import 'server-only';
+
+import type { RentalListing } from '@dwell/types';
+import { getMockBedroomCount, getMockRoomDetail } from './room-details';
+import { RENTAL_PAGE_SIZE, RENTAL_DISTRICTS, RENTAL_TYPE_LABELS } from '../config/search-options';
+import type { RentalAreaSummary, RentalSearchQuery, RentalSearchResult } from '../types';
+import { MOCK_RENTAL_LISTINGS } from './rental-listings';
+
+/** Temporary mock search; real search/ranking will belong to the REST API. */
+export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult {
+  const listings = MOCK_RENTAL_LISTINGS.filter((listing) => {
+    const detail = getMockRoomDetail(listing.id);
+    const amenities = [...listing.amenities, ...(detail?.additionalAmenities || [])];
+    // Only explicit fixture facts are available; a loft is not a separate bedroom.
+    const bedrooms = getMockBedroomCount(listing.id);
+    const furnishing =
+      detail?.furnishingDescription === 'Cơ bản'
+        ? 'basic'
+        : detail?.furnishingDescription === 'Đầy đủ nội thất'
+          ? 'full'
+          : null;
+    return (
+      (!query.district || listing.property.district === query.district) &&
+      (!query.propertyType || listing.property.propertyType === query.propertyType) &&
+      (!query.typeLabel || listing.typeLabel === query.typeLabel) &&
+      (!query.types.length || query.types.includes(listing.typeLabel)) &&
+      (!query.minPrice || listing.basePriceMonthly >= query.minPrice) &&
+      (!query.maxPrice || listing.basePriceMonthly <= query.maxPrice) &&
+      (!query.minArea || listing.areaSqm >= query.minArea) &&
+      (!query.maxArea || listing.areaSqm <= query.maxArea) &&
+      (!query.furnishing || furnishing === query.furnishing) &&
+      query.amenities.every((value) => amenities.includes(value)) &&
+      (!query.bedrooms ||
+        (bedrooms !== null &&
+          (query.bedrooms === 3 ? bedrooms >= 3 : bedrooms === query.bedrooms))) &&
+      (!query.availableBy ||
+        (listing.availableFrom !== null && listing.availableFrom <= query.availableBy))
+    );
+  }).sort((a, b) => {
+    if (query.sort === 'price-asc') return a.basePriceMonthly - b.basePriceMonthly;
+    if (query.sort === 'price-desc') return b.basePriceMonthly - a.basePriceMonthly;
+    if (query.sort === 'area-desc') return b.areaSqm - a.areaSqm;
+    return b.updatedAt.localeCompare(a.updatedAt);
+  });
+  const pageCount = Math.max(1, Math.ceil(listings.length / RENTAL_PAGE_SIZE));
+  const page = Math.min(query.page, pageCount);
+  return {
+    listings: listings.slice((page - 1) * RENTAL_PAGE_SIZE, page * RENTAL_PAGE_SIZE),
+    total: listings.length,
+    totalAvailable: MOCK_RENTAL_LISTINGS.length,
+    page,
+    pageCount,
+  };
+}
+
+export function getMockRecentRentals(limit: number): RentalListing[] {
+  return [...MOCK_RENTAL_LISTINGS]
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, limit);
+}
+
+export function getMockRentalAreas(): RentalAreaSummary[] {
+  return RENTAL_DISTRICTS.map((district) => ({
+    district,
+    province: 'TP. Hồ Chí Minh',
+    listingCount: MOCK_RENTAL_LISTINGS.filter((listing) => listing.property.district === district)
+      .length,
+  }));
+}
+
+export function getMockRelatedRentals(room: RentalListing, limit: number): RentalListing[] {
+  const score = (listing: RentalListing) =>
+    (listing.property.district === room.property.district ? 2 : 0) +
+    (listing.property.propertyType === room.property.propertyType ? 1 : 0);
+  return MOCK_RENTAL_LISTINGS.filter((listing) => listing.id !== room.id)
+    .sort(
+      (a, b) =>
+        score(b) - score(a) ||
+        Math.abs(a.basePriceMonthly - room.basePriceMonthly) -
+          Math.abs(b.basePriceMonthly - room.basePriceMonthly),
+    )
+    .slice(0, limit);
+}
+
+export function getMockRentalTypeCounts(query: RentalSearchQuery): Record<string, number> {
+  return Object.fromEntries(
+    RENTAL_TYPE_LABELS.map((type) => [
+      type,
+      searchMockRentals({ ...query, propertyType: '', typeLabel: '', types: [type], page: 1 })
+        .total,
+    ]),
+  );
+}

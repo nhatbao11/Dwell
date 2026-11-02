@@ -9,5 +9,11 @@
   },
   "devDependencies": {
     "typescript": "^5.4.0"
+  },
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    }
   }
 }
