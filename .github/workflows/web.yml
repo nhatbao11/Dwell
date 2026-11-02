@@ -1,0 +1,114 @@
+name: Web CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NEXT_TELEMETRY_DISABLED: '1'
+
+jobs:
+  checks:
+    name: Web checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: web-checks-${{ github.event.pull_request.number || github.ref }}
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Check formatting
+        run: npm run format:check --workspace=@dwell/web
+      - name: Lint web
+        run: npm run lint --workspace=@dwell/web
+      - name: Build shared types
+        run: npm run build --workspace=@dwell/types
+      - name: Generate route types
+        run: npm exec --workspace=@dwell/web -- next typegen
+      - name: Check TypeScript
+        run: npm run typecheck --workspace=@dwell/web
+      - name: Build web
+        run: npm run build --workspace=@dwell/web
+
+  deploy:
+    name: Deploy web
+    needs: checks
+    if: >-
+      vars.VERCEL_DEPLOY_ENABLED == 'true' &&
+      ((github.event_name == 'pull_request' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        github.actor != 'dependabot[bot]') ||
+       (github.event_name != 'pull_request' && github.ref == 'refs/heads/main'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: web-deploy-${{ github.event.pull_request.number || 'production' }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    environment:
+      name: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+      url: ${{ steps.deploy.outputs.url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      VERCEL_CLI_VERSION: '65.9.0'
+      DEPLOY_TARGET: ${{ github.event_name == 'pull_request' && 'preview' || 'production' }}
+    steps:
+      - name: Validate Vercel configuration
+        shell: bash
+        run: |
+          for key in VERCEL_TOKEN VERCEL_ORG_ID VERCEL_PROJECT_ID; do
+            if [[ -z "${!key}" ]]; then
+              echo "::error::Missing GitHub Actions secret: $key"
+              exit 1
+            fi
+          done
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Install dependencies
+        run: npm ci
+      - name: Install Vercel CLI
+        run: npm install --global "vercel@$VERCEL_CLI_VERSION"
+      # Run the CLI from the repository root. Vercel's project Root Directory
+      # must be apps/web so the upload includes packages/types and the lockfile.
+      - name: Pull Vercel settings
+        run: vercel pull --yes --environment="$DEPLOY_TARGET" --token="$VERCEL_TOKEN"
+      - name: Build deployment artifacts
+        shell: bash
+        run: |
+          flags=()
+          if [[ "$DEPLOY_TARGET" == 'production' ]]; then
+            flags+=(--prod)
+          fi
+          vercel build "${flags[@]}" --token="$VERCEL_TOKEN"
+      - name: Deploy to Vercel
+        id: deploy
+        shell: bash
+        run: |
+          flags=()
+          if [[ "$DEPLOY_TARGET" == 'production' ]]; then
+            flags+=(--prod)
+          fi
+          url=$(vercel deploy --prebuilt "${flags[@]}" --token="$VERCEL_TOKEN")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "### Web deployment ($DEPLOY_TARGET)" >> "$GITHUB_STEP_SUMMARY"
+          echo "$url" >> "$GITHUB_STEP_SUMMARY"

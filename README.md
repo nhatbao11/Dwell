@@ -4,6 +4,14 @@
 
 ---
 
+## CI/CD và triển khai Web
+
+GitHub Actions kiểm tra format, lint, TypeScript và production build cho PR vào
+`main` và push lên `main`. CD có thể bật để triển khai Preview và Production lên
+Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployment-vercel.md).
+
+---
+
 ## 🗺️ Lộ Trình Phát Triển (Implementation Roadmap)
 
 ### 📌 Giai đoạn 1: Core Marketplace & Rental Management (MVP B2C)
