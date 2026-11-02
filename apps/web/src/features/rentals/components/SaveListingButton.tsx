@@ -1,7 +1,7 @@
 'use client';
 
 import { useSavedRoom } from '../hooks/useSavedRoom';
-import { Heart } from 'lucide-react';
+import { Bookmark } from 'lucide-react';
 
 export function SaveListingButton({
   id,
@@ -22,10 +22,10 @@ export function SaveListingButton({
       type="button"
       aria-label={`${saved ? 'Bỏ lưu' : 'Lưu tin'}: ${title}`}
       aria-pressed={saved}
-      className={`${style} ${saved ? 'text-rose-600' : 'text-navy'}`}
+      className={`${style} text-navy`}
       onClick={toggleSaved}
     >
-      <Heart size={18} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.7} />
+      <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.7} />
       {variant === 'outline' && <span>{saved ? 'Đã lưu' : 'Lưu tin'}</span>}
     </button>
   );

@@ -369,3 +369,22 @@ body:has(dialog[open]) {
     height: max(600px, calc(100dvh - 220px));
   }
 }
+
+/* Tenant workspace: comfortable reading and touch targets across account pages. */
+.tenant-workspace {
+  overflow-wrap: anywhere;
+}
+.tenant-workspace .text-link {
+  min-height: 2.75rem;
+}
+@media (max-width: 39.999rem) {
+  .tenant-workspace .text-sm {
+    font-size: 0.9375rem;
+  }
+}
+
+@layer components {
+  .button-solid {
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#24426e] active:bg-[#112746] disabled:cursor-not-allowed disabled:opacity-40;
+  }
+}

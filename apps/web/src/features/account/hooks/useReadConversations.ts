@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-const key = 'dwell:messages:read-ids';
+import { useDemoSession } from '@/lib/demo-session';
 const eventName = 'dwell:messages:read';
 const serverSnapshot = () => '';
 let memorySnapshot = '';
@@ -13,7 +13,7 @@ function subscribe(callback: () => void) {
     window.removeEventListener(eventName, callback);
   };
 }
-function snapshot() {
+function snapshot(key: string) {
   try {
     return localStorage.getItem(key) || '';
   } catch {
@@ -29,19 +29,25 @@ function parse(raw: string): string[] {
   }
 }
 export function useReadConversations() {
-  const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
+  const { session } = useDemoSession();
+  const key = `dwell:messages:read-ids:${session?.id || 'guest'}`;
+  const getSnapshot = useCallback(() => snapshot(key), [key]);
+  const raw = useSyncExternalStore(subscribe, getSnapshot, serverSnapshot);
   const readIds = useMemo(() => new Set(parse(raw)), [raw]);
-  const markRead = useCallback((id: string) => {
-    const next = new Set(parse(snapshot()));
-    next.add(id);
-    memorySnapshot = JSON.stringify([...next]);
-    try {
-      localStorage.setItem(key, memorySnapshot);
-    } catch {
-      /* Keep preview state for this tab. */
-    }
-    window.dispatchEvent(new Event(eventName));
-  }, []);
+  const markRead = useCallback(
+    (id: string) => {
+      const next = new Set(parse(snapshot(key)));
+      next.add(id);
+      memorySnapshot = JSON.stringify([...next]);
+      try {
+        localStorage.setItem(key, memorySnapshot);
+      } catch {
+        /* Keep preview state for this tab. */
+      }
+      window.dispatchEvent(new Event(eventName));
+    },
+    [key],
+  );
   return { readIds, markRead };
 }
 export function UnreadConversationCount({ ids }: { ids: string[] }) {

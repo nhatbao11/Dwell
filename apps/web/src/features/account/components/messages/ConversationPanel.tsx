@@ -2,8 +2,8 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight, CalendarDays } from 'lucide-react';
-import { DialogAction } from '@/components/ui/DialogAction';
+import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ViewingRequestAction } from './ViewingRequestAction';
 import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
@@ -49,7 +49,7 @@ export function ConversationPanel({
         </span>
         <div className="min-w-0">
           <h2 className="truncate text-body font-semibold text-navy">{thread.ownerName}</h2>
-          <p className="text-sm text-muted">Chủ nhà</p>
+          <p className="text-sm text-muted">{thread.viewing?.ownerRoleLabel || 'Chủ nhà'}</p>
         </div>
       </div>
       <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border bg-surface/50 px-4 py-3 sm:px-5">
@@ -67,26 +67,7 @@ export function ConversationPanel({
           >
             Xem tin <ArrowUpRight size={14} />
           </Link>
-          <DialogAction
-            title="Hẹn xem phòng"
-            label={
-              <>
-                <CalendarDays size={15} />
-                Hẹn xem phòng
-              </>
-            }
-            className="text-link text-sm font-medium text-navy"
-          >
-            <p className="text-body text-muted">
-              Bạn đang trao đổi về {thread.room.title}. Đây là bản dựng giao diện, chưa gửi yêu cầu
-              hẹn xem phòng.
-            </p>
-            {viewing && (
-              <p className="mt-4 rounded-lg bg-surface p-4 text-sm text-navy">
-                Lịch mẫu hiện có: {viewing.timeLabel}.
-              </p>
-            )}
-          </DialogAction>
+          <ViewingRequestAction roomTitle={thread.room.title} ownerName={thread.ownerName} />
         </div>
       </div>
       <div

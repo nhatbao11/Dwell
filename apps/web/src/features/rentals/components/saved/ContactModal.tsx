@@ -1,91 +1,52 @@
 'use client';
-
-import { Phone, Mail, MessageSquare, X } from 'lucide-react';
+import Link from 'next/link';
+import { X, ArrowUpRight, Info } from 'lucide-react';
+import { DialogSurface } from '@/components/ui/DialogSurface';
+import { roomDetailsHref } from '@/lib/routes';
 import type { SavedListingItem } from '../../types';
-
-interface ContactModalProps {
+export function ContactModal({
+  item,
+  onClose,
+}: {
   item: SavedListingItem | null;
   onClose: () => void;
-}
-
-export function ContactModal({ item, onClose }: ContactModalProps) {
-  if (!item) return null;
-
+}) {
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="contact-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/60 backdrop-blur-xs"
-    >
-      <div className="relative w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-        <div className="flex items-start justify-between">
+    <DialogSurface open={Boolean(item)} onClose={onClose} labelledBy="contact-modal-title">
+      <div className="p-5 sm:p-6">
+        <div className="flex items-start justify-between gap-3">
           <div>
-            <h3 id="contact-modal-title" className="text-lg font-semibold text-[#193158]">
-              Liên hệ chủ nhà
-            </h3>
-            <p className="mt-1 line-clamp-1 text-xs text-[#667085]">{item.listing.title}</p>
+            <h2 id="contact-modal-title" className="text-lg font-semibold text-navy">
+              Liên hệ người đăng
+            </h2>
+            <p className="mt-2 text-sm text-muted">{item?.listing.title}</p>
           </div>
           <button
             type="button"
+            aria-label="Đóng liên hệ"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-lg text-[#667085] hover:bg-surface hover:text-[#193158]"
-            aria-label="Đóng"
+            className="icon-button shrink-0"
           >
-            <X size={18} />
+            <X size={20} />
           </button>
         </div>
-
-        <div className="mt-5 space-y-3">
-          <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#EEF3FA] text-[#254E8C]">
-              <Phone size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-[#667085]">Số điện thoại chủ nhà</p>
-              <p className="font-semibold text-[#193158]">0908 123 456 (Zalo)</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#FFFAEB] text-[#B54708]">
-              <Mail size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-[#667085]">Email liên hệ</p>
-              <p className="font-semibold text-[#193158]">chunha.dwell@example.com</p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-3 rounded-xl border border-[#E5E7EB] bg-[#F7F8FA] p-3">
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#ECFDF3] text-[#027A48]">
-              <MessageSquare size={18} />
-            </div>
-            <div>
-              <p className="text-xs text-[#667085]">Hẹn xem phòng trực tiếp</p>
-              <p className="text-xs text-[#475467]">
-                Thời gian thuận tiện: 17:00 - 20:00 hằng ngày
-              </p>
-            </div>
-          </div>
-        </div>
-
-        <div className="mt-6 flex justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[#D4DAE3] px-4 py-2 text-sm font-medium text-[#193158] hover:border-[#193158]"
-          >
+        <p className="mt-5 flex gap-2 rounded-xl bg-surface p-4 text-sm text-muted">
+          <Info size={18} className="mt-1 shrink-0" />
+          Xem thông tin người đăng và điều kiện thuê tại trang chi tiết trước khi liên hệ. Thông tin
+          trong bản dựng là dữ liệu mẫu.
+        </p>
+        <div className="mt-5 flex flex-wrap justify-end gap-3">
+          <button type="button" onClick={onClose} className="button-outline">
             Đóng
           </button>
-          <a
-            href="tel:0908123456"
-            className="rounded-lg bg-[#193158] px-4 py-2 text-sm font-semibold text-white hover:bg-[#254E8C]"
-          >
-            Gọi ngay
-          </a>
+          {item && (
+            <Link href={roomDetailsHref(item.listing.id)} className="button-primary">
+              Xem thông tin liên hệ
+              <ArrowUpRight size={16} />
+            </Link>
+          )}
         </div>
       </div>
-    </div>
+    </DialogSurface>
   );
 }

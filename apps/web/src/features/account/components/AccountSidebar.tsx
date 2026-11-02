@@ -1,13 +1,14 @@
 'use client';
 
 import Link from 'next/link';
+import { SavedRoomCount } from '@/features/rentals/components/state/SavedDataProvider';
+import { Fragment } from 'react';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
   Settings,
   Search,
-  Heart,
-  ArrowRightLeft,
+  Bookmark,
   MessageSquare,
   CalendarDays,
 } from 'lucide-react';
@@ -16,7 +17,6 @@ import { UnreadConversationCount } from '../hooks/useReadConversations';
 import type { AccountActivityData } from '../types';
 
 export function AccountSidebar({
-  savedCount,
   activity,
 }: {
   savedCount: number;
@@ -25,70 +25,72 @@ export function AccountSidebar({
   const pathname = usePathname();
   return (
     <aside className="min-w-0 border-b border-border bg-white lg:flex lg:min-h-[calc(100dvh-68px)] lg:flex-col lg:border-r lg:border-b-0">
+      <div className="border-b border-border px-4 pt-3 pb-1 lg:hidden">
+        <p className="text-caption font-medium text-muted">Không gian người thuê</p>
+      </div>
       <nav
         aria-label="Điều hướng tài khoản"
-        className="flex gap-1 overflow-x-auto whitespace-nowrap p-3 lg:flex-col lg:gap-1 lg:overflow-visible lg:py-5"
+        className="grid grid-cols-3 gap-1 p-2 sm:grid-cols-6 lg:flex lg:flex-col lg:gap-1 lg:p-3 lg:py-5"
       >
-        {[{ href: '/account', label: 'Tổng quan', icon: LayoutDashboard }].map(
-          ({ href, label, icon: Icon }) => (
+        {[
+          { href: '/account', label: 'Tổng quan', mobileLabel: 'Tổng quan', icon: LayoutDashboard },
+          {
+            href: contactMessagesHref(),
+            label: 'Tin nhắn liên hệ',
+            mobileLabel: 'Tin nhắn',
+            icon: MessageSquare,
+          },
+          {
+            href: viewingAppointmentsHref(),
+            label: 'Lịch xem phòng',
+            mobileLabel: 'Lịch xem',
+            icon: CalendarDays,
+          },
+          {
+            href: '/account/settings',
+            label: 'Cài đặt tài khoản',
+            mobileLabel: 'Cài đặt',
+            icon: Settings,
+          },
+          { href: '/search', label: 'Tìm nhà', mobileLabel: 'Tìm nhà', icon: Search },
+          { href: '/saved', label: 'Đã lưu', mobileLabel: 'Đã lưu', icon: Bookmark },
+        ].map(({ href, label, mobileLabel, icon: Icon }) => (
+          <Fragment key={href}>
+            {href === '/search' && (
+              <div className="hidden border-t border-border pt-4 lg:mt-4 lg:block">
+                <p className="px-3 pb-2 text-caption uppercase tracking-wide text-muted">Tìm nhà</p>
+              </div>
+            )}
             <Link
-              key={href}
               href={href}
+              aria-label={label}
               aria-current={pathname === href ? 'page' : undefined}
-              className={`flex min-h-11 items-center gap-2.5 rounded-lg px-3 py-2.5 text-sm ${pathname === href ? 'bg-[#eef3fa] font-medium text-navy' : 'text-muted hover:bg-surface'}`}
+              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${pathname === href ? 'bg-[#eef3fa] font-semibold text-navy ring-1 ring-inset ring-navy/10' : 'text-muted hover:bg-surface hover:text-navy'}`}
             >
-              <Icon size={17} />
-              {label}
+              <span className="relative shrink-0">
+                <Icon size={18} />
+                {href === contactMessagesHref() && (
+                  <span className="absolute -top-2 -right-4 rounded-md bg-[#eef3fa] px-1.5 text-[11px] font-medium tabular-nums text-navy lg:hidden">
+                    <UnreadConversationCount ids={activity.unreadConversationIds} />
+                  </span>
+                )}
+              </span>
+              <span className="lg:hidden">{mobileLabel}</span>
+              <span className="hidden lg:inline">{label}</span>
+              {(href === contactMessagesHref() || href === '/saved') && (
+                <span className="ml-auto hidden rounded-md bg-surface px-2 text-caption tabular-nums lg:inline">
+                  {href === '/saved' ? (
+                    <SavedRoomCount />
+                  ) : (
+                    <UnreadConversationCount ids={activity.unreadConversationIds} />
+                  )}
+                </span>
+              )}
             </Link>
-          ),
-        )}
-        <Link
-          href={contactMessagesHref()}
-          aria-current={pathname === '/account/messages' ? 'page' : undefined}
-          className={`account-nav-action ${pathname === '/account/messages' ? 'bg-[#eef3fa] font-medium text-navy' : ''}`}
-        >
-          <MessageSquare size={17} className="shrink-0" />
-          Tin nhắn liên hệ
-          <span className="ml-auto rounded-md bg-surface px-2 text-caption tabular-nums">
-            <UnreadConversationCount ids={activity.unreadConversationIds} />
-          </span>
-        </Link>
-        <Link
-          href={viewingAppointmentsHref()}
-          aria-current={pathname === '/account/viewings' ? 'page' : undefined}
-          className={`account-nav-action ${pathname === '/account/viewings' ? 'bg-[#eef3fa] font-medium text-navy' : ''}`}
-        >
-          <CalendarDays size={17} className="shrink-0" />
-          Lịch xem phòng
-        </Link>
-        <Link
-          href="/account/settings"
-          aria-current={pathname === '/account/settings' ? 'page' : undefined}
-          className={`account-nav-action ${pathname === '/account/settings' ? 'bg-[#eef3fa] font-medium text-navy' : ''}`}
-        >
-          <Settings size={17} className="shrink-0" />
-          Cài đặt tài khoản
-        </Link>
-        <div className="hidden border-t border-border pt-4 lg:mt-4 lg:block">
-          <p className="px-3 text-caption tracking-wide text-muted uppercase">Tìm nhà</p>
-        </div>
-        <Link href="/search" className="account-nav-action">
-          <Search size={17} />
-          Tìm nhà
-        </Link>
-        <Link href="/saved" className="account-nav-action">
-          <Heart size={17} />
-          Đã lưu
-          <span className="ml-auto rounded-md bg-surface px-2 text-caption tabular-nums">
-            {savedCount}
-          </span>
-        </Link>
+          </Fragment>
+        ))}
       </nav>
-      <div className="hidden space-y-4 px-3 pb-5 lg:mt-auto lg:block">
-        <Link href="/#chu-nha" className="account-nav-action">
-          <ArrowRightLeft size={17} />
-          Khu vực chủ nhà
-        </Link>
+      <div className="hidden space-y-4 border-t border-border px-3 pt-4 pb-5 lg:mt-4 lg:block">
         <div className="rounded-xl border border-border p-3.5">
           <p className="text-sm font-medium text-navy">Cần hỗ trợ?</p>
           <p className="mt-1 text-label text-muted">Hướng dẫn xem nhà và điều kiện thuê.</p>

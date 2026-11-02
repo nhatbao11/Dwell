@@ -1,6 +1,9 @@
+// Browser-only demo session defers the page until hydration.
+export const instant = false;
 import type { Metadata } from 'next';
-import { SiteLayout } from '@/components/layout/SiteLayout';
-import { getSavedRentals, getSavedSearches } from '@/features/rentals/data/rentals.server';
+import { AccountShell } from '@/features/account/components/AccountShell';
+import { getAccountProfile, getAccountActivityData } from '@/features/account/data/account.server';
+import { getSavedRentals } from '@/features/rentals/data/rentals.server';
 import { SavedPageView } from '@/features/rentals/SavedPageView';
 
 export function generateMetadata(): Metadata {
@@ -12,18 +15,20 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function SavedPage() {
-  const [initialListings, initialSearches] = await Promise.all([
+  const [initialListings, profile, activity] = await Promise.all([
     getSavedRentals(),
-    getSavedSearches(),
+    getAccountProfile(),
+    getAccountActivityData(),
   ]);
 
   return (
-    <SiteLayout
-      footerVariant="compact"
-      user={{ name: 'Trần Thu Hà', initials: 'TH' }}
+    <AccountShell
       activeNav="/saved"
+      profile={profile}
+      activity={activity}
+      savedCount={initialListings.length}
     >
-      <SavedPageView initialListings={initialListings} initialSearches={initialSearches} />
-    </SiteLayout>
+      <SavedPageView />
+    </AccountShell>
   );
 }

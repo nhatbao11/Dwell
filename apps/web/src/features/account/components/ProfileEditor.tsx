@@ -1,10 +1,13 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { Pencil } from 'lucide-react';
+import { useDemoSession, updateDemoProfile } from '@/lib/demo-session';
 import { DialogAction } from '@/components/ui/DialogAction';
 
 export function ProfileEditor({ initialName }: { initialName: string }) {
-  const [name, setName] = useState(initialName);
+  const { session } = useDemoSession();
+  const [name, setName] = useState(session?.name || initialName);
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -14,15 +17,21 @@ export function ProfileEditor({ initialName }: { initialName: string }) {
       event.currentTarget.querySelector('input')?.focus();
       return;
     }
+    updateDemoProfile(name.trim());
     setMessage(
-      'Thông tin hợp lệ. Đây là bản dựng giao diện, thay đổi chưa được lưu vào tài khoản.',
+      'Đã lưu tên trong phiên giả lập. Thay đổi dùng chung cho cả hai vai trò, chưa gửi đến API.',
     );
   }
   return (
     <DialogAction
       title="Chỉnh sửa thông tin cá nhân"
-      label="Chỉnh sửa"
-      className="account-text-action"
+      label={
+        <>
+          <Pencil size={15} />
+          Chỉnh sửa
+        </>
+      }
+      className="button-outline text-sm"
     >
       <form method="post" action="#" noValidate onSubmit={submit} className="space-y-5">
         <div>

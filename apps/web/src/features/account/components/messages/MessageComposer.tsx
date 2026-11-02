@@ -5,10 +5,12 @@ export function MessageComposer({
   value,
   onChange,
   onSend,
+  recipientLabel = 'chủ nhà',
 }: {
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
+  recipientLabel?: string;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -51,13 +53,13 @@ export function MessageComposer({
           <Send size={19} />
         </button>
       </div>
-      <p className="mt-2 text-caption text-muted">
+      <p className="mt-2 hidden text-caption text-muted sm:block">
         <kbd className="font-medium">Enter</kbd> để gửi ·{' '}
         <kbd className="font-medium">Shift + Enter</kbd> để xuống dòng
         {value.length > 1500 ? ` · ${value.length}/2000` : ''}
       </p>
       <p className="mt-1 text-caption text-muted">
-        Bản dựng giao diện: tin mới chưa gửi đến chủ nhà.
+        Bản dựng giao diện: tin mới chưa gửi đến {recipientLabel}.
       </p>
     </form>
   );

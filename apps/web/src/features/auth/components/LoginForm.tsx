@@ -1,19 +1,41 @@
 'use client';
 
+import { UserRole } from '@dwell/types';
 import { LogIn } from 'lucide-react';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';
 import { PhoneLoginOption } from './PhoneLoginOption';
 import { ForgotPasswordForm } from './ForgotPasswordForm';
-import { AuthPreviewFeedback } from './AuthPreviewFeedback';
 import { useAuthPreviewForm } from '../hooks/useAuthPreviewForm';
 
 export function LoginForm() {
-  const { values, errors, previewComplete, update, handleBlur, handleSubmit } =
+  const { loginDemo, values, errors, update, handleBlur, handleSubmit } =
     useAuthPreviewForm('login');
   return (
     <>
+      <div className="mt-5 rounded-xl border border-border bg-surface p-4">
+        <p className="text-sm font-medium text-navy">Trải nghiệm bằng tài khoản mẫu</p>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={() => loginDemo(UserRole.TENANT)}
+            className="button-outline text-sm"
+          >
+            Người thuê
+          </button>
+          <button
+            type="button"
+            onClick={() => loginDemo(UserRole.LANDLORD)}
+            className="button-outline text-sm"
+          >
+            Chủ nhà
+          </button>
+        </div>
+        <p className="mt-2 text-caption text-muted">
+          Hoặc nhập thông tin bên dưới để tạo phiên giả lập. Mật khẩu không được lưu hay xác thực.
+        </p>
+      </div>
       <form
         id="login-form"
         method="post"
@@ -24,6 +46,31 @@ export function LoginForm() {
         className="mt-7 space-y-5"
         aria-label="Đăng nhập tài khoản"
       >
+        <fieldset>
+          <legend className="auth-label">Không gian muốn sử dụng</legend>
+          <div className="mt-2 flex flex-wrap gap-4">
+            {(
+              [
+                { role: UserRole.TENANT, label: 'Tìm nhà' },
+                { role: UserRole.LANDLORD, label: 'Cho thuê nhà' },
+              ] as const
+            ).map((o) => (
+              <label
+                key={o.role}
+                className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
+              >
+                <input
+                  type="radio"
+                  name="role"
+                  checked={values.role === o.role}
+                  onChange={() => update('role', o.role)}
+                  className="size-4 accent-navy"
+                />
+                {o.label}
+              </label>
+            ))}
+          </div>
+        </fieldset>
         <AuthField
           id="login-identifier"
           name="identifier"
@@ -50,7 +97,6 @@ export function LoginForm() {
           onChange={(e) => update('password', e.target.value)}
           error={errors.password}
         />
-        {previewComplete && <AuthPreviewFeedback mode="login" />}
       </form>
       <div className="flex justify-end">
         <DialogAction
@@ -65,7 +111,7 @@ export function LoginForm() {
         <LogIn size={18} />
         Đăng nhập
       </button>
-      <PhoneLoginOption />
+      <PhoneLoginOption role={values.role} />
     </>
   );
 }

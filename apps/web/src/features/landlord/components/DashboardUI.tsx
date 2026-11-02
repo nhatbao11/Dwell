@@ -1,0 +1,77 @@
+import Link from 'next/link';
+import { Plus, Info } from 'lucide-react';
+import type { ReactNode } from 'react';
+import type { ListingState } from '../types';
+export const STATE_LABELS: Record<ListingState, string> = {
+  published: 'Đang hiển thị',
+  pending: 'Chờ duyệt',
+  draft: 'Bản nháp',
+  hidden: 'Đã ẩn',
+  expired: 'Hết hạn',
+};
+export function StateBadge({ state }: { state: ListingState }) {
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium ${state === 'published' ? 'bg-[#ecfdf3] text-[#027a48]' : state === 'pending' ? 'bg-[#fffaeb] text-[#b54708]' : state === 'expired' ? 'bg-[#fff1f0] text-[#b42318]' : 'bg-surface text-muted'}`}
+    >
+      <span className="size-1.5 rounded-full bg-current" />
+      {STATE_LABELS[state]}
+    </span>
+  );
+}
+export function PageHeading({
+  title,
+  description,
+  action = false,
+}: {
+  title: string;
+  description: string;
+  action?: boolean;
+}) {
+  return (
+    <div className="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <h1 className="section-title">{title}</h1>
+        <p className="mt-2 text-body text-muted">{description}</p>
+      </div>
+      {action && (
+        <Link href="/landlord/listings/new" className="button-solid">
+          <Plus size={17} />
+          Đăng tin mới
+        </Link>
+      )}
+    </div>
+  );
+}
+export function Panel({
+  title,
+  description,
+  children,
+  action,
+  note,
+}: {
+  title: string;
+  description?: string;
+  children: ReactNode;
+  action?: ReactNode;
+  note?: string;
+}) {
+  return (
+    <section className="overflow-hidden rounded-xl border border-border bg-white">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
+        <div>
+          <h2 className="text-base font-semibold text-navy">{title}</h2>
+          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+        </div>
+        {action}
+      </div>
+      {children}
+      {note && (
+        <p className="flex gap-2 border-t border-border bg-surface/40 px-5 py-3 text-caption text-muted">
+          <Info size={14} className="mt-1 shrink-0" />
+          {note}
+        </p>
+      )}
+    </section>
+  );
+}

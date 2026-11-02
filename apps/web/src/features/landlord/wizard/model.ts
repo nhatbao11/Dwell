@@ -1,0 +1,274 @@
+import type { ManagedRentalPreview } from '../types';
+export const STEPS = [
+  'Loại hình và địa điểm',
+  'Thông tin căn nhà',
+  'Hình ảnh căn nhà',
+  'Tiền thuê và các khoản phí',
+  'Điều kiện thuê',
+  'Liên hệ và xem lại',
+  'Gửi tin để duyệt',
+];
+export const DISTRICTS: Record<string, string[]> = {
+  'Quận 1': ['Phường Bến Thành', 'Phường Đa Kao', 'Phường Tân Định'],
+  'Quận Bình Thạnh': ['Phường 25', 'Phường 14', 'Phường 26'],
+  'Quận 7': ['Phường Tân Phong', 'Phường Tân Thuận Đông'],
+  'TP. Thủ Đức': ['Phường An Phú', 'Phường Thảo Điền'],
+  'Quận 10': ['Phường 14', 'Phường 12'],
+};
+export const PHOTO_LABELS = [
+  'Toàn cảnh căn nhà',
+  'Góc đối diện',
+  'Nhà vệ sinh',
+  'Khu vực bếp hoặc tiện ích',
+  'Lối vào hoặc khu vực chung',
+];
+export type FeeMode = 'FIXED' | 'USAGE' | 'NEGOTIATED' | 'UNKNOWN';
+export interface DraftFee {
+  id: string;
+  name: string;
+  amount: string;
+  unit: string;
+  mode: FeeMode;
+}
+export interface LocalPhoto {
+  fingerprint: string;
+  src: string;
+  name: string;
+  width: number;
+  height: number;
+  size: number;
+}
+export interface LocalVideo {
+  src: string;
+  name: string;
+  seconds: number;
+  size: number;
+  width: number;
+  height: number;
+}
+export interface ListingDraft {
+  type: string;
+  province: string;
+  district: string;
+  ward: string;
+  address: string;
+  poster: string;
+  title: string;
+  area: string;
+  loft: string;
+  loftArea: string;
+  bathroom: string;
+  kitchen: string;
+  balcony: string;
+  window: string;
+  furnishing: string;
+  equipment: string[];
+  amenities: string[];
+  entrance: string;
+  curfew: string;
+  closeTime: string;
+  openTime: string;
+  pets: string;
+  petsNote: string;
+  cooking: string;
+  availability: string;
+  availableDate: string;
+  description: string;
+  rent: string;
+  fees: DraftFee[];
+  deposit: string;
+  depositBasis: string;
+  depositPolicy: string;
+  minLease: string;
+  contractMonths: string;
+  renewal: string;
+  noticeDays: string;
+  maxTenants: string;
+  visitors: string;
+  smoking: string;
+  noise: string;
+  quietStart: string;
+  quietEnd: string;
+  otherRules: string;
+  contactName: string;
+  phone: string;
+  email: string;
+  mediaConsent: boolean;
+  consent: boolean;
+}
+const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy', 'Phí khác'];
+export function createDraft(room?: ManagedRentalPreview): ListingDraft {
+  return {
+    type: room?.typeLabel || '',
+    province: 'TP. Hồ Chí Minh',
+    district: room?.property.district || '',
+    ward: room?.property.ward || '',
+    address: '',
+    poster: room?.advertiser?.roleLabel || '',
+    title: room?.title || '',
+    area: room ? String(room.areaSqm) : '',
+    loft: 'Không',
+    loftArea: '',
+    bathroom: 'Riêng',
+    kitchen: 'Riêng',
+    balcony: 'Không',
+    window: 'Có',
+    furnishing:
+      room?.furnishingDescription === 'Đầy đủ nội thất' ? 'Đầy đủ nội thất' : 'Nội thất cơ bản',
+    equipment: (room?.amenities || []).flatMap((v) =>
+      v === 'air_conditioner' ? ['Máy lạnh'] : v === 'washing_machine' ? ['Máy giặt'] : [],
+    ),
+    amenities: (room?.amenities || []).flatMap((v) =>
+      v === 'wifi'
+        ? ['Wifi/Internet']
+        : v === 'parking'
+          ? ['Chỗ để xe máy']
+          : v === 'elevator'
+            ? ['Thang máy']
+            : [],
+    ),
+    entrance: 'Riêng',
+    curfew: 'Tự do giờ giấc',
+    closeTime: '23:00',
+    openTime: '06:00',
+    pets: 'Cần trao đổi trước',
+    petsNote: '',
+    cooking: 'Có',
+    availability: room?.availableFrom ? 'date' : 'now',
+    availableDate: room?.availableFrom?.slice(0, 10) || '',
+    description: room?.description.join('\n\n') || '',
+    rent: room ? String(room.basePriceMonthly) : '',
+    fees: (() => {
+      const used = new Set<string>();
+      const rows = feeNames.map((name, i) => {
+        const lookup = i === 4 ? 'gửi xe' : name.toLowerCase();
+        const fee = room?.fees.find((f) => f.name.toLowerCase().includes(lookup));
+        if (fee) used.add(fee.name);
+        const unit = fee?.unit || '';
+        return {
+          id: `fee-${i}`,
+          name: fee?.name || name,
+          amount: fee?.amount == null ? '' : String(fee.amount),
+          unit: unit.includes('kWh')
+            ? 'đ/kWh'
+            : unit.includes('m³')
+              ? 'đ/m³'
+              : unit.includes('người')
+                ? 'đ/người/tháng'
+                : unit.includes('xe')
+                  ? 'đ/xe/tháng'
+                  : i === 1
+                    ? 'đ/kWh'
+                    : 'đ/tháng',
+          mode: fee?.kind || ('UNKNOWN' as const),
+        };
+      });
+      for (const [i, fee] of (room?.fees || []).entries())
+        if (!used.has(fee.name))
+          rows.push({
+            id: `extra-${i}`,
+            name: fee.name,
+            amount: fee.amount == null ? '' : String(fee.amount),
+            unit: fee.unit.includes('kWh') ? 'đ/kWh' : 'đ/tháng',
+            mode: fee.kind,
+          });
+      return rows;
+    })(),
+    deposit: room?.depositAmount == null ? '' : String(room.depositAmount),
+    depositBasis: 'Số tiền cụ thể',
+    depositPolicy: room?.depositReturnPolicy || '',
+    minLease: room ? String(room.minimumLeaseMonths) : '6',
+    contractMonths: '12',
+    renewal: 'Có thể gia hạn theo thỏa thuận',
+    noticeDays: '30',
+    maxTenants: room ? String(room.maxTenants) : '1',
+    visitors: '',
+    smoking: 'Không hút thuốc trong căn nhà',
+    noise: 'Tuân thủ nội quy chung',
+    quietStart: '22:00',
+    quietEnd: '06:00',
+    otherRules: '',
+    contactName: 'Nguyễn Văn H.',
+    phone: '',
+    email: '',
+    mediaConsent: false,
+    consent: false,
+  };
+}
+export function fixedPreview(draft: ListingDraft) {
+  return (
+    Number(draft.rent || 0) +
+    draft.fees
+      .filter((f) => f.mode === 'FIXED' && f.unit.includes('tháng'))
+      .reduce((sum, f) => sum + Number(f.amount || 0), 0)
+  );
+}
+export function validateStep(
+  step: number,
+  d: ListingDraft,
+  photos: (LocalPhoto | null)[],
+  video: LocalVideo | null,
+): Record<string, string> {
+  const errors: Record<string, string> = {};
+  const need = (key: keyof ListingDraft, label: string) => {
+    if (!String(d[key]).trim()) errors[key] = label;
+  };
+  if (step === 1) {
+    need('type', 'Chọn loại hình.');
+    need('district', 'Chọn quận/huyện.');
+    need('ward', 'Chọn phường/xã.');
+    need('poster', 'Chọn tư cách người đăng tin.');
+  }
+  if (step === 2) {
+    if (d.title.trim().length < 15 || d.title.length > 100)
+      errors.title = 'Tiêu đề cần từ 15 đến 100 ký tự.';
+    if (!Number.isFinite(Number(d.area)) || Number(d.area) <= 0)
+      errors.area = 'Nhập diện tích lớn hơn 0.';
+    if (d.loft === 'Có' && (!(Number(d.loftArea) > 0) || Number(d.loftArea) > Number(d.area)))
+      errors.loftArea = 'Diện tích gác phải lớn hơn 0 và không vượt diện tích sử dụng.';
+    if (d.description.trim().length < 50) errors.description = 'Mô tả cần ít nhất 50 ký tự.';
+    const contact = /(?:\+?84|0)(?:[\s.-]*\d){8,10}|https?:\/\/|www\.|[\w.+-]+@[\w.-]+\.[a-z]{2,}/i;
+    for (const field of ['title', 'description'] as const)
+      if (contact.test(d[field]))
+        errors[field] =
+          'Không nhập số điện thoại, email hoặc đường dẫn ở đây. Dùng mục liên hệ tại bước 6.';
+  }
+  if (step === 3) {
+    if (photos.some((p) => !p)) errors.photos = 'Bổ sung đủ 5 góc chụp bắt buộc.';
+    if (!video) errors.video = 'Thêm video thực tế dài 30–60 giây.';
+    if (!d.mediaConsent)
+      errors.mediaConsent = 'Xác nhận quyền sử dụng và tính thực tế của ảnh, video.';
+  }
+  if (step === 4) {
+    if (!(Number(d.rent) > 0)) errors.rent = 'Nhập tiền thuê lớn hơn 0.';
+    if (d.deposit !== '' && (!Number.isFinite(Number(d.deposit)) || Number(d.deposit) < 0))
+      errors.deposit = 'Tiền cọc phải là số không âm.';
+    d.fees.forEach((f) => {
+      if (!f.name.trim()) errors[f.id] = 'Nhập tên khoản phí.';
+      else if (
+        (f.mode === 'FIXED' || f.mode === 'USAGE') &&
+        (f.amount.trim() === '' || !Number.isFinite(Number(f.amount)) || Number(f.amount) < 0)
+      )
+        errors[f.id] = 'Nhập số tiền không âm hoặc chọn Chưa cung cấp.';
+    });
+  }
+  if (step === 2 || step === 5) {
+    if (d.availability === 'date' && !d.availableDate)
+      errors.availableDate = 'Chọn ngày có thể nhận phòng.';
+  }
+  if (step === 5) {
+    if (Number(d.contractMonths) < Number(d.minLease))
+      errors.contractMonths = 'Hợp đồng không ngắn hơn thời hạn thuê tối thiểu.';
+    if (!Number.isInteger(Number(d.maxTenants)) || Number(d.maxTenants) < 1)
+      errors.maxTenants = 'Nhập số người ở tối đa từ 1 trở lên.';
+  }
+  if (step === 6) {
+    if (d.contactName.trim().length < 2) errors.contactName = 'Nhập tên người liên hệ.';
+    if (!/^(0[35789]\d{8}|\+84[35789]\d{8})$/.test(d.phone.replace(/[\s.-]/g, '')))
+      errors.phone = 'Nhập số điện thoại Việt Nam hợp lệ.';
+    if (d.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email))
+      errors.email = 'Email chưa đúng định dạng.';
+    if (!d.consent) errors.consent = 'Xác nhận thông tin và quyền cho thuê trước khi tiếp tục.';
+  }
+  return errors;
+}

@@ -59,3 +59,22 @@ export async function getSavedSearches(): Promise<import('../types').SavedSearch
   const { MOCK_SAVED_SEARCHES } = await import('../mocks/saved-items');
   return MOCK_SAVED_SEARCHES;
 }
+
+/** Small bounded preview catalogue; an API-backed app will fetch saved IDs with pagination. */
+export async function getSavedRentalCatalog(): Promise<import('../types').SavedListingItem[]> {
+  const saved = await getSavedRentals();
+  return MOCK_RENTAL_LISTINGS.map((listing) => {
+    const preset = saved.find((item) => item.id === listing.id);
+    return {
+      ...preset,
+      id: listing.id,
+      listing,
+      imageUrl: listing.image.src,
+      savedAt: preset?.savedAt || '',
+      fixedCostMonthly:
+        listing.basePriceMonthly +
+        listing.fees.reduce((sum, f) => sum + (f.kind === 'FIXED' ? f.amount : 0), 0),
+      costNote: listing.costNote,
+    };
+  });
+}

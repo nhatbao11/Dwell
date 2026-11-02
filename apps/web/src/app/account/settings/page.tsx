@@ -1,3 +1,5 @@
+// Browser-only demo session intentionally defers these segments until hydration.
+export const instant = false;
 import type { Metadata } from 'next';
 import { AccountSettingsView } from '@/features/account/AccountSettingsView';
 import { getAccountProfile } from '@/features/account/data/account.server';

@@ -3,42 +3,42 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { BookmarkPlus, Info } from 'lucide-react';
-import type { SavedListingItem, SavedSearchItem } from './types';
+import { useSavedRentals } from './components/state/SavedDataProvider';
+import type { SavedListingItem } from './types';
 import { CompareBar } from './components/saved/CompareBar';
 import { SavedListingCard } from './components/saved/SavedListingCard';
 import { SavedSearchRow } from './components/saved/SavedSearchRow';
 import { CompareModal } from './components/saved/CompareModal';
 import { ContactModal } from './components/saved/ContactModal';
 
-interface SavedPageViewProps {
-  initialListings: SavedListingItem[];
-  initialSearches: SavedSearchItem[];
-}
-
-export function SavedPageView({ initialListings, initialSearches }: SavedPageViewProps) {
+export function SavedPageView() {
+  const {
+    items: listings,
+    searches,
+    saveRoom,
+    removeSearch,
+    toggleSearchNotification,
+  } = useSavedRentals();
   const [activeTab, setActiveTab] = useState<'listings' | 'searches'>('listings');
-  const [listings, setListings] = useState<SavedListingItem[]>(initialListings);
-  const [searches, setSearches] = useState<SavedSearchItem[]>(initialSearches);
-
   // Default selection matching mockup (cards 1 and 2 are selected)
-  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>(() =>
-    initialListings.filter((item) => item.defaultCompare).map((item) => item.id),
-  );
+  const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
 
+  const [feedback, setFeedback] = useState('');
   const [isCompareOpen, setIsCompareOpen] = useState(false);
   const [contactingItem, setContactingItem] = useState<SavedListingItem | null>(null);
 
   // Toggle compare selection (max 3)
   const handleToggleCompare = (id: string) => {
-    setSelectedCompareIds((prev) => {
-      if (prev.includes(id)) {
-        return prev.filter((item) => item !== id);
-      }
-      if (prev.length >= 3) {
-        alert('Bạn chỉ có thể chọn tối đa 3 căn để so sánh cùng lúc.');
-        return prev;
-      }
-      return [...prev, id];
+    const selected = selectedCompareIds.filter((id) => listings.some((l) => l.id === id));
+    setFeedback(
+      !selected.includes(id) && selected.length >= 3
+        ? 'Bạn đã chọn 3 căn. Bỏ chọn một căn trước khi thêm căn khác.'
+        : '',
+    );
+    setSelectedCompareIds((previous) => {
+      const visible = previous.filter((id) => listings.some((l) => l.id === id));
+      if (visible.includes(id)) return visible.filter((v) => v !== id);
+      return visible.length >= 3 ? visible : [...visible, id];
     });
   };
 
@@ -47,49 +47,44 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
   };
 
   const handleUnsave = (id: string) => {
-    setListings((prev) => prev.filter((item) => item.id !== id));
+    saveRoom(id, false);
     setSelectedCompareIds((prev) => prev.filter((item) => item !== id));
   };
 
   const handleDeleteSearch = (id: string) => {
-    setSearches((prev) => prev.filter((item) => item.id !== id));
+    removeSearch(id);
   };
 
   const handleToggleNotification = (id: string) => {
-    setSearches((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, notificationsEnabled: !item.notificationsEnabled } : item,
-      ),
-    );
+    toggleSearchNotification(id);
   };
 
   const selectedCompareItems = listings.filter((item) => selectedCompareIds.includes(item.id));
 
   return (
-    <main id="noi-dung" className="min-h-screen bg-white">
-      <div className="mx-auto max-w-[1216px] px-6">
+    <>
+      <div>
         {/* TITLE */}
-        <div className="pt-9">
-          <h1 className="text-[30px] font-semibold leading-[38px] tracking-[-0.014em] text-[#193158]">
-            Đã lưu
-          </h1>
-          <p className="mt-2 max-w-[640px] text-[14px] leading-[22px] text-[#667085]">
+        <div>
+          <h1 className="section-title">Đã lưu</h1>
+          <p className="mt-2 max-w-[640px] text-body text-muted">
             Tin và tìm kiếm bạn giữ lại để xem sau. Giá và phí có thể đã thay đổi kể từ lần bạn lưu.
           </p>
         </div>
 
         {/* TABS */}
-        <div className="mt-7 flex items-center gap-8 border-b border-[#E5E7EB]">
+        <div className="mt-7 flex items-center gap-4 border-b border-[#E5E7EB]">
           <button
             type="button"
+            aria-pressed={activeTab === 'listings'}
             onClick={() => setActiveTab('listings')}
-            className={`relative flex items-center gap-2 pb-3.5 text-[14.5px] font-medium transition-colors ${
+            className={`relative flex min-h-12 items-center gap-2 pb-3.5 text-sm font-medium transition-colors ${
               activeTab === 'listings' ? 'text-[#193158]' : 'text-[#667085] hover:text-[#193158]'
             }`}
           >
             Tin đã lưu
             <span
-              className={`rounded-[6px] px-1.5 py-0.5 text-[11.5px] font-medium tabular-nums ${
+              className={`rounded-[6px] px-1.5 py-0.5 text-caption font-medium tabular-nums ${
                 activeTab === 'listings'
                   ? 'bg-[#EEF3FA] text-[#254E8C]'
                   : 'bg-[#F4F5F7] text-[#667085]'
@@ -104,14 +99,15 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
 
           <button
             type="button"
+            aria-pressed={activeTab === 'searches'}
             onClick={() => setActiveTab('searches')}
-            className={`relative flex items-center gap-2 pb-3.5 text-[14.5px] font-medium transition-colors ${
+            className={`relative flex min-h-12 items-center gap-2 pb-3.5 text-sm font-medium transition-colors ${
               activeTab === 'searches' ? 'text-[#193158]' : 'text-[#667085] hover:text-[#193158]'
             }`}
           >
             Tìm kiếm đã lưu
             <span
-              className={`rounded-[6px] px-1.5 py-0.5 text-[11.5px] tabular-nums ${
+              className={`rounded-[6px] px-1.5 py-0.5 text-caption tabular-nums ${
                 activeTab === 'searches'
                   ? 'bg-[#EEF3FA] font-medium text-[#254E8C]'
                   : 'bg-[#F4F5F7] text-[#667085]'
@@ -133,16 +129,19 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
           >
             {/* COMPARE SELECTION BAR */}
             <CompareBar
-              selectedCount={selectedCompareIds.length}
+              selectedCount={selectedCompareItems.length}
               totalCount={listings.length}
               maxCount={3}
               onClear={handleClearCompare}
               onCompare={() => setIsCompareOpen(true)}
             />
 
+            <p role="status" className={feedback ? 'mt-3 text-sm text-navy' : 'sr-only'}>
+              {feedback}
+            </p>
             {/* SAVED LISTINGS GRID */}
             {listings.length > 0 ? (
-              <div className="mt-5 grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
                 {listings.map((item) => (
                   <SavedListingCard
                     key={item.id}
@@ -160,7 +159,7 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
                   Bạn chưa lưu tin cho thuê nào
                 </p>
                 <p className="mt-1 text-sm text-[#667085]">
-                  Khám phá các phòng trọ, căn hộ và bấm biểu tượng trái tim để lưu lại.
+                  Khám phá các phòng trọ, căn hộ và bấm biểu tượng bookmark để lưu lại.
                 </p>
                 <Link
                   href="/search"
@@ -176,23 +175,21 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
         {/* SAVED SEARCHES SECTION */}
         <section
           aria-label="Tìm kiếm đã lưu"
-          className={`mt-14 border-t border-[#E5E7EB] pt-8 pb-16 ${
-            activeTab === 'listings' ? 'block' : 'block'
-          }`}
+          className={`mt-6 pb-8 ${activeTab === 'searches' ? 'block' : 'hidden'}`}
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
               <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-[#193158]">
                 Tìm kiếm đã lưu
               </h2>
-              <p className="mt-1.5 max-w-[600px] text-[13.5px] leading-[21px] text-[#667085]">
+              <p className="mt-1.5 max-w-[600px] text-sm leading-[21px] text-[#667085]">
                 Bộ lọc được giữ nguyên như lúc bạn lưu. Thông báo chỉ gửi khi có tin mới khớp bộ
                 lọc; bản dựng này chưa gửi thông báo thật.
               </p>
             </div>
             <Link
               href="/search"
-              className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[#D4DAE3] bg-white px-3.5 py-2.5 text-[13.5px] font-medium text-[#193158] transition-colors hover:border-[#193158] sm:self-auto"
+              className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[#D4DAE3] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193158] transition-colors hover:border-[#193158] sm:self-auto"
             >
               <BookmarkPlus size={15} />
               Lưu tìm kiếm mới
@@ -217,7 +214,7 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
             )}
           </div>
 
-          <p className="mt-5 flex items-start gap-2 text-[12px] leading-[18px] text-[#98A2B3]">
+          <p className="mt-5 flex items-start gap-2 text-caption leading-[18px] text-muted">
             <Info size={13} className="mt-0.5 shrink-0" />
             <span>
               Giá, phí và tình trạng còn trống do người đăng cập nhật. DWELL không tự thay đổi bộ
@@ -229,13 +226,13 @@ export function SavedPageView({ initialListings, initialSearches }: SavedPageVie
 
       {/* Side-by-side Compare Modal */}
       <CompareModal
-        isOpen={isCompareOpen}
+        isOpen={isCompareOpen && selectedCompareItems.length >= 2}
         onClose={() => setIsCompareOpen(false)}
         items={selectedCompareItems}
       />
 
       {/* Contact Landlord Modal */}
       <ContactModal item={contactingItem} onClose={() => setContactingItem(null)} />
-    </main>
+    </>
   );
 }

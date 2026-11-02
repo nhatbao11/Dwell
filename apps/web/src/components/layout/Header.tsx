@@ -1,7 +1,11 @@
+'use client';
+import { UserRole } from '@dwell/types';
+import { useDemoSession, initials } from '@/lib/demo-session';
+import { RoleLink } from '@/components/session/RoleLink';
 import { MAIN_NAVIGATION } from '@/config/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
 import { AccountMenu } from './AccountMenu';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 
@@ -10,7 +14,9 @@ export interface HeaderUser {
   initials: string;
 }
 
-export function Header({ user, activeNav }: { user?: HeaderUser; activeNav?: string }) {
+export function Header({ activeNav }: { user?: HeaderUser; activeNav?: string }) {
+  const { session } = useDemoSession();
+  const user = session ? { name: session.name, initials: initials(session.name) } : undefined;
   const navItems = user
     ? [
         { href: '/search', label: 'Tìm nhà' },
@@ -58,7 +64,7 @@ export function Header({ user, activeNav }: { user?: HeaderUser; activeNav?: str
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2.5">
           {user ? (
-            <AccountMenu name={user.name} initials={user.initials} />
+            <AccountMenu />
           ) : (
             <div className="hidden items-center gap-2 sm:gap-4 md:flex">
               <Link href="/login" className="text-link text-sm text-white/85 hover:text-white">
@@ -72,14 +78,24 @@ export function Header({ user, activeNav }: { user?: HeaderUser; activeNav?: str
               </Link>
             </div>
           )}
-          <Link
-            href="/#chu-nha"
-            className="flex items-center gap-1.5 rounded-[8px] bg-[#FDCB27] px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-[#193158] transition-colors hover:bg-[#F5BE10]"
+          <RoleLink
+            role={UserRole.LANDLORD}
+            href="/landlord"
+            className={`${user ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 rounded-[8px] bg-[#FDCB27] px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-[#193158] transition-colors hover:bg-[#F5BE10]`}
           >
             <Plus size={15} />
             <span className="hidden sm:inline">Đăng tin cho thuê</span>
             <span className="sm:hidden">Đăng tin</span>
-          </Link>
+          </RoleLink>
+          {user && (
+            <Link
+              href="/search"
+              className="flex min-h-11 items-center gap-1.5 rounded-lg bg-gold px-3 text-sm font-semibold text-navy sm:hidden"
+            >
+              <Search size={17} />
+              Tìm nhà
+            </Link>
+          )}
           <MobileNavigation items={navItems} authenticated={Boolean(user)} />
         </div>
       </div>

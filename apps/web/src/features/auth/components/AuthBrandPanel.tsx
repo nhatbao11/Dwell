@@ -1,10 +1,10 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { BellRing, Heart, ReceiptText } from 'lucide-react';
+import { BellRing, Bookmark, ReceiptText } from 'lucide-react';
 
 const benefits = [
   {
-    icon: Heart,
+    icon: Bookmark,
     title: 'Lưu tin và tìm kiếm để xem lại',
     description: 'Giữ những không gian bạn quan tâm ở cùng một nơi, thuận tiện khi so sánh.',
   },

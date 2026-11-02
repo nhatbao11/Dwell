@@ -1,7 +1,14 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import './globals.css';
+import { SessionLifecycle } from '@/components/session/SessionLifecycle';
+import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
+import {
+  getSavedRentalCatalog,
+  getSavedRentals,
+  getSavedSearches,
+} from '@/features/rentals/data/rentals.server';
 
 const beVietnam = localFont({
   src: [
@@ -13,6 +20,11 @@ const beVietnam = localFont({
   variable: '--font-be-vietnam',
   display: 'swap',
 });
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  interactiveWidget: 'resizes-content',
+};
 export const metadata: Metadata = {
   title: { default: 'Dwell — Tìm nơi thuộc về bạn', template: '%s | Dwell' },
   description:
@@ -20,9 +32,14 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
   icons: { icon: '/icon.svg' },
 };
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const [catalog, defaults, searches] = await Promise.all([
+    getSavedRentalCatalog(),
+    getSavedRentals(),
+    getSavedSearches(),
+  ]);
   return (
-    <html lang="vi" className={beVietnam.variable}>
+    <html lang="vi" data-scroll-behavior="smooth" className={beVietnam.variable}>
       <body>
         <a
           href="#noi-dung"
@@ -30,7 +47,14 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         >
           Chuyển đến nội dung chính
         </a>
-        {children}
+        <SavedDataProvider
+          catalog={catalog}
+          defaultIds={defaults.map((d) => d.id)}
+          defaultSearches={searches}
+        >
+          <SessionLifecycle />
+          {children}
+        </SavedDataProvider>
       </body>
     </html>
   );

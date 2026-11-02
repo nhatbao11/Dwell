@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { KeyRound } from 'lucide-react';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { PasswordField } from '@/features/auth/components/PasswordField';
 
@@ -33,7 +34,16 @@ export function PasswordEditor() {
     setComplete(true);
   }
   return (
-    <DialogAction title="Đổi mật khẩu" label="Đổi mật khẩu" className="account-text-action">
+    <DialogAction
+      title="Đổi mật khẩu"
+      label={
+        <>
+          <KeyRound size={15} />
+          Đổi mật khẩu
+        </>
+      }
+      className="button-outline text-sm"
+    >
       <form
         method="post"
         action="#"

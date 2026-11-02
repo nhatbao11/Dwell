@@ -1,6 +1,8 @@
 'use client';
 
 import { useState, type FormEvent, type FocusEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { startDemoSession, safeDemoDestination, type DemoRole } from '@/lib/demo-session';
 import { UserRole } from '@dwell/types';
 import type { AuthFieldName, AuthFormErrors, AuthFormValues, AuthMode } from '../types';
 import { validateAuthForm } from '../utils/validation';
@@ -16,7 +18,15 @@ const initialValues: AuthFormValues = {
   role: UserRole.TENANT,
 };
 export function useAuthPreviewForm(mode: AuthMode) {
-  const [values, setValues] = useState(initialValues);
+  const router = useRouter();
+  const params = useSearchParams();
+  const [values, setValues] = useState<AuthFormValues>(() => ({
+    ...initialValues,
+    role:
+      params.get('role') === UserRole.LANDLORD || params.get('next')?.startsWith('/landlord')
+        ? UserRole.LANDLORD
+        : UserRole.TENANT,
+  }));
   const [errors, setErrors] = useState<AuthFormErrors>({});
   const [previewComplete, setPreviewComplete] = useState(false);
   function update<K extends keyof AuthFormValues>(name: K, value: AuthFormValues[K]) {
@@ -46,7 +56,24 @@ export function useAuthPreviewForm(mode: AuthMode) {
       requestAnimationFrame(() => {
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
       });
-    // No request, token, cookie or browser storage: this is a UI preview only.
+    if (!Object.keys(next).length) {
+      const session = startDemoSession({
+        identifier: mode === 'register' ? values.email : values.identifier,
+        name: mode === 'register' ? values.fullName : undefined,
+        phone: mode === 'register' ? values.phone : undefined,
+        email: mode === 'register' ? values.email : undefined,
+        role: values.role,
+      });
+      router.replace(safeDemoDestination(params.get('next'), session.role));
+    }
   }
-  return { values, errors, previewComplete, update, handleBlur, handleSubmit };
+  function loginDemo(role: DemoRole) {
+    const session = startDemoSession({
+      identifier: role === UserRole.LANDLORD ? 'chu-nha@dwell.demo' : 'nguoi-thue@dwell.demo',
+      role,
+      sample: true,
+    });
+    router.replace(safeDemoDestination(params.get('next'), session.role));
+  }
+  return { loginDemo, values, errors, previewComplete, update, handleBlur, handleSubmit };
 }

@@ -4,7 +4,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Check, Minus, X } from 'lucide-react';
 import type { SavedListingItem } from '../../types';
-import { formatMoney } from '@/lib/format';
+import { formatDate, formatMoney } from '@/lib/format';
+import { DialogSurface } from '@/components/ui/DialogSurface';
 
 interface CompareModalProps {
   isOpen: boolean;
@@ -13,18 +14,11 @@ interface CompareModalProps {
 }
 
 export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
-  if (!isOpen) return null;
-
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="compare-modal-title"
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-navy/60 backdrop-blur-xs"
-    >
-      <div className="relative flex max-h-[90vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+    <DialogSurface open={isOpen} onClose={onClose} labelledBy="compare-modal-title" wide>
+      <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-6 py-4">
+        <div className="flex items-center justify-between border-b border-[#E5E7EB] px-4 py-4 sm:px-6">
           <div>
             <h2 id="compare-modal-title" className="text-lg font-semibold text-[#193158]">
               So sánh {items.length} căn đã chọn
@@ -36,26 +30,41 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
           <button
             type="button"
             onClick={onClose}
-            className="flex h-9 w-9 items-center justify-center rounded-lg text-[#667085] transition-colors hover:bg-surface hover:text-[#193158]"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg text-[#667085] transition-colors hover:bg-surface hover:text-[#193158]"
             aria-label="Đóng so sánh"
           >
             <X size={18} />
           </button>
         </div>
 
+        <p className="px-4 py-3 text-caption text-muted sm:px-6">
+          Vuốt ngang để đối chiếu các căn. Chi phí cố định chưa bao gồm tiền cọc; khoản thiếu dữ
+          liệu không được tính là 0 đồng.
+        </p>
         {/* Comparison Content */}
-        <div className="overflow-x-auto p-6">
-          <table className="w-full min-w-[640px] border-collapse text-left text-sm">
+        <div
+          className="min-h-0 overflow-auto px-4 pb-5 sm:px-6"
+          role="region"
+          aria-label="Bảng so sánh phòng, vuốt ngang để xem các căn"
+          tabIndex={0}
+        >
+          <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-sm">
             <thead>
               <tr className="border-b border-[#E5E7EB]">
-                <th className="w-1/4 pb-4 font-normal text-[#667085]">Thông tin phòng</th>
+                <th
+                  scope="col"
+                  className="sticky left-0 z-10 w-32 bg-white py-4 pr-3 font-normal text-muted"
+                >
+                  Thông tin phòng
+                </th>
                 {items.map(({ listing }) => (
-                  <th key={listing.id} className="w-1/4 pb-4 pr-4">
+                  <th scope="col" key={listing.id} className="pb-4 pl-3 pr-4">
                     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-[#EEF1F5]">
                       <Image
                         src={listing.image?.src || '/images/studio-loft.jpg'}
                         alt={listing.title}
                         fill
+                        sizes="(max-width: 640px) 280px, 320px"
                         className="object-cover"
                       />
                     </div>
@@ -69,12 +78,17 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 ))}
               </tr>
             </thead>
-            <tbody className="divide-y divide-[#E5E7EB] text-[13.5px]">
+            <tbody className="divide-y divide-[#E5E7EB] text-sm">
               {/* Giá thuê cơ bản */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Giá thuê/tháng</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Giá thuê/tháng
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 font-semibold text-[#193158]">
+                  <td key={listing.id} className="py-3 pl-3 pr-4 font-semibold text-[#193158]">
                     {formatMoney(listing.basePriceMonthly)}
                   </td>
                 ))}
@@ -82,29 +96,47 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Tiền đặt cọc */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Tiền đặt cọc</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Tiền đặt cọc
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 text-[#202938]">
-                    {formatMoney(listing.depositAmount)}
+                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#202938]">
+                    {listing.depositAmount == null
+                      ? 'Chưa cung cấp'
+                      : formatMoney(listing.depositAmount)}
                   </td>
                 ))}
               </tr>
 
               {/* Chi phí cố định đã biết */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Tổng cố định ước tính</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Chi phí cố định đã biết
+                </th>
                 {items.map((item) => (
-                  <td key={item.id} className="py-3 pr-4 font-semibold text-[#254E8C]">
+                  <td key={item.id} className="py-3 pl-3 pr-4 font-semibold text-[#254E8C]">
                     {formatMoney(item.fixedCostMonthly)}
+                    <p className="mt-1 text-caption font-normal text-muted">{item.costNote}</p>
                   </td>
                 ))}
               </tr>
 
               {/* Diện tích */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Diện tích</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Diện tích
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 text-[#202938]">
+                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#202938]">
                     {listing.areaSqm} m²
                   </td>
                 ))}
@@ -112,9 +144,14 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Loại hình */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Loại phòng</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Loại phòng
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 text-[#202938]">
+                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#202938]">
                     {listing.typeLabel}
                   </td>
                 ))}
@@ -122,9 +159,14 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Số người ở tối đa */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Sức chứa</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Sức chứa
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 text-[#202938]">
+                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#202938]">
                     Tối đa {listing.maxTenants} người
                   </td>
                 ))}
@@ -132,9 +174,14 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Khu vực */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Khu vực</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Khu vực
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4 text-[#475467]">
+                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#475467]">
                     {listing.property.ward}, {listing.property.district}
                   </td>
                 ))}
@@ -142,15 +189,20 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Wifi / Internet */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Internet</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Internet
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
                     {listing.amenities.includes('wifi') ? (
                       <span className="inline-flex items-center gap-1 text-[#027A48]">
                         <Check size={15} /> Có
                       </span>
                     ) : (
-                      <Minus size={15} className="text-[#98A2B3]" />
+                      <Minus size={15} className="text-muted" />
                     )}
                   </td>
                 ))}
@@ -158,15 +210,20 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Máy lạnh */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Máy lạnh</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Máy lạnh
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
                     {listing.amenities.includes('air_conditioner') ? (
                       <span className="inline-flex items-center gap-1 text-[#027A48]">
                         <Check size={15} /> Có
                       </span>
                     ) : (
-                      <Minus size={15} className="text-[#98A2B3]" />
+                      <Minus size={15} className="text-muted" />
                     )}
                   </td>
                 ))}
@@ -174,15 +231,20 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Máy giặt */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Máy giặt</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Máy giặt
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
                     {listing.amenities.includes('washing_machine') ? (
                       <span className="inline-flex items-center gap-1 text-[#027A48]">
                         <Check size={15} /> Có
                       </span>
                     ) : (
-                      <Minus size={15} className="text-[#98A2B3]" />
+                      <Minus size={15} className="text-muted" />
                     )}
                   </td>
                 ))}
@@ -190,16 +252,49 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Thang máy */}
               <tr>
-                <td className="py-3 font-medium text-[#667085]">Thang máy</td>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Thang máy
+                </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
                     {listing.amenities.includes('elevator') ? (
                       <span className="inline-flex items-center gap-1 text-[#027A48]">
                         <Check size={15} /> Có
                       </span>
                     ) : (
-                      <Minus size={15} className="text-[#98A2B3]" />
+                      <Minus size={15} className="text-muted" />
                     )}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Thời điểm vào ở
+                </th>
+                {items.map(({ listing }) => (
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                    {listing.availableFrom
+                      ? `Từ ${formatDate(listing.availableFrom)}`
+                      : 'Chưa cung cấp'}
+                  </td>
+                ))}
+              </tr>
+              <tr>
+                <th
+                  scope="row"
+                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
+                >
+                  Cập nhật gần nhất
+                </th>
+                {items.map(({ listing }) => (
+                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                    {formatDate(listing.updatedAt)}
                   </td>
                 ))}
               </tr>
@@ -209,15 +304,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
         {/* Footer */}
         <div className="flex justify-end border-t border-[#E5E7EB] bg-[#F7F8FA] px-6 py-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-[#D4DAE3] bg-white px-4 py-2 text-sm font-medium text-[#193158] hover:border-[#193158]"
-          >
+          <button type="button" onClick={onClose} className="button-outline">
             Đóng
           </button>
         </div>
       </div>
-    </div>
+    </DialogSurface>
   );
 }

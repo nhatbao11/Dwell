@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Heart, MessageSquare, CalendarDays, ArrowRight } from 'lucide-react';
+import { Bookmark, MessageSquare, CalendarDays, ArrowRight } from 'lucide-react';
 import type { AccountActivityData } from '../types';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { UnreadConversationCount } from '../hooks/useReadConversations';
@@ -19,7 +19,7 @@ export function OverviewStats({
         <div className="overview-stat">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm font-medium">Tin đã lưu</h2>
-            <Heart size={18} className="text-muted" />
+            <Bookmark size={18} className="text-muted" />
           </div>
           <p className="mt-4 text-3xl font-semibold tabular-nums text-navy">
             {savedCount}

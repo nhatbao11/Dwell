@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
+import { usePreviewCollection } from '@/lib/use-preview-collection';
+import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
 import { MessageSquare } from 'lucide-react';
 import { contactMessagesHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
@@ -11,10 +13,44 @@ import { ConversationPanel } from './ConversationPanel';
 
 export function MessageInbox({ initialThreads }: { initialThreads: ContactThread[] }) {
   const searchParams = useSearchParams();
-  const [threads, setThreads] = useState(initialThreads);
+  const { catalog } = useSavedRentals();
+  const roomId = searchParams.get('room');
+  const seed = useMemo<ContactThread[]>(() => {
+    const room = catalog.find((c) => c.id === roomId)?.listing;
+    if (!room || initialThreads.some((t) => t.roomId === roomId)) return initialThreads;
+    return [
+      ...initialThreads,
+      {
+        id: `conversation-${room.id}`,
+        roomId: room.id,
+        room: { id: room.id, title: room.title, basePriceMonthly: room.basePriceMonthly },
+        ownerName: 'Người đăng tin',
+        ownerInitials: 'NĐ',
+        unread: false,
+        needsReply: false,
+        kind: 'message',
+        timeLabel: 'Hội thoại mới',
+        content: 'Chưa có tin nhắn',
+        listTimeLabel: 'Mới',
+        messages: [],
+      },
+    ];
+  }, [catalog, initialThreads, roomId]);
+  const [threads, setThreads] = usePreviewCollection('threads', initialThreads, 'tenant');
+  useEffect(() => {
+    const incoming = seed.find((t) => t.roomId === roomId);
+    if (incoming && !threads.some((t) => t.id === incoming.id))
+      setThreads((previous) =>
+        previous.some((t) => t.id === incoming.id) ? previous : [...previous, incoming],
+      );
+  }, [roomId, seed, threads, setThreads]);
   const selectedIds = searchParams.getAll('conversation');
   const selectedThread =
-    selectedIds.length === 1 ? threads.find((thread) => thread.id === selectedIds[0]) : undefined;
+    selectedIds.length === 1
+      ? threads.find((thread) => thread.id === selectedIds[0])
+      : roomId
+        ? threads.find((t) => t.roomId === roomId)
+        : undefined;
   const activeId = selectedThread?.id || threads[0]?.id || '';
   const mobileOpen = Boolean(selectedThread);
   const [query, setQuery] = useState('');
@@ -99,7 +135,9 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             onSelect={select}
           />
         </div>
-        <div className={`${mobileOpen ? 'flex' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}>
+        <div
+          className={`${mobileOpen ? 'fixed inset-0 z-40 flex bg-white lg:static lg:z-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+        >
           {thread ? (
             <ConversationPanel
               thread={thread}

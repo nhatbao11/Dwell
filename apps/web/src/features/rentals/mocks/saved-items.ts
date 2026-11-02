@@ -56,7 +56,7 @@ export const MOCK_SAVED_LISTINGS: SavedListingItem[] = [
 export const MOCK_SAVED_SEARCHES: SavedSearchItem[] = [
   {
     id: 'saved-search-1',
-    title: 'Quận 1 và Bình Thạnh',
+    title: 'Quận 1, studio và căn hộ dịch vụ',
     savedAt: '18/10/2026',
     filters: ['Studio', 'Căn hộ dịch vụ', '3.000.000 – 6.000.000 đ', 'Từ 25 m²', 'Có máy lạnh'],
     searchHref:

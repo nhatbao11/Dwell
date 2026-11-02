@@ -1,4 +1,5 @@
-import { PreviewAction } from '@/components/ui/PreviewAction';
+import { RoleLink } from '@/components/session/RoleLink';
+import { UserRole } from '@dwell/types';
 
 export function LandlordCTA() {
   return (
@@ -15,14 +16,14 @@ export function LandlordCTA() {
             </p>
           </div>
           <div className="shrink-0">
-            <PreviewAction
-              label="＋ Bắt đầu đăng tin"
-              title="Đăng tin cho thuê"
+            <RoleLink
+              role={UserRole.LANDLORD}
+              href="/landlord/listings/new"
               className="button-primary w-full px-6 sm:w-auto"
-            />
-            <p className="mt-2.5 text-caption text-[#c3d0e2]">
-              Bản mẫu · tính năng đăng tin đang hoàn thiện
-            </p>
+            >
+              ＋ Bắt đầu đăng tin
+            </RoleLink>
+            <p className="mt-2.5 text-caption text-[#c3d0e2]">7 bước · lưu nháp trên trình duyệt</p>
           </div>
         </div>
       </div>

@@ -1,3 +1,5 @@
+// Browser-only demo session intentionally defers these segments until hydration.
+export const instant = false;
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { MessagesPageView } from '@/features/account/MessagesPageView';

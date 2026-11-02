@@ -1,3 +1,5 @@
+'use client';
+import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
 import Link from 'next/link';
 import { Search, ArrowRight } from 'lucide-react';
 import type { SavedListingItem } from '@/features/rentals/types';
@@ -7,12 +9,12 @@ import { AttentionSection } from './components/AttentionSection';
 import { OverviewListingCard } from './components/OverviewListingCard';
 
 export function AccountOverviewView({
-  saved,
   activity,
 }: {
   saved: SavedListingItem[];
   activity: AccountActivityData;
 }) {
+  const { items: saved } = useSavedRentals();
   const recent = saved.slice(0, 3);
   return (
     <>

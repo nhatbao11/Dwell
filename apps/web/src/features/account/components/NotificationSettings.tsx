@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState, useSyncExternalStore } from 'react';
+import { Bell } from 'lucide-react';
 import { SettingsSection } from './SettingsSection';
 
 const storageKey = 'dwell:account:notification-preferences';
@@ -58,18 +59,19 @@ export function NotificationSettings() {
   return (
     <SettingsSection
       id="notification-settings"
+      icon={Bell}
       title="Cài đặt thông báo"
-      description="Chọn loại cập nhật bạn muốn nhận."
+      description="Chọn loại cập nhật bạn muốn nhận. Lựa chọn được lưu trên trình duyệt này."
       note="Lựa chọn chỉ lưu trên trình duyệt này. Bản dựng chưa gửi email hoặc thông báo thật; tắt thông báo không ẩn tin nhắn hay thay đổi lịch hẹn."
     >
       <div className="divide-y divide-border">
         {options.map((label, index) => (
-          <div key={label} className="flex items-center justify-between gap-4 px-5 py-4">
+          <div key={label} className="flex items-center justify-between gap-4 px-5 py-3">
             <div className="min-w-0">
-              <p id={`notification-label-${index}`} className="text-body font-medium">
+              <p id={`notification-label-${index}`} className="text-body sm:text-sm font-medium">
                 {label}
               </p>
-              <p className="mt-1 text-sm text-muted">Email và thông báo trong DWELL.</p>
+              <p className="mt-1 text-sm text-muted">Nhận qua email và thông báo trong DWELL.</p>
             </div>
             <button
               type="button"

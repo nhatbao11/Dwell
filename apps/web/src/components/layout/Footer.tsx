@@ -86,7 +86,7 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
             <h3 className="footer-title">Dành cho chủ nhà</h3>
             <ul className="footer-links">
               <li>
-                <a href="#chu-nha">Đăng tin cho thuê</a>
+                <a href="/landlord">Đăng tin cho thuê</a>
               </li>
               <li>
                 <PreviewAction label="Bảng điều khiển" title="Bảng điều khiển chủ nhà" />

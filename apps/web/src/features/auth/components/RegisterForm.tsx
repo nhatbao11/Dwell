@@ -5,12 +5,10 @@ import { PreviewAction } from '@/components/ui/PreviewAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';
 import { RoleSelector } from './RoleSelector';
-import { AuthPreviewFeedback } from './AuthPreviewFeedback';
 import { useAuthPreviewForm } from '../hooks/useAuthPreviewForm';
 
 export function RegisterForm() {
-  const { values, errors, previewComplete, update, handleBlur, handleSubmit } =
-    useAuthPreviewForm('register');
+  const { values, errors, update, handleBlur, handleSubmit } = useAuthPreviewForm('register');
   return (
     <form
       method="post"
@@ -126,7 +124,6 @@ export function RegisterForm() {
           </p>
         )}
       </div>
-      {previewComplete && <AuthPreviewFeedback mode="register" />}
       <button type="submit" className="auth-submit">
         <UserPlus size={18} />
         Tạo tài khoản
