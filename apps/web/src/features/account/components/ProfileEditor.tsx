@@ -4,6 +4,8 @@ import { useState, type FormEvent } from 'react';
 import { Pencil } from 'lucide-react';
 import { useDemoSession, updateDemoProfile } from '@/lib/demo-session';
 import { DialogAction } from '@/components/ui/DialogAction';
+import { Alert } from '@/components/ui/Alert';
+import { FieldError } from '@/components/ui/FieldError';
 
 export function ProfileEditor({ initialName }: { initialName: string }) {
   const { session } = useDemoSession();
@@ -18,6 +20,7 @@ export function ProfileEditor({ initialName }: { initialName: string }) {
       return;
     }
     updateDemoProfile(name.trim());
+    setError('');
     setMessage(
       'Đã lưu tên trong phiên giả lập. Thay đổi dùng chung cho cả hai vai trò, chưa gửi đến API.',
     );
@@ -54,21 +57,13 @@ export function ProfileEditor({ initialName }: { initialName: string }) {
             aria-describedby={error ? 'account-name-error' : undefined}
             className="auth-input mt-1.5"
           />
-          {error && (
-            <p id="account-name-error" className="mt-2 text-sm text-[#b42318]">
-              {error}
-            </p>
-          )}
+          <FieldError id="account-name-error" message={error} />
         </div>
         <p className="text-sm leading-6 text-muted">
           Đổi email hoặc số điện thoại cần xác minh lại qua hệ thống. Bản dựng hiện chưa hỗ trợ bước
           này.
         </p>
-        {message && (
-          <p role="status" className="rounded-lg bg-surface p-3 text-sm text-navy">
-            {message}
-          </p>
-        )}
+        {message && <Alert tone="success">{message}</Alert>}
         <button type="submit" className="auth-submit">
           Lưu thay đổi
         </button>

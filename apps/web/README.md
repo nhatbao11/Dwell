@@ -4,6 +4,9 @@ Web Portal của Dwell dùng Next.js App Router, React và Tailwind CSS v4. Hi�
 
 ## Chạy và kiểm tra
 
+Lỗi, trang 404, trạng thái trống và thông báo dùng bộ component chung. Xem
+[quy ước và ví dụ sử dụng](../../docs/web-feedback.md).
+
 Chạy từ thư mục gốc monorepo:
 
 ```bash

@@ -1,5 +1,7 @@
 'use client';
 
+import { Alert } from '@/components/ui/Alert';
+
 import { useId, useState, type FormEvent } from 'react';
 import { CalendarDays, Info, Send, X } from 'lucide-react';
 import { DialogSurface } from '@/components/ui/DialogSurface';
@@ -15,6 +17,7 @@ export function ViewingRequestAction({
 }) {
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [feedbackTone, setFeedbackTone] = useState<'info' | 'error'>('info');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('15:00');
   const [note, setNote] = useState('');
@@ -28,10 +31,13 @@ export function ViewingRequestAction({
   }).format(new Date());
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (new Date(`${date}T${time}:00+07:00`).getTime() <= Date.now()) {
+    const proposedAt = new Date(`${date}T${time}:00+07:00`).getTime();
+    if (!Number.isFinite(proposedAt) || proposedAt <= Date.now()) {
+      setFeedbackTone('error');
       setFeedback('Chọn thời gian trong tương lai để đề xuất lịch xem phòng.');
       return;
     }
+    setFeedbackTone('info');
     setFeedback(
       `Đề xuất đã sẵn sàng để xem trước. Bản dựng chưa gửi đến ${audience === 'landlord' ? 'người thuê' : 'người đăng'}; ngày, giờ và ghi chú của bạn được giữ nguyên.`,
     );
@@ -120,14 +126,11 @@ export function ViewingRequestAction({
             {audience === 'landlord' ? 'Người thuê' : 'Người đăng'} sẽ xem đề xuất trong hội thoại
             và tự xác nhận. DWELL không xác nhận lịch thay hai bên.
           </p>
-          <p
-            role="status"
-            className={
-              feedback ? 'rounded-lg border border-border p-3 text-sm text-navy' : 'sr-only'
-            }
-          >
-            {feedback}
-          </p>
+          {feedback && (
+            <Alert tone={feedbackTone} className="mt-3">
+              {feedback}
+            </Alert>
+          )}
           <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
             <button type="button" onClick={() => setOpen(false)} className="button-outline">
               Hủy

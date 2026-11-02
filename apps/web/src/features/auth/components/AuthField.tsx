@@ -1,4 +1,4 @@
-import { CircleAlert } from 'lucide-react';
+import { FieldError } from '@/components/ui/FieldError';
 import type { InputHTMLAttributes, ReactNode } from 'react';
 
 export interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
@@ -40,15 +40,7 @@ export function AuthField({
           {hint}
         </div>
       )}
-      {error && (
-        <p
-          id={`${id}-error`}
-          className="mt-1.5 flex items-start gap-1.5 text-sm leading-relaxed text-[#b42318]"
-        >
-          <CircleAlert size={15} className="mt-0.5 shrink-0" />
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }

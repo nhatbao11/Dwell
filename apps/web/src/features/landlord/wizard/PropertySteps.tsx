@@ -1,3 +1,4 @@
+import { FieldError } from '@/components/ui/FieldError';
 import { Field, Choice, FormSection, Checks } from './Fields';
 import { DISTRICTS, type ListingDraft } from './model';
 export interface StepProps {
@@ -35,11 +36,7 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
             </label>
           ))}
         </div>
-        {e.type && (
-          <p role="alert" className="text-sm text-[#b42318]">
-            {e.type}
-          </p>
-        )}
+        {e.type && <FieldError message={e.type} />}
       </FormSection>
       <FormSection title="Địa điểm" hint="Chỉ hiển thị phường/xã và quận/huyện">
         <Field label="Tỉnh/Thành phố" required>
@@ -108,11 +105,7 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
           value={d.poster}
           onChange={(v) => u('poster', v)}
         />
-        {e.poster && (
-          <p role="alert" className="text-sm text-[#b42318]">
-            {e.poster}
-          </p>
-        )}
+        {e.poster && <FieldError message={e.poster} />}
       </FormSection>
     </div>
   );

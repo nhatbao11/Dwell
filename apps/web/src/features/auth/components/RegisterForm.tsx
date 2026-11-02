@@ -1,5 +1,6 @@
 'use client';
 
+import { FieldError } from '@/components/ui/FieldError';
 import { UserPlus } from 'lucide-react';
 import { PreviewAction } from '@/components/ui/PreviewAction';
 import { AuthField } from './AuthField';
@@ -118,11 +119,7 @@ export function RegisterForm() {
             .
           </div>
         </div>
-        {errors.consent && (
-          <p id="register-consent-error" className="mt-1.5 text-sm text-[#b42318]">
-            {errors.consent}
-          </p>
-        )}
+        <FieldError id="register-consent-error" message={errors.consent} />
       </div>
       <button type="submit" className="auth-submit">
         <UserPlus size={18} />

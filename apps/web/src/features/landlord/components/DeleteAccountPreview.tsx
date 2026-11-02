@@ -1,4 +1,6 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
 import { useState, type ReactNode } from 'react';
 import { DialogAction } from '@/components/ui/DialogAction';
 export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
@@ -35,9 +37,7 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
       >
         Xác nhận trong bản xem trước
       </button>
-      <p role="status" className="mt-3 text-sm text-navy">
-        {message}
-      </p>
+      {message && <Alert className="mt-3">{message}</Alert>}
     </DialogAction>
   );
 }

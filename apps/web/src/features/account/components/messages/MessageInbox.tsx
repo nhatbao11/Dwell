@@ -1,5 +1,7 @@
 'use client';
 
+import { Alert } from '@/components/ui/Alert';
+
 import { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePreviewCollection } from '@/lib/use-preview-collection';
@@ -155,9 +157,7 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
           )}
         </div>
       </div>
-      <p role="status" className={feedback ? 'mt-3 text-sm text-navy' : 'sr-only'}>
-        {feedback}
-      </p>
+      {feedback && <Alert className="mt-3">{feedback}</Alert>}
     </>
   );
 }

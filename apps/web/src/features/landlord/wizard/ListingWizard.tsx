@@ -1,4 +1,6 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
 import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -476,16 +478,11 @@ function WizardEditor({
                 noValidate
                 className="mt-7 space-y-7"
               >
-                <p
-                  role="status"
-                  className={
-                    feedback
-                      ? 'rounded-lg border border-[#f5d7a1] bg-[#fffaeb] p-3 text-sm text-[#b54708]'
-                      : 'sr-only'
-                  }
-                >
-                  {feedback}
-                </p>
+                {feedback && (
+                  <Alert tone="warning" className="mt-3">
+                    {feedback}
+                  </Alert>
+                )}
                 {step === 1 && <LocationStep {...props} />}
                 {step === 2 && <PropertyStep {...props} />}
                 {step === 3 && (

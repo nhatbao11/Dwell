@@ -1,5 +1,7 @@
 'use client';
 
+import { Alert } from '@/components/ui/Alert';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { useState } from 'react';
 import Link from 'next/link';
 import { BookmarkPlus, Info } from 'lucide-react';
@@ -136,9 +138,11 @@ export function SavedPageView() {
               onCompare={() => setIsCompareOpen(true)}
             />
 
-            <p role="status" className={feedback ? 'mt-3 text-sm text-navy' : 'sr-only'}>
-              {feedback}
-            </p>
+            {feedback && (
+              <Alert tone="warning" className="mt-3">
+                {feedback}
+              </Alert>
+            )}
             {/* SAVED LISTINGS GRID */}
             {listings.length > 0 ? (
               <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
@@ -154,19 +158,17 @@ export function SavedPageView() {
                 ))}
               </div>
             ) : (
-              <div className="mt-12 rounded-xl border border-dashed border-[#D4DAE3] p-12 text-center">
-                <p className="text-base font-medium text-[#202938]">
-                  Bạn chưa lưu tin cho thuê nào
-                </p>
-                <p className="mt-1 text-sm text-[#667085]">
-                  Khám phá các phòng trọ, căn hộ và bấm biểu tượng bookmark để lưu lại.
-                </p>
-                <Link
-                  href="/search"
-                  className="mt-4 inline-flex items-center rounded-lg bg-[#193158] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#254E8C]"
-                >
-                  Tìm nhà ngay
-                </Link>
+              <div className="mt-8">
+                <EmptyState
+                  icon={BookmarkPlus}
+                  title="Bạn chưa lưu tin cho thuê nào"
+                  description="Khám phá các phòng trọ, căn hộ và bấm biểu tượng lưu tin để giữ lại."
+                  actions={
+                    <Link href="/search" className="button-primary">
+                      Tìm nhà ngay
+                    </Link>
+                  }
+                />
               </div>
             )}
           </section>

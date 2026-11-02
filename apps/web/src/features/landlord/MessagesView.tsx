@@ -1,4 +1,6 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -240,9 +242,7 @@ export function MessagesView() {
           )}
         </div>
       </div>
-      <p role="status" className={feedback ? 'mt-3 text-sm text-navy' : 'sr-only'}>
-        {feedback}
-      </p>
+      {feedback && <Alert className="mt-3">{feedback}</Alert>}
     </>
   );
 }

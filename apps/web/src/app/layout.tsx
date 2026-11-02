@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import type { ReactNode } from 'react';
 import './globals.css';
 import { SessionLifecycle } from '@/components/session/SessionLifecycle';
+import { ToastProvider } from '@/components/providers/ToastProvider';
 import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
 import {
   getSavedRentalCatalog,
@@ -47,14 +48,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         >
           Chuyển đến nội dung chính
         </a>
-        <SavedDataProvider
-          catalog={catalog}
-          defaultIds={defaults.map((d) => d.id)}
-          defaultSearches={searches}
-        >
-          <SessionLifecycle />
-          {children}
-        </SavedDataProvider>
+        <ToastProvider>
+          <SavedDataProvider
+            catalog={catalog}
+            defaultIds={defaults.map((d) => d.id)}
+            defaultSearches={searches}
+          >
+            <SessionLifecycle />
+            {children}
+          </SavedDataProvider>
+        </ToastProvider>
       </body>
     </html>
   );

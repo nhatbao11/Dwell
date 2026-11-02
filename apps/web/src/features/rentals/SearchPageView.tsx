@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { ChevronRight, SearchX, X } from 'lucide-react';
+import { ChevronRight, X } from 'lucide-react';
+import { EmptyState } from '@/components/ui/EmptyState';
 import { SiteLayout } from '@/components/layout/SiteLayout';
 import { getRentalTypeCounts, searchRentals } from './data/rentals.server';
 import type { RentalSearchParams } from './types';
@@ -141,18 +142,15 @@ export async function SearchPageView({
                 ))}
               </div>
             ) : (
-              <div className="rounded-xl border border-dashed border-border bg-white px-5 py-16 text-center">
-                <SearchX size={36} strokeWidth={1.4} className="mx-auto text-navy" />
-                <h2 className="mt-4 text-xl font-semibold text-navy">Chưa có phòng phù hợp</h2>
-                <p className="mx-auto mt-3 max-w-md text-body text-muted">
-                  Thử bỏ bớt tiện ích hoặc mở rộng khu vực, giá thuê. Hiện có{' '}
-                  {result.totalAvailable} tin mẫu; thông tin còn thiếu sẽ không được tính là đáp ứng
-                  bộ lọc.
-                </p>
-                <Link href="/search" className="button-outline mt-6">
-                  Xem tất cả tin mẫu
-                </Link>
-              </div>
+              <EmptyState
+                title="Chưa có phòng phù hợp"
+                description={`Thử bỏ bớt tiện ích hoặc mở rộng khu vực, giá thuê. Hiện có ${result.totalAvailable} tin mẫu; thông tin còn thiếu sẽ không được tính là đáp ứng bộ lọc.`}
+                actions={
+                  <Link href="/search" className="button-outline">
+                    Xem tất cả tin mẫu
+                  </Link>
+                }
+              />
             )}
             <p className="mt-6 text-center text-caption text-muted">
               Toàn bộ tin đăng, giá và hình ảnh trong trang là dữ liệu mẫu, chưa được xác minh.

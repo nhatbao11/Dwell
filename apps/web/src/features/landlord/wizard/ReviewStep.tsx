@@ -1,3 +1,4 @@
+import { FieldError } from '@/components/ui/FieldError';
 import { Field } from './Fields';
 import { formatMoney } from '@/lib/format';
 import { fixedPreview, type LocalPhoto } from './model';
@@ -171,11 +172,7 @@ export function ReviewStep({
         />
         Tôi xác nhận thông tin là đúng và tôi có quyền cho thuê căn nhà này.
       </label>
-      {e.consent && (
-        <p role="alert" className="text-sm text-[#b42318]">
-          {e.consent}
-        </p>
-      )}
+      {e.consent && <FieldError message={e.consent} />}
     </div>
   );
 }

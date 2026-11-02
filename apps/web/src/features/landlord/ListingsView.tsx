@@ -1,4 +1,6 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -132,12 +134,7 @@ export function ListingsView() {
           </button>
         ))}
       </div>
-      <p
-        role="status"
-        className={feedback ? 'mt-3 rounded-lg bg-white p-3 text-sm text-navy' : 'sr-only'}
-      >
-        {feedback}
-      </p>
+      {feedback && <Alert className="mt-3">{feedback}</Alert>}
       <div className="mt-2">
         {listings
           .filter((l) => status === 'all' || l.state === status)

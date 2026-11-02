@@ -1,4 +1,8 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
+
+import { FieldError } from '@/components/ui/FieldError';
 import { useId, useState } from 'react';
 import { Upload, ImagePlus, Trash2 } from 'lucide-react';
 import { FormSection } from './Fields';
@@ -147,12 +151,11 @@ export function MediaStep({
         Tệp chỉ dùng trên thiết bị để xem trước. Ảnh và video chưa được tải lên máy chủ; cần chọn
         lại sau khi tải lại trang.
       </p>
-      <p
-        role="status"
-        className={feedback ? 'rounded-lg border border-border p-3 text-sm text-navy' : 'sr-only'}
-      >
-        {feedback}
-      </p>
+      {feedback && (
+        <Alert tone="warning" className="mt-3">
+          {feedback}
+        </Alert>
+      )}
       <FormSection
         title="Hình ảnh thực tế của căn nhà"
         hint={`${photos.filter(Boolean).length}/5 góc chụp`}
@@ -231,11 +234,7 @@ export function MediaStep({
             </div>
           ))}
         </div>
-        {errors.photos && (
-          <p role="alert" className="text-sm text-[#b42318]">
-            {errors.photos}
-          </p>
-        )}
+        {errors.photos && <FieldError message={errors.photos} />}
       </FormSection>
       <FormSection title="Hình ảnh bổ sung (không bắt buộc)" hint={`${extras.length}/20 ảnh`}>
         <div className="flex flex-wrap gap-3">
@@ -334,11 +333,7 @@ export function MediaStep({
           MP4, tối thiểu 1920 × 1080 px, tối đa 150 MB. Trình duyệt kiểm tra định dạng, kích thước
           và thời lượng; chưa kiểm tra nội dung thực tế.
         </p>
-        {errors.video && (
-          <p role="alert" className="text-sm text-[#b42318]">
-            {errors.video}
-          </p>
-        )}
+        {errors.video && <FieldError message={errors.video} />}
         <details className="rounded-xl border border-border p-4">
           <summary className="min-h-11 text-sm font-medium text-navy">
             Hướng dẫn quay video và tiêu chuẩn hình ảnh
@@ -366,11 +361,7 @@ export function MediaStep({
           có quyền sử dụng nội dung này.
         </span>
       </label>
-      {errors.mediaConsent && (
-        <p role="alert" className="text-sm text-[#b42318]">
-          {errors.mediaConsent}
-        </p>
-      )}
+      {errors.mediaConsent && <FieldError message={errors.mediaConsent} />}
     </div>
   );
 }

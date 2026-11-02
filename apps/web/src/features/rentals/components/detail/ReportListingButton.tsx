@@ -1,7 +1,8 @@
 'use client';
 
 import { useId, useState } from 'react';
-import { CheckCircle2, Flag } from 'lucide-react';
+import { Flag } from 'lucide-react';
+import { Alert } from '@/components/ui/Alert';
 import { DialogAction } from '@/components/ui/DialogAction';
 
 export function ReportListingButton({
@@ -28,12 +29,10 @@ export function ReportListingButton({
       className="text-link px-2 py-2 text-label text-muted hover:text-red-700"
     >
       {submitted ? (
-        <div role="status">
-          <CheckCircle2 size={28} className="text-navy" />
-          <h3 className="mt-4 font-semibold text-navy">Đã ghi nhận trong bản mẫu</h3>
-          <p className="mt-3 text-body text-muted">
+        <div>
+          <Alert title="Đã ghi nhận trong bản mẫu">
             Báo cáo chưa được gửi đến Dwell. Giao diện hiện chưa kết nối hệ thống tiếp nhận.
-          </p>
+          </Alert>
           <button type="button" onClick={() => setSubmitted(false)} className="button-outline mt-5">
             Quay lại biểu mẫu
           </button>

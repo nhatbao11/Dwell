@@ -1,6 +1,7 @@
 'use client';
 
-import { useCallback, useState, useSyncExternalStore } from 'react';
+import { useCallback, useSyncExternalStore } from 'react';
+import { useToast } from '@/components/providers/ToastProvider';
 import { Bell } from 'lucide-react';
 import { SettingsSection } from './SettingsSection';
 
@@ -30,7 +31,7 @@ function snapshot() {
 }
 export function NotificationSettings() {
   const raw = useSyncExternalStore(subscribe, snapshot, serverSnapshot);
-  const [feedback, setFeedback] = useState('');
+  const { notify } = useToast();
   let values = defaults;
   try {
     const saved: unknown = JSON.parse(raw);
@@ -49,12 +50,19 @@ export function NotificationSettings() {
       try {
         localStorage.setItem(storageKey, JSON.stringify(next));
         window.dispatchEvent(new Event(changedEvent));
-        setFeedback('Đã lưu lựa chọn trên trình duyệt này.');
+        notify({
+          id: 'notification-preferences',
+          message: 'Đã lưu lựa chọn trên trình duyệt này.',
+        });
       } catch {
-        setFeedback('Trình duyệt không cho phép lưu lựa chọn.');
+        notify({
+          id: 'notification-preferences',
+          tone: 'error',
+          message: 'Trình duyệt không cho phép lưu lựa chọn.',
+        });
       }
     },
-    [values],
+    [values, notify],
   );
   return (
     <SettingsSection
@@ -92,9 +100,6 @@ export function NotificationSettings() {
           </div>
         ))}
       </div>
-      <p role="status" className={feedback ? 'px-5 pb-3 text-sm text-navy' : 'sr-only'}>
-        {feedback}
-      </p>
     </SettingsSection>
   );
 }

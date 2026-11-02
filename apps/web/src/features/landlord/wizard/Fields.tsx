@@ -1,4 +1,5 @@
 import { useId, cloneElement, isValidElement, type ReactNode, type ReactElement } from 'react';
+import { FieldError } from '@/components/ui/FieldError';
 export function Field({
   label,
   required,
@@ -42,11 +43,7 @@ export function Field({
           {hint}
         </p>
       )}
-      {error && (
-        <p id={`${id}-error`} role="alert" className="mt-1.5 text-sm text-[#b42318]">
-          {error}
-        </p>
-      )}
+      <FieldError id={`${id}-error`} message={error} />
     </div>
   );
 }

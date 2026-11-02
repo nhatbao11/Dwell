@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from 'react';
 import { KeyRound } from 'lucide-react';
 import { DialogAction } from '@/components/ui/DialogAction';
+import { Alert } from '@/components/ui/Alert';
 import { PasswordField } from '@/features/auth/components/PasswordField';
 
 export function PasswordEditor() {
@@ -87,16 +88,12 @@ export function PasswordEditor() {
           required
           maxLength={128}
         />
-        {error && (
-          <p role="alert" className="text-sm text-[#b42318]">
-            {error}
-          </p>
-        )}
+        {error && <Alert tone="error">{error}</Alert>}
         {complete && (
-          <p role="status" className="rounded-lg bg-surface p-3 text-sm text-navy">
+          <Alert>
             Thông tin hợp lệ. Chưa kiểm tra mật khẩu hiện tại hoặc đổi mật khẩu thực tế vì đây là
             bản dựng giao diện.
-          </p>
+          </Alert>
         )}
         <button type="submit" className="auth-submit">
           Cập nhật mật khẩu

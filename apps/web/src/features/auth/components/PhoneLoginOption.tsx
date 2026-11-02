@@ -1,5 +1,6 @@
 'use client';
 
+import { Alert } from '@/components/ui/Alert';
 import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { startDemoSession, safeDemoDestination, type DemoRole } from '@/lib/demo-session';
@@ -85,9 +86,9 @@ export function PhoneLoginOption({ role = UserRole.TENANT }: { role?: DemoRole }
             }}
           />
           {complete && (
-            <p role="status" className="rounded-lg bg-surface p-4 text-sm leading-6 text-navy">
+            <Alert>
               Mã giả lập: 123456. Không có SMS nào được gửi. Nhập mã này để mở phiên trải nghiệm.
-            </p>
+            </Alert>
           )}
           {complete && (
             <AuthField

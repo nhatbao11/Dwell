@@ -1,5 +1,6 @@
 'use client';
 
+import { Alert } from '@/components/ui/Alert';
 import { useState, type FormEvent } from 'react';
 import { AuthField } from './AuthField';
 import { isValidEmail, isValidPhone } from '../utils/validation';
@@ -44,9 +45,7 @@ export function ForgotPasswordForm() {
         error={error}
       />
       {complete && (
-        <p role="status" className="rounded-lg bg-surface p-4 text-sm leading-6 text-navy">
-          Đây là bản dựng giao diện. Chưa gửi mã hay liên kết khôi phục mật khẩu.
-        </p>
+        <Alert>Đây là bản dựng giao diện. Chưa gửi mã hay liên kết khôi phục mật khẩu.</Alert>
       )}
       <button type="submit" className="auth-submit">
         Tiếp tục

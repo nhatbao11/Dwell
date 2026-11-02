@@ -5,10 +5,10 @@ import {
   useMemo,
   useCallback,
   useEffect,
-  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import { useToast } from '@/components/providers/ToastProvider';
 import { useDemoSession } from '@/lib/demo-session';
 import type { SavedListingItem, SavedSearchItem } from '../../types';
 interface SavedRoomRecord {
@@ -106,7 +106,7 @@ export function SavedDataProvider({
   const getSnapshot = useCallback(() => read(key), [key]);
   const raw = useSyncExternalStore(subscribe, getSnapshot, () => '');
   const data = useMemo(() => parse(raw, fallback), [raw, fallback]);
-  const [error, setError] = useState('');
+  const { notify } = useToast();
   useEffect(() => {
     try {
       const ids = catalog
@@ -157,13 +157,17 @@ export function SavedDataProvider({
       window.dispatchEvent(new Event(event));
     }
   }, [session?.id, key, fallback]);
-  function update(next: SavedData) {
+  function update(next: SavedData, message = 'Đã cập nhật danh sách lưu trên trình duyệt này.') {
     try {
       write(key, next);
-      setError('');
+      notify({ id: 'saved-data', message });
     } catch {
       window.dispatchEvent(new Event(event));
-      setError('Trình duyệt không cho lưu lâu dài. Thay đổi được giữ trong phiên trang đang mở.');
+      notify({
+        id: 'saved-data',
+        tone: 'warning',
+        message: 'Trình duyệt không cho lưu lâu dài. Thay đổi được giữ trong phiên trang đang mở.',
+      });
     }
   }
   function saveRoom(id: string, saved: boolean) {
@@ -176,7 +180,7 @@ export function SavedDataProvider({
           new Date(),
         ),
       });
-    update({ ...current, rooms });
+    update({ ...current, rooms }, saved ? 'Đã lưu tin trên trình duyệt này.' : 'Đã bỏ lưu tin.');
   }
   function saveSearch(href: string) {
     const current = parse(read(key), fallback);
@@ -238,14 +242,6 @@ export function SavedDataProvider({
       }}
     >
       {children}
-      {error && (
-        <p
-          role="alert"
-          className="fixed right-4 bottom-4 left-4 z-50 rounded-xl border border-border bg-white p-4 text-sm text-navy shadow-lg"
-        >
-          {error}
-        </p>
-      )}
     </Context.Provider>
   );
 }

@@ -1,5 +1,6 @@
 'use client';
-import { useState, useSyncExternalStore } from 'react';
+import { useSyncExternalStore } from 'react';
+import { useToast } from '@/components/providers/ToastProvider';
 import { Bell } from 'lucide-react';
 import { SettingsSection } from '@/features/account/components/SettingsSection';
 const key = 'dwell:landlord:notification-preferences';
@@ -32,7 +33,7 @@ function snapshot() {
 }
 export function OwnerPreferences() {
   const raw = useSyncExternalStore(subscribe, snapshot, () => '');
-  const [feedback, setFeedback] = useState('');
+  const { notify } = useToast();
   let values = [true, true, false];
   try {
     const parsed: unknown = JSON.parse(raw);
@@ -66,9 +67,16 @@ export function OwnerPreferences() {
               try {
                 localStorage.setItem(key, JSON.stringify(values.map((v, n) => (n === i ? !v : v))));
                 window.dispatchEvent(new Event(event));
-                setFeedback('Đã lưu lựa chọn trên trình duyệt này.');
+                notify({
+                  id: 'notification-preferences',
+                  message: 'Đã lưu lựa chọn trên trình duyệt này.',
+                });
               } catch {
-                setFeedback('Trình duyệt không cho phép lưu lựa chọn.');
+                notify({
+                  id: 'notification-preferences',
+                  tone: 'error',
+                  message: 'Trình duyệt không cho phép lưu lựa chọn.',
+                });
               }
             }}
           >
@@ -82,9 +90,6 @@ export function OwnerPreferences() {
           </button>
         </div>
       ))}
-      <p role="status" className={feedback ? 'px-5 py-3 text-sm text-navy' : 'sr-only'}>
-        {feedback}
-      </p>
     </SettingsSection>
   );
 }

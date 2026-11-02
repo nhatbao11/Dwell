@@ -1,5 +1,7 @@
 'use client';
 
+import { useToast } from '@/components/providers/ToastProvider';
+import { getErrorMessage } from '@/lib/errors';
 import { roomDetailsHref } from '@/lib/routes';
 
 import { useId, useState } from 'react';
@@ -7,6 +9,7 @@ import { Check, Share2 } from 'lucide-react';
 
 export function ShareListingButton({ id, title }: { id: string; title: string }) {
   const inputId = useId();
+  const { notify } = useToast();
   const [copied, setCopied] = useState(false);
   const [manualLink, setManualLink] = useState('');
   async function share() {
@@ -23,8 +26,15 @@ export function ShareListingButton({ id, title }: { id: string; title: string })
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setManualLink('');
+      notify({ id: `share:${id}`, message: 'Đã sao chép liên kết tin đăng.' });
     } catch {
+      setCopied(false);
       setManualLink(url);
+      notify({
+        id: `share:${id}`,
+        tone: 'warning',
+        message: getErrorMessage({ code: 'CLIPBOARD_UNAVAILABLE' }),
+      });
     }
   }
   return (
@@ -33,13 +43,6 @@ export function ShareListingButton({ id, title }: { id: string; title: string })
         {copied ? <Check size={17} /> : <Share2 size={17} />}
         <span>{copied ? 'Đã sao chép' : 'Chia sẻ'}</span>
       </button>
-      <span role="status" className="sr-only">
-        {copied
-          ? 'Đã sao chép liên kết tin đăng'
-          : manualLink
-            ? 'Hãy sao chép liên kết bên dưới'
-            : ''}
-      </span>
       {manualLink && (
         <div className="fixed inset-x-4 top-24 z-50 mt-2 rounded-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:w-64 border border-border bg-white p-3 shadow-lg">
           <label className="text-label text-muted" htmlFor={inputId}>

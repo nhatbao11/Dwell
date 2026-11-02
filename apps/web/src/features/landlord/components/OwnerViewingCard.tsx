@@ -1,4 +1,6 @@
 'use client';
+
+import { Alert } from '@/components/ui/Alert';
 import { useState } from 'react';
 import { AppointmentStatus } from '@dwell/types';
 import { CalendarDays } from 'lucide-react';
@@ -62,9 +64,11 @@ export function OwnerViewingCard({ thread }: { thread: LandlordThread }) {
           >
             Xác nhận hủy lịch mẫu
           </button>
-          <p role="status" className="mt-3 text-sm text-navy">
-            {message}
-          </p>
+          {message && (
+            <Alert tone="info" className="mt-3">
+              {message}
+            </Alert>
+          )}
         </DialogAction>
       )}
     </section>
