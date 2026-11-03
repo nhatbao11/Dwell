@@ -54,6 +54,9 @@ export function ViewingAppointmentCard({
             : `${formatMoney(item.room.basePriceMonthly)}/tháng · ${item.room.property.ward}, ${item.room.property.district}`}
         </p>
       </div>
+      {item.note && (
+        <p className="col-span-2 break-words text-sm text-muted">Ghi chú: {item.note}</p>
+      )}
       <div className="col-span-2 flex flex-wrap gap-x-5 gap-y-1 sm:col-span-1 sm:col-start-2 sm:row-start-3 xl:col-start-4 xl:row-start-1 xl:flex-col xl:gap-0">
         <Link
           href={contactMessagesHref(item.conversationId)}
@@ -67,6 +70,12 @@ export function ViewingAppointmentCard({
           className="text-link text-sm font-medium text-navy"
         >
           Xem tin <ArrowUpRight size={14} />
+        </Link>
+        <Link
+          href="/account/feedback?category=appointment"
+          className="text-link text-sm font-medium text-navy"
+        >
+          Phản hồi về lịch hẹn
         </Link>
       </div>
     </article>

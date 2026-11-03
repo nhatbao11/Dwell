@@ -2,9 +2,11 @@
 
 import Link from 'next/link';
 import { SavedRoomCount } from '@/features/rentals/components/state/SavedDataProvider';
-import { Fragment } from 'react';
+import { Fragment, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import {
+  Menu,
+  ChevronDown,
   LayoutDashboard,
   Settings,
   Search,
@@ -16,21 +18,24 @@ import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { UnreadConversationCount } from '../hooks/useReadConversations';
 import type { AccountActivityData } from '../types';
 
-export function AccountSidebar({
-  activity,
-}: {
-  savedCount: number;
-  activity: AccountActivityData;
-}) {
+export function AccountSidebar({ activity }: { activity: AccountActivityData }) {
   const pathname = usePathname();
+  const [menuOpen, setMenuOpen] = useState(false);
   return (
     <aside className="min-w-0 border-b border-border bg-white lg:flex lg:min-h-[calc(100dvh-68px)] lg:flex-col lg:border-r lg:border-b-0">
-      <div className="border-b border-border px-4 pt-3 pb-1 lg:hidden">
-        <p className="text-caption font-medium text-muted">Không gian người thuê</p>
-      </div>
+      <button
+        type="button"
+        aria-expanded={menuOpen}
+        aria-controls="account-navigation"
+        onClick={() => setMenuOpen(!menuOpen)}
+        className="flex min-h-11 w-full items-center gap-2 px-4 text-xs font-medium text-navy lg:hidden"
+      >
+        <Menu size={16} /> Khu vực của tôi <ChevronDown size={14} className="ml-auto" />
+      </button>
       <nav
+        id="account-navigation"
         aria-label="Điều hướng tài khoản"
-        className="grid grid-cols-3 gap-1 p-2 sm:grid-cols-6 lg:flex lg:flex-col lg:gap-1 lg:p-3 lg:py-5"
+        className={`${menuOpen ? 'grid' : 'hidden'} grid-cols-3 gap-1 p-2 sm:grid-cols-4 lg:flex lg:flex-col lg:gap-1 lg:p-3 lg:py-5`}
       >
         {[
           { href: '/account', label: 'Tổng quan', mobileLabel: 'Tổng quan', icon: LayoutDashboard },
@@ -47,12 +52,24 @@ export function AccountSidebar({
             icon: CalendarDays,
           },
           {
+            href: '/account/feedback',
+            label: 'Gửi phản hồi',
+            mobileLabel: 'Phản hồi',
+            icon: MessageSquare,
+          },
+          {
             href: '/account/settings',
             label: 'Cài đặt tài khoản',
             mobileLabel: 'Cài đặt',
             icon: Settings,
           },
-          { href: '/search', label: 'Tìm nhà', mobileLabel: 'Tìm nhà', icon: Search },
+          {
+            href: '/account/search',
+            label: 'Tìm gần công ty',
+            mobileLabel: 'Gần công ty',
+            icon: Search,
+          },
+          { href: '/search', label: 'Tất cả phòng', mobileLabel: 'Tìm phòng', icon: Search },
           { href: '/saved', label: 'Đã lưu', mobileLabel: 'Đã lưu', icon: Bookmark },
         ].map(({ href, label, mobileLabel, icon: Icon }) => (
           <Fragment key={href}>

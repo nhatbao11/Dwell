@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
-import type { ReactNode } from 'react';
+import { Suspense, type ReactNode } from 'react';
 import './globals.css';
 import { SessionLifecycle } from '@/components/session/SessionLifecycle';
 import { ToastProvider } from '@/components/providers/ToastProvider';
@@ -54,7 +54,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
             defaultIds={defaults.map((d) => d.id)}
             defaultSearches={searches}
           >
-            <SessionLifecycle />
+            <Suspense fallback={null}>
+              <SessionLifecycle />
+            </Suspense>
             {children}
           </SavedDataProvider>
         </ToastProvider>

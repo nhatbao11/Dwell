@@ -245,10 +245,23 @@ export function SavedDataProvider({
     </Context.Provider>
   );
 }
+// Context may update before a streamed Suspense boundary has hydrated. During that
+// boundary's first render, expose the same guest state used to generate its HTML;
+// React then switches to the live context without discarding browser-saved data.
+// Context already re-renders consumers when the live value changes.
+const subscribeToContext = () => () => {};
 export function useSavedRentals() {
   const value = useContext(Context);
   if (!value) throw new Error('SavedDataProvider is required');
-  return value;
+  const serverSnapshot = useMemo<SavedContext>(
+    () => ({ ...value, items: [], searches: [] }),
+    [value],
+  );
+  return useSyncExternalStore(
+    subscribeToContext,
+    () => value,
+    () => serverSnapshot,
+  );
 }
 export function SavedRoomCount() {
   return useSavedRentals().items.length;

@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { CircleDashed, ImageIcon, ReceiptText } from 'lucide-react';
 import { Suspense } from 'react';
 import { SearchForm, SearchFormFields } from '@/features/rentals/components/search/SearchForm';
@@ -49,13 +50,13 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
           <span className="text-label text-muted">Tìm nhanh:</span>
           <div className="quick-areas flex min-w-0 flex-1 items-center gap-4 overflow-x-auto sm:flex-none">
             {RENTAL_DISTRICTS.slice(0, 5).map((d) => (
-              <a
+              <Link
                 key={d}
                 href={listingSearchHref(d)}
                 className="text-link shrink-0 text-label font-medium xl:min-h-8 text-navy underline decoration-border underline-offset-4"
               >
                 {d.replace('Quận Bình Thạnh', 'Bình Thạnh')}
-              </a>
+              </Link>
             ))}
           </div>
           <p className="w-full text-caption text-muted xl:ml-auto xl:w-auto">

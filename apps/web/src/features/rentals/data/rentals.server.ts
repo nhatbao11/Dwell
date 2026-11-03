@@ -78,3 +78,16 @@ export async function getSavedRentalCatalog(): Promise<import('../types').SavedL
     };
   });
 }
+
+export async function getWorkplaceSearchPreview(): Promise<
+  import('../workplace/types').WorkplacePreview
+> {
+  const { WORKPLACE_LOCATIONS, WORKPLACE_FACTS } = await import('../mocks/workplace');
+  return {
+    locations: WORKPLACE_LOCATIONS,
+    rooms: WORKPLACE_FACTS.flatMap((facts) => {
+      const listing = MOCK_RENTAL_LISTINGS.find((l) => l.id === facts.roomId);
+      return listing ? [{ listing, facts }] : [];
+    }),
+  };
+}

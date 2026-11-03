@@ -1,6 +1,8 @@
 'use client';
 
 import { useRef } from 'react';
+import { UserRole } from '@dwell/types';
+import { RoleLink } from '@/components/session/RoleLink';
 import { ArrowUpRight, Menu } from 'lucide-react';
 import Link from 'next/link';
 
@@ -34,19 +36,34 @@ export function MobileNavigation({
         aria-label="Điều hướng di động"
         className="absolute inset-x-0 top-[68px] border-t border-white/15 bg-navy px-6 py-5 shadow-xl"
       >
-        {items.map((item) => (
-          <a
-            key={item.href}
-            href={item.href}
-            onClick={() => {
-              if (ref.current) ref.current.open = false;
-            }}
-            className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
-          >
-            {item.label}
-            <ArrowUpRight size={16} />
-          </a>
-        ))}
+        {items.map((item) =>
+          item.href === '/account/search' ? (
+            <RoleLink
+              key={item.href}
+              role={UserRole.TENANT}
+              href={item.href}
+              onNavigate={() => {
+                if (ref.current) ref.current.open = false;
+              }}
+              className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
+            >
+              {item.label}
+              <ArrowUpRight size={16} />
+            </RoleLink>
+          ) : (
+            <Link
+              key={item.href}
+              href={item.href}
+              onClick={() => {
+                if (ref.current) ref.current.open = false;
+              }}
+              className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
+            >
+              {item.label}
+              <ArrowUpRight size={16} />
+            </Link>
+          ),
+        )}
         {!authenticated && (
           <div className="flex gap-6 pt-5 md:hidden">
             <Link

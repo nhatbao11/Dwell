@@ -1,5 +1,6 @@
 'use client';
 
+import { useViewingRequests } from '../../hooks/useViewingRequests';
 import { useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
@@ -49,7 +50,12 @@ function groupItems(items: ViewingAppointmentItem[]) {
   }
   return [...groups.entries()];
 }
-export function ViewingsBoard({ items, snapshotAt }: ViewingAppointmentsData) {
+export function ViewingsBoard({ items: initialItems, snapshotAt }: ViewingAppointmentsData) {
+  const { requests } = useViewingRequests();
+  const items = [
+    ...requests,
+    ...initialItems.filter((item) => !requests.some((r) => r.id === item.id)),
+  ];
   const params = useSearchParams();
   const requested = params.get('status');
   const active: ViewingFilter =

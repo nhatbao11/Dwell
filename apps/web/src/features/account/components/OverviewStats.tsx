@@ -1,3 +1,5 @@
+'use client';
+import { useViewingRequests } from '../hooks/useViewingRequests';
 import Link from 'next/link';
 import { Bookmark, MessageSquare, CalendarDays, ArrowRight } from 'lucide-react';
 import type { AccountActivityData } from '../types';
@@ -13,6 +15,7 @@ export function OverviewStats({
   changedPriceCount: number;
   activity: AccountActivityData;
 }) {
+  const { requests } = useViewingRequests();
   return (
     <>
       <div className="mt-6 grid gap-4 sm:grid-cols-3" aria-label="Thống kê tài khoản">
@@ -59,7 +62,7 @@ export function OverviewStats({
           </p>
           <p className="mt-1 text-sm text-muted">lịch đã xác nhận</p>
           <p className="mt-2 text-sm text-muted">
-            Chưa gồm {activity.pendingCount} lịch đang chờ xác nhận.
+            Chưa gồm {activity.pendingCount + requests.length} lịch đang chờ xác nhận.
           </p>
           <Link
             href={viewingAppointmentsHref()}

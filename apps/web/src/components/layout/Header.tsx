@@ -5,23 +5,19 @@ import { RoleLink } from '@/components/session/RoleLink';
 import { MAIN_NAVIGATION } from '@/config/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus, Search } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { AccountMenu } from './AccountMenu';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 
-export interface HeaderUser {
-  name: string;
-  initials: string;
-}
-
-export function Header({ activeNav }: { user?: HeaderUser; activeNav?: string }) {
+export function Header({ activeNav }: { activeNav?: string }) {
   const { session } = useDemoSession();
   const user = session ? { name: session.name, initials: initials(session.name) } : undefined;
   const navItems = user
     ? [
         { href: '/search', label: 'Tìm nhà' },
         { href: '/saved', label: 'Đã lưu' },
-        { href: '/#chi-phi', label: 'Cẩm nang thuê' },
+        { href: '/account/search', label: 'Gần công ty' },
       ]
     : MAIN_NAVIGATION;
 
@@ -45,6 +41,17 @@ export function Header({ activeNav }: { user?: HeaderUser; activeNav?: string })
           >
             {navItems.map((item, i) => {
               const isActive = activeNav ? item.href === activeNav : i === 0;
+              if (item.href === '/account/search')
+                return (
+                  <RoleLink
+                    key={item.href}
+                    role={UserRole.TENANT}
+                    href={item.href}
+                    className="flex h-[68px] items-center text-white/80 hover:text-white"
+                  >
+                    {item.label}
+                  </RoleLink>
+                );
               return (
                 <Link
                   key={item.href}
@@ -63,6 +70,7 @@ export function Header({ activeNav }: { user?: HeaderUser; activeNav?: string })
           </nav>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <WorkspaceSwitcher />
           {user ? (
             <AccountMenu />
           ) : (
@@ -81,21 +89,12 @@ export function Header({ activeNav }: { user?: HeaderUser; activeNav?: string })
           <RoleLink
             role={UserRole.LANDLORD}
             href="/landlord"
-            className={`${user ? 'hidden sm:flex' : 'flex'} items-center gap-1.5 rounded-[8px] bg-[#FDCB27] px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-[#193158] transition-colors hover:bg-[#F5BE10]`}
+            className={`hidden sm:flex items-center gap-1.5 rounded-[8px] bg-[#FDCB27] px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-[#193158] transition-colors hover:bg-[#F5BE10]`}
           >
             <Plus size={15} />
             <span className="hidden sm:inline">Đăng tin cho thuê</span>
             <span className="sm:hidden">Đăng tin</span>
           </RoleLink>
-          {user && (
-            <Link
-              href="/search"
-              className="flex min-h-11 items-center gap-1.5 rounded-lg bg-gold px-3 text-sm font-semibold text-navy sm:hidden"
-            >
-              <Search size={17} />
-              Tìm nhà
-            </Link>
-          )}
           <MobileNavigation items={navItems} authenticated={Boolean(user)} />
         </div>
       </div>

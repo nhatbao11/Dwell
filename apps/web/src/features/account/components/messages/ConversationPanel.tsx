@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { useViewingRequests } from '../../hooks/useViewingRequests';
 import { ViewingRequestAction } from './ViewingRequestAction';
 import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
@@ -30,7 +31,8 @@ export function ConversationPanel({
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
   }, [thread.id, thread.messages.length, mobileOpen]);
-  const viewing = thread.viewing;
+  const { requests } = useViewingRequests();
+  const viewing = requests.find((r) => r.conversationId === thread.id) ?? thread.viewing;
   const history = thread.messages.filter((message) => message.delivery !== 'preview');
   const previews = thread.messages.filter((message) => message.delivery === 'preview');
   return (
@@ -67,7 +69,18 @@ export function ConversationPanel({
           >
             Xem tin <ArrowUpRight size={14} />
           </Link>
-          <ViewingRequestAction roomTitle={thread.room.title} ownerName={thread.ownerName} />
+          <Link
+            href="/account/feedback?category=contact"
+            className="text-link text-sm font-medium text-navy"
+          >
+            Gửi phản hồi
+          </Link>
+          <ViewingRequestAction
+            roomId={thread.room.id}
+            conversationId={thread.id}
+            roomTitle={thread.room.title}
+            ownerName={thread.ownerName}
+          />
         </div>
       </div>
       <div

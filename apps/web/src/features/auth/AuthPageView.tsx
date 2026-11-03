@@ -23,6 +23,12 @@ export function AuthPageView({ mode }: { mode: AuthMode }) {
         </p>
       </div>
       {register ? <RegisterForm /> : <LoginForm />}
+      <Link
+        href="/explore"
+        className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-navy underline underline-offset-4"
+      >
+        Khám phá các khu vực · Admin và CTV →
+      </Link>
       <p className="mt-6 text-sm text-muted">
         {register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
         <Link

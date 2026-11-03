@@ -2,8 +2,7 @@
 export const instant = false;
 import type { Metadata } from 'next';
 import { AccountShell } from '@/features/account/components/AccountShell';
-import { getAccountProfile, getAccountActivityData } from '@/features/account/data/account.server';
-import { getSavedRentals } from '@/features/rentals/data/rentals.server';
+import { getAccountActivityData } from '@/features/account/data/account.server';
 import { SavedPageView } from '@/features/rentals/SavedPageView';
 
 export function generateMetadata(): Metadata {
@@ -15,19 +14,10 @@ export function generateMetadata(): Metadata {
 }
 
 export default async function SavedPage() {
-  const [initialListings, profile, activity] = await Promise.all([
-    getSavedRentals(),
-    getAccountProfile(),
-    getAccountActivityData(),
-  ]);
+  const activity = await getAccountActivityData();
 
   return (
-    <AccountShell
-      activeNav="/saved"
-      profile={profile}
-      activity={activity}
-      savedCount={initialListings.length}
-    >
+    <AccountShell activeNav="/saved" activity={activity}>
       <SavedPageView />
     </AccountShell>
   );

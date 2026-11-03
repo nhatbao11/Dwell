@@ -1,0 +1,70 @@
+@import '../../../components/ui/workspace.css';
+.workplace-workspace .leaflet-container {
+  font-family: var(--font-be-vietnam), sans-serif;
+  background: #e9edec;
+  z-index: 0;
+}
+.workplace-workspace .workplace-pin {
+  background: transparent;
+  border: 0;
+}
+.workplace-workspace .workplace-pin span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 26px;
+  min-width: 46px;
+  padding: 3px 6px;
+  border: 2px solid white;
+  border-radius: 7px;
+  background: #193158;
+  box-shadow: 0 2px 5px #19315844;
+  font-size: 11px;
+  line-height: 1.2;
+  font-weight: 600;
+  color: #fff;
+  white-space: nowrap;
+}
+.workplace-workspace .workplace-pin.is-selected span {
+  background: #fdcb27;
+  color: #193158;
+  transform: scale(1.06);
+}
+.workplace-workspace .workplace-company {
+  border: 1px solid #193158;
+  border-radius: 7px;
+  background: #fff;
+  color: #193158;
+  box-shadow: 0 2px 5px #19315833;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 26px;
+}
+.workplace-workspace .workplace-cluster-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-family: var(--font-be-vietnam), sans-serif;
+}
+.workplace-workspace .workplace-cluster-list button {
+  padding: 7px 4px;
+  text-align: left;
+  font-size: 12px;
+  border-bottom: 1px solid #e1e6ed;
+}
+.workplace-workspace .leaflet-control-zoom {
+  border: 1px solid #cfd8e6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.workplace-workspace .leaflet-control-zoom a {
+  width: 34px;
+  height: 34px;
+  line-height: 34px;
+  color: #193158;
+  font-weight: 400;
+}
+.workplace-workspace .leaflet-control-attribution {
+  font-size: 9px;
+}

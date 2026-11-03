@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import { SiteLayout } from '@/components/layout/SiteLayout';
 import { FeaturedListingsSkeleton } from '@/features/rentals/components/search/FeaturedListings';
 import {
   getFeaturedRental,
@@ -26,7 +25,7 @@ export async function HomePageView({
     getRentalAreas(),
   ]);
   return (
-    <SiteLayout>
+    <>
       <main id="noi-dung">
         <Hero searchParams={searchParams} />
         <Suspense fallback={<FeaturedListingsSkeleton />}>
@@ -50,6 +49,6 @@ export async function HomePageView({
           }),
         }}
       />
-    </SiteLayout>
+    </>
   );
 }

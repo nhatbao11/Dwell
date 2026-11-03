@@ -2,7 +2,7 @@ import { ShieldQuestion } from 'lucide-react';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { ReportListingButton } from '@/features/rentals/components/detail/ReportListingButton';
 
-export function RoomVerification({ title }: { title: string }) {
+export function RoomVerification({ title, roomId }: { title: string; roomId: string }) {
   return (
     <section className="mt-8 rounded-xl border border-border bg-surface p-4 sm:p-5">
       <div className="flex items-start gap-3">
@@ -19,7 +19,7 @@ export function RoomVerification({ title }: { title: string }) {
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1">
-        <ReportListingButton title={title} />
+        <ReportListingButton roomId={roomId} title={title} />
         <DialogAction
           title="Quy định nội dung tin"
           label="Quy định nội dung tin"

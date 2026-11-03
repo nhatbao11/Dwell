@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { Mail, Phone } from 'lucide-react';
 import { FOOTER_RENTAL_LINKS } from '@/config/navigation';
 import { listingSearchHref } from '@/lib/routes';
+import { UserRole } from '@dwell/types';
+import { RoleLink } from '@/components/session/RoleLink';
 import { PreviewAction } from '@/components/ui/PreviewAction';
 
 export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
@@ -21,6 +23,12 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
               />
             </Link>
             <p className="text-label text-muted">An cư bắt đầu từ sự an tâm.</p>
+            <Link
+              href="/explore"
+              className="text-sm font-medium text-navy underline underline-offset-4"
+            >
+              Khám phá tất cả chức năng
+            </Link>
           </div>
           <p className="max-w-[520px] text-caption text-muted lg:text-right">
             Bản dựng giao diện. Tin đăng, giá, hình ảnh và liên hệ trong trang là dữ liệu mẫu, chưa
@@ -72,13 +80,13 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
             <ul className="footer-links">
               {FOOTER_RENTAL_LINKS.map((item) => (
                 <li key={item.label}>
-                  <a href={listingSearchHref(undefined, item.propertyType, item.typeLabel)}>
+                  <Link href={listingSearchHref(undefined, item.propertyType, item.typeLabel)}>
                     {item.label}
-                  </a>
+                  </Link>
                 </li>
               ))}
               <li>
-                <a href="#moi-dang">Tin mới đăng</a>
+                <Link href="/#moi-dang">Tin mới đăng</Link>
               </li>
             </ul>
           </div>
@@ -86,16 +94,24 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
             <h3 className="footer-title">Dành cho chủ nhà</h3>
             <ul className="footer-links">
               <li>
-                <a href="/landlord">Đăng tin cho thuê</a>
+                <RoleLink role={UserRole.LANDLORD} href="/landlord/listings/new">
+                  Đăng tin cho thuê
+                </RoleLink>
               </li>
               <li>
-                <PreviewAction label="Bảng điều khiển" title="Bảng điều khiển chủ nhà" />
+                <RoleLink role={UserRole.LANDLORD} href="/landlord">
+                  Bảng điều khiển
+                </RoleLink>
               </li>
               <li>
-                <a href="#cach-hoat-dong">Hướng dẫn đăng tin</a>
+                <RoleLink role={UserRole.LANDLORD} href="/landlord/guide">
+                  Hướng dẫn đăng tin
+                </RoleLink>
               </li>
               <li>
-                <PreviewAction label="Quản lý tin nhắn" title="Quản lý tin nhắn" />
+                <RoleLink role={UserRole.LANDLORD} href="/landlord/messages">
+                  Quản lý tin nhắn
+                </RoleLink>
               </li>
             </ul>
           </div>
@@ -106,7 +122,9 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
                 <PreviewAction label="Câu hỏi thường gặp" title="Câu hỏi thường gặp" />
               </li>
               <li>
-                <PreviewAction label="Báo cáo tin đăng" title="Báo cáo tin đăng" />
+                <RoleLink role={UserRole.TENANT} href="/account/feedback?category=listing">
+                  Báo cáo tin đăng
+                </RoleLink>
               </li>
               <li>
                 <PreviewAction label="Quy định nội dung tin" title="Quy định nội dung tin" />

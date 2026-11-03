@@ -1,5 +1,6 @@
 'use client';
 import Image from 'next/image';
+import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import Link from 'next/link';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
@@ -21,6 +22,7 @@ const navigation = [
   { href: '/landlord', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/landlord/listings', label: 'Tin đăng', icon: ClipboardList },
   { href: '/landlord/messages', label: 'Tin nhắn', icon: MessageSquare },
+  { href: '/landlord/feedback', label: 'Gửi phản hồi', icon: MessageSquare },
   { href: '/landlord/settings', label: 'Cài đặt tài khoản', icon: Settings },
   { href: '/landlord/plans', label: 'Gói tin đăng', icon: Gift },
   { href: '/landlord/guide', label: 'Hướng dẫn', icon: BookOpen },
@@ -49,6 +51,7 @@ export function LandlordShell({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-2">
+            <WorkspaceSwitcher />
             <AccountMenu />
             <Link
               href="/landlord/listings/new"

@@ -1,5 +1,8 @@
 'use client';
 
+import Link from 'next/link';
+import { viewingAppointmentsHref } from '@/lib/routes';
+import { useViewingRequests } from '../../hooks/useViewingRequests';
 import { Alert } from '@/components/ui/Alert';
 
 import { useId, useState, type FormEvent } from 'react';
@@ -10,11 +13,17 @@ export function ViewingRequestAction({
   roomTitle,
   ownerName,
   audience = 'tenant',
+  roomId,
+  conversationId,
 }: {
   roomTitle: string;
   ownerName: string;
   audience?: 'tenant' | 'landlord';
+  roomId?: string;
+  conversationId?: string;
 }) {
+  const { propose } = useViewingRequests();
+  const [createdId, setCreatedId] = useState('');
   const [open, setOpen] = useState(false);
   const [feedback, setFeedback] = useState('');
   const [feedbackTone, setFeedbackTone] = useState<'info' | 'error'>('info');
@@ -35,6 +44,26 @@ export function ViewingRequestAction({
     if (!Number.isFinite(proposedAt) || proposedAt <= Date.now()) {
       setFeedbackTone('error');
       setFeedback('Chọn thời gian trong tương lai để đề xuất lịch xem phòng.');
+      return;
+    }
+    if (audience === 'tenant' && roomId && conversationId) {
+      const id = propose(
+        roomId,
+        ownerName,
+        conversationId,
+        new Date(proposedAt).toISOString(),
+        note,
+      );
+      if (!id) {
+        setFeedbackTone('error');
+        setFeedback('Chưa thể tạo lịch mẫu. Vui lòng thử lại.');
+        return;
+      }
+      setCreatedId(id);
+      setFeedbackTone('info');
+      setFeedback(
+        'Đã lưu lịch xem mẫu ở trạng thái chờ xác nhận. Bạn có thể theo dõi trong Lịch xem phòng; chưa gửi đến chủ nhà.',
+      );
       return;
     }
     setFeedbackTone('info');
@@ -131,13 +160,22 @@ export function ViewingRequestAction({
               {feedback}
             </Alert>
           )}
+          {createdId && (
+            <Link
+              href={viewingAppointmentsHref(createdId)}
+              onClick={() => setOpen(false)}
+              className="button-primary w-full"
+            >
+              Xem lịch vừa đề xuất →
+            </Link>
+          )}
           <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
             <button type="button" onClick={() => setOpen(false)} className="button-outline">
               Hủy
             </button>
             <button type="submit" className="button-primary">
               <Send size={16} />
-              Xem trước đề xuất
+              {audience === 'tenant' && roomId ? 'Gửi đề xuất mẫu' : 'Xem trước đề xuất'}
             </button>
           </div>
           <p className="text-caption text-muted">Bản dựng giao diện · Chưa gửi đề xuất thật.</p>

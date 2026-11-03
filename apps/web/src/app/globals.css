@@ -290,11 +290,11 @@ body:has(dialog[open]) {
   bottom: 0;
   padding-bottom: env(safe-area-inset-bottom);
 }
-.room-page {
+.room-page + footer {
   padding-bottom: calc(6rem + env(safe-area-inset-bottom));
 }
 @media (min-width: 64rem) {
-  .room-page {
+  .room-page + footer {
     padding-bottom: 0;
   }
 }

@@ -71,6 +71,7 @@ export interface ContactThread extends ContactThreadSource {
 }
 
 export interface ViewingAppointmentItem extends OverviewViewing {
+  note?: string;
   room: Pick<
     import('@dwell/types').RentalListing,
     'id' | 'title' | 'basePriceMonthly' | 'property'

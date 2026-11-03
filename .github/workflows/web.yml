@@ -35,6 +35,8 @@ jobs:
         run: npm run format:check --workspace=@dwell/web
       - name: Lint web
         run: npm run lint --workspace=@dwell/web
+      - name: Test shared preview state
+        run: npm run test --workspace=@dwell/web
       - name: Build shared types
         run: npm run build --workspace=@dwell/types
       - name: Generate route types

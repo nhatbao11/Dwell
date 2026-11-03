@@ -76,7 +76,7 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
         <div className="room-heading-actions items-center gap-2 self-start xl:pt-6">
           <SaveListingButton id={room.id} title={room.title} variant="outline" />
           <ShareListingButton id={room.id} title={room.title} />
-          <ReportListingButton title={room.title} />
+          <ReportListingButton roomId={room.id} title={room.title} />
         </div>
       </div>
     </>

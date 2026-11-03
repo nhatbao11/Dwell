@@ -1,5 +1,4 @@
 import type { RentalListing, RentalListingDetail } from '@dwell/types';
-import { SiteLayout } from '@/components/layout/SiteLayout';
 import { RoomHeading } from '@/features/rentals/components/detail/RoomHeading';
 import { RoomGallery } from '@/features/rentals/components/detail/RoomGallery';
 import { RoomFacts } from '@/features/rentals/components/detail/RoomFacts';
@@ -27,11 +26,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
     isPartOf: { '@type': 'WebSite', name: 'Dwell' },
   };
   return (
-    <SiteLayout
-      className="room-page"
-      footerVariant="compact"
-      bottomBar={<MobileRoomContact room={room} />}
-    >
+    <div className="room-page">
       <main id="noi-dung" className="page-container">
         <RoomHeading key={`heading-${room.id}`} room={room} />
         <RoomGallery key={`gallery-${room.id}`} photos={room.gallery} title={room.title} />
@@ -43,7 +38,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
             <RoomDescription room={room} />
             <RoomAmenities room={room} />
             <RoomLocation room={room} />
-            <RoomVerification title={room.title} />
+            <RoomVerification roomId={room.id} title={room.title} />
           </div>
           <RoomSidebar key={`sidebar-${room.id}`} room={room} />
         </div>
@@ -53,6 +48,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\u003c') }}
       />
-    </SiteLayout>
+      <MobileRoomContact room={room} />
+    </div>
   );
 }

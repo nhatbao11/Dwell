@@ -1,31 +1,20 @@
 import type { ReactNode } from 'react';
 import { Footer } from './Footer';
-import { Header, type HeaderUser } from './Header';
+import { Header } from './Header';
 
 interface SiteLayoutProps {
   children: ReactNode;
-  footerVariant?: 'full' | 'compact';
-  className?: string;
-  bottomBar?: ReactNode;
-  user?: HeaderUser;
+  footerVariant?: 'full' | 'compact' | 'none';
   activeNav?: string;
 }
 
 /** Public page shell; contains no rental data fetching or feature logic. */
-export function SiteLayout({
-  children,
-  footerVariant = 'full',
-  className,
-  bottomBar,
-  user,
-  activeNav,
-}: SiteLayoutProps) {
+export function SiteLayout({ children, footerVariant = 'full', activeNav }: SiteLayoutProps) {
   return (
-    <div className={className}>
-      <Header user={user} activeNav={activeNav} />
+    <div>
+      <Header activeNav={activeNav} />
       {children}
-      <Footer variant={footerVariant} />
-      {bottomBar}
+      {footerVariant !== 'none' && <Footer variant={footerVariant} />}
     </div>
   );
 }

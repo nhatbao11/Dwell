@@ -86,6 +86,28 @@ export function AccountMenu() {
           <ArrowRightLeft size={16} />
           {owner ? 'Chuyển sang tìm nhà' : 'Chuyển sang cho thuê'}
         </RoleLink>
+        <RoleLink
+          role={UserRole.TENANT}
+          href="/account/search"
+          onNavigate={close}
+          className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface"
+        >
+          Tìm gần công ty
+        </RoleLink>
+        <Link
+          href={`${roleHome(session.role)}/feedback`}
+          onClick={close}
+          className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface"
+        >
+          Gửi phản hồi
+        </Link>
+        <Link
+          href="/explore"
+          onClick={close}
+          className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface"
+        >
+          Tất cả chức năng
+        </Link>
         <button
           type="button"
           onClick={() => {

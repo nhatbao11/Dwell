@@ -1,7 +1,8 @@
 import Link from 'next/link';
+import { UserRole } from '@dwell/types';
+import { RoleLink } from '@/components/session/RoleLink';
 import { ChevronRight, X } from 'lucide-react';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { SiteLayout } from '@/components/layout/SiteLayout';
 import { getRentalTypeCounts, searchRentals } from './data/rentals.server';
 import type { RentalSearchParams } from './types';
 import {
@@ -32,7 +33,7 @@ export async function SearchPageView({
     ? `Cho thuê nhà tại ${query.district}, TP. Hồ Chí Minh`
     : 'Tìm một nơi ở phù hợp với bạn';
   return (
-    <SiteLayout footerVariant="compact">
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -62,6 +63,13 @@ export async function SearchPageView({
             <span className="inline-flex rounded-md border border-border bg-surface px-2.5 py-1 text-caption font-medium text-muted">
               Dữ liệu mẫu · Chưa được xác minh
             </span>
+            <RoleLink
+              role={UserRole.TENANT}
+              href="/account/search"
+              className="mt-4 inline-flex min-h-11 items-center gap-2 rounded-lg border border-border px-4 text-sm font-medium text-navy hover:bg-surface"
+            >
+              Tìm phòng gần công ty trên bản đồ →
+            </RoleLink>
             <div className="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-start">
               <div className="max-w-3xl">
                 <h1 className="section-title">{title}</h1>
@@ -175,13 +183,13 @@ export async function SearchPageView({
           </section>
         </div>
       </main>
-    </SiteLayout>
+    </>
   );
 }
 
 export function SearchPageSkeleton() {
   return (
-    <SiteLayout footerVariant="compact">
+    <>
       <main
         id="noi-dung"
         className="page-container py-12"
@@ -196,6 +204,6 @@ export function SearchPageSkeleton() {
           ))}
         </div>
       </main>
-    </SiteLayout>
+    </>
   );
 }

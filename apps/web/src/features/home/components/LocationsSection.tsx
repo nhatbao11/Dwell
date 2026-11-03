@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import type { RentalAreaSummary } from '@/features/rentals/types';
 import { listingSearchHref } from '@/lib/routes';
@@ -15,7 +16,7 @@ export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
       />
       <div className="mt-8 grid gap-x-12 md:grid-cols-2">
         {areas.map(({ district, province, listingCount }) => (
-          <a
+          <Link
             key={district}
             href={listingSearchHref(district)}
             className="group flex items-center justify-between gap-4 border-b border-border py-5 transition-colors hover:border-navy"
@@ -34,7 +35,7 @@ export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
                 className="text-navy transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
             </span>
-          </a>
+          </Link>
         ))}
       </div>
     </section>

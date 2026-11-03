@@ -13,6 +13,7 @@ Chạy từ thư mục gốc monorepo:
 npm install
 npm run dev:web
 npm run lint --workspace=@dwell/web
+npm run test --workspace=@dwell/web
 npm run typecheck --workspace=@dwell/web
 npm run format:check --workspace=@dwell/web
 npm run build --workspace=@dwell/web
@@ -26,63 +27,37 @@ npm run format --workspace=@dwell/web
 
 Mở URL mà Next.js in ra, mặc định `http://localhost:3000`. Nếu cổng đã được sử dụng, Next.js chọn cổng khác. Nội dung mẫu đang đặt `noindex`.
 
-## Cấu trúc hiện tại
+## Cấu trúc và quy tắc phụ thuộc
 
 ```text
 src/
-├── app/                           # Route, metadata, loading và not-found của Next.js
-│   ├── layout.tsx                 # Font, CSS toàn cục, metadata mặc định
-│   ├── page.tsx                   # Route trang chủ, gọi HomePageView
-│   ├── (auth)/                    # Layout tài khoản và routes login, register
-│   ├── search/                    # Trang tìm phòng, loading và metadata
-│   └── rooms/[id]/                # Route chi tiết, gọi RoomDetailView
-├── components/
-│   ├── layout/                    # SiteLayout, Header, Footer, MobileNavigation
-│   └── ui/                        # DialogAction, SectionHeading, PreviewAction
-├── config/
-│   └── navigation.ts              # Nội dung điều hướng dùng chung
-├── features/
-│   ├── auth/                      # View, form đăng nhập/đăng ký, kiểm tra đầu vào
-│   ├── home/
-│   │   ├── HomePageView.tsx        # Ghép trang và truyền dữ liệu cho các section
-│   │   └── components/            # Hero, HomeRentalResults, RecentListings...
-│   └── rentals/
-│       ├── SearchPageView.tsx      # Trang kết quả và bộ lọc nâng cao
-│       ├── RoomDetailView.tsx      # Ghép các phần của trang chi tiết
-│       ├── components/
-│       │   ├── RoomCard.tsx
-│       │   ├── RoomDetailsLink.tsx
-│       │   ├── SaveListingButton.tsx
-│       │   ├── CostBreakdown.tsx
-│       │   ├── (auth)/                    # Layout tài khoản và routes login, register
-│   ├── search/            # Form và kết quả tìm kiếm
-│       │   └── detail/            # Gallery, chi phí, điều kiện, sidebar...
-│       ├── config/                # Lựa chọn bộ lọc, nhãn và icon tiện ích
-│       ├── data/
-│       │   └── rentals.server.ts  # Đầu mối đọc dữ liệu, chỉ chạy trên server
-│       ├── hooks/
-│       │   └── useSavedRoom.ts    # Lưu tin trên trình duyệt
-│       ├── mocks/                 # Fixtures và truy vấn tạm trên dữ liệu mẫu
-│       ├── utils/                 # Tổng phí minh họa, xử lý query URL
-│       └── types.ts               # Kiểu riêng cho Web: query, kết quả, thống kê khu vực
-└── lib/
-    ├── format.ts                  # Định dạng tiền và ngày
-    └── routes.ts                  # Tạo URL công khai
+├── app/
+│   ├── layout.tsx                 # HTML, font, provider thực sự dùng toàn ứng dụng
+│   ├── (site)/                    # Header công khai dùng chung khi chuyển trang
+│   │   ├── (home)/                # Trang chủ + footer đầy đủ
+│   │   └── (browse)/              # Tìm kiếm, chi tiết phòng, khám phá + footer gọn
+│   ├── (auth)/                    # Đăng nhập, đăng ký
+│   ├── account/                   # Không gian người thuê
+│   ├── landlord/                  # Không gian chủ nhà và đăng tin
+│   ├── admin/                     # Không gian quản trị
+│   ├── collaborator/              # Không gian cộng tác viên
+│   ├── dashboard/                 # Điểm vào theo phiên mẫu
+│   └── saved/                     # Tin và tìm kiếm đã lưu
+├── components/                    # Layout, UI, thông báo và phiên dùng chung
+├── features/                      # Mã theo chức năng: home, rentals, account, ...
+├── config/                        # Cấu hình dùng chung, không phụ thuộc feature
+└── lib/                           # Tiện ích dùng chung, không phụ thuộc feature
 ```
 
-Các model và API contract dùng chung với API/Mobile vẫn ở `packages/types` (`@dwell/types`). Props, trạng thái giao diện và kiểu query của Web nằm trong Web.
+Các thư mục trong ngoặc là route group và không xuất hiện trong URL. Các kiểu nghiệp vụ dùng chung với API/Mobile vẫn nằm trong `packages/types` (`@dwell/types`); kiểu trạng thái và hiển thị riêng nằm trong feature Web.
 
-## Quy tắc phụ thuộc
+- `app` quản lý route, layout, metadata, loading và boundary; view lớn nằm trong `features`.
+- `components`, `lib` và `config` không import feature. `rentals` không import `home`.
+- Dữ liệu mẫu đi qua `features/*/data`; component không import trực tiếp `mocks`. Khi nối Backend, thay đầu mối dữ liệu bằng REST API và giữ nghiệp vụ lõi trong API.
+- Provider phản hồi chỉ được gắn ở route phản hồi/Admin; provider CTV chỉ ở khu vực CTV/Admin CTV. Bộ nhớ mẫu dùng chung giữa các màn trong tab và mất khi tải lại.
+- `SavedDataProvider` vẫn ở root vì bookmark và badge xuất hiện ở nhiều route. Đây là dữ liệu mẫu giới hạn, không phải kiến trúc tải dữ liệu thật.
 
-- `app` xử lý phần đặc thù Next.js và gọi các view của feature. Page/layout gốc giữ là Server Components.
-- `features/home` có thể ghép các thành phần của `features/rentals`. `rentals` không import ngược `home`.
-- `components/layout`, `components/ui`, `lib`, `config` không import feature. Giao diện chung nhận dữ liệu qua props nếu cần.
-- Mã ngoài `mocks` và `data` không được import fixtures trực tiếp. Mọi lần đọc dữ liệu đi qua `features/rentals/data/rentals.server.ts`.
-- `rentals.server.ts` và fixtures được đánh dấu `server-only`, không được đưa vào Client Components.
-- Lọc và sắp xếp hiện tại trong `mocks/rental-source.ts` chỉ mô phỏng kết quả. Khi có Backend, tìm kiếm và xếp hạng thuộc REST API `/api/v1/...`; thay lời gọi ở đầu mối dữ liệu, không đưa Prisma hoặc nghiệp vụ lõi vào Next.js.
-- Giữ tiện ích chung ở `lib`; hàm riêng của thuê phòng như `fixedMonthlyCost` ở `features/rentals/utils`.
-
-Các hướng phụ thuộc trên được kiểm tra bằng ESLint. Prettier quản lý định dạng mã nguồn. Không tạo trước `stores`, client API hoặc tính năng mới khi chưa có nhu cầu.
+Xem [giải thích layout, nguồn dữ liệu, những gì đã dọn và việc cần làm khi tích hợp Backend](../../docs/web-architecture.md).
 
 ## Các luồng hiện có
 
@@ -92,7 +67,7 @@ Các hướng phụ thuộc trên được kiểm tra bằng ESLint. Prettier qu
 - `useSavedRoom` đồng bộ lưu/bỏ lưu qua `localStorage` giữa trang chủ và chi tiết. Chia sẻ dùng Web Share, clipboard hoặc liên kết sao chép thủ công.
 - Liên hệ, báo cáo, xác thực và đăng tin hiện là giao diện thử nghiệm, chưa gửi yêu cầu thật đến Backend.
 - Bảng phí và tổng cố định dùng chung `CostBreakdown` / `fixedMonthlyCost`. Studio tính mẫu cho **1 người + 1 xe máy**, tổng 5.000.000 đ/tháng; tiền cọc, điện sử dụng và khoản chưa biết được tách riêng.
-- `SiteLayout` dùng Footer đầy đủ cho trang chủ và Footer gọn cho trang chi tiết, loading, not-found.
+- Route group `(site)` giữ header chung; `(home)` dùng footer đầy đủ, `(browse)` dùng footer gọn. Nội dung loading không tự bọc lại header/footer.
 
 ## Typography và responsive
 
@@ -203,3 +178,26 @@ Bắt đầu từ `/login`: chọn **Người thuê** hoặc **Chủ nhà** tron
 - Bản nháp chủ nhà: khóa theo tài khoản và từng tin, tránh đọc nhầm bản nháp khi đổi tài khoản. Nội dung vẫn chỉ lưu cục bộ.
 
 Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì phiên mẫu chỉ có sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi có session từ API/cookie, cần thiết kế lại server rendering và kiểm tra quyền thực tế.
+
+## Khu vực quản trị
+
+Giao diện mẫu tại `/admin/users` và `/admin/moderation`, gồm hồ sơ người dùng với
+năm tab, ghi chú nội bộ, lịch sử quản trị và luồng kiểm duyệt tin đăng. Xem
+[đường dẫn, tương tác và giới hạn bản mẫu](../../docs/admin-preview.md).
+
+## Khu vực cộng tác viên
+
+Mở `/collaborator` để xem công việc, lịch dẫn khách, lịch sử và cài đặt của CTV.
+Phía quản trị tại `/admin/collaborators` dùng chung trạng thái mẫu khi điều hướng
+client. Xem [hướng dẫn bản mẫu CTV](../../docs/collaborator-preview.md) để thử các luồng.
+
+## Tìm trọ quanh công ty và phản hồi
+
+Mở `/account/search` để tìm trong bán kính 5 km trên bản đồ và danh sách.
+Người thuê gửi phản hồi tại `/account/feedback`, chủ nhà tại `/landlord/feedback`;
+Admin xử lý tại `/admin/feedback` với trạng thái mẫu dùng chung khi điều hướng.
+Xem [cách thử và phạm vi dữ liệu mẫu](../../docs/workplace-feedback-preview.md).
+
+## Điều hướng và thao tác từ đầu đến cuối
+
+Từ trang chủ, bấm **Khu vực** (biểu tượng hai mũi tên trên điện thoại) → **Tất cả chức năng**. Không cần nhập URL riêng cho từng khu vực. Xem [hướng dẫn thao tác liên tục và phạm vi logic mẫu](../../docs/connected-preview.md).

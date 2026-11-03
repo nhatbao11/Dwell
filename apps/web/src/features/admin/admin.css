@@ -1,0 +1,194 @@
+.admin-workspace .admin-button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 1px solid #cfd8e6;
+  border-radius: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  color: #193158;
+  font-size: 13px;
+  line-height: 1.5;
+  font-weight: 500;
+}
+.admin-workspace .admin-button:hover {
+  background: #f5f7fa;
+}
+.admin-workspace .admin-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.admin-workspace .admin-button-primary {
+  background: #193158;
+  border-color: #193158;
+  color: white;
+}
+.admin-workspace .admin-button-primary:hover {
+  background: #254573;
+}
+.admin-workspace .admin-panel {
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid #e1e6ed;
+  border-radius: 13px;
+  background: #fff;
+}
+.admin-workspace .admin-stat {
+  min-width: 0;
+  border: 1px solid #e1e6ed;
+  border-radius: 13px;
+  background: white;
+  padding: 16px;
+}
+.admin-workspace .admin-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.admin-workspace .admin-table th {
+  padding: 12px 16px;
+  color: #596779;
+  font-size: 12px;
+  font-weight: 500;
+  border-bottom: 1px solid #e1e6ed;
+}
+.admin-workspace .admin-table td {
+  padding: 10px 16px;
+  border-bottom: 1px solid #edf0f5;
+  vertical-align: middle;
+}
+.admin-workspace .admin-table tr:last-child td {
+  border-bottom: 0;
+}
+.admin-workspace .admin-table tbody tr:hover {
+  background: #fafbfe;
+}
+.admin-workspace .admin-page {
+  display: flex;
+  min-width: 34px;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+}
+.admin-workspace .admin-page:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+.admin-workspace .admin-page:hover:not(:disabled) {
+  background: #eef3fa;
+}
+.admin-workspace .admin-badge {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 5px;
+  padding: 3px 7px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.admin-workspace .admin-badge-success {
+  color: #047857;
+  background: #ecfdf5;
+}
+.admin-workspace .admin-badge-warning {
+  color: #9a4300;
+  background: #fff8e6;
+}
+.admin-workspace .admin-badge-danger {
+  color: #b91c1c;
+  background: #fef2f2;
+}
+.admin-workspace .admin-badge-info {
+  color: #2357a6;
+  background: #eef3fa;
+}
+.admin-workspace .admin-badge-neutral {
+  color: #596779;
+  background: #f3f4f6;
+}
+.admin-workspace .admin-input {
+  width: 100%;
+  min-height: 43px;
+  border: 1px solid #cfd8e6;
+  border-radius: 8px;
+  background: #fff;
+  padding: 9px 12px;
+  font-size: 13px;
+  color: #193158;
+}
+.admin-workspace .admin-input::placeholder {
+  color: #7b8798;
+}
+.admin-workspace .admin-input:focus {
+  outline-offset: 2px;
+}
+.admin-workspace .admin-link {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 5px;
+  font-weight: 500;
+  color: #193158;
+}
+.admin-workspace .admin-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .admin-workspace button,
+  .admin-workspace a {
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+}
+
+.admin-workspace button.admin-stat[aria-pressed='true'] {
+  border-color: #9aacc5;
+  background: #f4f7fc;
+}
+
+.admin-workspace .admin-progress {
+  display: block;
+  width: 100%;
+  height: 6px;
+  border: 0;
+  border-radius: 8px;
+  overflow: hidden;
+  background: #edf0f5;
+  accent-color: #193158;
+}
+.admin-workspace .admin-progress::-webkit-progress-bar {
+  background: #edf0f5;
+}
+.admin-workspace .admin-progress::-webkit-progress-value {
+  background: #193158;
+  border-radius: 8px;
+}
+.admin-workspace .admin-check-button {
+  border: 1px solid #cfd8e6;
+  border-radius: 5px;
+  padding: 5px 7px;
+  font-size: 11px;
+}
+.admin-workspace .admin-check-button[aria-pressed='true'] {
+  background: #eef3fa;
+  border-color: #9aacc5;
+  font-weight: 600;
+}
+.admin-workspace .admin-check-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+.admin-workspace input[type='checkbox'] {
+  accent-color: #193158;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}

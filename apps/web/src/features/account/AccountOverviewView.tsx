@@ -2,18 +2,12 @@
 import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
 import Link from 'next/link';
 import { Search, ArrowRight } from 'lucide-react';
-import type { SavedListingItem } from '@/features/rentals/types';
 import type { AccountActivityData } from './types';
 import { OverviewStats } from './components/OverviewStats';
 import { AttentionSection } from './components/AttentionSection';
 import { OverviewListingCard } from './components/OverviewListingCard';
 
-export function AccountOverviewView({
-  activity,
-}: {
-  saved: SavedListingItem[];
-  activity: AccountActivityData;
-}) {
+export function AccountOverviewView({ activity }: { activity: AccountActivityData }) {
   const { items: saved } = useSavedRentals();
   const recent = saved.slice(0, 3);
   return (
@@ -30,6 +24,18 @@ export function AccountOverviewView({
           Tiếp tục tìm nhà
         </Link>
       </div>
+      <nav aria-label="Thao tác nhanh" className="mt-5 flex flex-wrap gap-3">
+        {[
+          ['/account/search', 'Tìm gần công ty'],
+          ['/account/messages', 'Liên hệ chủ nhà'],
+          ['/account/viewings', 'Lịch xem phòng'],
+          ['/account/feedback', 'Gửi phản hồi'],
+        ].map(([href, label]) => (
+          <Link key={href} href={href} className="button-outline text-sm">
+            {label}
+          </Link>
+        ))}
+      </nav>
       <OverviewStats
         savedCount={saved.length}
         changedPriceCount={
