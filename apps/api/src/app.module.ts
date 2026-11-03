@@ -1,0 +1,15 @@
+import { Module } from "@nestjs/common";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
+import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
+import { ResponseInterceptor } from "./common/interceptors/response.interceptor.js";
+import { AuthModule } from "./modules/auth/auth.module.js";
+import { HealthModule } from "./modules/health/health.module.js";
+
+@Module({
+  imports: [HealthModule, AuthModule],
+  providers: [
+    { provide: APP_FILTER, useClass: HttpExceptionFilter },
+    { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },
+  ],
+})
+export class AppModule {}

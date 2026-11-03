@@ -160,3 +160,7 @@ thiết kế ở bước riêng khi mở giai đoạn 2.
 Tham khảo: [Supabase Schema Designer](https://supabase.com/features/visual-schema-designer),
 [PostGIS](https://supabase.com/docs/guides/database/extensions/postgis),
 [Custom schemas](https://supabase.com/docs/guides/api/using-custom-schemas).
+
+## Đánh giá lại theo báo cáo vận hành ngày 03/11/2026
+
+Bản 26 bảng trên chưa bao phủ mua gói/lượt đăng, hóa đơn dịch vụ Dwell và phân công CTV. Xem [bộ tài liệu thảo luận mới](discussion/README.md): đánh giá 31 rule, mô hình/ERD đề xuất và 23 activity diagrams. Đây là thiết kế để thảo luận, chưa sửa SQL cũ và chưa áp dụng lên Supabase.

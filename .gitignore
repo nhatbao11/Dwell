@@ -46,3 +46,9 @@ Thumbs.db
 # Testing & Coverage
 coverage/
 .nyc_output/
+
+# Generated Prisma client
+apps/api/src/generated/
+
+# Local PostgreSQL CA certificate path used by .env
+apps/api/.certs/

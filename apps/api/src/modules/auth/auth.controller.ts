@@ -1,0 +1,128 @@
+import { CurrentUser } from "./decorators/current-user.decorator.js";
+import type { AuthPrincipal } from "./auth.interface.js";
+import { JwtAuthGuard } from "./guards/jwt-auth.guard.js";
+import { RolesGuard } from "./guards/roles.guard.js";
+import { SessionsService } from "./sessions.service.js";
+import { LoginDto } from "./dto/login.dto.js";
+import { RefreshTokenDto } from "./dto/refresh-token.dto.js";
+import {
+  LoginResponseDto,
+  RefreshResponseDto,
+  LogoutResponseDto,
+} from "./dto/token-response.dto.js";
+import {
+  ApiBearerAuth,
+  ApiOkResponse,
+  ApiUnauthorizedResponse,
+} from "@nestjs/swagger";
+import {
+  Body,
+  Controller,
+  Post,
+  Get,
+  HttpCode,
+  Header,
+  UseGuards,
+} from "@nestjs/common";
+import {
+  ApiBadRequestResponse,
+  ApiConflictResponse,
+  ApiCreatedResponse,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
+import { AuthService } from "./auth.service.js";
+import { RegisterDto } from "./dto/register.dto.js";
+import { RegisterResponseDto } from "./dto/register-response.dto.js";
+
+@ApiTags("Auth")
+@Controller("auth")
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly sessions: SessionsService,
+  ) {}
+
+  @Post("register")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Tạo tài khoản người thuê hoặc chủ trọ (chưa xác minh liên hệ)",
+  })
+  @ApiCreatedResponse({ type: RegisterResponseDto })
+  @ApiBadRequestResponse({
+    description: "Dữ liệu không hợp lệ hoặc có trường thừa.",
+  })
+  @ApiConflictResponse({
+    description: "EMAIL_ALREADY_EXISTS: email đã được sử dụng.",
+  })
+  @ApiResponse({
+    status: 429,
+    description: "Quá nhiều yêu cầu đăng ký; thử lại sau.",
+  })
+  register(@Body() input: RegisterDto) {
+    return this.auth.register(input);
+  }
+
+  @Post("login")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: "Đăng nhập bằng email và mật khẩu" })
+  @ApiOkResponse({ type: LoginResponseDto })
+  @ApiUnauthorizedResponse({
+    description: "Email/mật khẩu sai hoặc tài khoản bị vô hiệu hóa",
+  })
+  @ApiBadRequestResponse({ description: "Dữ liệu đăng nhập không hợp lệ" })
+  @ApiResponse({ status: 429, description: "Quá nhiều yêu cầu đăng nhập" })
+  login(@Body() input: LoginDto) {
+    return this.sessions.login(input);
+  }
+
+  @Post("refresh")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 20, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Đổi refresh token lấy cặp token mới; token cũ chỉ dùng một lần",
+  })
+  @ApiOkResponse({ type: RefreshResponseDto })
+  @ApiUnauthorizedResponse({
+    description: "Refresh token sai, hết hạn, đã dùng hoặc phiên bị thu hồi",
+  })
+  @ApiBadRequestResponse({ description: "Body phải chứa refreshToken hợp lệ" })
+  @ApiResponse({ status: 429, description: "Quá nhiều yêu cầu làm mới token" })
+  refresh(@Body() input: RefreshTokenDto) {
+    return this.sessions.refresh(input.refreshToken);
+  }
+
+  @Get("me")
+  @Header("Cache-Control", "no-store")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Đọc tài khoản đang đăng nhập; vai trò lấy trực tiếp từ database",
+  })
+  @ApiOkResponse({ type: RegisterResponseDto })
+  @ApiUnauthorizedResponse({
+    description: "Access token hoặc phiên không hợp lệ",
+  })
+  me(@CurrentUser() principal: AuthPrincipal) {
+    return principal.user;
+  }
+
+  @Post("logout")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Thu hồi phiên hiện tại trên thiết bị này" })
+  @ApiOkResponse({ type: LogoutResponseDto })
+  @ApiUnauthorizedResponse({
+    description: "Access token hoặc phiên không hợp lệ",
+  })
+  logout(@CurrentUser() principal: AuthPrincipal) {
+    return this.sessions.logout(principal);
+  }
+}

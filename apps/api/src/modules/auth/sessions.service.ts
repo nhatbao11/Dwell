@@ -1,0 +1,264 @@
+import { Injectable, UnauthorizedException } from "@nestjs/common";
+import { JwtService } from "@nestjs/jwt";
+import { createHash, randomUUID } from "node:crypto";
+import { PrismaService } from "../../database/prisma.service.js";
+import {
+  AuthConfig,
+  ACCESS_TOKEN_TTL_SECONDS,
+  SESSION_TTL_SECONDS,
+  TOKEN_ISSUER,
+  ACCESS_AUDIENCE,
+  REFRESH_AUDIENCE,
+} from "../../config/auth.config.js";
+import { Prisma } from "../../generated/prisma/client.js";
+import { PasswordService } from "./password.service.js";
+import type { LoginDto } from "./dto/login.dto.js";
+import type { AuthPrincipal } from "./auth.interface.js";
+
+const publicUserSelect = {
+  id: true,
+  fullName: true,
+  email: true,
+  phone: true,
+  emailVerifiedAt: true,
+  phoneVerifiedAt: true,
+  createdAt: true,
+  roles: { select: { roleCode: true } },
+} satisfies Prisma.UserSelect;
+type PublicUser = Prisma.UserGetPayload<{ select: typeof publicUserSelect }>;
+function serializeUser(user: PublicUser) {
+  return {
+    id: user.id,
+    fullName: user.fullName,
+    email: user.email,
+    phone: user.phone,
+    emailVerifiedAt: user.emailVerifiedAt,
+    phoneVerifiedAt: user.phoneVerifiedAt,
+    createdAt: user.createdAt,
+    roles: user.roles.map((role) => role.roleCode),
+  };
+}
+function hashToken(token: string): string {
+  return createHash("sha256").update(token).digest("hex");
+}
+interface Claims {
+  sub: string;
+  sid: string;
+  jti: string;
+  type: "access" | "refresh";
+  exp: number;
+}
+
+@Injectable()
+export class SessionsService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly passwords: PasswordService,
+    private readonly jwt: JwtService,
+    private readonly config: AuthConfig,
+  ) {}
+
+  async login(input: LoginDto) {
+    const user = await this.prisma.user.findUnique({
+      where: { email: input.email.trim().toLowerCase() },
+      select: { ...publicUserSelect, passwordHash: true, disabledAt: true },
+    });
+    const valid = await this.passwords.verify(
+      input.password,
+      user?.passwordHash,
+    );
+    if (!user || !valid || user.disabledAt) {
+      throw new UnauthorizedException({
+        code: "INVALID_CREDENTIALS",
+        message: "Email hoặc mật khẩu không đúng.",
+      });
+    }
+    const sessionId = randomUUID();
+    const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
+    const tokens = await this.prisma.$transaction(async (tx) => {
+      // Serialize account disabling/deletion with session creation.
+      const active = await tx.$queryRaw<{ id: string }[]>(
+        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id}::uuid AND disabled_at IS NULL FOR UPDATE`,
+      );
+      if (!active.length) throw new UnauthorizedException();
+      await tx.authSession.create({
+        data: { id: sessionId, userId: user.id, expiresAt },
+      });
+      return this.issueTokens(tx, user.id, sessionId, expiresAt);
+    });
+    // Do not spread the login DB record: it includes the credential hash.
+    return { ...tokens, user: serializeUser(user) };
+  }
+
+  private async verify(
+    token: string,
+    type: "access" | "refresh",
+  ): Promise<Claims> {
+    let claims: Partial<Claims>;
+    try {
+      claims = await this.jwt.verifyAsync<Partial<Claims>>(token, {
+        secret:
+          type === "access"
+            ? this.config.accessSecret
+            : this.config.refreshSecret,
+        algorithms: ["HS256"],
+        issuer: TOKEN_ISSUER,
+        audience: type === "access" ? ACCESS_AUDIENCE : REFRESH_AUDIENCE,
+      });
+    } catch {
+      throw new UnauthorizedException();
+    }
+    const uuid =
+      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+    if (
+      claims.type !== type ||
+      typeof claims.sub !== "string" ||
+      !uuid.test(claims.sub) ||
+      typeof claims.sid !== "string" ||
+      !uuid.test(claims.sid) ||
+      typeof claims.jti !== "string" ||
+      !uuid.test(claims.jti) ||
+      typeof claims.exp !== "number"
+    )
+      throw new UnauthorizedException();
+    return claims as Claims;
+  }
+
+  private async issueTokens(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    sessionId: string,
+    expiresAt: Date,
+  ) {
+    const refreshId = randomUUID();
+    const refreshExp = Math.floor(expiresAt.getTime() / 1000);
+    const [accessToken, refreshToken] = await Promise.all([
+      this.jwt.signAsync(
+        { sub: userId, sid: sessionId, type: "access" },
+        {
+          secret: this.config.accessSecret,
+          algorithm: "HS256",
+          issuer: TOKEN_ISSUER,
+          audience: ACCESS_AUDIENCE,
+          jwtid: randomUUID(),
+          expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        },
+      ),
+      this.jwt.signAsync(
+        { sub: userId, sid: sessionId, type: "refresh", exp: refreshExp },
+        {
+          secret: this.config.refreshSecret,
+          algorithm: "HS256",
+          issuer: TOKEN_ISSUER,
+          audience: REFRESH_AUDIENCE,
+          jwtid: refreshId,
+        },
+      ),
+    ]);
+    await tx.refreshToken.create({
+      data: {
+        id: refreshId,
+        sessionId,
+        tokenHash: hashToken(refreshToken),
+        expiresAt: new Date(refreshExp * 1000),
+      },
+    });
+    return {
+      accessToken,
+      refreshToken,
+      tokenType: "Bearer",
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      refreshExpiresAt: new Date(refreshExp * 1000).toISOString(),
+    };
+  }
+
+  async authenticate(accessToken: string): Promise<AuthPrincipal> {
+    const claims = await this.verify(accessToken, "access");
+    const session = await this.prisma.authSession.findUnique({
+      where: { id: claims.sid },
+      select: {
+        userId: true,
+        revokedAt: true,
+        expiresAt: true,
+        user: { select: { ...publicUserSelect, disabledAt: true } },
+      },
+    });
+    if (
+      !session ||
+      session.userId !== claims.sub ||
+      session.revokedAt ||
+      session.expiresAt <= new Date() ||
+      session.user.disabledAt
+    )
+      throw new UnauthorizedException();
+    return { sessionId: claims.sid, user: serializeUser(session.user) };
+  }
+
+  async refresh(rawToken: string) {
+    const claims = await this.verify(rawToken, "refresh");
+    const result = await this.prisma.$transaction(async (tx) => {
+      // One lock per session serializes rotation, replay detection and logout.
+      await tx.$queryRaw(
+        Prisma.sql`SELECT id FROM dwell.auth_sessions WHERE id = ${claims.sid}::uuid FOR UPDATE`,
+      );
+      const session = await tx.authSession.findUnique({
+        where: { id: claims.sid },
+        include: { user: { select: { disabledAt: true } } },
+      });
+      if (
+        !session ||
+        session.userId !== claims.sub ||
+        session.revokedAt ||
+        session.expiresAt <= new Date() ||
+        session.user.disabledAt
+      )
+        return null;
+      const token = await tx.refreshToken.findUnique({
+        where: { id: claims.jti },
+      });
+      if (
+        !token ||
+        token.sessionId !== session.id ||
+        token.tokenHash !== hashToken(rawToken) ||
+        token.expiresAt <= new Date()
+      )
+        return null;
+      if (token.usedAt) {
+        // Return instead of throwing here: revocation must COMMIT before the 401.
+        await tx.authSession.update({
+          where: { id: session.id },
+          data: { revokedAt: new Date() },
+        });
+        return null;
+      }
+      await tx.refreshToken.update({
+        where: { id: token.id },
+        data: { usedAt: new Date() },
+      });
+      return this.issueTokens(
+        tx,
+        session.userId,
+        session.id,
+        session.expiresAt,
+      );
+    });
+    if (!result)
+      throw new UnauthorizedException({
+        code: "INVALID_REFRESH_TOKEN",
+        message: "Phiên không hợp lệ hoặc đã hết hạn. Vui lòng đăng nhập lại.",
+      });
+    return result;
+  }
+
+  async logout(principal: AuthPrincipal) {
+    await this.prisma.authSession.updateMany({
+      where: {
+        id: principal.sessionId,
+        userId: principal.user.id,
+        revokedAt: null,
+      },
+      data: { revokedAt: new Date() },
+    });
+    return { loggedOut: true };
+  }
+}
