@@ -1,6 +1,6 @@
 'use client';
 import { useId, cloneElement, type ReactElement, type ReactNode } from 'react';
-import { CheckCircle2, AlertCircle, Search } from 'lucide-react';
+import { CheckCircle2, AlertCircle, Search } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './CollaborationProvider';
@@ -157,7 +157,7 @@ export function ConfirmationLine({ label, confirmed }: { label: string; confirme
   const Icon = confirmed ? CheckCircle2 : AlertCircle;
   return (
     <span
-      className={`inline-flex items-center gap-1 text-xs ${confirmed ? 'text-emerald-700' : 'text-orange-700'}`}
+      className={`inline-flex items-center gap-1 text-xs ${confirmed ? 'text-success' : 'text-warning'}`}
     >
       <Icon size={13} />
       {label}: {confirmed ? 'Đã xác nhận' : 'Chưa xác nhận'}

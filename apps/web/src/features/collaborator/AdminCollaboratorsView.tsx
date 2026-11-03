@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Briefcase, CalendarDays, CheckCircle2, Clock3, Users } from 'lucide-react';
+import { Briefcase, CalendarDays, CheckCircle2, Clock3, Users } from '@/components/ui/icons';
 import { AppointmentStatus } from '@dwell/types';
 import { DataTable, Panel, Pagination, StatCard, usePage } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './components/CollaborationProvider';

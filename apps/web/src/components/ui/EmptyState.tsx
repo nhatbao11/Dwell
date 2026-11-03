@@ -1,4 +1,4 @@
-import { SearchX, type LucideIcon } from 'lucide-react';
+import { SearchX, type LucideIcon } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 
 export function EmptyState({
@@ -14,7 +14,7 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-xl border border-dashed border-border bg-white px-5 py-10 text-center sm:py-14">
-      <Icon size={32} strokeWidth={1.5} className="mx-auto text-muted" aria-hidden="true" />
+      <Icon size={32} className="mx-auto text-muted" aria-hidden="true" />
       <h2 className="mt-4 text-lg font-medium text-navy">{title}</h2>
       <p className="mx-auto mt-2 max-w-lg text-body text-muted">{description}</p>
       {actions && <div className="mt-5 flex flex-wrap justify-center gap-3">{actions}</div>}

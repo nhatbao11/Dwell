@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays } from '@/components/ui/icons';
 import { AppointmentStatus } from '@dwell/types';
 import { viewingAppointmentsHref } from '@/lib/routes';
 import { getViewingStatus } from '../../config/viewing-status';

@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { CheckCircle, Clock3, Inbox, MessageSquare } from 'lucide-react';
+import { CheckCircle, Clock3, Inbox, MessageSquare } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './components/AdminProvider';

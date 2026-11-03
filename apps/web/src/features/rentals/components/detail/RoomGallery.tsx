@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import { useId, useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, Images, Info, Maximize2, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Images, Info, Maximize2, X } from '@/components/ui/icons';
 import type { RentalPhoto, RentalPhotoCategory } from '@dwell/types';
 
 const labels: Record<RentalPhotoCategory, string> = {

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
-import { ArrowLeft, ArrowUpRight } from 'lucide-react';
+import { ArrowLeft, ArrowUpRight } from '@/components/ui/icons';
 import { useViewingRequests } from '../../hooks/useViewingRequests';
 import { ViewingRequestAction } from './ViewingRequestAction';
 import { formatMoney } from '@/lib/format';
@@ -46,7 +46,7 @@ export function ConversationPanel({
         >
           <ArrowLeft size={20} />
         </button>
-        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef3fa] text-sm font-semibold text-navy">
+        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-info-soft text-sm font-semibold text-navy">
           {thread.ownerInitials}
         </span>
         <div className="min-w-0">

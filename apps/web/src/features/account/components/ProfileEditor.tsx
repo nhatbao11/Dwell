@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { Pencil } from 'lucide-react';
+import { Pencil } from '@/components/ui/icons';
 import { useDemoSession, updateDemoProfile } from '@/lib/demo-session';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { Alert } from '@/components/ui/Alert';

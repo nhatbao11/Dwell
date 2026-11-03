@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/Alert';
 import { useState, useEffect, useRef } from 'react';
 import { useSearchParams } from 'next/navigation';
 import Link from 'next/link';
-import { ArrowLeft, Search } from 'lucide-react';
+import { ArrowLeft, Search } from '@/components/ui/icons';
 import { MessageBubble } from '@/features/account/components/messages/MessageBubble';
 import { MessageComposer } from '@/features/account/components/messages/MessageComposer';
 import { ViewingRequestAction } from '@/features/account/components/messages/ViewingRequestAction';
@@ -128,7 +128,7 @@ export function MessagesView() {
                   key={o.id}
                   onClick={() => filter(o.id)}
                   aria-pressed={status === o.id}
-                  className={`min-h-11 rounded-lg px-2 text-caption ${status === o.id ? 'bg-[#eef3fa] font-medium text-navy' : 'text-muted'}`}
+                  className={`min-h-11 rounded-lg px-2 text-caption ${status === o.id ? 'bg-info-soft font-medium text-navy' : 'text-muted'}`}
                 >
                   {o.label} {o.count}
                 </button>
@@ -141,7 +141,7 @@ export function MessagesView() {
                 type="button"
                 key={t.id}
                 onClick={() => select(t.id)}
-                className={`flex min-h-28 w-full gap-3 border-b border-border p-4 text-left ${thread?.id === t.id ? 'bg-[#eef3fa]' : 'hover:bg-surface'}`}
+                className={`flex min-h-28 w-full gap-3 border-b border-border p-4 text-left ${thread?.id === t.id ? 'bg-info-soft' : 'hover:bg-surface'}`}
               >
                 <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-caption font-semibold text-navy">
                   {t.initials}
@@ -187,7 +187,7 @@ export function MessagesView() {
                 >
                   <ArrowLeft size={19} />
                 </button>
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-[#eef3fa] text-sm text-navy">
+                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-info-soft text-sm text-navy">
                   {thread.initials}
                 </span>
                 <div className="min-w-0">

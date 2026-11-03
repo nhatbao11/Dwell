@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Briefcase, CalendarDays, CheckCircle2, Clock3 } from 'lucide-react';
+import { Briefcase, CalendarDays, CheckCircle2, Clock3 } from '@/components/ui/icons';
 import { Panel, StatCard } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './components/CollaborationProvider';
 import { PageHeading, PreviewGate, Status } from './components/CollaborationUI';

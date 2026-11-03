@@ -13,7 +13,7 @@ import {
   Ellipsis,
   CheckCircle2,
   FileText,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { Panel, DetailRows, WorkspaceDialog, WorkspaceField } from '@/components/ui/WorkspaceUI';
 import { useFeedback } from './FeedbackProvider';
@@ -93,7 +93,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
         {selected ? (
           <Panel>
             <div className="space-y-5 p-5">
-              <CheckCircle2 size={40} className="text-emerald-700" />
+              <CheckCircle2 size={40} className="text-success" />
               <h2 className="text-xl font-semibold">Đã lưu phản hồi trong bản mẫu</h2>
               <p className="text-sm text-muted">
                 Bạn có thể theo dõi tiến độ trong mục Phản hồi của tôi.
@@ -169,7 +169,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                     return (
                       <label
                         key={value}
-                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${category === value ? 'border-navy bg-blue-50/50' : 'border-border hover:bg-slate-50'}`}
+                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${category === value ? 'border-navy bg-info-soft/50' : 'border-border hover:bg-slate-50'}`}
                       >
                         <input
                           className="mt-1 accent-navy"
@@ -194,11 +194,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                   })}
                 </div>
                 {errors.category && (
-                  <p
-                    id="feedback-category-error"
-                    role="alert"
-                    className="mt-2 text-xs text-red-700"
-                  >
+                  <p id="feedback-category-error" role="alert" className="mt-2 text-xs text-error">
                     {errors.category}
                   </p>
                 )}
@@ -312,7 +308,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                   phản hồi nhằm kiểm tra và hỗ trợ xử lý vấn đề.
                 </label>
                 {errors.consent && (
-                  <p role="alert" className="mt-2 text-xs text-red-700">
+                  <p role="alert" className="mt-2 text-xs text-error">
                     {errors.consent}
                   </p>
                 )}

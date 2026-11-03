@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Boxes, CircleCheck, CirclePause, FileCheck, Plus } from 'lucide-react';
+import { Boxes, CircleCheck, CirclePause, FileCheck, Plus } from '@/components/ui/icons';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './components/AdminProvider';
 import { useOperations } from './components/OperationsProvider';
@@ -134,7 +134,7 @@ export function AdminServicesView() {
                   <Link href={`/admin/services/${p.id}`} className="font-medium hover:underline">
                     {p.name}
                   </Link>
-                  {p.once && <span className="ml-2 text-xs text-amber-800">Cấp một lần</span>}
+                  {p.once && <span className="ml-2 text-xs text-warning">Cấp một lần</span>}
                   <p className="mt-1 text-xs text-muted">
                     {p.id} · {p.reference}
                   </p>

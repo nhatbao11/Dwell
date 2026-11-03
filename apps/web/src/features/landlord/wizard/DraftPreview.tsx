@@ -135,7 +135,7 @@ export function DraftPreview({
       </section>
       <section className="rounded-xl border border-border bg-white p-4">
         <h2 className="text-sm font-semibold text-navy">Thông tin nào được công khai?</h2>
-        <h3 className="mt-4 text-caption font-medium uppercase text-[#027a48]">Công khai</h3>
+        <h3 className="mt-4 text-caption font-medium uppercase text-success">Công khai</h3>
         <p className="mt-2 text-sm text-muted">
           Loại hình; phường/xã, quận/huyện; mô tả, hình ảnh, chi phí và điều kiện thuê.
         </p>

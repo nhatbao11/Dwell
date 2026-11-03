@@ -5,7 +5,7 @@ import { getErrorMessage } from '@/lib/errors';
 import { roomDetailsHref } from '@/lib/routes';
 
 import { useId, useState } from 'react';
-import { Check, Share2 } from 'lucide-react';
+import { Check, Share2 } from '@/components/ui/icons';
 
 export function ShareListingButton({ id, title }: { id: string; title: string }) {
   const inputId = useId();

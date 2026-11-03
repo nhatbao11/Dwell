@@ -1,4 +1,4 @@
-import { ArrowDown, CircleDashed, LockKeyhole, UserRound } from 'lucide-react';
+import { ArrowDown, CircleDashed, LockKeyhole, UserRound } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { formatMoney } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
@@ -66,7 +66,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
                 <h2 className="text-base font-medium text-ink">
                   {room.advertiser?.displayName ?? 'Người đăng tin'}
                 </h2>
-                <span className="rounded-md bg-blue-50 px-2 py-0.5 text-caption text-blue-900">
+                <span className="rounded-md bg-info-soft px-2 py-0.5 text-caption text-info">
                   {room.advertiser?.roleLabel ?? 'Chưa cung cấp tư cách'}
                 </span>
               </div>

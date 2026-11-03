@@ -267,7 +267,7 @@ export function AdminAssignmentActions({ job }: { job: Assignment }) {
             Chuyển giao CTV khác
           </button>
           <button
-            className="ws-button w-full !text-red-700"
+            className="ws-button w-full !text-error"
             onClick={() =>
               setDecision({
                 title: 'Thu hồi phân công',

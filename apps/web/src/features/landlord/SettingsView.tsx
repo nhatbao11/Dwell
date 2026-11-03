@@ -1,6 +1,13 @@
 'use client';
 import { useDemoSession, initials } from '@/lib/demo-session';
-import { UserRound, UserCheck, ShieldCheck, LockKeyhole, Pencil, Trash2 } from 'lucide-react';
+import {
+  UserRound,
+  UserCheck,
+  ShieldCheck,
+  LockKeyhole,
+  Pencil,
+  Trash2,
+} from '@/components/ui/icons';
 import { SettingsSection, AccountDetailRow } from '@/features/account/components/SettingsSection';
 import { ProfileEditor } from '@/features/account/components/ProfileEditor';
 import { PasswordEditor } from '@/features/account/components/PasswordEditor';

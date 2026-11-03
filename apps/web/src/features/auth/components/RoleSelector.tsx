@@ -1,5 +1,5 @@
 import { UserRole } from '@dwell/types';
-import { House, KeyRound } from 'lucide-react';
+import { House, KeyRound } from '@/components/ui/icons';
 
 type PublicRole = UserRole.TENANT | UserRole.LANDLORD;
 export function RoleSelector({

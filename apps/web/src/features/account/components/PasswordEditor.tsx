@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
-import { KeyRound } from 'lucide-react';
+import { KeyRound } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { Alert } from '@/components/ui/Alert';
 import { PasswordField } from '@/features/auth/components/PasswordField';

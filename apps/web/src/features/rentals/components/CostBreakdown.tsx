@@ -35,7 +35,7 @@ export function CostBreakdown({
                   : `${formatMoney(row.amount)}${row.kind === 'USAGE' ? `/${row.unit}` : ''}`}
               </p>
               <span
-                className={`mt-1.5 inline-block rounded px-2 py-0.5 text-caption ${row.kind === 'FIXED' ? 'bg-blue-50 text-blue-900' : row.kind === 'USAGE' ? 'bg-amber-50 text-amber-900' : 'border border-dashed border-border text-muted'}`}
+                className={`mt-1.5 inline-block rounded px-2 py-0.5 text-caption ${row.kind === 'FIXED' ? 'bg-info-soft text-info' : row.kind === 'USAGE' ? 'bg-warning-soft text-warning' : 'border border-dashed border-border text-muted'}`}
               >
                 {row.kind === 'FIXED'
                   ? 'Cố định'

@@ -1,4 +1,4 @@
-import { ChevronDown, MapPin, Search } from 'lucide-react';
+import { ChevronDown, MapPin, Search } from '@/components/ui/icons';
 import { RENTAL_DISTRICTS, PROPERTY_TYPE_OPTIONS } from '@/features/rentals/config/search-options';
 import type { RentalSearchParams } from '@/features/rentals/types';
 import { parseRentalSearchParams } from '@/features/rentals/utils/search-params';

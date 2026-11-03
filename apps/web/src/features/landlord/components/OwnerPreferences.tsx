@@ -1,7 +1,7 @@
 'use client';
 import { useSyncExternalStore } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
-import { Bell } from 'lucide-react';
+import { Bell } from '@/components/ui/icons';
 import { SettingsSection } from '@/features/account/components/SettingsSection';
 const key = 'dwell:landlord:notification-preferences';
 const event = 'dwell:landlord:preferences';
@@ -81,7 +81,7 @@ export function OwnerPreferences() {
             }}
           >
             <span
-              className={`relative h-6 w-11 rounded-full ${values[i] ? 'bg-navy' : 'bg-[#d0d5dd]'}`}
+              className={`relative h-6 w-11 rounded-full ${values[i] ? 'bg-navy' : 'bg-neutral-border'}`}
             >
               <span
                 className={`absolute top-1 size-4 rounded-full bg-white transition-transform ${values[i] ? 'left-1 translate-x-5' : 'left-1'}`}

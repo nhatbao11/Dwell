@@ -1,14 +1,7 @@
-import { CircleAlert, CircleCheck, Info, TriangleAlert } from 'lucide-react';
 import type { ReactNode } from 'react';
 
-export type FeedbackTone = 'success' | 'error' | 'warning' | 'info';
-
-const styles = {
-  success: { icon: CircleCheck, className: 'border-emerald-200 bg-emerald-50 text-emerald-900' },
-  error: { icon: CircleAlert, className: 'border-red-200 bg-red-50 text-red-900' },
-  warning: { icon: TriangleAlert, className: 'border-amber-200 bg-amber-50 text-amber-950' },
-  info: { icon: Info, className: 'border-navy/15 bg-[#eef3fa] text-navy' },
-};
+import { FEEDBACK_APPEARANCE, type FeedbackTone } from '@/config/feedback';
+export type { FeedbackTone } from '@/config/feedback';
 
 export function Alert({
   children,
@@ -23,7 +16,7 @@ export function Alert({
   className?: string;
   announce?: boolean;
 }) {
-  const { icon: Icon, className: colors } = styles[tone];
+  const { icon: Icon, alert: colors } = FEEDBACK_APPEARANCE[tone];
   return (
     <div
       role={announce ? (tone === 'error' ? 'alert' : 'status') : undefined}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Clock, Search, Trash2 } from 'lucide-react';
+import { Clock, Search, Trash2 } from '@/components/ui/icons';
 import type { SavedSearchItem } from '../../types';
 
 interface SavedSearchRowProps {
@@ -20,14 +20,14 @@ export function SavedSearchRow({
   return (
     <div
       className={`flex flex-col items-start gap-4 py-5 xl:flex-row xl:items-start xl:gap-6 ${
-        isLast ? 'border-y border-[#E5E7EB]' : 'border-t border-[#E5E7EB]'
+        isLast ? 'border-y border-border' : 'border-t border-border'
       }`}
     >
       <div className="min-w-0 flex-1">
         {/* Search title and save date row */}
         <div className="flex flex-wrap items-center gap-2.5">
-          <h3 className="text-body font-medium text-[#202938]">{title}</h3>
-          <span className="flex items-center gap-1.5 rounded-[6px] border border-[#E5E7EB] px-1.5 py-0.5 text-caption text-[#667085]">
+          <h3 className="text-body font-medium text-ink">{title}</h3>
+          <span className="flex items-center gap-1.5 rounded-[6px] border border-border px-1.5 py-0.5 text-caption text-muted">
             <Clock size={11} />
             Lưu {savedAt}
           </span>
@@ -38,7 +38,7 @@ export function SavedSearchRow({
           {filters.map((filter, index) => (
             <span key={filter} className="inline-flex items-center gap-2.5">
               <span>{filter}</span>
-              {index < filters.length - 1 && <span className="h-3 w-px bg-[#E5E7EB]" />}
+              {index < filters.length - 1 && <span className="h-3 w-px bg-border" />}
             </span>
           ))}
         </div>
@@ -47,7 +47,7 @@ export function SavedSearchRow({
         <div className="mt-3 flex items-center gap-4">
           <Link
             href={searchHref}
-            className="flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D4DAE3] bg-white px-3 py-2 text-caption font-medium text-[#193158] transition-colors hover:border-[#193158]"
+            className="flex min-h-11 items-center gap-1.5 rounded-[8px] border border-[#D4DAE3] bg-white px-3 py-2 text-caption font-medium text-navy transition-colors hover:border-navy"
           >
             <Search size={13} />
             Chạy lại tìm kiếm
@@ -55,7 +55,7 @@ export function SavedSearchRow({
           <button
             type="button"
             onClick={onDelete}
-            className="flex min-h-11 items-center gap-1.5 text-sm text-[#667085] transition-colors hover:text-[#B42318]"
+            className="flex min-h-11 items-center gap-1.5 text-sm text-muted transition-colors hover:text-error"
           >
             <Trash2 size={13} />
             Xoá
@@ -74,13 +74,13 @@ export function SavedSearchRow({
             aria-label={`Thông báo khi có tin mới cho tìm kiếm ${title}`}
             onClick={onToggleNotification}
             className={`relative h-11 w-12 border-y-[11px] border-transparent bg-clip-padding rounded-full transition-colors ${
-              notificationsEnabled ? 'bg-[#193158]' : 'bg-[#E5E7EB]'
+              notificationsEnabled ? 'bg-navy' : 'bg-border'
             }`}
           >
             <span
               className={`absolute top-[3px] h-4 w-4 rounded-full transition-transform ${
                 notificationsEnabled
-                  ? 'right-[3px] bg-[#FDCB27]'
+                  ? 'right-[3px] bg-gold'
                   : 'left-[3px] border border-[#D4DAE3] bg-white'
               }`}
             />

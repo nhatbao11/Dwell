@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useState } from 'react';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
 import { Badge, DetailRows, Panel } from '@/components/ui/WorkspaceUI';
@@ -163,7 +163,7 @@ export function CollaboratorSettingsView() {
                               />
                               <button
                                 type="button"
-                                className="ws-link !text-red-700"
+                                className="ws-link !text-error"
                                 aria-label={`Xóa khung giờ ${DAYS[d.day]} ${j + 1}`}
                                 onClick={() =>
                                   setDays((old) =>

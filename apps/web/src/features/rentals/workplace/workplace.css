@@ -17,7 +17,7 @@
   padding: 3px 6px;
   border: 2px solid white;
   border-radius: 7px;
-  background: #193158;
+  background: var(--color-navy);
   box-shadow: 0 2px 5px #19315844;
   font-size: 11px;
   line-height: 1.2;
@@ -26,15 +26,15 @@
   white-space: nowrap;
 }
 .workplace-workspace .workplace-pin.is-selected span {
-  background: #fdcb27;
-  color: #193158;
+  background: var(--color-gold);
+  color: var(--color-navy);
   transform: scale(1.06);
 }
 .workplace-workspace .workplace-company {
-  border: 1px solid #193158;
+  border: 1px solid var(--color-navy);
   border-radius: 7px;
   background: #fff;
-  color: #193158;
+  color: var(--color-navy);
   box-shadow: 0 2px 5px #19315833;
   text-align: center;
   font-size: 10px;
@@ -51,10 +51,10 @@
   padding: 7px 4px;
   text-align: left;
   font-size: 12px;
-  border-bottom: 1px solid #e1e6ed;
+  border-bottom: 1px solid var(--color-border);
 }
 .workplace-workspace .leaflet-control-zoom {
-  border: 1px solid #cfd8e6;
+  border: 1px solid var(--color-border-strong);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -62,7 +62,7 @@
   width: 34px;
   height: 34px;
   line-height: 34px;
-  color: #193158;
+  color: var(--color-navy);
   font-weight: 400;
 }
 .workplace-workspace .leaflet-control-attribution {

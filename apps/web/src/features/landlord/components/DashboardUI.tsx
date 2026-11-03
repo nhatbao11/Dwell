@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { Plus, Info } from 'lucide-react';
+import { Plus, Info } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 import type { ListingState } from '../types';
 export const STATE_LABELS: Record<ListingState, string> = {
@@ -12,7 +12,7 @@ export const STATE_LABELS: Record<ListingState, string> = {
 export function StateBadge({ state }: { state: ListingState }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium ${state === 'published' ? 'bg-[#ecfdf3] text-[#027a48]' : state === 'pending' ? 'bg-[#fffaeb] text-[#b54708]' : state === 'expired' ? 'bg-[#fff1f0] text-[#b42318]' : 'bg-surface text-muted'}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium ${state === 'published' ? 'bg-success-soft text-success' : state === 'pending' ? 'bg-warning-soft text-warning' : state === 'expired' ? 'bg-error-soft text-error' : 'bg-surface text-muted'}`}
     >
       <span className="size-1.5 rounded-full bg-current" />
       {STATE_LABELS[state]}

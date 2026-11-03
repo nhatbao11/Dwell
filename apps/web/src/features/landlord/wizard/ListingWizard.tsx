@@ -5,7 +5,7 @@ import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Check, ArrowLeft, ArrowRight, Save, Info, Eye, X } from 'lucide-react';
+import { Check, ArrowLeft, ArrowRight, Save, Info, Eye, X } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { useLandlord } from '../components/LandlordProvider';
 import { StateBadge } from '../components/DashboardUI';
@@ -373,7 +373,7 @@ function WizardEditor({
                 aria-current={step === i + 1 ? 'step' : undefined}
                 disabled={submitted}
                 onClick={() => go(i + 1)}
-                className={`flex min-h-12 shrink-0 items-start gap-3 rounded-lg px-2 py-3 text-left text-sm ${step === i + 1 ? 'bg-[#eef3fa] font-semibold text-navy' : 'text-muted hover:bg-surface'}`}
+                className={`flex min-h-12 shrink-0 items-start gap-3 rounded-lg px-2 py-3 text-left text-sm ${step === i + 1 ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'}`}
               >
                 <span
                   className={`flex size-6 shrink-0 items-center justify-center rounded-full border text-caption ${step === i + 1 ? 'border-navy bg-navy text-white' : 'border-border'}`}
@@ -421,7 +421,7 @@ function WizardEditor({
                   <h2 className="font-semibold text-navy">Tiến trình minh họa</h2>
                   <ol className="mt-4 space-y-4 text-sm">
                     <li className="flex gap-3">
-                      <Check size={17} className="text-[#027a48]" />
+                      <Check size={17} className="text-success" />
                       Đã ghi nhận tin trong danh sách mẫu
                     </li>
                     <li className="flex gap-3 text-muted">

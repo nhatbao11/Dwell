@@ -5,7 +5,7 @@ import { useState, type FormEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { startDemoSession, safeDemoDestination, type DemoRole } from '@/lib/demo-session';
 import { UserRole } from '@dwell/types';
-import { Smartphone } from 'lucide-react';
+import { Smartphone } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { AuthField } from './AuthField';
 import { isValidPhone } from '../utils/validation';

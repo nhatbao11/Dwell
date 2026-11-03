@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/Alert';
 
 import { FieldError } from '@/components/ui/FieldError';
 import { useId, useState } from 'react';
-import { Upload, ImagePlus, Trash2 } from 'lucide-react';
+import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
@@ -209,7 +209,7 @@ export function MediaStep({
                       <button
                         type="button"
                         aria-label={`Xóa ảnh ${label}`}
-                        className="icon-button text-[#b42318]"
+                        className="icon-button text-error"
                         onClick={() => {
                           setPhotos(photos.map((p, n) => (n === i ? null : p)));
                           if (cover === i) setCover(0);
@@ -262,7 +262,7 @@ export function MediaStep({
                 </button>
                 <button
                   type="button"
-                  className="min-h-11 px-2 text-caption text-[#b42318]"
+                  className="min-h-11 px-2 text-caption text-error"
                   onClick={() => setExtras(extras.filter((_, n) => i !== n))}
                 >
                   Xóa
@@ -322,7 +322,7 @@ export function MediaStep({
           {video && (
             <button
               type="button"
-              className="button-outline text-[#b42318]"
+              className="button-outline text-error"
               onClick={() => setVideo(null)}
             >
               Xóa video

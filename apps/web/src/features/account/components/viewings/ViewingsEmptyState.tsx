@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CalendarDays, Search } from 'lucide-react';
+import { CalendarDays, Search } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import type { ViewingFilter } from '../../types';
 

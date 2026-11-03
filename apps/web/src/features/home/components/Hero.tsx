@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CircleDashed, ImageIcon, ReceiptText } from 'lucide-react';
+import { CircleDashed, ImageIcon, ReceiptText } from '@/components/ui/icons';
 import { Suspense } from 'react';
 import { SearchForm, SearchFormFields } from '@/features/rentals/components/search/SearchForm';
 import type { RentalSearchParams } from '@/features/rentals/types';
@@ -23,15 +23,15 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
                 <br />
                 thuộc về bạn.
               </h1>
-              <p className="mt-5 max-w-[440px] text-base leading-[1.75] text-[#c3d0e2]">
+              <p className="mt-5 max-w-[440px] text-base leading-[1.75] text-info-border">
                 Khám phá không gian sống phù hợp với thông tin rõ ràng và chi phí minh bạch.
               </p>
             </div>
             <ul className="hidden space-y-4 border-l border-white/15 pb-1.5 pl-8 lg:block">
               {promises.map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-3">
-                  <Icon size={17} strokeWidth={1.6} className="mt-1 shrink-0 text-[#a9bad1]" />
-                  <span className="max-w-[360px] text-sm leading-relaxed text-[#c3d0e2]">
+                  <Icon size={17} className="mt-1 shrink-0 text-[#a9bad1]" />
+                  <span className="max-w-[360px] text-sm leading-relaxed text-info-border">
                     {text}
                   </span>
                 </li>

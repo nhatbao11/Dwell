@@ -1,7 +1,7 @@
 'use client';
 
 import { useSavedRoom } from '../hooks/useSavedRoom';
-import { Bookmark } from 'lucide-react';
+import { Bookmark } from '@/components/ui/icons';
 
 export function SaveListingButton({
   id,
@@ -25,7 +25,7 @@ export function SaveListingButton({
       className={`${style} text-navy`}
       onClick={toggleSaved}
     >
-      <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.7} />
+      <Bookmark size={18} fill={saved ? 'currentColor' : 'none'} />
       {variant === 'outline' && <span>{saved ? 'Đã lưu' : 'Lưu tin'}</span>}
     </button>
   );

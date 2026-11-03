@@ -1,7 +1,7 @@
 'use client';
 
 import { FieldError } from '@/components/ui/FieldError';
-import { UserPlus } from 'lucide-react';
+import { UserPlus } from '@/components/ui/icons';
 import { PreviewAction } from '@/components/ui/PreviewAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';

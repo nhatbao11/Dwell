@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Files, Eye, Clock3, Pencil } from 'lucide-react';
+import { Files, Eye, Clock3, Pencil } from '@/components/ui/icons';
 import { UserRole } from '@dwell/types';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useAdmin } from './AdminProvider';

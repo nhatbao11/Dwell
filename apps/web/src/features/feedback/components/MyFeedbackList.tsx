@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Inbox, Clock3, MessageSquare, CheckCircle2 } from 'lucide-react';
+import { Inbox, Clock3, MessageSquare, CheckCircle2 } from '@/components/ui/icons';
 import { useDemoSession } from '@/lib/demo-session';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DataTable, Panel, Pagination, StatCard, usePage } from '@/components/ui/WorkspaceUI';

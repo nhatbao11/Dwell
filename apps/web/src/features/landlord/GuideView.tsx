@@ -11,7 +11,7 @@ import {
   CalendarDays,
   MessageSquare,
   Pencil,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { STEPS } from './wizard/model';
 import { PageHeading } from './components/DashboardUI';
 const preparation = [
@@ -184,7 +184,7 @@ export function GuideView() {
                 key={name}
                 aria-pressed={step === i}
                 onClick={() => setStep(i)}
-                className={`flex min-h-12 shrink-0 items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ${step === i ? 'bg-[#eef3fa] font-semibold text-navy' : 'text-muted'}`}
+                className={`flex min-h-12 shrink-0 items-center gap-3 rounded-lg px-3 py-3 text-left text-sm ${step === i ? 'bg-info-soft font-semibold text-navy' : 'text-muted'}`}
               >
                 <span
                   className={`flex size-7 shrink-0 items-center justify-center rounded-full border text-caption ${step === i ? 'border-navy bg-navy text-white' : 'border-border'}`}
@@ -205,7 +205,7 @@ export function GuideView() {
                 <li key={line}>{line}</li>
               ))}
             </ul>
-            <p className="mt-5 rounded-lg bg-[#fffaeb] p-3 text-sm text-[#8a5b00]">
+            <p className="mt-5 rounded-lg bg-warning-soft p-3 text-sm text-[#8a5b00]">
               DWELL không mặc định công khai địa chỉ chi tiết và không tự gắn nhãn xác minh chỉ vì
               tin đã được gửi.
             </p>

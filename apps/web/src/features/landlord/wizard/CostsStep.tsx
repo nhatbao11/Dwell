@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2 } from '@/components/ui/icons';
 import { Field, Choice, FormSection } from './Fields';
 import type { StepProps } from './PropertySteps';
 import type { FeeMode, DraftFee } from './model';
@@ -51,7 +51,7 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
                 <button
                   type="button"
                   aria-label={`Xóa khoản phí ${f.name}`}
-                  className="icon-button text-[#b42318]"
+                  className="icon-button text-error"
                   onClick={() =>
                     u(
                       'fees',

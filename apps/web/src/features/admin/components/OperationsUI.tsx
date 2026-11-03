@@ -1,5 +1,5 @@
 'use client';
-import { RefreshCw, Search } from 'lucide-react';
+import { RefreshCw, Search } from '@/components/ui/icons';
 import { useState, type KeyboardEvent, type ReactNode } from 'react';
 import { useAdmin } from './AdminProvider';
 import { AdminDialog, Badge } from './AdminUI';

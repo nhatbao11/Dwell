@@ -1,4 +1,4 @@
-import { UserRound } from 'lucide-react';
+import { UserRound } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { CostBreakdown } from '@/features/rentals/components/CostBreakdown';
 import { formatMoney } from '@/lib/format';

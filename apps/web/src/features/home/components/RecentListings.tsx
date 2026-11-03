@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { ArrowRight, CalendarDays, FileText } from 'lucide-react';
+import { ArrowRight, CalendarDays, FileText } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { formatDate, formatMoney } from '@/lib/format';
 import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';

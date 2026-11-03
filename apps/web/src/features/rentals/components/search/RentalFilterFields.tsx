@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronDown, RotateCcw, Search } from 'lucide-react';
+import { ChevronDown, RotateCcw, Search } from '@/components/ui/icons';
 import {
   FILTER_AMENITIES,
   FURNISHING_OPTIONS,

@@ -1,4 +1,4 @@
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import type { RentalSearchQuery } from '../../types';
 import { getRentalFilterChips } from '../../utils/search-params';

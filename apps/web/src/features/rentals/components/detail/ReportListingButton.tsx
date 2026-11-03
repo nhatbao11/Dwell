@@ -1,4 +1,4 @@
-import { Flag } from 'lucide-react';
+import { Flag } from '@/components/ui/icons';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
 export function ReportListingButton({
@@ -19,7 +19,7 @@ export function ReportListingButton({
     <RoleLink
       role={UserRole.TENANT}
       href={`/account/feedback?${params}`}
-      className="text-link px-2 py-2 text-label text-muted hover:text-red-700"
+      className="text-link px-2 py-2 text-label text-muted hover:text-error"
     >
       <Flag size={16} />
       <span>{compact ? 'Báo cáo' : 'Báo cáo tin đăng'}</span>

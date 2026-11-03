@@ -13,7 +13,7 @@ import {
   Bookmark,
   MessageSquare,
   CalendarDays,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { UnreadConversationCount } from '../hooks/useReadConversations';
 import type { AccountActivityData } from '../types';
@@ -82,12 +82,12 @@ export function AccountSidebar({ activity }: { activity: AccountActivityData }) 
               href={href}
               aria-label={label}
               aria-current={pathname === href ? 'page' : undefined}
-              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${pathname === href ? 'bg-[#eef3fa] font-semibold text-navy ring-1 ring-inset ring-navy/10' : 'text-muted hover:bg-surface hover:text-navy'}`}
+              className={`relative flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption transition-colors lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${pathname === href ? 'bg-info-soft font-semibold text-navy ring-1 ring-inset ring-navy/10' : 'text-muted hover:bg-surface hover:text-navy'}`}
             >
               <span className="relative shrink-0">
                 <Icon size={18} />
                 {href === contactMessagesHref() && (
-                  <span className="absolute -top-2 -right-4 rounded-md bg-[#eef3fa] px-1.5 text-[11px] font-medium tabular-nums text-navy lg:hidden">
+                  <span className="absolute -top-2 -right-4 rounded-md bg-info-soft px-1.5 text-[11px] font-medium tabular-nums text-navy lg:hidden">
                     <UnreadConversationCount ids={activity.unreadConversationIds} />
                   </span>
                 )}

@@ -1,5 +1,5 @@
 import type { FormEvent } from 'react';
-import { Send } from 'lucide-react';
+import { Send } from '@/components/ui/icons';
 
 export function MessageComposer({
   value,
@@ -48,7 +48,7 @@ export function MessageComposer({
           type="submit"
           disabled={!value.trim()}
           aria-label="Gửi tin nhắn minh họa"
-          className="mb-0.5 flex size-12 shrink-0 items-center justify-center rounded-lg bg-navy text-white transition-colors hover:bg-[#24426e] disabled:cursor-not-allowed disabled:opacity-40"
+          className="mb-0.5 flex size-12 shrink-0 items-center justify-center rounded-lg bg-navy text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
           <Send size={19} />
         </button>

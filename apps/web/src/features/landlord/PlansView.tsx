@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import Link from 'next/link';
-import { Gift, Ticket, Layers, CalendarDays, Info } from 'lucide-react';
+import { Gift, Ticket, Layers, CalendarDays, Info } from '@/components/ui/icons';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel, StateBadge } from './components/DashboardUI';
 import { formatMoney, formatDate } from '@/lib/format';
@@ -90,7 +90,7 @@ export function PlansView() {
       <section id="cac-goi" className="mt-8 scroll-mt-5">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-xl font-semibold text-navy">Chọn gói đăng tin</h2>
-          <p className="rounded-lg bg-[#fffaeb] px-3 py-2 text-caption text-[#b54708]">
+          <p className="rounded-lg bg-warning-soft px-3 py-2 text-caption text-warning">
             Bảng giá mẫu, chưa được phê duyệt
           </p>
         </div>
@@ -177,7 +177,7 @@ export function PlansView() {
                 type="button"
                 aria-pressed={tab === value}
                 onClick={() => setTab(value)}
-                className={`min-h-11 rounded-lg px-3 text-sm ${tab === value ? 'bg-[#eef3fa] font-medium text-navy' : 'text-muted'}`}
+                className={`min-h-11 rounded-lg px-3 text-sm ${tab === value ? 'bg-info-soft font-medium text-navy' : 'text-muted'}`}
               >
                 {label}
               </button>
@@ -235,7 +235,7 @@ export function PlansView() {
                   <td className="p-4">Combo 5 · {formatMoney(119000)}</td>
                   <td className="p-4">Đã mua (dữ liệu mẫu)</td>
                   <td className="p-4">+5 lượt</td>
-                  <td className="p-4 text-[#027a48]">Thành công · mẫu</td>
+                  <td className="p-4 text-success">Thành công · mẫu</td>
                 </tr>
               )}
             </tbody>

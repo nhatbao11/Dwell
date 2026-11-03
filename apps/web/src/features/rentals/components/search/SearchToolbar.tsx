@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { Search } from '@/components/ui/icons';
 import { RENTAL_DISTRICTS, RENTAL_TYPE_LABELS } from '../../config/search-options';
 import type { RentalSearchQuery } from '../../types';
 import { getSelectedRentalTypes } from '../../utils/search-params';

@@ -1,6 +1,6 @@
 'use client';
 
-import { CalendarCheck, MessageSquare, CalendarClock, ArrowRight } from 'lucide-react';
+import { CalendarCheck, MessageSquare, CalendarClock, ArrowRight } from '@/components/ui/icons';
 import type { OverviewActivity } from '../types';
 import { useReadConversations } from '../hooks/useReadConversations';
 import { ActivityDetails } from './ActivityDetails';
@@ -39,7 +39,7 @@ export function AttentionSection({ items: initialItems }: { items: OverviewActiv
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                     <h3 className="text-body font-medium">{item.ownerName}</h3>
                     <span
-                      className={`rounded-md px-2 py-0.5 text-caption font-medium ${item.kind === 'viewing' ? 'bg-[#edf7f1] text-[#246245]' : item.kind === 'reschedule' ? 'bg-[#fff5d9] text-[#795b10]' : 'bg-[#eef3fa] text-navy'}`}
+                      className={`rounded-md px-2 py-0.5 text-caption font-medium ${item.kind === 'viewing' ? 'bg-[#edf7f1] text-[#246245]' : item.kind === 'reschedule' ? 'bg-warning-soft text-[#795b10]' : 'bg-info-soft text-navy'}`}
                     >
                       {item.statusLabel}
                     </span>

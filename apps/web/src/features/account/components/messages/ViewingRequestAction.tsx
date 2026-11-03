@@ -6,7 +6,7 @@ import { useViewingRequests } from '../../hooks/useViewingRequests';
 import { Alert } from '@/components/ui/Alert';
 
 import { useId, useState, type FormEvent } from 'react';
-import { CalendarDays, Info, Send, X } from 'lucide-react';
+import { CalendarDays, Info, Send, X } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 
 export function ViewingRequestAction({

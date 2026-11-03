@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Heart, Navigation, X } from 'lucide-react';
+import { ArrowRight, Heart, Navigation, X } from '@/components/ui/icons';
 import { useSavedRoom } from '../hooks/useSavedRoom';
 import { hasFact, kmLabel, ROOM_AMENITIES } from './filter';
 import type { WorkplaceListing } from './types';
@@ -93,7 +93,7 @@ export function WorkplaceRoomCard({
           Xem chi tiết <ArrowRight size={15} />
         </Link>
         <button
-          className={`flex size-10 items-center justify-center rounded-lg border ${saved ? 'border-navy bg-blue-50 text-navy' : 'border-border text-muted'}`}
+          className={`flex size-10 items-center justify-center rounded-lg border ${saved ? 'border-navy bg-info-soft text-navy' : 'border-border text-muted'}`}
           aria-label={`${saved ? 'Bỏ lưu' : 'Lưu tin'}: ${listing.title}`}
           aria-pressed={saved}
           onClick={toggleSaved}

@@ -1,7 +1,7 @@
 import { roomDetailsHref } from '@/lib/routes';
 import Image from 'next/image';
 import Link from 'next/link';
-import { CalendarDays, MapPin, Users } from 'lucide-react';
+import { CalendarDays, MapPin, Users } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { formatDate, formatMoney } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
@@ -72,7 +72,7 @@ export function RoomCard({
             const amenity = getAmenity(key);
             return amenity ? (
               <span key={key} className="inline-flex items-center gap-1.5">
-                <amenity.icon size={15} strokeWidth={1.6} />
+                <amenity.icon size={15} />
                 {amenity.shortLabel}
               </span>
             ) : null;

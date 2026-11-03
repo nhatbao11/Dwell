@@ -5,7 +5,7 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AppointmentStatus } from '@dwell/types';
-import { Info, MessageSquare } from 'lucide-react';
+import { Info, MessageSquare } from '@/components/ui/icons';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';
 import type { ViewingAppointmentItem, ViewingAppointmentsData, ViewingFilter } from '../../types';

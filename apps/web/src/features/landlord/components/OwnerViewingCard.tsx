@@ -3,7 +3,7 @@
 import { Alert } from '@/components/ui/Alert';
 import { useState } from 'react';
 import { AppointmentStatus } from '@dwell/types';
-import { CalendarDays } from 'lucide-react';
+import { CalendarDays } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { formatDate } from '@/lib/format';
 import { useLandlord } from './LandlordProvider';
@@ -22,7 +22,7 @@ export function OwnerViewingCard({ thread }: { thread: LandlordThread }) {
           Đề xuất xem phòng
         </h3>
         <span
-          className={`rounded-md px-2 py-1 text-caption ${cancelled ? 'bg-surface text-muted' : 'bg-[#fffaeb] text-[#b54708]'}`}
+          className={`rounded-md px-2 py-1 text-caption ${cancelled ? 'bg-surface text-muted' : 'bg-warning-soft text-warning'}`}
         >
           {cancelled ? 'Đã hủy trong bản xem trước' : 'Chờ xác nhận'}
         </span>
@@ -43,7 +43,7 @@ export function OwnerViewingCard({ thread }: { thread: LandlordThread }) {
         <DialogAction
           label="Hủy đề xuất"
           title="Hủy đề xuất trong bản xem trước?"
-          className="text-link mt-3 text-sm text-[#b42318]"
+          className="text-link mt-3 text-sm text-error"
         >
           <p className="text-sm text-muted">
             Thay đổi chỉ áp dụng vào lịch mẫu trong phiên này, chưa thông báo đến người thuê.

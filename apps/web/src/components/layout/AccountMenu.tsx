@@ -10,7 +10,7 @@ import {
   Bookmark,
   ArrowRightLeft,
   LogOut,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { useDemoSession, endDemoSession, initials, roleHome } from '@/lib/demo-session';
 import { RoleLink } from '@/components/session/RoleLink';
 export function AccountMenu() {
@@ -115,7 +115,7 @@ export function AccountMenu() {
             endDemoSession();
             router.replace('/');
           }}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-[#b42318] hover:bg-surface"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-error hover:bg-surface"
         >
           <LogOut size={16} />
           Đăng xuất

@@ -1,7 +1,7 @@
 'use client';
 
 import { UserRole } from '@dwell/types';
-import { LogIn } from 'lucide-react';
+import { LogIn } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';

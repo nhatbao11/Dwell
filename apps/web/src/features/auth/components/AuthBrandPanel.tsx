@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { BellRing, Bookmark, ReceiptText } from 'lucide-react';
+import { BellRing, Bookmark, ReceiptText } from '@/components/ui/icons';
 
 const benefits = [
   {
@@ -48,7 +48,7 @@ export function AuthBrandPanel() {
         <div className="mt-10">
           {benefits.map(({ icon: Icon, title, description }) => (
             <div key={title} className="flex gap-3.5 border-t border-white/15 py-5">
-              <Icon size={19} strokeWidth={1.7} className="mt-1 shrink-0 text-gold" />
+              <Icon size={19} className="mt-1 shrink-0 text-gold" />
               <div>
                 <p className="text-sm font-medium leading-6">{title}</p>
                 <p className="mt-1.5 text-sm leading-6 text-[#b7c7dc]">{description}</p>

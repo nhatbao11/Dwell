@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { House, SearchX, TriangleAlert } from 'lucide-react';
+import { House, SearchX, TriangleAlert } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 
 /** Independent of session/data providers so error boundaries can always render it. */
@@ -26,7 +26,7 @@ export function PageState({
         DWELL<span className="text-gold">.</span>
       </Link>
       <div className="flex size-20 items-center justify-center rounded-2xl bg-surface text-navy">
-        <Icon size={38} strokeWidth={1.5} aria-hidden="true" />
+        <Icon size={38} aria-hidden="true" />
       </div>
       <p className="mt-6 text-label font-medium text-muted">
         {label || (kind === 'error' ? 'Có lỗi xảy ra' : '404 · Không tìm thấy trang')}

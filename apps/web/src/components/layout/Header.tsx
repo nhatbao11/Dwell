@@ -5,7 +5,7 @@ import { RoleLink } from '@/components/session/RoleLink';
 import { MAIN_NAVIGATION } from '@/config/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus } from 'lucide-react';
+import { Plus } from '@/components/ui/icons';
 import { WorkspaceSwitcher } from './WorkspaceSwitcher';
 import { AccountMenu } from './AccountMenu';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
@@ -62,7 +62,7 @@ export function Header({ activeNav }: { activeNav?: string }) {
                 >
                   {item.label}
                   {isActive && (
-                    <span className="absolute inset-x-0 bottom-[17px] h-[2px] bg-[#FDCB27]" />
+                    <span className="absolute inset-x-0 bottom-[17px] h-[2px] bg-gold" />
                   )}
                 </Link>
               );
@@ -89,7 +89,7 @@ export function Header({ activeNav }: { activeNav?: string }) {
           <RoleLink
             role={UserRole.LANDLORD}
             href="/landlord"
-            className={`hidden sm:flex items-center gap-1.5 rounded-[8px] bg-[#FDCB27] px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-[#193158] transition-colors hover:bg-[#F5BE10]`}
+            className={`hidden sm:flex items-center gap-1.5 rounded-[8px] bg-gold px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-navy transition-colors hover:bg-[#F5BE10]`}
           >
             <Plus size={15} />
             <span className="hidden sm:inline">Đăng tin cho thuê</span>

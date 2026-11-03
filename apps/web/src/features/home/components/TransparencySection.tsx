@@ -1,4 +1,4 @@
-import { ShieldQuestion } from 'lucide-react';
+import { ShieldQuestion } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { CostBreakdown } from '@/features/rentals/components/CostBreakdown';
 import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';

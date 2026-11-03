@@ -6,7 +6,7 @@ import { useEffect, useState, useMemo } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { usePreviewCollection } from '@/lib/use-preview-collection';
 import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
-import { MessageSquare } from 'lucide-react';
+import { MessageSquare } from '@/components/ui/icons';
 import { contactMessagesHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
 import { useReadConversations } from '../../hooks/useReadConversations';

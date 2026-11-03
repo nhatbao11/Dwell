@@ -15,7 +15,7 @@ import {
   Trash2,
   X,
   CircleAlert,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { formatMoney, formatDate } from '@/lib/format';
 import { useLandlord } from './components/LandlordProvider';
@@ -106,7 +106,7 @@ export function ListingsView() {
       </div>
       <div className="rounded-xl border border-border bg-white p-4">
         <p className="flex items-center gap-2 text-sm font-semibold text-navy">
-          <CircleAlert size={17} className="text-[#b54708]" />
+          <CircleAlert size={17} className="text-warning" />
           Cần xử lý · {listings.filter((l) => l.issue).length} việc
         </p>
         <p className="mt-2 text-sm text-muted">
@@ -174,7 +174,7 @@ export function ListingsView() {
                 <p className="mt-2 text-caption text-muted">{formatDate(l.room.updatedAt)}</p>
               </div>
               <div>
-                <p className={`text-sm ${l.issue ? 'text-[#b54708]' : 'text-muted'}`}>
+                <p className={`text-sm ${l.issue ? 'text-warning' : 'text-muted'}`}>
                   {l.issue === 'fees'
                     ? 'Chưa có thông tin phí khác'
                     : l.issue === 'photos'
@@ -254,7 +254,7 @@ export function ListingsView() {
                           key={label}
                           type="button"
                           onClick={run}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface ${label === 'Xóa tin' ? 'text-[#b42318]' : 'text-navy'}`}
+                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface ${label === 'Xóa tin' ? 'text-error' : 'text-navy'}`}
                         >
                           <Icon size={15} />
                           {label}
@@ -307,7 +307,7 @@ export function ListingsView() {
             </button>
             <button
               type="button"
-              className="button-solid bg-[#b42318]"
+              className="button-solid bg-error"
               onClick={() => {
                 setListings((old) => old.filter((l) => l.id !== deleting?.id));
                 setDeleting(null);

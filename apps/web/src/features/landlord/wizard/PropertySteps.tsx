@@ -19,7 +19,7 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
           ].map((t) => (
             <label
               key={t.name}
-              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${d.type === t.name ? 'border-navy bg-[#eef3fa]' : 'border-border'}`}
+              className={`flex cursor-pointer items-start gap-3 rounded-xl border p-4 ${d.type === t.name ? 'border-navy bg-info-soft' : 'border-border'}`}
             >
               <input
                 type="radio"
@@ -300,7 +300,7 @@ export function AvailabilityFields({ draft: d, update: u, errors: e }: StepProps
         ].map((o) => (
           <label
             key={o.id}
-            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${d.availability === o.id ? 'border-navy bg-[#eef3fa]' : 'border-border'}`}
+            className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${d.availability === o.id ? 'border-navy bg-info-soft' : 'border-border'}`}
           >
             <input
               type="radio"

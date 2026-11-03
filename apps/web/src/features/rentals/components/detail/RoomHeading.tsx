@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, CircleDashed, MapPin } from 'lucide-react';
+import { ChevronRight, CircleDashed, MapPin } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { listingSearchHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';

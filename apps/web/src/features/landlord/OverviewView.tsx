@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { Home, MessageCircle, CircleAlert, Eye, ArrowUpRight, Info } from 'lucide-react';
+import { Home, MessageCircle, CircleAlert, Eye, ArrowUpRight, Info } from '@/components/ui/icons';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel } from './components/DashboardUI';
 import { RecentContacts } from './components/RecentContacts';
@@ -72,7 +72,7 @@ export function OverviewView() {
           title="Việc cần xử lý"
           description="Những thông tin cần bạn bổ sung hoặc cập nhật."
           action={
-            <span className="rounded bg-[#fffaeb] px-2 text-caption text-[#b54708]">
+            <span className="rounded bg-warning-soft px-2 text-caption text-warning">
               {issues.length} việc
             </span>
           }

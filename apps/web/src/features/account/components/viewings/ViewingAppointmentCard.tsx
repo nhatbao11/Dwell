@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight, MessageSquare } from 'lucide-react';
+import { ArrowUpRight, MessageSquare } from '@/components/ui/icons';
 import { formatDate, formatMoney } from '@/lib/format';
 import { contactMessagesHref, roomDetailsHref } from '@/lib/routes';
 import { getViewingStatus } from '../../config/viewing-status';
@@ -23,7 +23,7 @@ export function ViewingAppointmentCard({
       id={item.id}
       aria-label={`${item.room.title} · ${status.label}`}
       tabIndex={-1}
-      className={`grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-border p-4 last:border-b-0 sm:gap-x-4 sm:p-5 xl:grid-cols-[88px_136px_minmax(0,1fr)_auto] ${selected ? 'bg-[#eef3fa]/60 ring-2 ring-navy/30 ring-inset' : 'bg-white'}`}
+      className={`grid grid-cols-[88px_minmax(0,1fr)] gap-x-3 gap-y-3 border-b border-border p-4 last:border-b-0 sm:gap-x-4 sm:p-5 xl:grid-cols-[88px_136px_minmax(0,1fr)_auto] ${selected ? 'bg-info-soft/60 ring-2 ring-navy/30 ring-inset' : 'bg-white'}`}
     >
       <div className="sm:row-span-3 xl:row-span-1">
         <p className="text-xl font-semibold tabular-nums text-navy">{time}</p>

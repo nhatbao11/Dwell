@@ -3,7 +3,7 @@
 import { useRef } from 'react';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
-import { ArrowUpRight, Menu } from 'lucide-react';
+import { ArrowUpRight, Menu } from '@/components/ui/icons';
 import Link from 'next/link';
 
 interface NavigationItem {

@@ -1,7 +1,7 @@
 'use client';
 import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
 import Link from 'next/link';
-import { Search, ArrowRight } from 'lucide-react';
+import { Search, ArrowRight } from '@/components/ui/icons';
 import type { AccountActivityData } from './types';
 import { OverviewStats } from './components/OverviewStats';
 import { AttentionSection } from './components/AttentionSection';

@@ -4,7 +4,7 @@ import { Alert } from '@/components/ui/Alert';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useState } from 'react';
 import Link from 'next/link';
-import { BookmarkPlus, Info } from 'lucide-react';
+import { BookmarkPlus, Info } from '@/components/ui/icons';
 import { useSavedRentals } from './components/state/SavedDataProvider';
 import type { SavedListingItem } from './types';
 import { CompareBar } from './components/saved/CompareBar';
@@ -75,27 +75,25 @@ export function SavedPageView() {
         </div>
 
         {/* TABS */}
-        <div className="mt-7 flex items-center gap-4 border-b border-[#E5E7EB]">
+        <div className="mt-7 flex items-center gap-4 border-b border-border">
           <button
             type="button"
             aria-pressed={activeTab === 'listings'}
             onClick={() => setActiveTab('listings')}
             className={`relative flex min-h-12 items-center gap-2 pb-3.5 text-sm font-medium transition-colors ${
-              activeTab === 'listings' ? 'text-[#193158]' : 'text-[#667085] hover:text-[#193158]'
+              activeTab === 'listings' ? 'text-navy' : 'text-muted hover:text-navy'
             }`}
           >
             Tin đã lưu
             <span
               className={`rounded-[6px] px-1.5 py-0.5 text-caption font-medium tabular-nums ${
-                activeTab === 'listings'
-                  ? 'bg-[#EEF3FA] text-[#254E8C]'
-                  : 'bg-[#F4F5F7] text-[#667085]'
+                activeTab === 'listings' ? 'bg-info-soft text-info' : 'bg-[#F4F5F7] text-muted'
               }`}
             >
               {listings.length}
             </span>
             {activeTab === 'listings' && (
-              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FDCB27]" />
+              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gold" />
             )}
           </button>
 
@@ -104,21 +102,21 @@ export function SavedPageView() {
             aria-pressed={activeTab === 'searches'}
             onClick={() => setActiveTab('searches')}
             className={`relative flex min-h-12 items-center gap-2 pb-3.5 text-sm font-medium transition-colors ${
-              activeTab === 'searches' ? 'text-[#193158]' : 'text-[#667085] hover:text-[#193158]'
+              activeTab === 'searches' ? 'text-navy' : 'text-muted hover:text-navy'
             }`}
           >
             Tìm kiếm đã lưu
             <span
               className={`rounded-[6px] px-1.5 py-0.5 text-caption tabular-nums ${
                 activeTab === 'searches'
-                  ? 'bg-[#EEF3FA] font-medium text-[#254E8C]'
-                  : 'bg-[#F4F5F7] text-[#667085]'
+                  ? 'bg-info-soft font-medium text-info'
+                  : 'bg-[#F4F5F7] text-muted'
               }`}
             >
               {searches.length}
             </span>
             {activeTab === 'searches' && (
-              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-[#FDCB27]" />
+              <span className="absolute inset-x-0 bottom-[-1px] h-[2px] bg-gold" />
             )}
           </button>
         </div>
@@ -181,17 +179,17 @@ export function SavedPageView() {
         >
           <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
             <div>
-              <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-[#193158]">
+              <h2 className="text-[22px] font-semibold tracking-[-0.01em] text-navy">
                 Tìm kiếm đã lưu
               </h2>
-              <p className="mt-1.5 max-w-[600px] text-sm leading-[21px] text-[#667085]">
+              <p className="mt-1.5 max-w-[600px] text-sm leading-[21px] text-muted">
                 Bộ lọc được giữ nguyên như lúc bạn lưu. Thông báo chỉ gửi khi có tin mới khớp bộ
                 lọc; bản dựng này chưa gửi thông báo thật.
               </p>
             </div>
             <Link
               href="/search"
-              className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[#D4DAE3] bg-white px-3.5 py-2.5 text-sm font-medium text-[#193158] transition-colors hover:border-[#193158] sm:self-auto"
+              className="flex shrink-0 items-center gap-1.5 self-start rounded-[8px] border border-[#D4DAE3] bg-white px-3.5 py-2.5 text-sm font-medium text-navy transition-colors hover:border-navy sm:self-auto"
             >
               <BookmarkPlus size={15} />
               Lưu tìm kiếm mới
@@ -210,7 +208,7 @@ export function SavedPageView() {
                 />
               ))
             ) : (
-              <div className="rounded-xl border border-dashed border-[#D4DAE3] p-8 text-center text-sm text-[#667085]">
+              <div className="rounded-xl border border-dashed border-[#D4DAE3] p-8 text-center text-sm text-muted">
                 Chưa có tìm kiếm nào được lưu.
               </div>
             )}

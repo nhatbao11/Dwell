@@ -1,6 +1,6 @@
 'use client';
 import { useState } from 'react';
-import { CalendarPlus } from 'lucide-react';
+import { CalendarPlus } from '@/components/ui/icons';
 import { Panel, DataTable, Pagination, usePage } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './components/CollaborationProvider';
 import {

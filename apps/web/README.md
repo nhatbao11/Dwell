@@ -201,3 +201,7 @@ Xem [cách thử và phạm vi dữ liệu mẫu](../../docs/workplace-feedback-
 ## Điều hướng và thao tác từ đầu đến cuối
 
 Từ trang chủ, bấm **Khu vực** (biểu tượng hai mũi tên trên điện thoại) → **Tất cả chức năng**. Không cần nhập URL riêng cho từng khu vực. Xem [hướng dẫn thao tác liên tục và phạm vi logic mẫu](../../docs/connected-preview.md).
+
+## Icon, màu và trạng thái dùng chung
+
+Import icon từ `@/components/ui/icons`; dùng token màu ngữ nghĩa và `StatusBadge`, `Alert`, `FieldError` cho trạng thái. Xem [quy chuẩn giao diện chung](../../docs/web-design-system.md). Trang tài chính dùng cùng chiều rộng vùng nội dung với các trang quản trị khác.

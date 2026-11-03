@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { MapPin, ArrowRight } from 'lucide-react';
+import { MapPin, ArrowRight } from '@/components/ui/icons';
 import type { SavedListingItem } from '@/features/rentals/types';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { formatMoney } from '@/lib/format';

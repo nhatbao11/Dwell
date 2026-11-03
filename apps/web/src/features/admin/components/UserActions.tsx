@@ -49,7 +49,7 @@ export function UserActions({ user, onClose }: { user: AdminUser; onClose: () =>
         </div>
         <div>
           <label htmlFor={`${id}-reason`} className="mb-1.5 block text-sm font-medium">
-            Lý do thao tác <span className="text-red-700">*</span>
+            Lý do thao tác <span className="text-error">*</span>
           </label>
           <textarea
             id={`${id}-reason`}

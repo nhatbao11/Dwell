@@ -1,5 +1,5 @@
 import Image from 'next/image';
-import { MapPin } from 'lucide-react';
+import { MapPin } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 
 export function RoomLocation({ room }: { room: RentalListingDetail }) {

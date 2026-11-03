@@ -1,6 +1,6 @@
 'use client';
 import Link from 'next/link';
-import { X, ArrowUpRight, Info } from 'lucide-react';
+import { X, ArrowUpRight, Info } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { roomDetailsHref } from '@/lib/routes';
 import type { SavedListingItem } from '../../types';

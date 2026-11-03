@@ -1,5 +1,5 @@
 'use client';
-import { Bookmark, Check } from 'lucide-react';
+import { Bookmark, Check } from '@/components/ui/icons';
 import { useSavedRentals } from '../state/SavedDataProvider';
 export function SaveSearchButton({ href }: { href: string }) {
   const { searches, saveSearch } = useSavedRentals();

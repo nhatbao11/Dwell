@@ -35,7 +35,7 @@ export function Field({
     <div className="min-w-0">
       <label htmlFor={controlId} className="mb-1.5 block text-sm font-medium text-navy">
         {label}
-        {required && <span className="ml-1 text-[#b42318]">*</span>}
+        {required && <span className="ml-1 text-error">*</span>}
       </label>
       {control}
       {hint && (

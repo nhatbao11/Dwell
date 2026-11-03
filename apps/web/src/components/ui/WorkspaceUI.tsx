@@ -1,8 +1,10 @@
 'use client';
 import { cloneElement, useId, useState, type ReactElement, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, type LucideIcon } from '@/components/ui/icons';
 import { DialogSurface } from './DialogSurface';
 import { EmptyState } from './EmptyState';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+
 export function Badge({
   children,
   tone = 'neutral',
@@ -10,7 +12,11 @@ export function Badge({
   children: ReactNode;
   tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 }) {
-  return <span className={`ws-badge ws-badge-${tone}`}>{children}</span>;
+  return (
+    <StatusBadge tone={tone} className="ws-badge">
+      {children}
+    </StatusBadge>
+  );
 }
 export function StatCard({
   label,
@@ -44,7 +50,7 @@ export function StatCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`ws-stat text-left ${active ? 'border-navy/40 bg-blue-50/40' : ''}`}
+      className={`ws-stat text-left ${active ? 'border-navy/40 bg-info-soft/40' : ''}`}
     >
       {content}
     </button>
@@ -202,7 +208,7 @@ export function Pagination({
             key={p}
             aria-label={`Trang ${p}`}
             aria-current={page === p ? 'page' : undefined}
-            className={`ws-page ${page === p ? 'bg-blue-50 font-semibold' : ''}`}
+            className={`ws-page ${page === p ? 'bg-info-soft font-semibold' : ''}`}
             onClick={() => onChange(p)}
           >
             {p}
@@ -287,7 +293,7 @@ export function WorkspaceField({
       <div id={`${id}-help`}>
         {hint && <p className="text-xs leading-5 text-muted">{hint}</p>}
         {error && (
-          <p role="alert" className="mt-1 text-xs text-red-700">
+          <p role="alert" className="mt-1 text-xs text-error">
             {error}
           </p>
         )}

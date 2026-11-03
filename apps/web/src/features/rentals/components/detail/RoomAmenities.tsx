@@ -1,4 +1,4 @@
-import { Minus } from 'lucide-react';
+import { Minus } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { getAmenity } from '@/features/rentals/config/amenities';
 
@@ -12,7 +12,7 @@ export function RoomAmenities({ room }: { room: RentalListingDetail }) {
           const item = getAmenity(key);
           return item ? (
             <li key={key} className="flex items-center gap-2.5 text-body text-ink/85">
-              <item.icon size={19} strokeWidth={1.6} className="shrink-0 text-muted" />
+              <item.icon size={19} className="shrink-0 text-muted" />
               {item.label}
             </li>
           ) : null;

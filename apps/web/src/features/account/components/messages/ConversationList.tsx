@@ -1,4 +1,4 @@
-import { Search, SearchX, X } from 'lucide-react';
+import { Search, SearchX, X } from '@/components/ui/icons';
 import type { ContactThread } from '../../types';
 
 export type MessageFilter = 'all' | 'unread' | 'waiting';
@@ -74,7 +74,7 @@ export function ConversationList({
               type="button"
               aria-pressed={filter === option.value}
               onClick={() => onFilterChange(option.value)}
-              className={`flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-medium ${filter === option.value ? 'bg-[#eef3fa] text-navy' : 'text-muted hover:bg-surface'}`}
+              className={`flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-medium ${filter === option.value ? 'bg-info-soft text-navy' : 'text-muted hover:bg-surface'}`}
             >
               {option.label}
               <span className="rounded bg-white px-1.5 tabular-nums">{option.count}</span>
@@ -97,7 +97,7 @@ export function ConversationList({
                     type="button"
                     onClick={() => onSelect(thread.id)}
                     aria-current={activeId === thread.id ? 'true' : undefined}
-                    className={`flex w-full gap-3 border-l-[3px] px-3 py-4 text-left transition-colors ${activeId === thread.id ? 'border-navy bg-[#eef3fa]' : 'border-transparent hover:bg-surface'}`}
+                    className={`flex w-full gap-3 border-l-[3px] px-3 py-4 text-left transition-colors ${activeId === thread.id ? 'border-navy bg-info-soft' : 'border-transparent hover:bg-surface'}`}
                   >
                     <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-semibold text-navy">
                       {thread.ownerInitials}

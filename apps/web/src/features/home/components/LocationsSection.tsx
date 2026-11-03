@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from '@/components/ui/icons';
 import type { RentalAreaSummary } from '@/features/rentals/types';
 import { listingSearchHref } from '@/lib/routes';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -31,7 +31,6 @@ export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
               <span className="text-label text-muted">{listingCount} tin mẫu</span>
               <ArrowUpRight
                 size={19}
-                strokeWidth={1.5}
                 className="text-navy transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5"
               />
             </span>

@@ -1,7 +1,7 @@
 'use client';
 import { useViewingRequests } from '../hooks/useViewingRequests';
 import Link from 'next/link';
-import { Bookmark, MessageSquare, CalendarDays, ArrowRight } from 'lucide-react';
+import { Bookmark, MessageSquare, CalendarDays, ArrowRight } from '@/components/ui/icons';
 import type { AccountActivityData } from '../types';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { UnreadConversationCount } from '../hooks/useReadConversations';

@@ -1,7 +1,7 @@
 'use client';
 import { useDemoSession, initials } from '@/lib/demo-session';
 import { DialogAction } from '@/components/ui/DialogAction';
-import { UserRound, ShieldCheck, LockKeyhole, ArrowUpRight } from 'lucide-react';
+import { UserRound, ShieldCheck, LockKeyhole, ArrowUpRight } from '@/components/ui/icons';
 import type { AccountProfile } from './types';
 import { SettingsSection, AccountDetailRow } from './components/SettingsSection';
 import { ProfileEditor } from './components/ProfileEditor';

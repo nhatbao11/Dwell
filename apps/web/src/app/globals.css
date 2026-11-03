@@ -36,7 +36,7 @@
     --section-gap: 6rem;
   }
 }
-@theme inline {
+@theme static {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-navy: #193158;
@@ -45,6 +45,29 @@
   --color-muted: #596779;
   --color-border: #e1e6ed;
   --color-surface: #f5f7fa;
+  /* Semantic colors shared by every workspace, form and notification. */
+  --color-success: #027a48;
+  --color-success-soft: #ecfdf3;
+  --color-success-border: #abefc6;
+  --color-error: #b42318;
+  --color-error-soft: #fef3f2;
+  --color-error-border: #fecdca;
+  --color-warning: #b54708;
+  --color-warning-soft: #fffaeb;
+  --color-warning-border: #fedf89;
+  --color-info: #254e8c;
+  --color-info-soft: #eef3fa;
+  --color-info-border: #c3d0e2;
+  --color-neutral: #596779;
+  --color-neutral-soft: #f3f4f6;
+  --color-neutral-border: #d0d5dd;
+  --color-chart-muted: #89a0c0;
+  --color-subtle: #98a2b3;
+  --color-canvas: #f7f8fa;
+  --color-primary-hover: #24426e;
+  --color-border-strong: #cfd8e6;
+}
+@theme inline {
   --font-sans: var(--font-be-vietnam), Arial, sans-serif;
   --text-body: var(--type-body);
   --text-body--line-height: 1.7;
@@ -86,8 +109,8 @@
     outline-offset: 4px;
   }
   ::selection {
-    background: #fdcb27;
-    color: #193158;
+    background: var(--color-gold);
+    color: var(--color-navy);
   }
   p {
     text-wrap: pretty;
@@ -98,7 +121,7 @@
     text-wrap: balance;
   }
   dialog {
-    color: #202938;
+    color: var(--color-ink);
   }
 }
 @layer components {
@@ -116,7 +139,7 @@
     line-height: 1.3;
     letter-spacing: -0.025em;
     font-weight: 600;
-    color: #193158;
+    color: var(--color-navy);
   }
   .hero-title {
     font-size: var(--type-hero);
@@ -187,7 +210,7 @@
   width: min(42rem, calc(100% - 1.5rem));
   max-height: calc(100dvh - 2rem);
   overflow-y: auto;
-  border: 1px solid #e1e6ed;
+  border: 1px solid var(--color-border);
   border-radius: 1rem;
   padding: 0;
   background: white;
@@ -335,10 +358,10 @@ body:has(dialog[open]) {
     @apply block text-sm font-medium leading-6 text-ink;
   }
   .auth-input {
-    @apply block min-h-12 w-full min-w-0 rounded-lg border border-[#cbd3df] bg-white px-3 text-base text-ink placeholder:text-muted/80 focus-visible:border-navy focus-visible:outline-2 focus-visible:outline-navy/25 focus-visible:outline-offset-2 aria-invalid:border-[#b42318];
+    @apply block min-h-12 w-full min-w-0 rounded-lg border border-[#cbd3df] bg-white px-3 text-base text-ink placeholder:text-muted/80 focus-visible:border-navy focus-visible:outline-2 focus-visible:outline-navy/25 focus-visible:outline-offset-2 aria-invalid:border-error;
   }
   .auth-submit {
-    @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-[#24426e] active:bg-[#112746];
+    @apply inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-base font-semibold text-white transition-colors hover:bg-primary-hover active:bg-[#112746];
   }
   .auth-policy-link {
     @apply inline rounded-sm font-medium text-navy underline decoration-navy/30 underline-offset-4 hover:decoration-navy;
@@ -385,6 +408,6 @@ body:has(dialog[open]) {
 
 @layer components {
   .button-solid {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#24426e] active:bg-[#112746] disabled:cursor-not-allowed disabled:opacity-40;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-lg bg-navy px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-primary-hover active:bg-[#112746] disabled:cursor-not-allowed disabled:opacity-40;
   }
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
-import { ChevronRight, X } from 'lucide-react';
+import { ChevronRight, X } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { getRentalTypeCounts, searchRentals } from './data/rentals.server';
 import type { RentalSearchParams } from './types';

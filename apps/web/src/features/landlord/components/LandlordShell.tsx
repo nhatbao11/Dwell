@@ -14,7 +14,7 @@ import {
   BookOpen,
   Plus,
   ArrowLeft,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { useLandlord } from './LandlordProvider';
 import type { ReactNode } from 'react';
@@ -76,12 +76,12 @@ export function LandlordShell({ children }: { children: ReactNode }) {
                 key={href}
                 href={href}
                 aria-current={path === href ? 'page' : undefined}
-                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${path === href ? 'bg-[#eef3fa] font-semibold text-navy' : 'text-muted hover:bg-surface'} ${i === 4 ? 'lg:mt-5 lg:border-t lg:border-border' : ''}`}
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${path === href ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'} ${i === 4 ? 'lg:mt-5 lg:border-t lg:border-border' : ''}`}
               >
                 <Icon size={17} className="shrink-0" />
                 <span>{label}</span>
                 {href === '/landlord/messages' && (
-                  <span className="rounded bg-[#fff1f0] px-1.5 text-caption text-[#b42318] lg:ml-auto">
+                  <span className="rounded bg-error-soft px-1.5 text-caption text-error lg:ml-auto">
                     {unread}
                   </span>
                 )}

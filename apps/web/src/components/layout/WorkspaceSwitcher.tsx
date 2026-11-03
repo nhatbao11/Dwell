@@ -2,7 +2,7 @@
 import { useRef } from 'react';
 import Link from 'next/link';
 import { UserRole } from '@dwell/types';
-import { ArrowRightLeft } from 'lucide-react';
+import { ArrowRightLeft } from '@/components/ui/icons';
 import { RoleLink } from '@/components/session/RoleLink';
 export function WorkspaceSwitcher() {
   const ref = useRef<HTMLDetailsElement>(null);

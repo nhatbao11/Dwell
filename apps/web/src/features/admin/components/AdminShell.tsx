@@ -12,7 +12,7 @@ import {
   CreditCard,
   FileText,
   MessageSquare,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import type { ReactNode } from 'react';
 import { ADMIN_NAME } from '../config';
 const navigation = [
@@ -28,8 +28,9 @@ const navigation = [
 ];
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
+  const isFinance = path === '/admin/finance';
   return (
-    <div className="admin-workspace min-h-dvh bg-[#f6f7f9] text-navy">
+    <div className="admin-workspace min-h-dvh bg-canvas text-navy">
       <header className="flex h-[68px] items-center justify-between gap-3 bg-navy px-5 text-white sm:px-6">
         <div className="flex items-center gap-4">
           <Link href="/" aria-label="Dwell — Trang chủ">
@@ -80,7 +81,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <p className="mt-auto hidden px-5 py-6 text-xs leading-5 text-muted lg:block">
-            Bản dựng giao diện. Tài khoản, tin đăng và hội thoại trong trang là dữ liệu mẫu.
+            {isFinance
+              ? 'Bản dựng giao diện. Số liệu tài chính trong trang là dữ liệu minh họa.'
+              : 'Bản dựng giao diện. Tài khoản, tin đăng và hội thoại trong trang là dữ liệu mẫu.'}
           </p>
         </aside>
         <div className="min-w-0 px-4 pt-7 sm:px-7 lg:px-11 lg:pt-8">
@@ -96,8 +99,9 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className="h-8 w-auto"
             />
             <p className="max-w-2xl text-xs leading-5 text-muted sm:text-right">
-              Bản dựng giao diện. Thao tác quản trị chỉ thay đổi dữ liệu mẫu trong trang, không tác
-              động tài khoản thật.
+              {isFinance
+                ? 'Bản dựng giao diện. Doanh số, phễu thanh toán, đối soát và hóa đơn trong trang là dữ liệu minh họa; DWELL không ghi nhận doanh thu kế toán hay giao dịch thật tại đây.'
+                : 'Bản dựng giao diện. Thao tác quản trị chỉ thay đổi dữ liệu mẫu trong trang, không tác động tài khoản thật.'}
             </p>
           </footer>
         </div>

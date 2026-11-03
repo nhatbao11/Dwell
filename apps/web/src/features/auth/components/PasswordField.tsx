@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff } from '@/components/ui/icons';
 import { AuthField, type AuthFieldProps } from './AuthField';
 import { getPasswordStrength } from '../utils/validation';
 

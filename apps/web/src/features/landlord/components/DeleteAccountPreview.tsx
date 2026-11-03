@@ -10,7 +10,7 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
     <DialogAction
       title="Yêu cầu xóa tài khoản"
       label={<>{icon}Yêu cầu xóa tài khoản</>}
-      className="button-outline text-sm text-[#b42318]"
+      className="button-outline text-sm text-error"
     >
       <p className="text-sm text-muted">
         Việc xóa ảnh hưởng cả vai trò thuê và cho thuê, tin đăng và lịch sử liên hệ. Đây là bản xem
@@ -28,7 +28,7 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
       <button
         type="button"
         disabled={!agree}
-        className="button-solid mt-4 bg-[#b42318] disabled:opacity-40"
+        className="button-solid mt-4 bg-error disabled:opacity-40"
         onClick={() =>
           setMessage(
             'Đã xem bước xác nhận. Chưa có yêu cầu xóa nào được gửi; tài khoản và dữ liệu không bị xóa.',

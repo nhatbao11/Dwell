@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { ArrowLeft, Copy, Ellipsis, Plus } from 'lucide-react';
+import { ArrowLeft, Copy, Ellipsis, Plus } from '@/components/ui/icons';
 import { UserRole } from '@dwell/types';
 import { useToast } from '@/components/providers/ToastProvider';
 import { EmptyState } from '@/components/ui/EmptyState';
@@ -112,7 +112,7 @@ export function AdminUserDetailView({ userId }: { userId: string }) {
       <section className="admin-panel p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="flex items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-blue-50 text-lg font-semibold text-blue-800">
+            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-info-soft text-lg font-semibold text-info">
               {user.initials}
             </span>
             <div>

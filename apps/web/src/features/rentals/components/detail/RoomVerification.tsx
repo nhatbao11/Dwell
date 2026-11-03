@@ -1,4 +1,4 @@
-import { ShieldQuestion } from 'lucide-react';
+import { ShieldQuestion } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { ReportListingButton } from '@/features/rentals/components/detail/ReportListingButton';
 

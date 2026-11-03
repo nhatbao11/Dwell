@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState } from 'react';
-import { Clock3, Pencil, CircleCheck, CircleX, RotateCcw, Search } from 'lucide-react';
+import { Clock3, Pencil, CircleCheck, CircleX, RotateCcw, Search } from '@/components/ui/icons';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './components/AdminProvider';
 import {

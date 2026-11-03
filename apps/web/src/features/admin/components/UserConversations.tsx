@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { CalendarCheck, CalendarDays, Clock3, MessageSquare } from 'lucide-react';
+import { CalendarCheck, CalendarDays, Clock3, MessageSquare } from '@/components/ui/icons';
 import { AppointmentStatus, UserRole } from '@dwell/types';
 import { useAdmin } from './AdminProvider';
 import {
@@ -93,7 +93,7 @@ export function AppointmentTable({ appointments }: { appointments: AdminAppointm
       render: (a) => (
         <div>
           {adminDate(a.scheduledAt, true)}
-          <p className={`mt-1 text-xs ${a.proposedTime ? 'text-amber-700' : 'text-muted'}`}>
+          <p className={`mt-1 text-xs ${a.proposedTime ? 'text-warning' : 'text-muted'}`}>
             {a.proposedTime ? 'Giờ đề xuất · chưa xác nhận' : 'Giờ đã xác nhận'}
           </p>
         </div>

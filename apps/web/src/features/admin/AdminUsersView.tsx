@@ -10,7 +10,7 @@ import {
   RotateCcw,
   Download,
   Ellipsis,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { UserRole } from '@dwell/types';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './components/AdminProvider';
@@ -101,7 +101,7 @@ export function AdminUsersView() {
       className: 'w-[28%]',
       render: (u) => (
         <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-blue-50 text-xs font-semibold text-blue-800">
+          <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-info-soft text-xs font-semibold text-info">
             {u.initials}
           </span>
           <span>

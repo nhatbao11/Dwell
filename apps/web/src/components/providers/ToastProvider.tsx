@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
-import { X } from 'lucide-react';
+import { X } from '@/components/ui/icons';
 import { Alert, type FeedbackTone } from '@/components/ui/Alert';
 
 interface ToastInput {

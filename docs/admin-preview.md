@@ -91,3 +91,11 @@ nhãn quá hạn. Mọi câu trả lời chỉ lưu trong bộ nhớ, không g�
 
 Mục Cộng tác viên trong menu mở `/admin/collaborators`, gồm tổng quan, hồ sơ, phân
 công, lịch dẫn khách và xác minh/hiệu suất. Xem [hướng dẫn CTV](collaborator-preview.md).
+
+### Tài chính
+
+`/admin/finance` dùng bộ dữ liệu minh họa riêng theo mẫu thiết kế ngày 02/11/2026, 10:35 (UTC+7). Trong kỳ mặc định 04/10–02/11, 45 đơn đã xác minh có doanh số 6.945.000 đ và hoàn tiền 398.000 đ. Các chỉ số, biểu đồ, bảng gói bán chạy và cảnh báo được tính từ cùng bộ dữ liệu. Biểu đồ dùng Chart.js 4.4.1 cài trong workspace, theo cấu hình HTML thiết kế và không tải từ CDN.
+
+Nguồn dữ liệu đi qua `features/admin/data/finance.server.ts`. Danh mục Combo trong bản mẫu tài chính độc lập với danh mục gói thử nghiệm ở Dịch vụ/Thanh toán; liên kết cảnh báo mở trang tra cứu tương ứng. Đổi kỳ, lọc gói ở các tab phân tích, xuất CSV và làm mới hoạt động trong giao diện. Làm mới đọc lại dữ liệu mẫu và giữ nguyên bộ lọc. Chưa kết nối API báo cáo tài chính thật.
+
+Giao diện đủ bốn tab theo HTML gốc: tổng quan, phân tích doanh số, khách hàng và phễu chuyển đổi, báo cáo và đối soát. Nút xuất báo cáo mở hộp chọn một trong năm loại CSV. Trang dùng cùng chiều rộng và khoảng cách ngoài của AdminShell; không giới hạn riêng ở 1120px.

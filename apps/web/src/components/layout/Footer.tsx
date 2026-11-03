@@ -1,6 +1,6 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Mail, Phone } from 'lucide-react';
+import { Mail, Phone } from '@/components/ui/icons';
 import { FOOTER_RENTAL_LINKS } from '@/config/navigation';
 import { listingSearchHref } from '@/lib/routes';
 import { UserRole } from '@dwell/types';

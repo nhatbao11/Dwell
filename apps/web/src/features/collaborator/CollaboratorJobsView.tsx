@@ -292,7 +292,7 @@ export function CollaboratorJobsView({ history = false }: { history?: boolean })
                 </span>
                 <span>
                   Hoàn tất{' '}
-                  <strong className="text-emerald-700">
+                  <strong className="text-success">
                     {scoped.filter((a) => a.status === 'completed').length}
                   </strong>
                 </span>

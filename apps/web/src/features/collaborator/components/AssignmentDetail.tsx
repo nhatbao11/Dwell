@@ -207,7 +207,7 @@ export function AssignmentDetail({
                     Nhận công việc
                   </button>
                   <button
-                    className="ws-button w-full !text-red-700"
+                    className="ws-button w-full !text-error"
                     disabled={!canAccept}
                     onClick={() => setAction('decline')}
                   >

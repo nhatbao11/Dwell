@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ArrowRight, SearchX, X } from 'lucide-react';
+import { ArrowRight, SearchX, X } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { RoomCard } from '@/features/rentals/components/RoomCard';
 import { SectionHeading } from '@/components/ui/SectionHeading';
@@ -57,7 +57,7 @@ export function FeaturedListings({
         </div>
       ) : (
         <div className="mt-7 rounded-xl border border-dashed border-border bg-surface py-16 text-center">
-          <SearchX size={32} strokeWidth={1.3} className="mx-auto text-navy" />
+          <SearchX size={32} className="mx-auto text-navy" />
           <h3 className="mt-4 font-medium text-navy">Chưa tìm thấy không gian phù hợp</h3>
           <p className="mx-auto mt-2 max-w-sm px-4 text-body leading-6 text-muted">
             Thử mở rộng ngân sách hoặc chọn khu vực khác. Hiện trang chỉ có {totalAvailable} tin

@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { cloneElement, useEffect, useId, useState, type ReactElement } from 'react';
-import { CheckCircle2, Circle, Plus, Trash2 } from 'lucide-react';
+import { CheckCircle2, Circle, Plus, Trash2 } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -404,7 +404,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                         </Field>
                         <button
                           type="button"
-                          className="admin-link self-end !text-red-700"
+                          className="admin-link self-end !text-error"
                           onClick={() =>
                             patch({ benefits: form.benefits.filter((v) => v.id !== b.id) })
                           }
@@ -605,7 +605,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
               {checks.map(([label, ok]) => (
                 <p key={label} className="flex items-center gap-2 text-xs leading-5">
                   {ok ? (
-                    <CheckCircle2 size={16} className="shrink-0 text-emerald-700" />
+                    <CheckCircle2 size={16} className="shrink-0 text-success" />
                   ) : (
                     <Circle size={16} className="shrink-0 text-muted" />
                   )}

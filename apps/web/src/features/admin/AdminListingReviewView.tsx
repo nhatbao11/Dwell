@@ -2,7 +2,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useState, type FormEvent } from 'react';
-import { Copy, Play } from 'lucide-react';
+import { Copy, Play } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -386,7 +386,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
               Yêu cầu chỉnh sửa
             </button>
             <button
-              className="admin-button w-full !border-red-300 !text-red-700"
+              className="admin-button w-full !border-error-border !text-error"
               disabled={!editable}
               onClick={() => start('rejected')}
             >

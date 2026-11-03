@@ -10,7 +10,7 @@ import {
   CookingPot,
   Laptop,
   Sun,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 
 export const amenityDetails = {
   wifi: { icon: Wifi, label: 'Internet trong phòng', shortLabel: 'Internet' },

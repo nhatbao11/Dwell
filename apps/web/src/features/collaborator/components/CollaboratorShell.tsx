@@ -4,7 +4,13 @@ import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
-import { LayoutDashboard, ClipboardList, CalendarDays, History, Settings } from 'lucide-react';
+import {
+  LayoutDashboard,
+  ClipboardList,
+  CalendarDays,
+  History,
+  Settings,
+} from '@/components/ui/icons';
 import { useCollaboration } from './CollaborationProvider';
 import { CURRENT_COLLABORATOR_ID } from '../config';
 import type { PreviewMode } from '../types';
@@ -43,7 +49,7 @@ export function CollaboratorShell({ children }: { children: ReactNode }) {
     (v) => mine.some((a) => a.id === v.assignmentId) && v.at.slice(0, 10) === snapshot.slice(0, 10),
   );
   return (
-    <div className="collaboration-workspace min-h-dvh bg-[#f6f7f9] text-navy">
+    <div className="collaboration-workspace min-h-dvh bg-canvas text-navy">
       <header className="flex min-h-[68px] flex-wrap items-center justify-between gap-3 bg-navy px-5 py-3 text-white">
         <div className="flex items-center gap-3">
           <Link href="/" aria-label="Dwell — Trang chủ">
@@ -98,7 +104,7 @@ export function CollaboratorShell({ children }: { children: ReactNode }) {
                   <Icon size={15} />
                   {label}
                   {count > 0 && (
-                    <span className="ml-auto rounded bg-blue-50 px-1.5 text-xs text-blue-800">
+                    <span className="ml-auto rounded bg-info-soft px-1.5 text-xs text-info">
                       {count}
                     </span>
                   )}
@@ -111,7 +117,7 @@ export function CollaboratorShell({ children }: { children: ReactNode }) {
             <div className="rounded-lg bg-slate-50 p-3">
               <p className="text-xs text-muted">Trạng thái nhận việc</p>
               <p
-                className={`mt-2 text-xs font-medium ${profile.approval !== 'approved' ? 'text-red-700' : profile.ready ? 'text-emerald-700' : 'text-amber-700'}`}
+                className={`mt-2 text-xs font-medium ${profile.approval !== 'approved' ? 'text-error' : profile.ready ? 'text-success' : 'text-warning'}`}
               >
                 ●{' '}
                 {profile.approval !== 'approved'

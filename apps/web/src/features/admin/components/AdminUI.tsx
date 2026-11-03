@@ -1,10 +1,12 @@
 'use client';
 import { useId, useState, type ReactNode } from 'react';
-import { ChevronLeft, ChevronRight, X, type LucideIcon } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, type LucideIcon } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { VERIFICATION_LABELS, MODERATION_LABELS } from '../config';
 import type { ModerationState, VerificationState } from '../types';
+
+import { StatusBadge } from '@/components/ui/StatusBadge';
 
 export function Badge({
   children,
@@ -13,7 +15,11 @@ export function Badge({
   children: ReactNode;
   tone?: 'success' | 'warning' | 'danger' | 'info' | 'neutral';
 }) {
-  return <span className={`admin-badge admin-badge-${tone}`}>{children}</span>;
+  return (
+    <StatusBadge tone={tone} className="admin-badge">
+      {children}
+    </StatusBadge>
+  );
 }
 export function VerificationBadge({ value }: { value: VerificationState }) {
   return (
@@ -50,7 +56,7 @@ export function ListingBadge({
 export function AccountStatus({ value }: { value: 'active' | 'suspended' }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${value === 'active' ? 'text-emerald-700' : 'text-red-700'}`}
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap text-sm ${value === 'active' ? 'text-success' : 'text-error'}`}
     >
       <span className="size-1.5 rounded-full bg-current" />
       {value === 'active' ? 'Đang hoạt động' : 'Tạm khóa'}
@@ -89,7 +95,7 @@ export function StatCard({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`admin-stat text-left ${active ? 'border-navy/40 bg-blue-50/40' : ''}`}
+      className={`admin-stat text-left ${active ? 'border-navy/40 bg-info-soft/40' : ''}`}
     >
       {content}
     </button>
@@ -247,7 +253,7 @@ export function Pagination({
             key={p}
             aria-label={`Trang ${p}`}
             aria-current={page === p ? 'page' : undefined}
-            className={`admin-page ${page === p ? 'bg-blue-50 font-semibold' : ''}`}
+            className={`admin-page ${page === p ? 'bg-info-soft font-semibold' : ''}`}
             onClick={() => onChange(p)}
           >
             {p}

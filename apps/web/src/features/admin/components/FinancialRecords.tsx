@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { AlertTriangle, CircleCheck, Clock3, Receipt } from 'lucide-react';
+import { AlertTriangle, CircleCheck, Clock3, Receipt, RotateCcw } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './AdminProvider';
@@ -179,7 +179,7 @@ export function FinancialRecords({ mode }: { mode: 'payments' | 'invoices' }) {
     {
       key: 'issue',
       label: 'Loại vấn đề',
-      render: (r) => <p className="max-w-48 text-xs leading-5 text-orange-700">{r.issue}</p>,
+      render: (r) => <p className="max-w-48 text-xs leading-5 text-warning">{r.issue}</p>,
     },
     {
       key: 'time',
@@ -390,7 +390,7 @@ export function FinancialRecords({ mode }: { mode: 'payments' | 'invoices' }) {
             />
           )}
           <button className="admin-link" onClick={reset}>
-            ↶ Xóa bộ lọc
+            <RotateCcw size={13} /> Xóa bộ lọc
           </button>
         </div>
         <DataTable

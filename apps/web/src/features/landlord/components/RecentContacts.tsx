@@ -24,7 +24,7 @@ export function RecentContacts() {
             className="grid items-center gap-3 border-b border-border p-4 last:border-0 sm:p-5 xl:grid-cols-[minmax(180px,1fr)_minmax(0,1.5fr)_auto_auto]"
           >
             <div className="flex min-w-0 items-center gap-3">
-              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-[#eef3fa] text-sm font-medium text-navy">
+              <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-info-soft text-sm font-medium text-navy">
                 {t.initials}
               </span>
               <div className="min-w-0">
@@ -41,7 +41,7 @@ export function RecentContacts() {
               </p>
             </div>
             <span
-              className={`w-fit rounded-md px-2 py-1 text-caption ${waiting ? 'bg-[#fffaeb] text-[#b54708]' : 'bg-[#ecfdf3] text-[#027a48]'}`}
+              className={`w-fit rounded-md px-2 py-1 text-caption ${waiting ? 'bg-warning-soft text-warning' : 'bg-success-soft text-success'}`}
             >
               {waiting ? 'Chưa trả lời' : 'Đã trả lời'}
             </span>

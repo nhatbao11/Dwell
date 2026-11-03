@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { CalendarDays, CheckCircle, Headphones, XCircle } from 'lucide-react';
+import { CalendarDays, CheckCircle, Headphones, XCircle } from '@/components/ui/icons';
 import { AppointmentStatus, UserRole } from '@dwell/types';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';

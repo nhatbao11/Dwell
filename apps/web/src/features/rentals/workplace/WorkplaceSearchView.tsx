@@ -9,7 +9,7 @@ import {
   Map as MapIcon,
   Search,
   SlidersHorizontal,
-} from 'lucide-react';
+} from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { useToast } from '@/components/providers/ToastProvider';
@@ -184,7 +184,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
         )}
         <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-white p-4">
           <div className="flex items-start gap-3">
-            <span className="rounded-lg bg-blue-50 p-2.5">
+            <span className="rounded-lg bg-info-soft p-2.5">
               <Building2 size={18} />
             </span>
             <div>

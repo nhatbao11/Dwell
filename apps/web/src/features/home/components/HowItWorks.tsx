@@ -1,4 +1,4 @@
-import { Search, HousePlus } from 'lucide-react';
+import { Search, HousePlus } from '@/components/ui/icons';
 
 const lanes = [
   {
@@ -59,7 +59,7 @@ export function HowItWorks() {
           {lanes.map(({ icon: Icon, title, steps }) => (
             <div key={title}>
               <h3 className="flex items-center gap-2.5 text-label font-semibold tracking-wide text-muted uppercase">
-                <Icon size={17} strokeWidth={1.6} className="text-navy" />
+                <Icon size={17} className="text-navy" />
                 {title}
               </h3>
               <ol className="mt-4 divide-y divide-border border-y border-border">

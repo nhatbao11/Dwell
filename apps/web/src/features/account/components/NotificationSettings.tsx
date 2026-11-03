@@ -2,7 +2,7 @@
 
 import { useCallback, useSyncExternalStore } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
-import { Bell } from 'lucide-react';
+import { Bell } from '@/components/ui/icons';
 import { SettingsSection } from './SettingsSection';
 
 const storageKey = 'dwell:account:notification-preferences';
@@ -90,7 +90,7 @@ export function NotificationSettings() {
               className="flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg"
             >
               <span
-                className={`relative h-6 w-11 rounded-full transition-colors ${values[index] ? 'bg-navy' : 'bg-[#d0d5dd]'}`}
+                className={`relative h-6 w-11 rounded-full transition-colors ${values[index] ? 'bg-navy' : 'bg-neutral-border'}`}
               >
                 <span
                   className={`absolute top-1 size-4 rounded-full transition-transform ${values[index] ? 'left-1 translate-x-5 bg-gold' : 'left-1 bg-white'}`}
