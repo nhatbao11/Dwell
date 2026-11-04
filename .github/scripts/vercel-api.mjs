@@ -135,9 +135,6 @@ try {
         ...(process.env.API_MAIL_FROM
           ? { MAIL_FROM: process.env.API_MAIL_FROM }
           : {}),
-        ...(process.env.API_MAIL_WORKER_MODE
-          ? { MAIL_WORKER_MODE: process.env.API_MAIL_WORKER_MODE }
-          : {}),
       },
       ["production"],
     );

@@ -71,7 +71,6 @@ jobs:
       API_SMTP_USER: ${{ secrets.API_SMTP_USER }}
       API_SMTP_PASSWORD: ${{ secrets.API_SMTP_PASSWORD }}
       API_MAIL_FROM: ${{ secrets.API_MAIL_FROM }}
-      API_MAIL_WORKER_MODE: ${{ secrets.API_MAIL_WORKER_MODE }}
     steps:
       - uses: actions/checkout@v4
         with:

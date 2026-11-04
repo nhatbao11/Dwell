@@ -124,12 +124,11 @@ không thêm tiền tố `NEXT_PUBLIC_` vào API_BASE_URL. Các dữ liệu nghi
 vẫn là bản mẫu. `vercel pull` lấy cấu hình theo môi trường trước build.
 Biến có tiền tố `NEXT_PUBLIC_` được nhúng vào client bundle; không dùng cho secret.
 
-Quên mật khẩu qua email sử dụng hàng đợi BullMQ và Redis. Trên Vercel, API
-tự động nhận diện môi trường Serverless để gửi thư trực tiếp (chế độ inline) sau
-khi ghi nhận vào BullMQ, hoặc bạn có thể chạy tiến trình worker chuyên biệt
-(`npm run worker:mail --workspace=@dwell/api`) trên máy cá nhân/Koyeb/Render
-kết nối cùng Redis (ví dụ Upstash Redis). Để bật tính năng này khi deploy lên
-Vercel, thêm các GitHub secrets tùy chọn:
+Quên mật khẩu qua email sử dụng hàng đợi BullMQ và Redis. API trên Vercel đẩy
+yêu cầu vào hàng đợi, và tiến trình worker chuyên biệt
+(`npm run worker:mail --workspace=@dwell/api`) chạy trên máy cá nhân hoặc
+server riêng kết nối cùng Redis (ví dụ Upstash Redis) để bốc job và gửi email.
+Để bật tính năng này khi deploy lên Vercel, thêm các GitHub secrets tùy chọn:
 - `API_REDIS_URL`: Chuỗi kết nối Cloud Redis (ví dụ Upstash `rediss://default:...@...upstash.io:6379`)
 - `API_SMTP_HOST`: Máy chủ SMTP (ví dụ `smtp.gmail.com` hoặc Resend/Brevo)
 - `API_SMTP_PORT`: Cổng SMTP (`465` hoặc `587`)
