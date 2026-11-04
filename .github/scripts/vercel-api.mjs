@@ -17,10 +17,16 @@ async function request(path, method = "GET", body) {
       ...(body === undefined ? {} : { body: JSON.stringify(body) }),
     },
   );
-  if (!response.ok)
+  if (!response.ok) {
+    const failure = await response.json().catch(() => ({}));
+    // Project settings contain no credentials. Never print env endpoint responses.
+    const detail = path.includes("/env")
+      ? failure.error?.code
+      : failure.error?.message || failure.error?.code;
     throw new Error(
-      `Vercel ${method} ${path.split("?")[0]} failed (${response.status}).`,
+      `Vercel ${method} ${path.split("?")[0]} failed (${response.status})${detail ? `: ${detail}` : "."}`,
     );
+  }
   return response.json();
 }
 function output(key, value) {
@@ -57,15 +63,8 @@ try {
       if (!process.env[key]) throw new Error(`Missing GitHub secret: ${key}`);
     const list = await request("/v9/projects?limit=100");
     let project = list.projects.find((p) => p.name === name);
-    if (!project)
-      project = await request("/v10/projects", "POST", {
-        name,
-        framework: "nestjs",
-        rootDirectory: "apps/api",
-        nodeVersion: "22.x",
-      });
+    if (!project) project = await request("/v11/projects", "POST", { name });
     await request(`/v9/projects/${project.id}`, "PATCH", {
-      framework: "nestjs",
       rootDirectory: "apps/api",
       nodeVersion: "22.x",
       buildCommand: "npm run build",
