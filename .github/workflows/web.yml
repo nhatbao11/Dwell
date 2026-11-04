@@ -116,7 +116,18 @@ jobs:
           if [[ "$DEPLOY_TARGET" == 'production' ]]; then
             flags+=(--prod)
           fi
-          url=$(vercel deploy --prebuilt "${flags[@]}" --token="$VERCEL_TOKEN")
+          url=""
+          for attempt in 1 2 3; do
+            if url=$(vercel deploy --prebuilt "${flags[@]}" --token="$VERCEL_TOKEN"); then
+              break
+            fi
+            echo "::warning::Vercel upload attempt $attempt failed; retrying in 5s..."
+            sleep 5
+          done
+          if [[ -z "$url" ]]; then
+            echo "::error::Failed to deploy to Vercel after 3 attempts."
+            exit 1
+          fi
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Web deployment ($DEPLOY_TARGET)" >> "$GITHUB_STEP_SUMMARY"
           echo "$url" >> "$GITHUB_STEP_SUMMARY"
