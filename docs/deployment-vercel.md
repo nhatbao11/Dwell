@@ -91,6 +91,14 @@ chỉ trên máy cá nhân. API được mở HTTP công khai để Web/Mobile g
 nghiệp vụ vẫn được bảo vệ bởi JWT/RBAC. Không cấp SMTP credentials cho API online
 ở giai đoạn chỉ triển khai đăng ký/đăng nhập.
 
+API cố định Node `22.x`. NestJS 12 dùng ESM, còn `@nestjs/throttler` hiện dùng
+CommonJS; runtime Lambda cần `NODE_OPTIONS=--experimental-require-module` để
+nạp chúng cùng nhau (xem [NestJS migration guide](https://docs.nestjs.com/migration-guide)).
+CI deploy API bằng `--prod --skip-domain`, kiểm tra URL ứng viên trước, rồi mới
+`vercel promote` khi health và truy vấn xác thực đạt. Không chuyển domain production
+sang bản ứng viên có lỗi runtime. Migration vẫn là bước riêng trước deploy và
+phải giữ tương thích với bản đang chạy.
+
 Trong **Settings → Environments**, tạo `preview` và `production`. Có thể giới hạn
 `production` cho branch `main` và thêm required reviewers theo nhu cầu của nhóm.
 Trong branch protection/ruleset của `main`, yêu cầu check `Web checks` trước khi merge.

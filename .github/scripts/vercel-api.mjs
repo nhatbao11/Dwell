@@ -107,6 +107,7 @@ try {
         JWT_REFRESH_SECRET: process.env.API_JWT_REFRESH_SECRET,
         WEB_ORIGINS: webDomains.map((d) => `https://${d}`).join(","),
         HOST: "0.0.0.0",
+        NODE_OPTIONS: "--experimental-require-module",
         MAIL_ENABLED: "false",
         PASSWORD_RESET_WEB_ORIGIN: webOrigin,
       },
