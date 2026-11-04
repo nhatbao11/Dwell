@@ -1,22 +1,7 @@
-name: API CI
+name: API CI/CD
 
 on:
-  pull_request:
-    branches: [main]
-    paths:
-      - "apps/api/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".nvmrc"
-      - ".github/workflows/api.yml"
-  push:
-    branches: [main]
-    paths:
-      - "apps/api/**"
-      - "package.json"
-      - "package-lock.json"
-      - ".nvmrc"
-      - ".github/workflows/api.yml"
+  workflow_call:
   workflow_dispatch:
 
 permissions:
@@ -56,3 +41,50 @@ jobs:
       - run: npm run typecheck --workspace=@dwell/api
       - run: npm run db:migrate --workspace=@dwell/api
       - run: npm test --workspace=@dwell/api
+
+  deploy:
+    name: Deploy NestJS API
+    needs: checks
+    if: vars.VERCEL_API_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    concurrency:
+      group: api-production-deploy
+      cancel-in-progress: false
+    environment: production
+    outputs:
+      api_url: ${{ steps.connect.outputs.api_url }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_WEB_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+      API_DATABASE_URL: ${{ secrets.API_DATABASE_URL }}
+      API_DIRECT_URL: ${{ secrets.API_DIRECT_URL }}
+      API_DATABASE_CA_CERT: ${{ secrets.API_DATABASE_CA_CERT }}
+      API_JWT_ACCESS_SECRET: ${{ secrets.API_JWT_ACCESS_SECRET }}
+      API_JWT_REFRESH_SECRET: ${{ secrets.API_JWT_REFRESH_SECRET }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Configure API project and encrypted environment
+        id: configure
+        run: node .github/scripts/vercel-api.mjs configure
+      - name: Prepare database TLS for release migration
+        run: node .github/scripts/vercel-api.mjs migration
+      - name: Apply release migrations
+        run: npm run db:migrate --workspace=@dwell/api
+      - name: Deploy API
+        env:
+          VERCEL_PROJECT_ID: ${{ steps.configure.outputs.project_id }}
+        run: npm exec --yes --package=vercel@65.9.0 -- vercel deploy --prod --yes --token="$VERCEL_TOKEN"
+      - name: Check API and connect Web
+        id: connect
+        env:
+          VERCEL_API_PROJECT_ID: ${{ steps.configure.outputs.project_id }}
+        run: node .github/scripts/vercel-api.mjs connect-web

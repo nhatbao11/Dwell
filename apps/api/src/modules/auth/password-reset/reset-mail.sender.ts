@@ -25,23 +25,28 @@ export class ResetMailSender implements OnModuleDestroy {
     });
     // Fragment is never sent in HTTP requests/referrers or recorded by server access logs.
     const link = `${this.config.webOrigin}/reset-password#token=${encodeURIComponent(token)}`;
-    this.logo ??= readFile(new URL("./assets/dwell-logo.png", import.meta.url));
+    if (!this.config.logoUrl)
+      this.logo ??= readFile(
+        new URL("./assets/dwell-logo.png", import.meta.url),
+      );
     await this.transport.sendMail({
       from: this.config.from,
       to: { address: email, name: "" },
       messageId: `<reset-${requestId}@dwell.local>`,
       subject: "Đặt lại mật khẩu Dwell",
       text: `Bạn vừa yêu cầu đặt lại mật khẩu Dwell.\n\nMở liên kết sau trong vòng 15 phút:\n${link}\n\nLiên kết chỉ dùng được một lần. Nếu không yêu cầu, bạn có thể bỏ qua email này. Không chia sẻ liên kết cho người khác.`,
-      html: renderResetMail(link),
-      attachments: [
-        {
-          filename: "dwell-logo.png",
-          content: await this.logo,
-          contentType: "image/png",
-          cid: RESET_LOGO_CID,
-          contentDisposition: "inline",
-        },
-      ],
+      html: renderResetMail(link, this.config.logoUrl || undefined),
+      attachments: this.config.logoUrl
+        ? []
+        : [
+            {
+              filename: "dwell-logo.png",
+              content: await this.logo,
+              contentType: "image/png",
+              cid: RESET_LOGO_CID,
+              contentDisposition: "inline",
+            },
+          ],
     });
   }
   onModuleDestroy() {

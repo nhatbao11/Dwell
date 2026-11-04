@@ -46,9 +46,15 @@ jobs:
       - name: Build web
         run: npm run build --workspace=@dwell/web
 
+  api:
+    name: API checks and release
+    needs: checks
+    uses: ./.github/workflows/api.yml
+    secrets: inherit
+
   deploy:
     name: Deploy web
-    needs: checks
+    needs: [checks, api]
     if: >-
       vars.VERCEL_DEPLOY_ENABLED == 'true' &&
       ((github.event_name == 'pull_request' &&

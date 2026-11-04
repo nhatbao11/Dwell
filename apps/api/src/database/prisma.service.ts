@@ -9,12 +9,21 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
     if (!connectionString) {
       throw new Error("DATABASE_URL is required. See apps/api/.env.example.");
     }
+    const ca = process.env.DATABASE_CA_CERT;
+    const url = new URL(connectionString);
+    // pg URL SSL options override the explicit CA object. Keep verification enabled
+    // while replacing local certificate paths with the certificate stored in Vercel.
+    if (ca) {
+      for (const key of ["sslmode", "sslrootcert", "sslcert", "sslkey"])
+        url.searchParams.delete(key);
+    }
     super({
       adapter: new PrismaPg({
-        connectionString,
-        max: 10,
+        connectionString: ca ? url.toString() : connectionString,
+        ...(ca ? { ssl: { ca, rejectUnauthorized: true } } : {}),
+        max: process.env.VERCEL ? 3 : 10,
         // Retain one established connection instead of reconnecting after each short pause.
-        min: 1,
+        min: process.env.VERCEL ? 0 : 1,
         idleTimeoutMillis: 30_000,
         connectionTimeoutMillis: 10_000,
         keepAlive: true,

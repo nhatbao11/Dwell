@@ -19,6 +19,7 @@ export class PasswordResetConfig {
   readonly smtpUser?: string;
   readonly smtpPassword?: string;
   readonly from: string;
+  readonly logoUrl = process.env.MAIL_LOGO_URL || "";
   constructor(auth: AuthConfig) {
     // Domain-separated key encrypts queue payloads; no raw reset token is stored in Redis.
     this.key = createHash("sha256")
@@ -35,6 +36,8 @@ export class PasswordResetConfig {
     this.from = process.env.MAIL_FROM || "";
     if (!this.enabled) return;
     try {
+      if (this.logoUrl && new URL(this.logoUrl).protocol !== "https:")
+        throw new Error();
       const origin = new URL(this.webOrigin);
       const redis = new URL(this.redisUrl);
       const localSmtp = ["localhost", "127.0.0.1", "::1"].includes(

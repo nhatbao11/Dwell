@@ -1,0 +1,148 @@
+// Runs in Actions. Never print environment values, API response bodies, or credentials.
+import { appendFileSync, writeFileSync } from "node:fs";
+
+const team = process.env.VERCEL_ORG_ID;
+const token = process.env.VERCEL_TOKEN;
+const webProject = process.env.VERCEL_WEB_PROJECT_ID;
+const name = "dwell-api";
+async function request(path, method = "GET", body) {
+  const response = await fetch(
+    `https://api.vercel.com${path}${path.includes("?") ? "&" : "?"}teamId=${encodeURIComponent(team)}`,
+    {
+      method,
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    },
+  );
+  if (!response.ok)
+    throw new Error(
+      `Vercel ${method} ${path.split("?")[0]} failed (${response.status}).`,
+    );
+  return response.json();
+}
+function output(key, value) {
+  appendFileSync(process.env.GITHUB_OUTPUT, `${key}=${value}\n`);
+}
+async function domains(project) {
+  const result = await request(`/v9/projects/${project}/domains`);
+  return result.domains
+    .filter((d) => !d.redirect && !d.gitBranch)
+    .map((d) => d.name);
+}
+async function upsert(project, values, target) {
+  await request(
+    `/v10/projects/${project}/env?upsert=true`,
+    "POST",
+    Object.entries(values).map(([key, value]) => ({
+      key,
+      value,
+      type: "encrypted",
+      target,
+    })),
+  );
+}
+const mode = process.argv[2];
+try {
+  if (!team || !token || !webProject)
+    throw new Error("Missing Vercel deployment secrets.");
+  if (mode === "configure") {
+    for (const key of [
+      "API_DATABASE_URL",
+      "API_JWT_ACCESS_SECRET",
+      "API_JWT_REFRESH_SECRET",
+    ])
+      if (!process.env[key]) throw new Error(`Missing GitHub secret: ${key}`);
+    const list = await request("/v9/projects?limit=100");
+    let project = list.projects.find((p) => p.name === name);
+    if (!project)
+      project = await request("/v10/projects", "POST", {
+        name,
+        framework: "nestjs",
+        rootDirectory: "apps/api",
+        nodeVersion: "22.x",
+      });
+    await request(`/v9/projects/${project.id}`, "PATCH", {
+      framework: "nestjs",
+      rootDirectory: "apps/api",
+      nodeVersion: "22.x",
+      buildCommand: "npm run build",
+      ssoProtection: null,
+    });
+    const webDomains = await domains(webProject);
+    if (!webDomains.length)
+      throw new Error("Web production domain is missing.");
+    const webOrigin = `https://${webDomains.find((d) => !d.endsWith(".vercel.app")) || webDomains[0]}`;
+    const database = new URL(process.env.API_DATABASE_URL);
+    database.searchParams.delete("sslrootcert");
+    await upsert(
+      project.id,
+      {
+        DATABASE_URL: database.toString(),
+        ...(process.env.API_DATABASE_CA_CERT
+          ? { DATABASE_CA_CERT: process.env.API_DATABASE_CA_CERT }
+          : {}),
+        JWT_ACCESS_SECRET: process.env.API_JWT_ACCESS_SECRET,
+        JWT_REFRESH_SECRET: process.env.API_JWT_REFRESH_SECRET,
+        WEB_ORIGINS: webDomains.map((d) => `https://${d}`).join(","),
+        HOST: "0.0.0.0",
+        MAIL_ENABLED: "false",
+        PASSWORD_RESET_WEB_ORIGIN: webOrigin,
+      },
+      ["production"],
+    );
+    output("project_id", project.id);
+    console.log(
+      "API project configured; database TLS enabled; password-reset mail disabled online.",
+    );
+  } else if (mode === "migration") {
+    const database = new URL(
+      process.env.API_DIRECT_URL || process.env.API_DATABASE_URL,
+    );
+    database.searchParams.delete("sslrootcert");
+    if (process.env.API_DATABASE_CA_CERT) {
+      const path = `${process.env.RUNNER_TEMP}/dwell-database-ca.crt`;
+      writeFileSync(path, process.env.API_DATABASE_CA_CERT, { mode: 0o600 });
+      database.searchParams.set("sslrootcert", path);
+      database.searchParams.set("sslmode", "verify-full");
+    }
+    // GITHUB_ENV is an Actions command file, not console output.
+    appendFileSync(
+      process.env.GITHUB_ENV,
+      `DIRECT_URL=${database.toString()}\n`,
+    );
+  } else if (mode === "connect-web") {
+    const apiDomains = await domains(process.env.VERCEL_API_PROJECT_ID);
+    if (!apiDomains.length)
+      throw new Error("API production domain is missing.");
+    const domain =
+      apiDomains.find((d) => !d.endsWith(".vercel.app")) || apiDomains[0];
+    const base = `https://${domain}/api/v1`;
+    const health = await fetch(`${base}/health`);
+    if (!health.ok || !(await health.json()).success)
+      throw new Error("Deployed API health check failed.");
+    const login = await fetch(`${base}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: `deploy-check-${Date.now()}@example.invalid`,
+        password: "Not a real account password 2026",
+      }),
+    });
+    const result = await login.json();
+    if (login.status !== 401 || result.error?.code !== "INVALID_CREDENTIALS")
+      throw new Error(
+        "API login/database smoke check failed. Web deployment stopped.",
+      );
+    await upsert(webProject, { API_BASE_URL: base }, ["production"]);
+    output("api_url", base);
+    console.log(`Web configured to call ${base}`);
+  } else throw new Error("Unknown deployment mode.");
+} catch (error) {
+  console.error(
+    error instanceof Error ? error.message : "Deployment configuration failed.",
+  );
+  process.exitCode = 1;
+}

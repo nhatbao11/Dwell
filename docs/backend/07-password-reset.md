@@ -72,6 +72,20 @@ Nếu đã có tiến trình chạy, dừng bằng Ctrl+C trong terminal đó tr
 
 Google yêu cầu bật 2-Step Verification để dùng App Password; một số tài khoản tổ chức, Advanced Protection hoặc cấu hình chỉ dùng security key không có lựa chọn này. App Password có thể bị thu hồi khi đổi mật khẩu Google. Gmail cá nhân phù hợp thử nghiệm nhỏ; khi triển khai dịch vụ nên dùng SMTP transactional với tên miền đã xác minh, SPF/DKIM và giới hạn gửi phù hợp. Không bật “less secure apps” hoặc tắt kiểm tra TLS.
 
+Địa chỉ thương hiệu mong muốn là `Dwell <no-reply@dwell.support>`. Chỉ đặt
+`MAIL_FROM` không tạo ra hộp thư hoặc quyền gửi từ tên miền này. Cần quản lý
+tên miền `dwell.support` và cấu hình địa chỉ gửi hợp lệ với nhà cung cấp email
+(ví dụ Google Workspace hoặc dịch vụ SMTP xác minh tên miền). Gmail cá nhân
+có thể vẫn hiển thị địa chỉ Gmail gốc; xem [hướng dẫn Send mail as của Google](https://support.google.com/mail/answer/22370).
+
+Logo trong nội dung thư và ảnh đại diện người gửi ở Gmail là hai phần riêng.
+`MAIL_LOGO_URL=https://<public-host>/brand/logo-color.png` dùng ảnh HTTPS công
+khai, không đính kèm PNG. URL phải trả trực tiếp ảnh và không yêu cầu đăng nhập;
+không dùng localhost hoặc deployment Vercel có bảo vệ đăng nhập. Khi để trống,
+worker nhúng ảnh bằng CID để thử local; Gmail có thể hiện chip `dwell-logo.png`.
+Giao diện Gmail quyết định ảnh đại diện người gửi; HTML email không điều khiển nó.
+Worker không tự tải lại mã/cấu hình: phải khởi động lại sau khi thay đổi.
+
 ## Cấu hình
 
 `MAIL_ENABLED=false` mặc định trong `.env.example`: không kết nối Redis/SMTP chỉ vì khởi động API. Khi bật mail, thiếu cấu hình hợp lệ làm startup fail rõ ràng, không in credentials. `SMTP_SECURE=true` thường dùng cổng 465; cổng 587 dùng false + bắt buộc STARTTLS với SMTP ngoài máy. Không cho client chọn redirect URL/SMTP server; liên kết luôn dùng `PASSWORD_RESET_WEB_ORIGIN` đã cấu hình.

@@ -1,7 +1,9 @@
-# CI/CD Web và Vercel
+# CI/CD Web, NestJS API và Vercel
 
-Pipeline tại [`.github/workflows/web.yml`](../.github/workflows/web.yml) triển khai
-`apps/web`. API và Mobile chưa có ứng dụng chạy được nên chưa nằm trong pipeline.
+Pipeline tại [`.github/workflows/web.yml`](../.github/workflows/web.yml) kiểm tra
+Web, gọi workflow API dùng lại tại [api.yml](../.github/workflows/api.yml), rồi
+triển khai `apps/web`. NestJS triển khai thành project Vercel riêng `dwell-api`,
+Root Directory `apps/api`, framework `nestjs`. Mobile chưa nằm trong pipeline.
 
 ## Luồng chạy
 
@@ -11,7 +13,14 @@ Pipeline tại [`.github/workflows/web.yml`](../.github/workflows/web.yml) tri�
   `Web checks` luôn xuất hiện khi dùng branch protection.
 - Khi repository variable `VERCEL_DEPLOY_ENABLED=true`: PR cùng repository tạo
   Preview; push hoặc chạy thủ công trên `main` triển khai Production. Deploy chỉ
-  chạy sau khi job `Web checks` thành công.
+  chạy sau khi kiểm tra Web và API thành công.
+- Khi `VERCEL_API_DEPLOY_ENABLED=true`, trên `main`: kiểm tra API với PostgreSQL
+  tạm → cấu hình project API và secrets → chạy `prisma migrate deploy` → deploy
+  NestJS → kiểm tra health và đăng nhập tài khoản không tồn tại (phải trả 401,
+  chứng minh kết nối DB hoạt động) → cập nhật `API_BASE_URL` của Web → deploy Web.
+  API lỗi thì dừng deploy Web. Migration chỉ áp dụng bản đã commit; không dùng
+  `migrate dev`/`db push` trên server. Thay schema khi hệ thống đã online cần giữ
+  tương thích với phiên bản đang chạy; deploy mã không tự rollback migration.
 - PR từ fork và Dependabot chỉ chạy CI. Không dùng `pull_request_target` để build
   mã PR với secrets.
 - CLI build lại với cấu hình và biến môi trường của Vercel, rồi upload bằng
@@ -64,6 +73,19 @@ secrets (không đưa giá trị vào code hoặc gửi trong chat):
 | `VERCEL_TOKEN` | Token Vercel có quyền triển khai project |
 | `VERCEL_ORG_ID` | `orgId` trong `.vercel/project.json` |
 | `VERCEL_PROJECT_ID` | `projectId` trong `.vercel/project.json` |
+| `API_DATABASE_URL` | PostgreSQL cho API, ưu tiên pooler tương thích Prisma |
+| `API_DIRECT_URL` | Tùy chọn: direct/session connection cho migration |
+| `API_DATABASE_CA_CERT` | Nội dung chứng chỉ PEM khi DB yêu cầu CA riêng |
+| `API_JWT_ACCESS_SECRET` | Khóa access JWT riêng, tối thiểu 32 byte |
+| `API_JWT_REFRESH_SECRET` | Khóa refresh JWT khác access, tối thiểu 32 byte |
+
+Bật `VERCEL_API_DEPLOY_ENABLED=true` sau khi điền đủ secrets. Token Vercel phải
+có quyền tạo/cấu hình project trong team, không chỉ quyền deploy Web. Script
+không sao chép `.env` vào repository; upload từng biến cần thiết dưới dạng
+encrypted env. CA được truyền bằng nội dung PEM; không dùng đường dẫn chứng
+chỉ trên máy cá nhân. API được mở HTTP công khai để Web/Mobile gọi, endpoint
+nghiệp vụ vẫn được bảo vệ bởi JWT/RBAC. Không cấp SMTP credentials cho API online
+ở giai đoạn chỉ triển khai đăng ký/đăng nhập.
 
 Trong **Settings → Environments**, tạo `preview` và `production`. Có thể giới hạn
 `production` cho branch `main` và thêm required reviewers theo nhu cầu của nhóm.
@@ -79,9 +101,11 @@ triển khai lại. Chạy thủ công trên branch khác chỉ kiểm tra CI.
 
 ## Biến môi trường ứng dụng
 
-Web đã nối xác thực qua Nest API. Khai báo biến **server-only** `API_BASE_URL`
+Web đã nối xác thực qua Nest API. Pipeline Production tự đặt biến **server-only** `API_BASE_URL`
 (ví dụ `https://api.ten-mien-cua-ban/api/v1`) trong Vercel Project Settings cho
-cả Preview và Production. Nest cần được triển khai riêng và có PostgreSQL/JWT
+cả Preview và Production nếu cấu hình thủ công. Preview chưa tự nối tới database
+Production; cần API môi trường thử riêng nếu muốn test auth trên Preview.
+Nest cần được triển khai riêng và có PostgreSQL/JWT
 configuration; Vercel không gọi được `localhost:4000` trên máy cá nhân.
 Next Route Handlers chuyển tiếp auth và giữ token trong cookie HttpOnly;
 không thêm tiền tố `NEXT_PUBLIC_` vào API_BASE_URL. Các dữ liệu nghiệp vụ còn lại
@@ -94,8 +118,11 @@ Redis có thể truy cập từ hai tiến trình. Chạy worker bằng
 JWT secrets, Redis và cấu hình SMTP. Đặt `PASSWORD_RESET_WEB_ORIGIN` thành
 origin HTTPS của Web đã deploy để liên kết trong thư không trỏ về localhost.
 Không dùng Mailpit/Redis localhost trên máy cá nhân cho bản Vercel. Workflow
-hiện tại chỉ deploy Web, không tự deploy Nest, Redis hoặc worker. Xem
+hiện tại deploy Web và Nest với `MAIL_ENABLED=false` online; chưa deploy Redis
+hoặc worker. Đăng ký/đăng nhập/phiên hoạt động độc lập với hàng đợi mail. Xem
 [hướng dẫn email](backend/07-password-reset.md) để cấu hình gửi thư thật.
+
+Nguồn: [NestJS trên Vercel](https://vercel.com/docs/frameworks/backend/nestjs).
 
 ## Kiểm tra tại máy
 
