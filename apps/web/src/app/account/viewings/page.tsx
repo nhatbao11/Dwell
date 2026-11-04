@@ -1,11 +1,11 @@
-// Browser-only demo session intentionally defers these segments until hydration.
+// Client session UI resolves after hydration.
 export const instant = false;
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { ViewingsPageView } from '@/features/account/ViewingsPageView';
 
 export const metadata: Metadata = {
-  title: 'Lịch xem phòng',
+  title: 'Dwell',
   description:
     'Theo dõi lịch xem phòng, đề xuất đổi lịch và cập nhật từ người cho thuê trên Dwell.',
 };

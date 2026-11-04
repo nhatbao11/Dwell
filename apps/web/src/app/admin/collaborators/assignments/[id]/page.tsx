@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { AdminAssignmentDetailView } from '@/features/collaborator/AdminAssignmentDetailView';
 import Loading from '../../../loading';
-export const metadata = { title: 'Chi tiết phân công cộng tác viên' };
+export const metadata = { title: 'Dwell' };
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return <AdminAssignmentDetailView id={id} />;

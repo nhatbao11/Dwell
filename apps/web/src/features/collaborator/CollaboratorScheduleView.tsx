@@ -7,7 +7,6 @@ import {
   ConfirmationLine,
   Filter,
   PageHeading,
-  PreviewGate,
   SearchInput,
   Status,
 } from './components/CollaborationUI';
@@ -160,134 +159,132 @@ export function CollaboratorScheduleView() {
           </button>
         }
       />
-      <PreviewGate>
-        <div className="space-y-6">
-          <Panel>
-            <div className="flex flex-wrap items-center justify-between gap-3 p-3">
-              <div
-                className="flex gap-1 rounded-lg border border-border p-1"
-                role="group"
-                aria-label="Khoảng lịch dẫn khách"
-              >
-                {[
-                  ['today', 'Hôm nay'],
-                  ['week', 'Tuần này'],
-                  ['list', 'Danh sách'],
-                ].map(([key, label]) => (
-                  <button
-                    key={key}
-                    className={`ws-button !border-0 ${tab === key ? 'ws-button-primary' : ''}`}
-                    aria-pressed={tab === key}
-                    onClick={() => setTab(key)}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <p className="text-xs text-muted">
-                {formatDate(snapshot)} · {mine.filter((v) => v.at.slice(0, 10) === today).length}{' '}
-                lịch xem hôm nay
-              </p>
-            </div>
-          </Panel>
-          {tab === 'list' ? (
-            <Panel title="Toàn bộ lịch dẫn khách">
-              <div className="flex flex-wrap gap-2 p-3">
-                <SearchInput
-                  value={query}
-                  onChange={(v) => {
-                    setQuery(v);
-                    listed.setPage(1);
-                  }}
-                  placeholder="Tìm lịch hẹn, công việc, tin đăng..."
-                />
-                <Filter
-                  label="Trạng thái lịch xem"
-                  value={status}
-                  onChange={(v) => {
-                    setStatus(v);
-                    listed.setPage(1);
-                  }}
-                  options={VIEWING_STATES}
-                  all="Tất cả trạng thái"
-                />
+      <div className="space-y-6">
+        <Panel>
+          <div className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div
+              className="flex gap-1 rounded-lg border border-border p-1"
+              role="group"
+              aria-label="Khoảng lịch dẫn khách"
+            >
+              {[
+                ['today', 'Hôm nay'],
+                ['week', 'Tuần này'],
+                ['list', 'Danh sách'],
+              ].map(([key, label]) => (
                 <button
-                  className="ws-link"
-                  onClick={() => {
-                    setQuery('');
-                    setStatus('all');
-                    listed.setPage(1);
-                  }}
+                  key={key}
+                  className={`ws-button !border-0 ${tab === key ? 'ws-button-primary' : ''}`}
+                  aria-pressed={tab === key}
+                  onClick={() => setTab(key)}
                 >
-                  Xóa bộ lọc
+                  {label}
                 </button>
-              </div>
-              <DataTable
-                rows={listed.rows}
-                rowKey={(v) => v.id}
-                columns={[
-                  {
-                    key: 'id',
-                    label: 'Lịch hẹn',
-                    render: (v) => (
-                      <>
-                        {v.id}
-                        <p className="text-xs text-muted">{v.assignmentId}</p>
-                      </>
-                    ),
-                  },
-                  {
-                    key: 'area',
-                    label: 'Khu vực · Tin đăng',
-                    render: (v) => (
-                      <>
-                        {v.area}
-                        <p className="text-xs text-muted">{v.listingId}</p>
-                      </>
-                    ),
-                  },
-                  { key: 'time', label: 'Thời gian', render: (v) => formatDate(v.at, true) },
-                  {
-                    key: 'state',
-                    label: 'Trạng thái',
-                    render: (v) => <Status value={v.status} labels={VIEWING_STATES} />,
-                  },
-                  { key: 'result', label: 'Kết quả', render: (v) => v.result ?? 'Chưa có kết quả' },
-                  {
-                    key: 'action',
-                    label: 'Thao tác',
-                    render: (v) => (
-                      <button className="ws-link" onClick={() => setDetail(v.id)}>
-                        Chi tiết
-                      </button>
-                    ),
-                  },
-                ]}
+              ))}
+            </div>
+            <p className="text-xs text-muted">
+              {formatDate(snapshot)} · {mine.filter((v) => v.at.slice(0, 10) === today).length} lịch
+              xem hôm nay
+            </p>
+          </div>
+        </Panel>
+        {tab === 'list' ? (
+          <Panel title="Toàn bộ lịch dẫn khách">
+            <div className="flex flex-wrap gap-2 p-3">
+              <SearchInput
+                value={query}
+                onChange={(v) => {
+                  setQuery(v);
+                  listed.setPage(1);
+                }}
+                placeholder="Tìm lịch hẹn, công việc, tin đăng..."
               />
-              <Pagination {...listed} onChange={listed.setPage} noun="lịch hẹn" />
-            </Panel>
-          ) : (
-            <Panel
-              title={tab === 'today' ? 'Lịch hôm nay' : 'Lịch tuần này'}
-              action={<span className="text-xs text-muted">{formatDate(snapshot)}</span>}
-            >
-              <ViewingCards rows={rows} onDetail={setDetail} onReport={setResult} />
-            </Panel>
-          )}
-          {tab !== 'list' && (
-            <Panel
-              title="Buổi xem đã qua"
-              action={
-                <button className="ws-link text-sm" onClick={() => setTab('list')}>
-                  Toàn bộ lịch →
-                </button>
-              }
-            >
-              <ViewingCards rows={past} onDetail={setDetail} onReport={setResult} />
-            </Panel>
-          )}
-        </div>
-      </PreviewGate>
+              <Filter
+                label="Trạng thái lịch xem"
+                value={status}
+                onChange={(v) => {
+                  setStatus(v);
+                  listed.setPage(1);
+                }}
+                options={VIEWING_STATES}
+                all="Tất cả trạng thái"
+              />
+              <button
+                className="ws-link"
+                onClick={() => {
+                  setQuery('');
+                  setStatus('all');
+                  listed.setPage(1);
+                }}
+              >
+                Xóa bộ lọc
+              </button>
+            </div>
+            <DataTable
+              rows={listed.rows}
+              rowKey={(v) => v.id}
+              columns={[
+                {
+                  key: 'id',
+                  label: 'Lịch hẹn',
+                  render: (v) => (
+                    <>
+                      {v.id}
+                      <p className="text-xs text-muted">{v.assignmentId}</p>
+                    </>
+                  ),
+                },
+                {
+                  key: 'area',
+                  label: 'Khu vực · Tin đăng',
+                  render: (v) => (
+                    <>
+                      {v.area}
+                      <p className="text-xs text-muted">{v.listingId}</p>
+                    </>
+                  ),
+                },
+                { key: 'time', label: 'Thời gian', render: (v) => formatDate(v.at, true) },
+                {
+                  key: 'state',
+                  label: 'Trạng thái',
+                  render: (v) => <Status value={v.status} labels={VIEWING_STATES} />,
+                },
+                { key: 'result', label: 'Kết quả', render: (v) => v.result ?? 'Chưa có kết quả' },
+                {
+                  key: 'action',
+                  label: 'Thao tác',
+                  render: (v) => (
+                    <button className="ws-link" onClick={() => setDetail(v.id)}>
+                      Chi tiết
+                    </button>
+                  ),
+                },
+              ]}
+            />
+            <Pagination {...listed} onChange={listed.setPage} noun="lịch hẹn" />
+          </Panel>
+        ) : (
+          <Panel
+            title={tab === 'today' ? 'Lịch hôm nay' : 'Lịch tuần này'}
+            action={<span className="text-xs text-muted">{formatDate(snapshot)}</span>}
+          >
+            <ViewingCards rows={rows} onDetail={setDetail} onReport={setResult} />
+          </Panel>
+        )}
+        {tab !== 'list' && (
+          <Panel
+            title="Buổi xem đã qua"
+            action={
+              <button className="ws-link text-sm" onClick={() => setTab('list')}>
+                Toàn bộ lịch →
+              </button>
+            }
+          >
+            <ViewingCards rows={past} onDetail={setDetail} onReport={setResult} />
+          </Panel>
+        )}
+      </div>
       {propose && <ProposalDialog onClose={() => setPropose(false)} />}{' '}
       {detail && <ViewingDetail id={detail} onClose={() => setDetail(null)} />}{' '}
       {result && <ResultDialog viewing={result} onClose={() => setResult(null)} />}

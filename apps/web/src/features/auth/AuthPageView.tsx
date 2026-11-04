@@ -18,17 +18,11 @@ export function AuthPageView({ mode }: { mode: AuthMode }) {
         </h1>
         <p className="mt-3 text-[15px] leading-7 text-muted">
           {register
-            ? 'Một tài khoản dùng cho cả việc tìm nhà và đăng tin cho thuê.'
+            ? 'Chọn vai trò người thuê hoặc chủ trọ để bắt đầu.'
             : 'Đăng nhập để tiếp tục hành trình tìm một nơi thuộc về bạn.'}
         </p>
       </div>
       {register ? <RegisterForm /> : <LoginForm />}
-      <Link
-        href="/explore"
-        className="mt-5 inline-flex min-h-11 items-center text-sm font-medium text-navy underline underline-offset-4"
-      >
-        Khám phá các khu vực · Admin và CTV →
-      </Link>
       <p className="mt-6 text-sm text-muted">
         {register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
         <Link

@@ -27,11 +27,14 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 };
 export const metadata: Metadata = {
-  title: { default: 'Dwell — Tìm nơi thuộc về bạn', template: '%s | Dwell' },
+  title: 'Dwell',
   description:
     'Khám phá phòng trọ, studio và căn hộ phù hợp. So sánh tiền thuê, tiền cọc và từng khoản phí rõ ràng cùng Dwell.',
   robots: { index: false, follow: false },
-  icons: { icon: '/icon.svg' },
+  icons: {
+    icon: { url: '/brand/mark.svg', type: 'image/svg+xml', sizes: 'any' },
+    apple: '/brand/logo-color.png',
+  },
 };
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const [catalog, defaults, searches] = await Promise.all([

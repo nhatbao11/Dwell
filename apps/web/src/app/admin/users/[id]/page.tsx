@@ -1,23 +1,18 @@
 import { Suspense } from 'react';
 import AdminLoading from '../../loading';
-import { notFound } from 'next/navigation';
-import { AdminUserDetailView } from '@/features/admin/AdminUserDetailView';
-import { getAdminUserIds } from '@/features/admin/data/admin.server';
+import { ManagedUserDetailView } from '@/features/admin/ManagedUserDetailView';
 export const metadata = {
-  title: 'Hồ sơ người dùng',
-  description: 'Thông tin và hoạt động người dùng trong bản mẫu quản trị Dwell.',
+  title: 'Dwell',
+  description: 'Thông tin tài khoản người dùng trên Dwell.',
 };
-export const generateStaticParams = getAdminUserIds;
-async function AdminUserContent({ params }: { params: Promise<{ id: string }> }) {
+async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!(await getAdminUserIds()).some((user) => user.id === id)) notFound();
-  return <AdminUserDetailView userId={id} />;
+  return <ManagedUserDetailView key={id} userId={id} />;
 }
-
-export default function AdminUserPage(props: { params: Promise<{ id: string }> }) {
+export default function Page(props: { params: Promise<{ id: string }> }) {
   return (
     <Suspense fallback={<AdminLoading />}>
-      <AdminUserContent {...props} />
+      <Content {...props} />
     </Suspense>
   );
 }

@@ -1,5 +1,43 @@
 @import 'tailwindcss';
 
+@keyframes toast-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.toast-notification {
+  animation: toast-enter 220ms ease-out both;
+}
+
+.toast-content {
+  border-radius: inherit;
+  background-color: rgb(255 255 255 / 96%);
+}
+
+.toast-notification[data-tone='success'] .toast-content {
+  border-color: var(--color-success-border);
+  background-color: var(--color-success-soft);
+  color: var(--color-success);
+}
+
+.toast-notification[data-tone='error'] .toast-content {
+  border-color: var(--color-error-border);
+  background-color: var(--color-error-soft);
+  color: var(--color-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast-notification {
+    animation: none;
+  }
+}
+
 /* Typography tokens use rem so browser text-size preferences continue to work.
    Mobile: body 16, labels 14, captions 13. Desktop: body 15, labels 13, captions 12. */
 :root {

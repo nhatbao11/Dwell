@@ -431,8 +431,11 @@ test(
         (await request("test-admin", { access: first.accessToken })).status,
         403,
       );
-      await prisma.userRole.create({
-        data: { userId: user.id, roleCode: "ADMIN" },
+      await prisma.$transaction(async (tx) => {
+        await tx.userRole.deleteMany({ where: { userId: user.id } });
+        await tx.userRole.create({
+          data: { userId: user.id, roleCode: "ADMIN" },
+        });
       });
       assert.equal(
         (await request("test-admin", { access: first.accessToken })).status,
@@ -440,8 +443,11 @@ test(
       );
       const me = await request("auth/me", { access: first.accessToken });
       assert.ok((await me.json()).data.roles.includes("ADMIN"));
-      await prisma.userRole.delete({
-        where: { userId_roleCode: { userId: user.id, roleCode: "ADMIN" } },
+      await prisma.$transaction(async (tx) => {
+        await tx.userRole.deleteMany({ where: { userId: user.id } });
+        await tx.userRole.create({
+          data: { userId: user.id, roleCode: "COLLABORATOR" },
+        });
       });
       assert.equal(
         (await request("test-admin", { access: first.accessToken })).status,

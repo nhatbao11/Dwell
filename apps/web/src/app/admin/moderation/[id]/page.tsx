@@ -4,7 +4,7 @@ import { notFound } from 'next/navigation';
 import { AdminListingReviewView } from '@/features/admin/AdminListingReviewView';
 import { getAdminListingIds } from '@/features/admin/data/admin.server';
 export const metadata = {
-  title: 'Chi tiết kiểm duyệt',
+  title: 'Dwell',
   description: 'Kiểm tra nội dung và lịch sử kiểm duyệt tin đăng mẫu.',
 };
 export const generateStaticParams = getAdminListingIds;

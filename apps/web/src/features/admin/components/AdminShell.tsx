@@ -1,6 +1,5 @@
 'use client';
 import Image from 'next/image';
-import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import {
@@ -14,7 +13,7 @@ import {
   MessageSquare,
 } from '@/components/ui/icons';
 import type { ReactNode } from 'react';
-import { ADMIN_NAME } from '../config';
+import { AccountMenu } from '@/components/layout/AccountMenu';
 const navigation = [
   { href: '/admin/users', label: 'Quản lý người dùng', icon: Users },
   { href: '/admin/moderation', label: 'Kiểm duyệt tin', icon: ShieldCheck },
@@ -29,9 +28,10 @@ const navigation = [
 export function AdminShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const isFinance = path === '/admin/finance';
+  const isAccess = path.startsWith('/admin/users');
   return (
-    <div className="admin-workspace min-h-dvh bg-canvas text-navy">
-      <header className="flex h-[68px] items-center justify-between gap-3 bg-navy px-5 text-white sm:px-6">
+    <div className="admin-workspace flex min-h-dvh flex-col bg-canvas text-navy">
+      <header className="flex h-[68px] shrink-0 items-center justify-between gap-3 bg-navy px-5 text-white sm:px-6">
         <div className="flex items-center gap-4">
           <Link href="/" aria-label="Dwell — Trang chủ">
             <Image
@@ -46,18 +46,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
           <span className="border-l border-white/20 pl-4 text-sm font-medium">DWELL Admin</span>
         </div>
         <div className="flex items-center gap-2">
-          <WorkspaceSwitcher />
-          <span className="flex size-8 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
-            NT
-          </span>
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold">{ADMIN_NAME}</p>
-            <p className="text-xs text-white/70">Quản trị viên · Bản mẫu</p>
-          </div>
+          <AccountMenu />
         </div>
       </header>
-      <div className="grid lg:grid-cols-[232px_minmax(0,1fr)]">
-        <aside className="flex min-w-0 flex-col border-b border-border bg-white lg:min-h-[calc(100dvh-68px)] lg:border-r lg:border-b-0">
+      <div className="grid flex-1 grid-rows-[auto_1fr] lg:grid-cols-[232px_minmax(0,1fr)] lg:grid-rows-1">
+        <aside className="flex min-w-0 flex-col border-b border-border bg-white lg:border-r lg:border-b-0">
           <p className="px-6 pt-5 pb-2 text-xs font-semibold tracking-widest text-muted">
             QUẢN TRỊ
           </p>
@@ -81,16 +74,18 @@ export function AdminShell({ children }: { children: ReactNode }) {
             ))}
           </nav>
           <p className="mt-auto hidden px-5 py-6 text-xs leading-5 text-muted lg:block">
-            {isFinance
-              ? 'Bản dựng giao diện. Số liệu tài chính trong trang là dữ liệu minh họa.'
-              : 'Bản dựng giao diện. Tài khoản, tin đăng và hội thoại trong trang là dữ liệu mẫu.'}
+            {isAccess
+              ? 'Quản lý tài khoản thật. Thao tác khóa, đổi vai trò và thu hồi phiên đều được ghi lịch sử.'
+              : isFinance
+                ? 'Bản dựng giao diện. Số liệu tài chính trong trang là dữ liệu minh họa.'
+                : 'Bản dựng giao diện. Tài khoản, tin đăng và hội thoại trong trang là dữ liệu mẫu.'}
           </p>
         </aside>
-        <div className="min-w-0 px-4 pt-7 sm:px-7 lg:px-11 lg:pt-8">
-          <main id="noi-dung" className="min-w-0">
+        <div className="flex min-w-0 flex-col px-4 pt-7 sm:px-7 lg:px-11 lg:pt-8">
+          <main id="noi-dung" className="min-w-0 flex-1 pb-6">
             {children}
           </main>
-          <footer className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-border py-6">
+          <footer className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-t border-border py-6">
             <Image
               src="/brand/logo-color.png"
               alt="Dwell"
@@ -99,9 +94,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
               className="h-8 w-auto"
             />
             <p className="max-w-2xl text-xs leading-5 text-muted sm:text-right">
-              {isFinance
-                ? 'Bản dựng giao diện. Doanh số, phễu thanh toán, đối soát và hóa đơn trong trang là dữ liệu minh họa; DWELL không ghi nhận doanh thu kế toán hay giao dịch thật tại đây.'
-                : 'Bản dựng giao diện. Thao tác quản trị chỉ thay đổi dữ liệu mẫu trong trang, không tác động tài khoản thật.'}
+              {isAccess
+                ? 'Dữ liệu tài khoản từ hệ thống. Các thay đổi quản trị được ghi lại trong lịch sử.'
+                : isFinance
+                  ? 'Bản dựng giao diện. Doanh số, phễu thanh toán, đối soát và hóa đơn trong trang là dữ liệu minh họa; DWELL không ghi nhận doanh thu kế toán hay giao dịch thật tại đây.'
+                  : 'Bản dựng giao diện. Thao tác quản trị chỉ thay đổi dữ liệu mẫu trong trang, không tác động tài khoản thật.'}
             </p>
           </footer>
         </div>

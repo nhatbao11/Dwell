@@ -6,10 +6,10 @@ import { PreviewAction } from '@/components/ui/PreviewAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';
 import { RoleSelector } from './RoleSelector';
-import { useAuthPreviewForm } from '../hooks/useAuthPreviewForm';
+import { useAuthForm } from '../hooks/useAuthForm';
 
 export function RegisterForm() {
-  const { values, errors, update, handleBlur, handleSubmit } = useAuthPreviewForm('register');
+  const { values, errors, pending, update, handleBlur, handleSubmit } = useAuthForm('register');
   return (
     <form
       method="post"
@@ -19,6 +19,7 @@ export function RegisterForm() {
       onBlur={handleBlur}
       className="mt-7 space-y-5"
       aria-label="Đăng ký tài khoản"
+      aria-busy={pending}
     >
       <RoleSelector value={values.role} onChange={(value) => update('role', value)} />
       <AuthField
@@ -46,7 +47,7 @@ export function RegisterForm() {
         value={values.phone}
         onChange={(e) => update('phone', e.target.value)}
         error={errors.phone}
-        hint="Dùng để nhận mã xác thực và liên hệ về tin bạn đăng."
+        hint="Dùng để liên hệ. Số điện thoại chưa được xác minh bằng OTP."
       />
       <AuthField
         id="register-email"
@@ -69,7 +70,7 @@ export function RegisterForm() {
         autoComplete="new-password"
         required
         maxLength={128}
-        minLength={8}
+        minLength={15}
         placeholder="Tạo mật khẩu"
         value={values.password}
         onChange={(e) => update('password', e.target.value)}
@@ -121,9 +122,13 @@ export function RegisterForm() {
         </div>
         <FieldError id="register-consent-error" message={errors.consent} />
       </div>
-      <button type="submit" className="auth-submit">
+      <button
+        type="submit"
+        disabled={pending}
+        className="auth-submit disabled:cursor-wait disabled:opacity-60"
+      >
         <UserPlus size={18} />
-        Tạo tài khoản
+        {pending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
       </button>
     </form>
   );

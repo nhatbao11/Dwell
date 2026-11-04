@@ -1,4 +1,4 @@
-// Browser-only demo session intentionally defers these segments until hydration.
+// Client session UI resolves after hydration.
 export const instant = false;
 import type { ReactNode } from 'react';
 import { LandlordShell } from '@/features/landlord/components/LandlordShell';

@@ -22,7 +22,7 @@ import {
   type LocalPhoto,
   type LocalVideo,
 } from './model';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import { PropertyType, type RentalFee } from '@dwell/types';
 import type { ManagedRentalPreview } from '../types';
 const subscribe = () => () => {};
@@ -94,7 +94,7 @@ function WizardEditor({
   const requested = Number(params.get('step') || 1);
   const step = Number.isInteger(requested) && requested >= 1 && requested <= 7 ? requested : 1;
   const router = useRouter();
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const key = `dwell:landlord:draft:${session?.id || 'guest'}:${room?.id || 'new'}`;
   const [draft, setDraft] = useState(() =>
     storedDraft(

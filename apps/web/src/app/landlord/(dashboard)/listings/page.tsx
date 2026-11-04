@@ -1,10 +1,10 @@
-// Browser-only demo session intentionally defers these segments until hydration.
+// Client session UI resolves after hydration.
 export const instant = false;
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { ListingsView } from '@/features/landlord/ListingsView';
 export const metadata: Metadata = {
-  title: 'Tin đăng của bạn',
+  title: 'Dwell',
   robots: { index: false, follow: false },
 };
 export default function Page() {

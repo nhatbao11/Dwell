@@ -1,7 +1,6 @@
 'use client';
 import { useId, cloneElement, type ReactElement, type ReactNode } from 'react';
 import { CheckCircle2, AlertCircle, Search } from '@/components/ui/icons';
-import { EmptyState } from '@/components/ui/EmptyState';
 import { Badge } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './CollaborationProvider';
 import { formatDate } from '../config';
@@ -120,37 +119,6 @@ export function PageHeading({
         {action}
       </div>
     </>
-  );
-}
-export function PreviewGate({ children }: { children: ReactNode }) {
-  const { mode, setMode } = useCollaboration();
-  if (mode === 'data') return children;
-  if (mode === 'loading')
-    return (
-      <div role="status" aria-label="Đang tải dữ liệu" className="space-y-4">
-        {[1, 2, 3].map((i) => (
-          <div
-            key={i}
-            className="h-36 animate-pulse rounded-xl border border-border bg-white motion-reduce:animate-none"
-          />
-        ))}
-        <p className="text-sm text-muted">Đang tải dữ liệu mẫu. Chọn “Đầy đủ” để xem nội dung.</p>
-      </div>
-    );
-  return (
-    <EmptyState
-      title={mode === 'error' ? 'Không tải được dữ liệu' : 'Chưa có dữ liệu cộng tác viên'}
-      description={
-        mode === 'error'
-          ? 'Thử lại để khôi phục bộ dữ liệu mẫu.'
-          : 'Chọn chế độ Đầy đủ để xem công việc và trải nghiệm thao tác.'
-      }
-      actions={
-        <button className="ws-button" onClick={() => setMode('data')}>
-          {mode === 'error' ? 'Thử lại' : 'Xem dữ liệu mẫu'}
-        </button>
-      }
-    />
   );
 }
 export function ConfirmationLine({ label, confirmed }: { label: string; confirmed: boolean }) {

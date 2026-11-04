@@ -1,4 +1,4 @@
-import { RequireDemoSession } from '@/components/session/RequireDemoSession';
+import { RequireSession } from '@/components/session/RequireSession';
 import { UserRole } from '@dwell/types';
 import type { ReactNode } from 'react';
 import { SiteLayout } from '@/components/layout/SiteLayout';
@@ -15,7 +15,7 @@ export function AccountShell({
   activeNav?: string;
 }) {
   return (
-    <RequireDemoSession role={UserRole.TENANT}>
+    <RequireSession role={UserRole.TENANT}>
       <SiteLayout footerVariant="compact" activeNav={activeNav}>
         <div className="bg-surface">
           <div className="mx-auto grid min-h-[calc(100dvh-68px)] max-w-[1352px] lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -26,6 +26,6 @@ export function AccountShell({
           </div>
         </div>
       </SiteLayout>
-    </RequireDemoSession>
+    </RequireSession>
   );
 }

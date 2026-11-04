@@ -1,6 +1,5 @@
 'use client';
 import Image from 'next/image';
-import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import Link from 'next/link';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
@@ -51,7 +50,6 @@ export function LandlordShell({ children }: { children: ReactNode }) {
             </span>
           </div>
           <div className="flex items-center gap-2">
-            <WorkspaceSwitcher />
             <AccountMenu />
             <Link
               href="/landlord/listings/new"

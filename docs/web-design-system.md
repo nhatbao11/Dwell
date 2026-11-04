@@ -27,8 +27,12 @@ Ví dụ: `text-error`, `bg-success-soft`, `border-warning-border`; CSS: `var(--
 ## Thành phần
 
 - `Alert`: thông báo trong trang, dùng màu và icon từ `FEEDBACK_APPEARANCE`.
-- `ToastProvider`: thông báo tạm thời, sử dụng `Alert`.
+- `ToastProvider`: thông báo tạm thời dùng `Alert`, nằm góc trên bên phải và xếp từ trên xuống (tối đa 3). Bo góc 16 px, thành công nền xanh lá/chữ trắng, lỗi nền đỏ/chữ trắng (dùng token màu chung); các tone khác nền trắng, bóng đổ và chuyển động đi xuống nhẹ; tôn trọng `prefers-reduced-motion`. Mặc định tự ẩn sau 5 giây, lỗi sau 6 giây; dừng đếm khi hover, focus hoặc tab bị ẩn. Có nút đóng; `duration: 0` dành cho thông báo cần đóng thủ công. Đăng nhập/đăng ký dùng toast cho thành công, lỗi API và dữ liệu submit chưa hợp lệ; lỗi tại từng trường vẫn hiển thị để người dùng sửa.
 - `FieldError`: lỗi trường nhập, dùng `text-error` và icon lỗi chung.
 - `StatusBadge`: nhãn trạng thái dùng chung. Badge cũ của Admin/Workspace gọi lại thành phần này; `danger` là bí danh tương thích của `error`.
 
 Tên trạng thái nghiệp vụ vẫn do từng feature quyết định; cùng ngữ nghĩa phải dùng cùng tone. Thông báo lỗi có `role="alert"`; các thông báo khác dùng `role="status"`, không dựa riêng vào màu để truyền đạt nội dung.
+
+## Thông báo kết quả thao tác
+
+Dùng ToastProvider cho thành công/thất bại của thao tác, gồm đăng nhập, đăng ký, đăng xuất và đặt lại mật khẩu. Không hiện cùng thông báo bằng cả toast và Alert trong form. Giữ lỗi theo trường để người dùng sửa đầu vào; Alert dành cho trạng thái trang, hướng dẫn hoặc điều kiện chặn cần hiển thị liên tục.

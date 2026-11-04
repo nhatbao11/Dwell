@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import AdminLoading from '../../loading';
 import { AdminServiceFormView } from '@/features/admin/AdminServiceFormView';
-export const metadata = { title: 'Chi tiết gói dịch vụ' };
+export const metadata = { title: 'Dwell' };
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return <AdminServiceFormView packageId={id} />;

@@ -1,6 +1,5 @@
 'use client';
 import Image from 'next/image';
-import { WorkspaceSwitcher } from '@/components/layout/WorkspaceSwitcher';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import type { ReactNode } from 'react';
@@ -13,7 +12,7 @@ import {
 } from '@/components/ui/icons';
 import { useCollaboration } from './CollaborationProvider';
 import { CURRENT_COLLABORATOR_ID } from '../config';
-import type { PreviewMode } from '../types';
+import { AccountMenu } from '@/components/layout/AccountMenu';
 const navigation = [
   ['/collaborator', 'Tổng quan', LayoutDashboard],
   ['/collaborator/jobs', 'Công việc của tôi', ClipboardList],
@@ -21,28 +20,9 @@ const navigation = [
   ['/collaborator/history', 'Lịch sử công việc', History],
   ['/collaborator/settings', 'Cài đặt tài khoản', Settings],
 ] as const;
-export function DataModeSelect() {
-  const { mode, setMode } = useCollaboration();
-  return (
-    <label className="flex items-center gap-2 text-xs">
-      <span className="hidden text-white/70 sm:inline">Dữ liệu mẫu</span>
-      <select
-        aria-label="Chế độ dữ liệu mẫu cộng tác viên"
-        className="max-w-28 rounded-md border border-white/30 bg-navy px-2 py-1.5 text-xs text-white"
-        value={mode}
-        onChange={(e) => setMode(e.target.value as PreviewMode)}
-      >
-        <option value="data">Đầy đủ</option>
-        <option value="loading">Đang tải</option>
-        <option value="empty">Trống</option>
-        <option value="error">Lỗi tải</option>
-      </select>
-    </label>
-  );
-}
 export function CollaboratorShell({ children }: { children: ReactNode }) {
   const path = usePathname();
-  const { profiles, assignments, viewings, snapshot, mode } = useCollaboration();
+  const { profiles, assignments, viewings, snapshot } = useCollaboration();
   const profile = profiles.find((p) => p.id === CURRENT_COLLABORATOR_ID)!;
   const mine = assignments.filter((a) => a.collaboratorId === profile.id);
   const today = viewings.filter(
@@ -67,15 +47,7 @@ export function CollaboratorShell({ children }: { children: ReactNode }) {
           </span>
         </div>
         <div className="flex items-center gap-3">
-          <WorkspaceSwitcher />
-          <DataModeSelect />
-          <span className="flex size-9 items-center justify-center rounded-full bg-white/15 text-xs font-semibold">
-            TQ
-          </span>
-          <div className="hidden sm:block">
-            <p className="text-sm font-semibold">{profile.name}</p>
-            <p className="text-xs text-white/70">{profile.id}</p>
-          </div>
+          <AccountMenu />
         </div>
       </header>
       <div className="grid lg:grid-cols-[232px_minmax(0,1fr)]">
@@ -86,14 +58,11 @@ export function CollaboratorShell({ children }: { children: ReactNode }) {
           >
             {navigation.map(([href, label, Icon]) => {
               const active = href === '/collaborator' ? path === href : path.startsWith(href);
-              const count =
-                mode !== 'data'
-                  ? 0
-                  : href.endsWith('jobs')
-                    ? mine.filter((a) => a.status === 'pending_acceptance').length
-                    : href.endsWith('schedule')
-                      ? today.length
-                      : 0;
+              const count = href.endsWith('jobs')
+                ? mine.filter((a) => a.status === 'pending_acceptance').length
+                : href.endsWith('schedule')
+                  ? today.length
+                  : 0;
               return (
                 <Link
                   key={href}

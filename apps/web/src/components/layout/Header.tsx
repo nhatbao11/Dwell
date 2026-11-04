@@ -1,25 +1,21 @@
 'use client';
 import { UserRole } from '@dwell/types';
-import { useDemoSession, initials } from '@/lib/demo-session';
+import { useSession, initials } from '@/lib/auth-session';
 import { RoleLink } from '@/components/session/RoleLink';
-import { MAIN_NAVIGATION } from '@/config/navigation';
+import { ACCOUNT_NAVIGATION, MAIN_NAVIGATION, ROLE_NAVIGATION_ACTIONS } from '@/config/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
-import { Plus } from '@/components/ui/icons';
-import { WorkspaceSwitcher } from './WorkspaceSwitcher';
+import { ArrowRight, Plus } from '@/components/ui/icons';
 import { AccountMenu } from './AccountMenu';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 
 export function Header({ activeNav }: { activeNav?: string }) {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const user = session ? { name: session.name, initials: initials(session.name) } : undefined;
-  const navItems = user
-    ? [
-        { href: '/search', label: 'Tìm nhà' },
-        { href: '/saved', label: 'Đã lưu' },
-        { href: '/account/search', label: 'Gần công ty' },
-      ]
-    : MAIN_NAVIGATION;
+  const navItems = session?.roles.includes(UserRole.TENANT) ? ACCOUNT_NAVIGATION : MAIN_NAVIGATION;
+  const actionRole = session?.role ?? UserRole.LANDLORD;
+  const action = ROLE_NAVIGATION_ACTIONS[actionRole];
+  const ActionIcon = actionRole === UserRole.LANDLORD ? Plus : ArrowRight;
 
   return (
     <header className="relative z-30 bg-navy text-white">
@@ -41,17 +37,6 @@ export function Header({ activeNav }: { activeNav?: string }) {
           >
             {navItems.map((item, i) => {
               const isActive = activeNav ? item.href === activeNav : i === 0;
-              if (item.href === '/account/search')
-                return (
-                  <RoleLink
-                    key={item.href}
-                    role={UserRole.TENANT}
-                    href={item.href}
-                    className="flex h-[68px] items-center text-white/80 hover:text-white"
-                  >
-                    {item.label}
-                  </RoleLink>
-                );
               return (
                 <Link
                   key={item.href}
@@ -70,7 +55,6 @@ export function Header({ activeNav }: { activeNav?: string }) {
           </nav>
         </div>
         <div className="flex items-center gap-1.5 sm:gap-2.5">
-          <WorkspaceSwitcher />
           {user ? (
             <AccountMenu />
           ) : (
@@ -87,15 +71,18 @@ export function Header({ activeNav }: { activeNav?: string }) {
             </div>
           )}
           <RoleLink
-            role={UserRole.LANDLORD}
-            href="/landlord"
+            role={actionRole}
+            href={action.href}
             className={`hidden sm:flex items-center gap-1.5 rounded-[8px] bg-gold px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-navy transition-colors hover:bg-[#F5BE10]`}
           >
-            <Plus size={15} />
-            <span className="hidden sm:inline">Đăng tin cho thuê</span>
-            <span className="sm:hidden">Đăng tin</span>
+            <ActionIcon size={15} />
+            <span>{action.label}</span>
           </RoleLink>
-          <MobileNavigation items={navItems} authenticated={Boolean(user)} />
+          <MobileNavigation
+            items={navItems}
+            authenticated={Boolean(user)}
+            action={{ ...action, role: actionRole }}
+          />
         </div>
       </div>
     </header>

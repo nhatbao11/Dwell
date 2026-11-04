@@ -50,7 +50,7 @@ export function RoleSelector({
         ))}
       </div>
       <p className="mt-2 text-sm leading-relaxed text-muted">
-        Một tài khoản dành cho cả tìm nhà và cho thuê nhà.
+        Bắt đầu với vai trò phù hợp. Bạn chỉ truy cập những khu vực đã được cấp quyền.
       </p>
     </fieldset>
   );

@@ -1,5 +1,5 @@
 'use client';
-import { useDemoSession, initials } from '@/lib/demo-session';
+import { useSession, initials } from '@/lib/auth-session';
 import {
   UserRound,
   UserCheck,
@@ -16,7 +16,7 @@ import { PageHeading } from './components/DashboardUI';
 import { OwnerPreferences } from './components/OwnerPreferences';
 import { DeleteAccountPreview } from './components/DeleteAccountPreview';
 export function SettingsView() {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const name = session?.name || 'Nguyễn Văn H.';
   const phone = session?.phone
     ? `${session.phone.slice(0, 3)} xxx ${session.phone.slice(-3)}`
@@ -93,9 +93,9 @@ export function SettingsView() {
         >
           <dl>
             <AccountDetailRow label="Phương thức đăng nhập">Email và mật khẩu</AccountDetailRow>
-            <AccountDetailRow label="Mật khẩu cập nhật">12/09/2026</AccountDetailRow>
+            <AccountDetailRow label="Mật khẩu cập nhật">Chưa có thông tin</AccountDetailRow>
             <AccountDetailRow label="Phiên hiện tại">
-              Chrome trên máy tính · TP.HCM (mẫu)
+              Phiên đăng nhập DWELL hiện tại
             </AccountDetailRow>
           </dl>
         </SettingsSection>

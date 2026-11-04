@@ -13,9 +13,11 @@ interface NavigationItem {
 export function MobileNavigation({
   items,
   authenticated = false,
+  action,
 }: {
   items: NavigationItem[];
   authenticated?: boolean;
+  action: NavigationItem & { role: UserRole };
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
   return (
@@ -64,6 +66,17 @@ export function MobileNavigation({
             </Link>
           ),
         )}
+        <RoleLink
+          role={action.role}
+          href={action.href}
+          onNavigate={() => {
+            if (ref.current) ref.current.open = false;
+          }}
+          className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-navy sm:hidden"
+        >
+          {action.label}
+          <ArrowUpRight size={16} />
+        </RoleLink>
         {!authenticated && (
           <div className="flex gap-6 pt-5 md:hidden">
             <Link

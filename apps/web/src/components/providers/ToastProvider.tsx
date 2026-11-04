@@ -58,17 +58,18 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: stri
   }, [toast.id, toast.duration, dismiss, hovered, focused, visible]);
   return (
     <li
+      data-tone={toast.tone}
       onPointerEnter={() => setHovered(true)}
       onPointerLeave={() => setHovered(false)}
       onFocusCapture={() => setFocused(true)}
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
-      className="pointer-events-auto shadow-lg"
+      className="toast-notification pointer-events-auto rounded-2xl shadow-[0_12px_36px_-8px_rgba(25,49,88,0.25)]"
     >
-      <Alert tone={toast.tone} announce={false}>
+      <Alert tone={toast.tone} announce={false} className="toast-content backdrop-blur-md">
         <div className="flex items-start justify-between gap-3">
-          <p>{toast.message}</p>
+          <p className="py-0.5 font-medium">{toast.message}</p>
           <button
             type="button"
             aria-label={`Đóng thông báo: ${toast.message}`}
@@ -97,7 +98,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       id: input.id || `toast-${next}`,
       message: input.message,
       tone,
-      duration: input.duration ?? (tone === 'error' || tone === 'warning' ? 0 : 5000),
+      duration: input.duration ?? (tone === 'error' ? 6000 : 5000),
       sequence: next,
     };
     setMessages((current) => [...current.filter((item) => item.id !== toast.id), toast].slice(-3));
@@ -120,7 +121,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {messages.length > 0 && (
         <section
           aria-label="Thông báo"
-          className="pointer-events-none fixed inset-x-4 top-24 z-[80] mx-auto max-w-sm sm:inset-x-auto sm:right-6 sm:top-24 sm:w-96"
+          className="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-4 left-4 z-[200] ml-auto max-w-sm sm:top-6 sm:right-6 sm:left-auto sm:w-96"
         >
           <ul className="space-y-3">
             {messages.map((toast) => (

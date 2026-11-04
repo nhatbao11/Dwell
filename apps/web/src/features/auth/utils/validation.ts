@@ -10,9 +10,7 @@ export function isValidEmail(value: string): boolean {
 export function validateAuthForm(values: AuthFormValues, mode: AuthMode): AuthFormErrors {
   const errors: AuthFormErrors = {};
   if (mode === 'login') {
-    if (!values.identifier.trim()) errors.identifier = 'Nhập số điện thoại hoặc email của bạn.';
-    else if (!isValidPhone(values.identifier) && !isValidEmail(values.identifier))
-      errors.identifier = 'Nhập số điện thoại Việt Nam hoặc địa chỉ email hợp lệ.';
+    if (!isValidEmail(values.identifier)) errors.identifier = 'Nhập địa chỉ email đã đăng ký.';
   } else {
     if (values.fullName.trim().length < 2) errors.fullName = 'Nhập họ và tên, tối thiểu 2 ký tự.';
     else if (values.fullName.trim().length > 100)
@@ -20,23 +18,27 @@ export function validateAuthForm(values: AuthFormValues, mode: AuthMode): AuthFo
     if (!isValidPhone(values.phone))
       errors.phone = 'Nhập số điện thoại hợp lệ, ví dụ 0912 345 678.';
     if (!isValidEmail(values.email)) errors.email = 'Nhập địa chỉ email hợp lệ.';
-    if (values.password.length < 8) errors.password = 'Mật khẩu cần ít nhất 8 ký tự.';
+    if (values.password.length < 15) errors.password = 'Mật khẩu cần ít nhất 15 ký tự.';
     if (!values.confirmPassword) errors.confirmPassword = 'Nhập lại mật khẩu để xác nhận.';
     else if (values.confirmPassword !== values.password)
       errors.confirmPassword = 'Mật khẩu nhập lại chưa khớp.';
     if (!values.consent) errors.consent = 'Bạn cần đồng ý với điều khoản và chính sách bảo mật.';
   }
-  if (!values.password.trim()) errors.password = 'Nhập mật khẩu của bạn.';
+  if (!values.password) errors.password = 'Nhập mật khẩu của bạn.';
   else if (values.password.length > 128) errors.password = 'Mật khẩu không quá 128 ký tự.';
   return errors;
 }
 
 export function getPasswordStrength(password: string) {
   const score =
-    password.length < 8
+    password.length < 15
       ? 0
       : 1 +
         Number(/[a-zA-Z]/.test(password) && /\d/.test(password)) +
         Number(/[^a-zA-Z0-9\s]/.test(password));
-  return { score, label: ['Chưa đủ 8 ký tự', 'Yếu', 'Khá', 'Tốt'][score] };
+  return { score, label: ['Chưa đủ 15 ký tự', 'Yếu', 'Khá', 'Tốt'][score] };
+}
+
+export function normalizePhone(value: string) {
+  return value.replace(/[\s.-]/g, '').replace(/^\+84/, '0');
 }

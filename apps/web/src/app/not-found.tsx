@@ -3,7 +3,7 @@ import type { Metadata } from 'next';
 import { PageState } from '@/components/ui/PageState';
 
 export const metadata: Metadata = {
-  title: 'Không tìm thấy trang',
+  title: 'Dwell',
   description: 'Trang bạn tìm có thể đã được chuyển hoặc không còn tồn tại trên Dwell.',
 };
 

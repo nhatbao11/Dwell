@@ -33,8 +33,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         >
           {children}
           <p className="mt-8 border-t border-border pt-4 text-sm leading-relaxed text-muted">
-            Bản dựng giao diện · Chưa kết nối xác thực. Đăng nhập/đăng ký tạo phiên giả lập trên tab
-            này để thử luồng thao tác. Chưa xác thực qua API; không lưu mật khẩu.
+            Tài khoản được xác thực qua hệ thống DWELL. Các tính năng tin đăng, tin nhắn và thanh
+            toán hiện vẫn sử dụng dữ liệu mẫu.
           </p>
         </main>
       </div>

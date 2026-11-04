@@ -4,7 +4,7 @@ import type { RentalSearchParams } from '@/features/rentals/types';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Dwell — Tìm nơi thuộc về bạn',
+    title: 'Dwell',
     description:
       'Tìm phòng trọ, studio và căn hộ với thông tin rõ ràng, chi phí minh bạch. Khám phá không gian sống phù hợp cùng Dwell.',
     openGraph: {

@@ -1,5 +1,5 @@
 import { CollaboratorJobsView } from '@/features/collaborator/CollaboratorJobsView';
-export const metadata = { title: 'Lịch sử công việc' };
+export const metadata = { title: 'Dwell' };
 export default function Page() {
   return <CollaboratorJobsView history />;
 }

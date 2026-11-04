@@ -78,7 +78,7 @@ export class SessionsService {
     const tokens = await this.prisma.$transaction(async (tx) => {
       // Serialize account disabling/deletion with session creation.
       const active = await tx.$queryRaw<{ id: string }[]>(
-        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id}::uuid AND disabled_at IS NULL FOR UPDATE`,
+        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id}::uuid AND disabled_at IS NULL AND password_hash = ${user.passwordHash} FOR UPDATE`,
       );
       if (!active.length) throw new UnauthorizedException();
       await tx.authSession.create({
@@ -174,24 +174,29 @@ export class SessionsService {
 
   async authenticate(accessToken: string): Promise<AuthPrincipal> {
     const claims = await this.verify(accessToken, "access");
-    const session = await this.prisma.authSession.findUnique({
-      where: { id: claims.sid },
-      select: {
-        userId: true,
-        revokedAt: true,
-        expiresAt: true,
-        user: { select: { ...publicUserSelect, disabledAt: true } },
-      },
-    });
-    if (
-      !session ||
-      session.userId !== claims.sub ||
-      session.revokedAt ||
-      session.expiresAt <= new Date() ||
-      session.user.disabledAt
-    )
-      throw new UnauthorizedException();
-    return { sessionId: claims.sid, user: serializeUser(session.user) };
+    // Keep revocation/roles live, with one SQL round trip instead of nested relation reads.
+    const [user] = await this.prisma.$queryRaw<
+      {
+        id: string;
+        fullName: string;
+        email: string;
+        phone: string;
+        emailVerifiedAt: Date | null;
+        phoneVerifiedAt: Date | null;
+        createdAt: Date;
+        roles: string[];
+      }[]
+    >`
+      SELECT u.id, u.full_name AS "fullName", u.email, u.phone,
+        u.email_verified_at AS "emailVerifiedAt", u.phone_verified_at AS "phoneVerifiedAt",
+        u.created_at AS "createdAt",
+        ARRAY(SELECT r.role_code FROM dwell.user_roles r WHERE r.user_id = u.id ORDER BY r.role_code) AS roles
+      FROM dwell.auth_sessions s JOIN dwell.users u ON u.id = s.user_id
+      WHERE s.id = ${claims.sid}::uuid AND s.user_id = ${claims.sub}::uuid
+        AND s.revoked_at IS NULL AND s.expires_at > now() AND u.disabled_at IS NULL
+    `;
+    if (!user) throw new UnauthorizedException();
+    return { sessionId: claims.sid, user };
   }
 
   async refresh(rawToken: string) {

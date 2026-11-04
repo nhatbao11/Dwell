@@ -2,7 +2,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { Inbox, Clock3, MessageSquare, CheckCircle2 } from '@/components/ui/icons';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { DataTable, Panel, Pagination, StatCard, usePage } from '@/components/ui/WorkspaceUI';
 import { useFeedback } from './FeedbackProvider';
@@ -15,7 +15,7 @@ import {
 } from '../config';
 export function MyFeedbackList({ basePath }: { basePath: string }) {
   const { records, snapshot } = useFeedback();
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const user = feedbackIdentity(session);
   const [query, setQuery] = useState(''),
     [category, setCategory] = useState(''),

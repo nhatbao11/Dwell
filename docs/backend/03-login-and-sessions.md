@@ -14,7 +14,7 @@ Backend Nest quản lý tài khoản và phiên; Supabase ở bước này cung 
 
 Sai thông tin đăng nhập hoặc tài khoản bị vô hiệu hóa đều trả `401 INVALID_CREDENTIALS`, không phân biệt email có tồn tại hay không. Dữ liệu sai/trường thừa trả 400. Rate limit theo IP: đăng ký 5, đăng nhập 10, refresh 20 yêu cầu/phút. Mật khẩu không được trim. Email được trim và lowercase.
 
-Đăng nhập hiện cho phép tài khoản chưa xác minh email/điện thoại; response vẫn thể hiện `emailVerifiedAt` và `phoneVerifiedAt` là null. Không dùng số điện thoại chưa xác minh làm định danh đăng nhập. Xác minh email, OTP, quên mật khẩu, MFA và chính sách bắt buộc xác minh trước các nghiệp vụ nhạy cảm là các bước tiếp theo.
+Đăng nhập hiện cho phép tài khoản chưa xác minh email/điện thoại; response vẫn thể hiện `emailVerifiedAt` và `phoneVerifiedAt` là null. Không dùng số điện thoại chưa xác minh làm định danh đăng nhập. Quên mật khẩu qua email đã triển khai: xem [luồng khôi phục và cấu hình mail](07-password-reset.md). Xác minh email, OTP, MFA và chính sách bắt buộc xác minh trước các nghiệp vụ nhạy cảm vẫn là các bước tiếp theo.
 
 ## 2. Đọc mã theo thứ tự và hiểu vì sao
 

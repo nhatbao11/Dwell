@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useMemo, useSyncExternalStore } from 'react';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 const eventName = 'dwell:messages:read';
 const serverSnapshot = () => '';
 let memorySnapshot = '';
@@ -29,7 +29,7 @@ function parse(raw: string): string[] {
   }
 }
 export function useReadConversations() {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const key = `dwell:messages:read-ids:${session?.id || 'guest'}`;
   const getSnapshot = useCallback(() => snapshot(key), [key]);
   const raw = useSyncExternalStore(subscribe, getSnapshot, serverSnapshot);

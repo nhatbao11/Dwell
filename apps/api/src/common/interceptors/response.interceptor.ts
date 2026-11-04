@@ -1,3 +1,4 @@
+import { PaginatedResult } from "../pagination/paginated-result.js";
 import {
   Injectable,
   type CallHandler,
@@ -11,6 +12,12 @@ export class ResponseInterceptor implements NestInterceptor {
   intercept(_context: ExecutionContext, next: CallHandler) {
     return next
       .handle()
-      .pipe(map((data: unknown) => ({ success: true, data })));
+      .pipe(
+        map((data: unknown) =>
+          data instanceof PaginatedResult
+            ? { success: true, data: data.data, meta: data.meta }
+            : { success: true, data },
+        ),
+      );
   }
 }

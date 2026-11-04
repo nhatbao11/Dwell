@@ -18,10 +18,10 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
   const { id } = await params;
   const room = await getRoomDetail(id);
-  if (!room) return { title: 'Không tìm thấy tin đăng', robots: { index: false, follow: false } };
+  if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
   const description = `${room.typeLabel} ${room.areaSqm} m² tại ${room.property.ward}, ${room.property.district}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell. Tin đăng mẫu.`;
   return {
-    title: room.title,
+    title: 'Dwell',
     description,
     openGraph: {
       title: `${room.title} | Dwell`,

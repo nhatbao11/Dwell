@@ -1,3 +1,7 @@
+import { PasswordResetConfig } from "./password-reset/password-reset.config.js";
+import { PasswordResetService } from "./password-reset/password-reset.service.js";
+import { ResetMailQueue } from "./password-reset/reset-mail.queue.js";
+import { ResetMailSender } from "./password-reset/reset-mail.sender.js";
 import { JwtModule } from "@nestjs/jwt";
 import { AuthConfig } from "../../config/auth.config.js";
 import { SessionsService } from "./sessions.service.js";
@@ -17,9 +21,20 @@ import { PasswordService } from "./password.service.js";
     JwtModule.register({}),
     ThrottlerModule.forRoot([{ ttl: 60000, limit: 120 }]),
   ],
-  exports: [SessionsService, JwtAuthGuard, RolesGuard],
+  exports: [
+    SessionsService,
+    JwtAuthGuard,
+    RolesGuard,
+    PasswordService,
+    ResetMailQueue,
+    PasswordResetService,
+  ],
   controllers: [AuthController],
   providers: [
+    PasswordResetConfig,
+    PasswordResetService,
+    ResetMailQueue,
+    ResetMailSender,
     AuthService,
     SessionsService,
     AuthConfig,

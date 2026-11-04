@@ -1,6 +1,6 @@
 'use client';
 import { useMemo, useCallback, useSyncExternalStore, type SetStateAction } from 'react';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 const event = 'dwell:landlord:state';
 const memory: Record<string, string> = {};
 function subscribe(cb: () => void) {
@@ -25,7 +25,7 @@ export function usePreviewCollection<T extends unknown[]>(
   initial: T,
   scope = 'landlord',
 ): [T, (value: SetStateAction<T>) => void] {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const key = `dwell:${scope}:state:${session?.id || 'guest'}:${name}`;
   const snapshot = useCallback(() => read(key), [key]);
   const raw = useSyncExternalStore(subscribe, snapshot, () => '');

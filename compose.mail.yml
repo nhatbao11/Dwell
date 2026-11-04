@@ -1,0 +1,18 @@
+# Development only: local inbox, no messages sent to the Internet.
+services:
+  redis-mail:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6380:6379"
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - dwell-mail-redis:/data
+    restart: unless-stopped
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+    restart: unless-stopped
+volumes:
+  dwell-mail-redis:

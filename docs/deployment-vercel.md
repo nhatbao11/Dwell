@@ -79,10 +79,23 @@ triển khai lại. Chạy thủ công trên branch khác chỉ kiểm tra CI.
 
 ## Biến môi trường ứng dụng
 
-Bản web hiện dùng dữ liệu mẫu và chưa đọc biến môi trường ứng dụng. Khi nối API,
-khai báo URL API HTTPS và các biến cần thiết trong Vercel Project Settings cho
-cả Preview và Production. `vercel pull` lấy cấu hình theo môi trường trước build.
+Web đã nối xác thực qua Nest API. Khai báo biến **server-only** `API_BASE_URL`
+(ví dụ `https://api.ten-mien-cua-ban/api/v1`) trong Vercel Project Settings cho
+cả Preview và Production. Nest cần được triển khai riêng và có PostgreSQL/JWT
+configuration; Vercel không gọi được `localhost:4000` trên máy cá nhân.
+Next Route Handlers chuyển tiếp auth và giữ token trong cookie HttpOnly;
+không thêm tiền tố `NEXT_PUBLIC_` vào API_BASE_URL. Các dữ liệu nghiệp vụ còn lại
+vẫn là bản mẫu. `vercel pull` lấy cấu hình theo môi trường trước build.
 Biến có tiền tố `NEXT_PUBLIC_` được nhúng vào client bundle; không dùng cho secret.
+
+Quên mật khẩu qua email cần **API và mail worker được triển khai riêng** cùng
+Redis có thể truy cập từ hai tiến trình. Chạy worker bằng
+`npm run worker:mail --workspace=@dwell/api`; API và worker phải có cùng DB,
+JWT secrets, Redis và cấu hình SMTP. Đặt `PASSWORD_RESET_WEB_ORIGIN` thành
+origin HTTPS của Web đã deploy để liên kết trong thư không trỏ về localhost.
+Không dùng Mailpit/Redis localhost trên máy cá nhân cho bản Vercel. Workflow
+hiện tại chỉ deploy Web, không tự deploy Nest, Redis hoặc worker. Xem
+[hướng dẫn email](backend/07-password-reset.md) để cấu hình gửi thư thật.
 
 ## Kiểm tra tại máy
 

@@ -1,7 +1,7 @@
 'use client';
 import { createContext, useContext, type ReactNode } from 'react';
 import { usePreviewMemory } from '@/lib/use-preview-memory';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import { feedbackIdentity, validateFeedback, USER_FEEDBACK_STATES } from '../config';
 import type { FeedbackPreview, FeedbackRecord, FeedbackSubmission, FeedbackEvent } from '../types';
 interface FeedbackContext extends FeedbackPreview {
@@ -28,7 +28,7 @@ export function FeedbackProvider({
   children: ReactNode;
 }) {
   const [data, setData] = usePreviewMemory('feedback-preview', initialData);
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const identity = feedbackIdentity(session);
   function event(
     recordId: string,

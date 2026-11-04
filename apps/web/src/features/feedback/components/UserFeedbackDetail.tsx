@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useState } from 'react';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import { Alert } from '@/components/ui/Alert';
 import { EmptyState } from '@/components/ui/EmptyState';
 import { Panel, DetailRows, WorkspaceField } from '@/components/ui/WorkspaceUI';
@@ -11,7 +11,7 @@ import { FeedbackStatus } from './FeedbackStatus';
 import { FEEDBACK_CATEGORIES, feedbackDate, feedbackIdentity } from '../config';
 export function UserFeedbackDetail({ id, basePath }: { id: string; basePath: string }) {
   const { records, events, userUpdate } = useFeedback();
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const user = feedbackIdentity(session);
   const record = records.find((f) => f.id === id && f.userId === user?.id);
   const { notify } = useToast();

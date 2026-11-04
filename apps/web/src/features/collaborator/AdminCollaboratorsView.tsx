@@ -5,8 +5,7 @@ import { Briefcase, CalendarDays, CheckCircle2, Clock3, Users } from '@/componen
 import { AppointmentStatus } from '@dwell/types';
 import { DataTable, Panel, Pagination, StatCard, usePage } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './components/CollaborationProvider';
-import { DataModeSelect } from './components/CollaboratorShell';
-import { Filter, PreviewGate, SearchInput, Status, Timeline } from './components/CollaborationUI';
+import { Filter, SearchInput, Status, Timeline } from './components/CollaborationUI';
 import { AssignWorkDialog } from './components/AdminWorkDialogs';
 import { ViewingDetail } from './components/ViewingDetail';
 import { AdminCollaboratorDirectory } from './AdminCollaboratorDirectory';
@@ -49,9 +48,6 @@ export function AdminCollaboratorsView({
     <div className="collaboration-workspace space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
         <p className="text-muted">Quản trị / Cộng tác viên</p>
-        <div className="rounded-lg bg-navy px-3 py-1 text-white">
-          <DataModeSelect />
-        </div>
       </div>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -86,99 +82,99 @@ export function AdminCollaboratorsView({
           </Link>
         ))}
       </nav>
-      <PreviewGate>
-        {section === 'directory' ? (
-          <AdminCollaboratorDirectory />
-        ) : section === 'assignments' ? (
-          <AdminAssignments onAssign={setAssign} />
-        ) : section === 'schedule' ? (
-          <AdminGuidedSchedule />
-        ) : section === 'results' ? (
-          <AdminCollaborationResults />
-        ) : (
-          <div className="space-y-5">
-            <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              <StatCard label="Hồ sơ cần xét duyệt" value={pendingApps.length} icon={Users} />
-              <StatCard label="Nhu cầu chờ phân công" value={eligible.length} icon={Briefcase} />
-              <StatCard
-                label="Đang thực hiện"
-                value={assignments.filter((a) => a.status === 'active').length}
-                icon={Clock3}
-              />
-              <StatCard label="Chờ xác minh kết quả" value={pending.length} icon={CheckCircle2} />
-            </div>
-            <div className="grid items-start gap-5 xl:grid-cols-2">
-              <Panel title="Việc cần xử lý">
-                <div className="space-y-3 p-5 text-sm">
-                  <Link href="/admin/collaborators/directory" className="ws-link">
-                    {pendingApps.length} hồ sơ cần xét duyệt →
-                  </Link>
-                  <br />
-                  <button className="ws-link" onClick={() => setAssign(true)}>
-                    {eligible.length} nhu cầu đủ điều kiện chờ phân công →
-                  </button>
-                  <br />
-                  <Link href="/admin/collaborators/results" className="ws-link">
-                    {pending.length} báo cáo cần xác minh →
-                  </Link>
-                </div>
-              </Panel>
-              <Panel
-                title="Lịch dẫn khách hôm nay"
-                action={
-                  <Link href="/admin/collaborators/schedule" className="ws-link text-sm">
-                    Mở lịch →
-                  </Link>
-                }
-              >
-                <div className="divide-y divide-border px-5">
-                  {viewings
-                    .filter((v) => v.at.slice(0, 10) === snapshot.slice(0, 10))
-                    .map((v) => (
-                      <Link
-                        key={v.id}
-                        href="/admin/collaborators/schedule"
-                        className="block py-4 text-sm"
-                      >
-                        <p>
-                          {formatDate(v.at, true)} · {v.area}
-                        </p>
-                        <p className="mt-1 text-xs text-muted">
-                          {v.id} ·{' '}
-                          {
-                            profiles.find(
-                              (p) =>
-                                p.id ===
-                                assignments.find((a) => a.id === v.assignmentId)?.collaboratorId,
-                            )?.name
-                          }
-                        </p>
-                      </Link>
-                    ))}
-                </div>
-              </Panel>
-            </div>
-            <Panel
-              title="Phân công gần đây"
-              action={
-                <button className="ws-button" onClick={() => setAssign(true)}>
-                  Phân công CTV
+
+      {section === 'directory' ? (
+        <AdminCollaboratorDirectory />
+      ) : section === 'assignments' ? (
+        <AdminAssignments onAssign={setAssign} />
+      ) : section === 'schedule' ? (
+        <AdminGuidedSchedule />
+      ) : section === 'results' ? (
+        <AdminCollaborationResults />
+      ) : (
+        <div className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+            <StatCard label="Hồ sơ cần xét duyệt" value={pendingApps.length} icon={Users} />
+            <StatCard label="Nhu cầu chờ phân công" value={eligible.length} icon={Briefcase} />
+            <StatCard
+              label="Đang thực hiện"
+              value={assignments.filter((a) => a.status === 'active').length}
+              icon={Clock3}
+            />
+            <StatCard label="Chờ xác minh kết quả" value={pending.length} icon={CheckCircle2} />
+          </div>
+          <div className="grid items-start gap-5 xl:grid-cols-2">
+            <Panel title="Việc cần xử lý">
+              <div className="space-y-3 p-5 text-sm">
+                <Link href="/admin/collaborators/directory" className="ws-link">
+                  {pendingApps.length} hồ sơ cần xét duyệt →
+                </Link>
+                <br />
+                <button className="ws-link" onClick={() => setAssign(true)}>
+                  {eligible.length} nhu cầu đủ điều kiện chờ phân công →
                 </button>
+                <br />
+                <Link href="/admin/collaborators/results" className="ws-link">
+                  {pending.length} báo cáo cần xác minh →
+                </Link>
+              </div>
+            </Panel>
+            <Panel
+              title="Lịch dẫn khách hôm nay"
+              action={
+                <Link href="/admin/collaborators/schedule" className="ws-link text-sm">
+                  Mở lịch →
+                </Link>
               }
             >
-              <AssignmentTable
-                rows={[...assignments]
-                  .sort((a, b) => Date.parse(b.assignedAt) - Date.parse(a.assignedAt))
-                  .slice(0, 5)}
-                admin
-              />
-            </Panel>
-            <Panel title="Hoạt động CTV gần đây">
-              <Timeline entityId={assignments[0]?.id ?? ''} />
+              <div className="divide-y divide-border px-5">
+                {viewings
+                  .filter((v) => v.at.slice(0, 10) === snapshot.slice(0, 10))
+                  .map((v) => (
+                    <Link
+                      key={v.id}
+                      href="/admin/collaborators/schedule"
+                      className="block py-4 text-sm"
+                    >
+                      <p>
+                        {formatDate(v.at, true)} · {v.area}
+                      </p>
+                      <p className="mt-1 text-xs text-muted">
+                        {v.id} ·{' '}
+                        {
+                          profiles.find(
+                            (p) =>
+                              p.id ===
+                              assignments.find((a) => a.id === v.assignmentId)?.collaboratorId,
+                          )?.name
+                        }
+                      </p>
+                    </Link>
+                  ))}
+              </div>
             </Panel>
           </div>
-        )}
-      </PreviewGate>
+          <Panel
+            title="Phân công gần đây"
+            action={
+              <button className="ws-button" onClick={() => setAssign(true)}>
+                Phân công CTV
+              </button>
+            }
+          >
+            <AssignmentTable
+              rows={[...assignments]
+                .sort((a, b) => Date.parse(b.assignedAt) - Date.parse(a.assignedAt))
+                .slice(0, 5)}
+              admin
+            />
+          </Panel>
+          <Panel title="Hoạt động CTV gần đây">
+            <Timeline entityId={assignments[0]?.id ?? ''} />
+          </Panel>
+        </div>
+      )}
+
       {assign && (
         <AssignWorkDialog
           requestId={typeof assign === 'string' ? assign : undefined}

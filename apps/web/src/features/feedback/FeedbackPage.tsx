@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { Suspense } from 'react';
 import { useFeedback } from './components/FeedbackProvider';
 import { feedbackIdentity } from './config';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import { FeedbackForm } from './components/FeedbackForm';
 import { MyFeedbackList } from './components/MyFeedbackList';
 import { UserFeedbackDetail } from './components/UserFeedbackDetail';
@@ -17,7 +17,7 @@ export function FeedbackPage({
   id?: string;
 }) {
   const { records } = useFeedback();
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const identity = feedbackIdentity(session);
   const count = identity ? records.filter((f) => f.userId === identity.id).length : 0;
   return (

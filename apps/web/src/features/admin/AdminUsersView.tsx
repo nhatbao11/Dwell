@@ -1,100 +1,175 @@
 'use client';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AccessUser, AccountSummary, PaginationMeta } from '@dwell/types';
+import { accessRequest, invalidateAccessCache, useSession } from '@/lib/auth-session';
+import { initials, ROLE_LABELS } from '@/lib/auth-navigation';
+import { RoleBadges } from '@/components/session/RoleBadges';
+import { Alert } from '@/components/ui/Alert';
+import { useToast } from '@/components/providers/ToastProvider';
 import {
+  Search,
+  RotateCcw,
   Users,
   House,
   KeyRound,
   CircleAlert,
-  Search,
-  RotateCcw,
   Download,
-  Ellipsis,
+  X,
 } from '@/components/ui/icons';
-import { UserRole } from '@dwell/types';
-import { useToast } from '@/components/providers/ToastProvider';
-import { useAdmin } from './components/AdminProvider';
 import {
   AccountStatus,
   DataTable,
   Pagination,
   StatCard,
-  VerificationBadge,
-  usePage,
   type AdminColumn,
 } from './components/AdminUI';
-import { UserActions } from './components/UserActions';
-import { adminDate, normalizeSearch, roleLabel } from './config';
-import type { AdminUser } from './types';
-
+import { UserManagementActions } from './components/UserManagementActions';
+import { ContactVerification } from './components/ContactVerification';
+import { adminDate } from './config';
 export function AdminUsersView() {
-  const { users } = useAdmin();
+  const { session } = useSession();
   const { notify } = useToast();
   const [query, setQuery] = useState('');
-  const [role, setRole] = useState('all');
-  const [status, setStatus] = useState('all');
-  const [verification, setVerification] = useState('all');
-  const [sort, setSort] = useState('newest');
-  const [actionUser, setActionUser] = useState<string | null>(null);
-  const filtered = users
-    .filter(
-      (u) =>
-        normalizeSearch([u.id, u.fullName, u.email, u.phone].join(' ')).includes(
-          normalizeSearch(query),
-        ) &&
-        (role === 'all' ||
-          (role === 'both' &&
-            u.roles.includes(UserRole.TENANT) &&
-            u.roles.includes(UserRole.LANDLORD)) ||
-          u.roles.includes(role as UserRole)) &&
-        (status === 'all' || u.status === status) &&
-        (verification === 'all' ||
-          (verification === 'needs_review' && u.verification !== 'verified') ||
-          u.verification === verification),
-    )
-    .sort((a, b) =>
-      sort === 'oldest'
-        ? a.joinedAt.localeCompare(b.joinedAt)
-        : sort === 'active'
-          ? (b.lastActiveAt || '').localeCompare(a.lastActiveAt || '')
-          : b.joinedAt.localeCompare(a.joinedAt),
-    );
-  const pagination = usePage(filtered, 6);
-  const resetPage = () => pagination.setPage(1);
-  const selected = users.find((u) => u.id === actionUser);
+  const [filter, setFilter] = useState({
+    q: '',
+    group: '',
+    role: '',
+    status: '',
+    verification: '',
+    sort: 'newest',
+    page: 1,
+  });
+  const [users, setUsers] = useState<AccessUser[]>([]);
+  const [meta, setMeta] = useState<PaginationMeta>();
+  const [summary, setSummary] = useState<AccountSummary>();
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const requestId = useRef(0);
+  const fetchData = useCallback(
+    () =>
+      Promise.all([
+        accessRequest<AccessUser[]>(
+          `?${new URLSearchParams({ page: String(filter.page), limit: '6', ...(filter.q ? { q: filter.q } : {}), ...(filter.group ? { group: filter.group } : {}), ...(filter.role ? { role: filter.role } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.verification ? { verification: filter.verification } : {}), sort: filter.sort })}`,
+        ),
+        accessRequest<AccountSummary>('/summary'),
+      ]),
+    [filter],
+  );
+  const apply = useCallback((result: Awaited<ReturnType<typeof fetchData>>) => {
+    setUsers(result[0].data || []);
+    setMeta(result[0].meta);
+    setSummary(result[1].data);
+    setError('');
+  }, []);
+  const reload = useCallback(async () => {
+    invalidateAccessCache();
+    const id = ++requestId.current;
+    try {
+      const result = await fetchData();
+      if (id === requestId.current) apply(result);
+    } catch (error) {
+      if (id === requestId.current)
+        setError(error instanceof Error ? error.message : 'Không tải được tài khoản.');
+    } finally {
+      if (id === requestId.current) setLoading(false);
+    }
+  }, [fetchData, apply]);
+  useEffect(() => {
+    let active = true;
+    const id = ++requestId.current;
+    const timer = window.setTimeout(() => {
+      fetchData()
+        .then((result) => {
+          if (active && id === requestId.current) apply(result);
+        })
+        .catch((error) => {
+          if (active && id === requestId.current)
+            setError(error instanceof Error ? error.message : 'Không tải được tài khoản.');
+        })
+        .finally(() => {
+          if (active && id === requestId.current) setLoading(false);
+        });
+    }, 250);
+    return () => {
+      active = false;
+      window.clearTimeout(timer);
+    };
+  }, [fetchData, apply]);
+  function updateFilter(change: Partial<typeof filter>) {
+    setLoading(true);
+    setFilter((current) => ({ ...current, ...change, page: change.page || 1 }));
+  }
+  const [exporting, setExporting] = useState(false);
   function reset() {
     setQuery('');
-    setRole('all');
-    setStatus('all');
-    setVerification('all');
-    setSort('newest');
-    resetPage();
+    updateFilter({ q: '', group: '', role: '', status: '', verification: '', sort: 'newest' });
   }
-  function exportCsv() {
-    const escape = (s: string) => `"${(/^[=+@-]/.test(s) ? "'" : '') + s.replace(/"/g, '""')}"`;
-    const rows = [
-      ['User ID', 'Họ tên', 'Vai trò', 'Email rút gọn', 'Điện thoại rút gọn', 'Trạng thái'],
-      ...filtered.map((u) => [
-        u.id,
-        u.fullName,
-        roleLabel(u.roles),
-        u.email,
-        u.phone,
-        u.status === 'active' ? 'Đang hoạt động' : 'Tạm khóa',
-      ]),
-    ];
-    const blob = new Blob(['\uFEFF' + rows.map((r) => r.map(escape).join(',')).join('\r\n')], {
-      type: 'text/csv;charset=utf-8;',
-    });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = 'dwell-nguoi-dung-mau.csv';
-    link.click();
-    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
-    notify({ message: `Đã xuất ${filtered.length} tài khoản mẫu theo bộ lọc hiện tại.` });
+  async function exportCsv() {
+    setExporting(true);
+    try {
+      const rows: AccessUser[] = [];
+      let page = 1;
+      let pages = 1;
+      do {
+        const params = new URLSearchParams({ page: String(page), limit: '50', sort: filter.sort });
+        for (const key of ['q', 'group', 'role', 'status', 'verification'] as const)
+          if (filter[key]) params.set(key, filter[key]);
+        const result = await accessRequest<AccessUser[]>(`?${params}`);
+        if ((result.meta?.total || 0) > 5000)
+          throw new Error('Hãy thu hẹp bộ lọc còn tối đa 5.000 tài khoản để xuất.');
+        rows.push(...(result.data || []));
+        pages = result.meta?.totalPages || 1;
+        page++;
+      } while (page <= pages && rows.length <= 5000);
+      const escape = (value: string) =>
+        '"' + (/^[=+@-]/.test(value) ? "'" : '') + value.replace(/"/g, '""') + '"';
+      const csv = [
+        [
+          'User ID',
+          'Họ tên',
+          'Email',
+          'Điện thoại',
+          'Vai trò',
+          'Ngày tham gia',
+          'Đăng nhập gần nhất',
+          'Trạng thái',
+        ],
+        ...rows.map((u) => [
+          u.id,
+          u.fullName,
+          u.email,
+          u.phone,
+          u.roles.map((r) => ROLE_LABELS[r] || r).join(' · '),
+          adminDate(u.createdAt),
+          adminDate(u.lastLoginAt, true),
+          u.disabledAt ? 'Tạm khóa' : 'Đang hoạt động',
+        ]),
+      ];
+      const url = URL.createObjectURL(
+        new Blob(['\uFEFF' + csv.map((row) => row.map(escape).join(',')).join('\r\n')], {
+          type: 'text/csv;charset=utf-8;',
+        }),
+      );
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'dwell-nguoi-dung.csv';
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify({
+        tone: 'success',
+        message: `Đã xuất ${rows.length} tài khoản theo bộ lọc hiện tại.`,
+      });
+    } catch (error) {
+      notify({
+        tone: 'error',
+        message: error instanceof Error ? error.message : 'Không xuất được danh sách.',
+      });
+    } finally {
+      setExporting(false);
+    }
   }
-  const columns: AdminColumn<AdminUser>[] = [
+  const columns: AdminColumn<AccessUser>[] = [
     {
       key: 'user',
       label: 'Người dùng',
@@ -102,36 +177,44 @@ export function AdminUsersView() {
       render: (u) => (
         <Link href={`/admin/users/${u.id}`} className="flex items-center gap-3">
           <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-info-soft text-xs font-semibold text-info">
-            {u.initials}
+            {initials(u.fullName)}
           </span>
-          <span>
-            <span className="block font-semibold">{u.fullName}</span>
-            <span className="block text-muted">{u.id}</span>
+          <span className="min-w-0">
+            <span className="block font-semibold">
+              {u.fullName}
+              {u.id === session?.id && <span className="ml-1 text-xs text-muted">(Bạn)</span>}
+            </span>
+            <span title={u.email} className="block max-w-48 truncate text-muted">
+              {u.email}
+            </span>
           </span>
         </Link>
       ),
     },
-    { key: 'role', label: 'Vai trò', render: (u) => roleLabel(u.roles) },
-    { key: 'joined', label: 'Tham gia', render: (u) => adminDate(u.joinedAt) },
+    { key: 'roles', label: 'Vai trò', render: (u) => <RoleBadges roles={u.roles} /> },
+    { key: 'joined', label: 'Tham gia', render: (u) => adminDate(u.createdAt) },
     {
       key: 'activity',
-      label: 'Hoạt động gần nhất',
+      label: (
+        <span title="Hiện ghi nhận lần đăng nhập gần nhất, chưa theo dõi mọi hoạt động">
+          Hoạt động gần nhất
+        </span>
+      ),
       render: (u) => (
-        <span className={u.lastActiveAt ? '' : 'text-muted'}>
-          {adminDate(u.lastActiveAt, true)}
+        <span>
+          {adminDate(u.lastLoginAt, true)}
+          <span className="block text-xs text-muted">
+            {u.lastLoginAt ? 'Đăng nhập' : 'Chưa đăng nhập'}
+          </span>
         </span>
       ),
     },
     {
       key: 'status',
       label: 'Trạng thái tài khoản',
-      render: (u) => <AccountStatus value={u.status} />,
+      render: (u) => <AccountStatus value={u.disabledAt ? 'suspended' : 'active'} />,
     },
-    {
-      key: 'verification',
-      label: 'Xác minh',
-      render: (u) => <VerificationBadge value={u.verification} />,
-    },
+    { key: 'verification', label: 'Xác minh', render: (u) => <ContactVerification user={u} /> },
     {
       key: 'actions',
       label: 'Thao tác',
@@ -141,14 +224,7 @@ export function AdminUsersView() {
           <Link href={`/admin/users/${u.id}`} className="admin-button !min-h-8 !px-2 !py-1">
             Xem hồ sơ
           </Link>
-          <button
-            type="button"
-            aria-label={`Thao tác với ${u.fullName}`}
-            className="admin-page"
-            onClick={() => setActionUser(u.id)}
-          >
-            <Ellipsis size={17} />
-          </button>
+          <UserManagementActions user={u} onChanged={reload} />
         </div>
       ),
     },
@@ -164,145 +240,257 @@ export function AdminUsersView() {
             Theo dõi tài khoản và hoạt động của người dùng trên DWELL.
           </p>
         </div>
-        <button type="button" onClick={exportCsv} className="admin-button">
-          <Download size={15} />
-          Xuất danh sách
-        </button>
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className="admin-button"
+            disabled={loading}
+            onClick={() => {
+              setLoading(true);
+              void reload();
+            }}
+          >
+            <RotateCcw size={15} />
+            Làm mới
+          </button>
+          <button
+            type="button"
+            onClick={() => void exportCsv()}
+            disabled={exporting || loading}
+            className="admin-button"
+          >
+            <Download size={15} />
+            {exporting ? 'Đang xuất…' : 'Xuất danh sách'}
+          </button>
+        </div>
       </div>
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           label="Tổng tài khoản"
-          value={users.length}
+          value={summary?.total ?? '—'}
           note="User ID duy nhất"
           icon={Users}
           onClick={reset}
         />
         <StatCard
           label="Có vai trò đi thuê"
-          value={users.filter((u) => u.roles.includes(UserRole.TENANT)).length}
+          value={summary?.tenants ?? '—'}
           note="Bao gồm tài khoản có cả hai vai trò"
           icon={House}
-          active={role === UserRole.TENANT}
+          active={filter.role === 'TENANT'}
           onClick={() => {
-            setRole(UserRole.TENANT);
-            resetPage();
+            updateFilter({ role: 'TENANT' });
           }}
         />
         <StatCard
           label="Có vai trò cho thuê"
-          value={users.filter((u) => u.roles.includes(UserRole.LANDLORD)).length}
+          value={summary?.landlords ?? '—'}
           note="Bao gồm tài khoản có cả hai vai trò"
           icon={KeyRound}
-          active={role === UserRole.LANDLORD}
+          active={filter.role === 'LANDLORD'}
           onClick={() => {
-            setRole(UserRole.LANDLORD);
-            resetPage();
+            updateFilter({ role: 'LANDLORD' });
           }}
         />
         <StatCard
           label="Tài khoản cần xem xét"
-          value={users.filter((u) => u.verification !== 'verified').length}
-          note="Chờ xác minh hoặc chưa xác minh"
+          value={summary?.needsReview ?? '—'}
+          note="Chưa xác minh đủ email và điện thoại"
           icon={CircleAlert}
-          active={verification === 'needs_review'}
+          active={filter.verification === 'needs_review'}
           onClick={() => {
-            setVerification('needs_review');
-            resetPage();
+            updateFilter({ verification: 'needs_review' });
           }}
         />
       </div>
       <section aria-label="Bộ lọc người dùng" className="admin-panel space-y-3 p-4">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1">
+          <div className="relative flex-1 self-end">
             <Search size={17} className="absolute top-3.5 left-3 text-muted" />
             <input
-              aria-label="Tìm người dùng"
-              className="admin-input !pl-9"
+              maxLength={100}
+              aria-label="Tìm tài khoản"
+              className="admin-input !pr-10 !pl-9"
               placeholder="Tìm theo User ID, tên, email hoặc số điện thoại…"
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                resetPage();
+                updateFilter({ q: e.target.value.trim() });
               }}
             />
+            {query && (
+              <button
+                type="button"
+                aria-label="Xóa từ khóa tìm kiếm"
+                className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded text-muted hover:bg-surface"
+                onClick={() => {
+                  setQuery('');
+                  updateFilter({ q: '' });
+                }}
+              >
+                <X size={16} />
+              </button>
+            )}
           </div>
-          <select
-            aria-label="Sắp xếp người dùng"
-            className="admin-input sm:!w-60"
-            value={sort}
-            onChange={(e) => {
-              setSort(e.target.value);
-              resetPage();
-            }}
-          >
-            <option value="newest">Mới tham gia gần đây</option>
-            <option value="oldest">Tham gia lâu nhất</option>
-            <option value="active">Hoạt động gần nhất</option>
-          </select>
+          <label className="block min-w-0 text-xs font-medium text-muted sm:w-60 sm:shrink-0">
+            Sắp xếp
+            <span className="mt-1.5 block">
+              {' '}
+              <select
+                aria-label="Sắp xếp người dùng"
+                className="admin-input"
+                value={filter.sort}
+                onChange={(e) => {
+                  updateFilter({ sort: e.target.value });
+                }}
+              >
+                <option value="newest">Mới tham gia gần đây</option>
+                <option value="oldest">Tham gia lâu nhất</option>
+                <option value="active" disabled>
+                  Hoạt động gần nhất (chưa hỗ trợ)
+                </option>
+              </select>
+            </span>
+          </label>
         </div>
-        <div className="flex flex-wrap gap-3">
-          <select
-            aria-label="Lọc vai trò"
-            className="admin-input sm:!w-48"
-            value={role}
-            onChange={(e) => {
-              setRole(e.target.value);
-              resetPage();
-            }}
+        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[1fr_1.1fr_1.1fr_1fr_auto]">
+          <label className="block min-w-0 text-xs font-medium text-muted">
+            Vai trò
+            <span className="mt-1.5 block">
+              {' '}
+              <select
+                aria-label="Lọc vai trò"
+                className="admin-input"
+                value={filter.role}
+                onChange={(e) => {
+                  updateFilter({ role: e.target.value });
+                }}
+              >
+                <option value="">Tất cả vai trò</option>
+                <option value={'TENANT'}>Đi thuê</option>
+                <option value={'LANDLORD'}>Cho thuê</option>
+                <option value="both">Đi thuê và cho thuê</option>
+                <option value="ADMIN">Admin</option>
+                <option value="COLLABORATOR">Cộng tác viên</option>
+              </select>
+            </span>
+          </label>
+          <label className="block min-w-0 text-xs font-medium text-muted">
+            Trạng thái tài khoản
+            <span className="mt-1.5 block">
+              {' '}
+              <select
+                aria-label="Lọc trạng thái tài khoản"
+                className="admin-input"
+                value={filter.status}
+                onChange={(e) => {
+                  updateFilter({ status: e.target.value });
+                }}
+              >
+                <option value="">Tất cả trạng thái</option>
+                <option value="active">Đang hoạt động</option>
+                <option value="disabled">Tạm khóa</option>
+              </select>
+            </span>
+          </label>
+          <label className="block min-w-0 text-xs font-medium text-muted">
+            Xác minh liên hệ
+            <span className="mt-1.5 block">
+              {' '}
+              <select
+                aria-label="Lọc xác minh"
+                className="admin-input"
+                value={filter.verification}
+                onChange={(e) => {
+                  updateFilter({ verification: e.target.value });
+                }}
+              >
+                <option value="">Tất cả xác minh</option>
+                <option value="verified">Đã xác minh</option>
+                <option value="partial">Xác minh một phần</option>
+                <option value="unverified">Chưa xác minh</option>
+                <option value="needs_review">Cần xem xét</option>
+              </select>
+            </span>
+          </label>
+          <label className="block min-w-0 text-xs font-medium text-muted">
+            Nhóm tài khoản
+            <span className="mt-1.5 block">
+              {' '}
+              <select
+                aria-label="Lọc nhóm tài khoản"
+                className="admin-input"
+                value={filter.group}
+                onChange={(e) => updateFilter({ group: e.target.value })}
+              >
+                <option value="">Tất cả nhóm</option>
+                <option value="customer">Khách hàng</option>
+                <option value="staff">Nội bộ</option>
+              </select>
+            </span>
+          </label>
+          <button
+            type="button"
+            className="admin-link self-end justify-self-start text-sm xl:justify-self-end"
+            disabled={
+              !query &&
+              !filter.group &&
+              !filter.role &&
+              !filter.status &&
+              !filter.verification &&
+              filter.sort === 'newest'
+            }
+            onClick={reset}
           >
-            <option value="all">Tất cả vai trò</option>
-            <option value={UserRole.TENANT}>Đi thuê</option>
-            <option value={UserRole.LANDLORD}>Cho thuê</option>
-            <option value="both">Cả hai vai trò</option>
-          </select>
-          <select
-            aria-label="Lọc trạng thái tài khoản"
-            className="admin-input sm:!w-52"
-            value={status}
-            onChange={(e) => {
-              setStatus(e.target.value);
-              resetPage();
-            }}
-          >
-            <option value="all">Tất cả trạng thái</option>
-            <option value="active">Đang hoạt động</option>
-            <option value="suspended">Tạm khóa</option>
-          </select>
-          <select
-            aria-label="Lọc xác minh"
-            className="admin-input sm:!w-48"
-            value={verification}
-            onChange={(e) => {
-              setVerification(e.target.value);
-              resetPage();
-            }}
-          >
-            <option value="all">Tất cả xác minh</option>
-            <option value="verified">Đã xác minh</option>
-            <option value="pending">Chờ xác minh</option>
-            <option value="unverified">Chưa xác minh</option>
-            <option value="needs_review">Cần xem xét</option>
-          </select>
-          <button type="button" className="admin-link ml-auto text-sm" onClick={reset}>
             <RotateCcw size={14} />
             Xóa bộ lọc
           </button>
         </div>
       </section>
-      <section aria-label="Danh sách người dùng" className="admin-panel">
-        <DataTable
-          rows={pagination.rows}
-          columns={columns}
-          rowKey={(u) => u.id}
-          minWidth="min-w-[1000px]"
-          emptyTitle="Không tìm thấy người dùng"
-        />
-        <Pagination {...pagination} onChange={pagination.setPage} noun="tài khoản" />
-      </section>
-
-      {selected && (
-        <UserActions key={selected.id} user={selected} onClose={() => setActionUser(null)} />
+      {error && (
+        <Alert tone="error">
+          {error}
+          <button type="button" onClick={() => void reload()} className="ml-3 underline">
+            Thử lại
+          </button>
+        </Alert>
       )}
+      <section aria-label="Danh sách người dùng" aria-busy={loading} className="admin-panel">
+        <div className="flex min-h-12 flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3 text-sm">
+          <span className="font-semibold">
+            Danh sách người dùng{' '}
+            <span className="font-normal text-muted">({meta?.total ?? '—'})</span>
+          </span>
+          <span role="status" aria-live="polite" className="text-xs text-muted">
+            {loading ? 'Đang cập nhật…' : 'Chọn Xem hồ sơ hoặc dấu ⋯ để quản lý'}
+          </span>
+        </div>
+        {loading && !meta ? (
+          <p role="status" className="p-6 text-sm text-muted">
+            Đang tải tài khoản…
+          </p>
+        ) : (
+          !error && (
+            <div className={loading ? 'pointer-events-none opacity-60' : ''} inert={loading}>
+              <DataTable
+                rows={users}
+                columns={columns}
+                rowKey={(u) => u.id}
+                minWidth="min-w-[1000px]"
+                emptyTitle="Không tìm thấy người dùng"
+              />
+              <Pagination
+                page={filter.page}
+                pages={Math.max(1, meta?.totalPages || 0)}
+                total={meta?.total || 0}
+                size={6}
+                onChange={(page) => updateFilter({ page })}
+                noun="tài khoản"
+              />
+            </div>
+          )
+        )}
+      </section>
     </div>
   );
 }

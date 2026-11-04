@@ -5,7 +5,7 @@ import type { RentalSearchParams } from '@/features/rentals/types';
 
 export function generateMetadata(): Metadata {
   return {
-    title: 'Tìm phòng trọ, studio và căn hộ cho thuê',
+    title: 'Dwell',
     description:
       'Lọc phòng theo khu vực, giá thuê, diện tích, nội thất và tiện ích. Đọc chi phí rõ ràng trước khi liên hệ chủ nhà.',
     openGraph: {

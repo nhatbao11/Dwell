@@ -94,7 +94,6 @@ export interface CollaborationEvent {
   title: string;
   note: string;
 }
-export type PreviewMode = 'data' | 'loading' | 'empty' | 'error';
 export interface CollaborationData {
   snapshot: string;
   profiles: CollaboratorProfile[];

@@ -25,8 +25,8 @@ export function PasswordField({
         </div>
       )}
       {password
-        ? `Độ mạnh: ${label.toLowerCase()} · tối thiểu 8 ký tự`
-        : 'Dùng ít nhất 8 ký tự. Nên kết hợp chữ, số và ký tự đặc biệt.'}
+        ? `Độ mạnh: ${label.toLowerCase()} · tối thiểu 15 ký tự`
+        : 'Dùng ít nhất 15 ký tự. Nên kết hợp chữ, số và ký tự đặc biệt.'}
     </>
   ) : (
     props.hint

@@ -1,12 +1,10 @@
 'use client';
 import { createContext, useContext, type ReactNode } from 'react';
 import { usePreviewMemory } from '@/lib/use-preview-memory';
-import type { CollaborationData, PreviewMode } from '../types';
+import type { CollaborationData } from '../types';
 import { transitionPreview, type CollaborationAction } from '../preview-transitions';
 const Context = createContext<
   | (CollaborationData & {
-      mode: PreviewMode;
-      setMode: (mode: PreviewMode) => void;
       run: (action: CollaborationAction) => string | null;
     })
   | null
@@ -18,15 +16,13 @@ export function CollaborationProvider({
   initialData: CollaborationData;
   children: ReactNode;
 }) {
-  const [data, setData] = usePreviewMemory('collaboration-preview', initialData),
-    [mode, setMode] = usePreviewMemory<PreviewMode>('collaboration-preview-mode', 'data');
+  const [data, setData] = usePreviewMemory('collaboration-preview', initialData);
   function run(action: CollaborationAction) {
-    if (mode !== 'data') return 'Chọn dữ liệu mẫu đầy đủ để thử thao tác.';
     const result = transitionPreview(data, action, crypto.randomUUID());
     if (!result.error) setData(result.data);
     return result.error;
   }
-  return <Context.Provider value={{ ...data, mode, setMode, run }}>{children}</Context.Provider>;
+  return <Context.Provider value={{ ...data, run }}>{children}</Context.Provider>;
 }
 export function useCollaboration() {
   const c = useContext(Context);

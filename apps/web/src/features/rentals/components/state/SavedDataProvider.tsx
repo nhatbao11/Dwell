@@ -9,7 +9,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
-import { useDemoSession } from '@/lib/demo-session';
+import { useSession } from '@/lib/auth-session';
 import type { SavedListingItem, SavedSearchItem } from '../../types';
 interface SavedRoomRecord {
   id: string;
@@ -89,7 +89,7 @@ export function SavedDataProvider({
   defaultSearches: SavedSearchItem[];
   children: ReactNode;
 }) {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const key = `dwell:saved:v2:${session?.id || 'guest'}`;
   const fallback = useMemo<SavedData>(
     () => ({

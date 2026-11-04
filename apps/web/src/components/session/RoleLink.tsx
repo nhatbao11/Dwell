@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useDemoSession, switchDemoRole, type DemoRole } from '@/lib/demo-session';
+import { useSession, switchRole, type WorkspaceRole } from '@/lib/auth-session';
 import type { ReactNode } from 'react';
 export function RoleLink({
   role,
@@ -10,13 +10,13 @@ export function RoleLink({
   className,
   onNavigate,
 }: {
-  role: DemoRole;
+  role: WorkspaceRole;
   href: string;
   children: ReactNode;
   className?: string;
   onNavigate?: () => void;
 }) {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const router = useRouter();
   return (
     <Link
@@ -30,7 +30,7 @@ export function RoleLink({
           router.push(`/login?next=${encodeURIComponent(href)}&role=${role}`);
           return;
         }
-        switchDemoRole(role);
+        switchRole(role);
         router.push(href);
       }}
     >

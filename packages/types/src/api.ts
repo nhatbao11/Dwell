@@ -48,4 +48,74 @@ export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
   expiresIn: number;
+  tokenType: string;
+  refreshExpiresAt: string;
 }
+
+/** Public account returned by the independent Nest auth endpoints. */
+export interface AuthUser {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  roles: string[];
+  emailVerifiedAt: string | null;
+  phoneVerifiedAt: string | null;
+  createdAt: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface RegisterRequest {
+  fullName: string;
+  email: string;
+  phone: string;
+  password: string;
+  initialRole: 'TENANT' | 'LANDLORD';
+}
+
+export interface LoginResult extends AuthTokens {
+  user: AuthUser;
+}
+
+/** Real RBAC management API; public registration never accepts privileged roles. */
+export interface AccessUser {
+  phone: string;
+  emailVerifiedAt: string | null;
+  phoneVerifiedAt: string | null;
+  lastLoginAt: string | null;
+  id: string;
+  fullName: string;
+  email: string;
+  roles: string[];
+  disabledAt: string | null;
+  createdAt: string;
+}
+export interface RoleAuditEntry {
+  id: string;
+  roleCode: string | null;
+  details?: Record<string, unknown> | null;
+  action: 'GRANT' | 'REVOKE' | 'BOOTSTRAP_ADMIN' | 'LOCK' | 'UNLOCK' | 'REVOKE_SESSIONS';
+  reason: string;
+  createdAt: string;
+  actor: { fullName: string; email: string } | null;
+}
+export interface ChangeRoleRequest { reason: string; currentPassword?: string; confirmEmail?: string; }
+export interface ChangeRoleResult { changed: boolean; roles: string[]; }
+
+export interface AccountSummary { total: number; customers: number; staff: number; disabled: number; tenants: number; landlords: number; needsReview: number; }
+export interface ManagedUserDetail extends AccessUser {
+  phone: string;
+  emailVerifiedAt: string | null;
+  phoneVerifiedAt: string | null;
+  activeSessions: number;
+  lastLoginAt: string | null;
+}
+
+export interface ForgotPasswordRequest { email: string; }
+export interface ForgotPasswordResult { message: string; }
+export interface ResetPasswordRequest { token: string; password: string; }
+export interface ResetPasswordResult { reset: boolean; }

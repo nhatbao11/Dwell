@@ -3,13 +3,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import { DataTable, Panel, Pagination, usePage } from '@/components/ui/WorkspaceUI';
 import { useCollaboration } from './components/CollaborationProvider';
-import {
-  Filter,
-  PageHeading,
-  PreviewGate,
-  SearchInput,
-  Status,
-} from './components/CollaborationUI';
+import { Filter, PageHeading, SearchInput, Status } from './components/CollaborationUI';
 import {
   ASSIGNMENT_STATES,
   CURRENT_COLLABORATOR_ID,
@@ -210,109 +204,108 @@ export function CollaboratorJobsView({ history = false }: { history?: boolean })
             : 'Theo dõi, nhận và cập nhật tiến độ các công việc được Admin phân công.'
         }
       />
-      <PreviewGate>
-        <div className="space-y-4">
-          {!history && (
-            <div className="flex flex-wrap items-center gap-2">
-              {[
-                ['all', 'Tất cả'],
-                ['pending_acceptance', 'Chờ nhận'],
-                ['active', 'Đang thực hiện'],
-                ['pending_verification', 'Chờ xác minh'],
-                ['attention', 'Cần chú ý'],
-              ].map(([value, label]) => (
-                <button
-                  key={value}
-                  className={`ws-button ${filter === value ? 'ws-button-primary' : ''}`}
-                  aria-pressed={filter === value}
-                  onClick={() => setFilter(value)}
-                >
-                  {label}{' '}
-                  <span>
-                    {value === 'all'
-                      ? scoped.length
-                      : value === 'attention'
-                        ? scoped.filter((a) => a.status === 'active' && !a.contact).length
-                        : scoped.filter((a) => a.status === value).length}
-                  </span>
-                </button>
-              ))}
+
+      <div className="space-y-4">
+        {!history && (
+          <div className="flex flex-wrap items-center gap-2">
+            {[
+              ['all', 'Tất cả'],
+              ['pending_acceptance', 'Chờ nhận'],
+              ['active', 'Đang thực hiện'],
+              ['pending_verification', 'Chờ xác minh'],
+              ['attention', 'Cần chú ý'],
+            ].map(([value, label]) => (
+              <button
+                key={value}
+                className={`ws-button ${filter === value ? 'ws-button-primary' : ''}`}
+                aria-pressed={filter === value}
+                onClick={() => setFilter(value)}
+              >
+                {label}{' '}
+                <span>
+                  {value === 'all'
+                    ? scoped.length
+                    : value === 'attention'
+                      ? scoped.filter((a) => a.status === 'active' && !a.contact).length
+                      : scoped.filter((a) => a.status === value).length}
+                </span>
+              </button>
+            ))}
+          </div>
+        )}
+        <Panel>
+          <div className="flex flex-wrap gap-2 p-3">
+            <SearchInput value={query} onChange={setQuery} />
+            {history ? (
+              <>
+                <Filter
+                  label="Thời gian lịch sử"
+                  value={period}
+                  onChange={setPeriod}
+                  all="Tất cả thời gian"
+                  options={{ 30: '30 ngày gần đây', 90: '90 ngày gần đây' }}
+                />
+                <Filter
+                  label="Trạng thái lịch sử"
+                  value={filter}
+                  onChange={setFilter}
+                  all="Tất cả trạng thái"
+                  options={{ completed: 'Hoàn tất', declined: 'Đã từ chối', cancelled: 'Đã hủy' }}
+                />
+                <Filter
+                  label="Kết quả lịch sử"
+                  value={result}
+                  onChange={setResult}
+                  all="Tất cả kết quả"
+                  options={{
+                    ...Object.fromEntries(RESULTS.map((result) => [result, result])),
+                    verified: 'Đã xác minh',
+                    none: 'Không áp dụng',
+                  }}
+                />
+              </>
+            ) : (
+              <select
+                aria-label="Sắp xếp công việc"
+                className="ws-input sm:!w-auto"
+                value={sort}
+                onChange={(e) => setSort(e.target.value)}
+              >
+                <option value="deadline">Hạn phản hồi gần nhất</option>
+                <option value="new">Mới giao gần đây</option>
+              </select>
+            )}
+            <button className="ws-link text-xs" onClick={reset}>
+              Xóa bộ lọc
+            </button>
+          </div>
+          {history && (
+            <div className="mx-3 flex flex-wrap gap-5 border-t border-border py-3 text-xs text-muted">
+              <span>
+                Tổng số <strong className="text-navy">{scoped.length}</strong> công việc
+              </span>
+              <span>
+                Hoàn tất{' '}
+                <strong className="text-success">
+                  {scoped.filter((a) => a.status === 'completed').length}
+                </strong>
+              </span>
+              <span>
+                Không hoàn tất{' '}
+                <strong className="text-navy">
+                  {scoped.filter((a) => a.status !== 'completed').length}
+                </strong>
+              </span>
+              <span className="sm:ml-auto">
+                Hiển thị {filtered.length} trong {scoped.length} công việc
+              </span>
             </div>
           )}
-          <Panel>
-            <div className="flex flex-wrap gap-2 p-3">
-              <SearchInput value={query} onChange={setQuery} />
-              {history ? (
-                <>
-                  <Filter
-                    label="Thời gian lịch sử"
-                    value={period}
-                    onChange={setPeriod}
-                    all="Tất cả thời gian"
-                    options={{ 30: '30 ngày gần đây', 90: '90 ngày gần đây' }}
-                  />
-                  <Filter
-                    label="Trạng thái lịch sử"
-                    value={filter}
-                    onChange={setFilter}
-                    all="Tất cả trạng thái"
-                    options={{ completed: 'Hoàn tất', declined: 'Đã từ chối', cancelled: 'Đã hủy' }}
-                  />
-                  <Filter
-                    label="Kết quả lịch sử"
-                    value={result}
-                    onChange={setResult}
-                    all="Tất cả kết quả"
-                    options={{
-                      ...Object.fromEntries(RESULTS.map((result) => [result, result])),
-                      verified: 'Đã xác minh',
-                      none: 'Không áp dụng',
-                    }}
-                  />
-                </>
-              ) : (
-                <select
-                  aria-label="Sắp xếp công việc"
-                  className="ws-input sm:!w-auto"
-                  value={sort}
-                  onChange={(e) => setSort(e.target.value)}
-                >
-                  <option value="deadline">Hạn phản hồi gần nhất</option>
-                  <option value="new">Mới giao gần đây</option>
-                </select>
-              )}
-              <button className="ws-link text-xs" onClick={reset}>
-                Xóa bộ lọc
-              </button>
-            </div>
-            {history && (
-              <div className="mx-3 flex flex-wrap gap-5 border-t border-border py-3 text-xs text-muted">
-                <span>
-                  Tổng số <strong className="text-navy">{scoped.length}</strong> công việc
-                </span>
-                <span>
-                  Hoàn tất{' '}
-                  <strong className="text-success">
-                    {scoped.filter((a) => a.status === 'completed').length}
-                  </strong>
-                </span>
-                <span>
-                  Không hoàn tất{' '}
-                  <strong className="text-navy">
-                    {scoped.filter((a) => a.status !== 'completed').length}
-                  </strong>
-                </span>
-                <span className="sm:ml-auto">
-                  Hiển thị {filtered.length} trong {scoped.length} công việc
-                </span>
-              </div>
-            )}
-          </Panel>
-          <Panel title={history ? undefined : 'Danh sách công việc'}>
-            <AssignmentTable rows={filtered} history={history} />
-          </Panel>
-        </div>
-      </PreviewGate>
+        </Panel>
+        <Panel title={history ? undefined : 'Danh sách công việc'}>
+          <AssignmentTable rows={filtered} history={history} />
+        </Panel>
+      </div>
     </>
   );
 }

@@ -23,12 +23,6 @@ export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
               />
             </Link>
             <p className="text-label text-muted">An cư bắt đầu từ sự an tâm.</p>
-            <Link
-              href="/explore"
-              className="text-sm font-medium text-navy underline underline-offset-4"
-            >
-              Khám phá tất cả chức năng
-            </Link>
           </div>
           <p className="max-w-[520px] text-caption text-muted lg:text-right">
             Bản dựng giao diện. Tin đăng, giá, hình ảnh và liên hệ trong trang là dữ liệu mẫu, chưa

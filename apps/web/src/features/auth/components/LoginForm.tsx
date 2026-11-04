@@ -1,41 +1,13 @@
 'use client';
-
-import { UserRole } from '@dwell/types';
+import Link from 'next/link';
 import { LogIn } from '@/components/ui/icons';
-import { DialogAction } from '@/components/ui/DialogAction';
 import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';
-import { PhoneLoginOption } from './PhoneLoginOption';
-import { ForgotPasswordForm } from './ForgotPasswordForm';
-import { useAuthPreviewForm } from '../hooks/useAuthPreviewForm';
-
+import { useAuthForm } from '../hooks/useAuthForm';
 export function LoginForm() {
-  const { loginDemo, values, errors, update, handleBlur, handleSubmit } =
-    useAuthPreviewForm('login');
+  const { values, errors, pending, update, handleBlur, handleSubmit } = useAuthForm('login');
   return (
     <>
-      <div className="mt-5 rounded-xl border border-border bg-surface p-4">
-        <p className="text-sm font-medium text-navy">Trải nghiệm bằng tài khoản mẫu</p>
-        <div className="mt-3 flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => loginDemo(UserRole.TENANT)}
-            className="button-outline text-sm"
-          >
-            Người thuê
-          </button>
-          <button
-            type="button"
-            onClick={() => loginDemo(UserRole.LANDLORD)}
-            className="button-outline text-sm"
-          >
-            Chủ nhà
-          </button>
-        </div>
-        <p className="mt-2 text-caption text-muted">
-          Hoặc nhập thông tin bên dưới để tạo phiên giả lập. Mật khẩu không được lưu hay xác thực.
-        </p>
-      </div>
       <form
         id="login-form"
         method="post"
@@ -45,42 +17,20 @@ export function LoginForm() {
         onBlur={handleBlur}
         className="mt-7 space-y-5"
         aria-label="Đăng nhập tài khoản"
+        aria-busy={pending}
       >
-        <fieldset>
-          <legend className="auth-label">Không gian muốn sử dụng</legend>
-          <div className="mt-2 flex flex-wrap gap-4">
-            {(
-              [
-                { role: UserRole.TENANT, label: 'Tìm nhà' },
-                { role: UserRole.LANDLORD, label: 'Cho thuê nhà' },
-              ] as const
-            ).map((o) => (
-              <label
-                key={o.role}
-                className="flex min-h-11 cursor-pointer items-center gap-2 text-sm"
-              >
-                <input
-                  type="radio"
-                  name="role"
-                  checked={values.role === o.role}
-                  onChange={() => update('role', o.role)}
-                  className="size-4 accent-navy"
-                />
-                {o.label}
-              </label>
-            ))}
-          </div>
-        </fieldset>
         <AuthField
           id="login-identifier"
           name="identifier"
-          label="Số điện thoại hoặc email"
+          label="Email"
+          type="email"
+          inputMode="email"
           autoComplete="username"
           autoCapitalize="none"
           spellCheck={false}
           required
           maxLength={254}
-          placeholder="Nhập số điện thoại hoặc email"
+          placeholder="Nhập email đã đăng ký"
           value={values.identifier}
           onChange={(e) => update('identifier', e.target.value)}
           error={errors.identifier}
@@ -97,21 +47,27 @@ export function LoginForm() {
           onChange={(e) => update('password', e.target.value)}
           error={errors.password}
         />
-      </form>
-      <div className="flex justify-end">
-        <DialogAction
-          label="Quên mật khẩu?"
-          title="Khôi phục mật khẩu"
-          className="text-link text-sm font-medium text-navy underline underline-offset-4"
+        <div className="flex justify-end">
+          <Link
+            href={`/forgot-password${values.identifier ? '?email=' + encodeURIComponent(values.identifier) : ''}`}
+            className="inline-flex min-h-10 items-center text-sm font-semibold text-navy underline underline-offset-4"
+          >
+            Quên mật khẩu?
+          </Link>
+        </div>
+        <button
+          type="submit"
+          disabled={pending}
+          className="auth-submit disabled:cursor-wait disabled:opacity-60"
         >
-          <ForgotPasswordForm />
-        </DialogAction>
-      </div>
-      <button type="submit" form="login-form" className="auth-submit mt-5">
-        <LogIn size={18} />
-        Đăng nhập
-      </button>
-      <PhoneLoginOption role={values.role} />
+          <LogIn size={18} />
+          {pending ? 'Đang đăng nhập…' : 'Đăng nhập'}
+        </button>
+      </form>
+      <p className="mt-4 text-caption text-muted">
+        Đăng nhập bằng email và mật khẩu. Nếu quên mật khẩu, bạn có thể yêu cầu liên kết khôi phục
+        qua email.
+      </p>
     </>
   );
 }

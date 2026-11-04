@@ -1,3 +1,10 @@
+import { PasswordResetService } from "./password-reset/password-reset.service.js";
+import {
+  ForgotPasswordDto,
+  ResetPasswordDto,
+  ForgotPasswordResponseDto,
+  ResetPasswordResponseDto,
+} from "./dto/password-reset.dto.js";
 import { CurrentUser } from "./decorators/current-user.decorator.js";
 import type { AuthPrincipal } from "./auth.interface.js";
 import { JwtAuthGuard } from "./guards/jwt-auth.guard.js";
@@ -13,6 +20,7 @@ import {
 import {
   ApiBearerAuth,
   ApiOkResponse,
+  ApiNotFoundResponse,
   ApiUnauthorizedResponse,
 } from "@nestjs/swagger";
 import {
@@ -41,6 +49,7 @@ import { RegisterResponseDto } from "./dto/register-response.dto.js";
 @Controller("auth")
 export class AuthController {
   constructor(
+    private readonly resetPasswords: PasswordResetService,
     private readonly auth: AuthService,
     private readonly sessions: SessionsService,
   ) {}
@@ -78,6 +87,46 @@ export class AuthController {
   @ApiResponse({ status: 429, description: "Quá nhiều yêu cầu đăng nhập" })
   login(@Body() input: LoginDto) {
     return this.sessions.login(input);
+  }
+
+  @Post("forgot-password")
+  @HttpCode(202)
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 3, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Yêu cầu link đặt lại mật khẩu cho email đã đăng ký",
+  })
+  @ApiResponse({ status: 202, type: ForgotPasswordResponseDto })
+  @ApiBadRequestResponse({
+    description: "Email không hợp lệ hoặc tài khoản không thể khôi phục",
+  })
+  @ApiNotFoundResponse({
+    description: "EMAIL_NOT_FOUND: Email chưa được đăng ký",
+  })
+  @ApiResponse({ status: 429, description: "Quá nhiều yêu cầu" })
+  @ApiResponse({
+    status: 503,
+    description: "Gửi mail chưa cấu hình hoặc hàng đợi không sẵn sàng",
+  })
+  forgotPassword(@Body() input: ForgotPasswordDto) {
+    return this.resetPasswords.request(input.email);
+  }
+
+  @Post("reset-password")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({
+    summary:
+      "Đặt mật khẩu mới bằng token email; thu hồi toàn bộ phiên và token reset còn lại",
+  })
+  @ApiOkResponse({ type: ResetPasswordResponseDto })
+  @ApiBadRequestResponse({
+    description: "INVALID_RESET_TOKEN hoặc mật khẩu không hợp lệ",
+  })
+  @ApiResponse({ status: 429, description: "Quá nhiều yêu cầu" })
+  resetPassword(@Body() input: ResetPasswordDto) {
+    return this.resetPasswords.reset(input.token, input.password);
   }
 
   @Post("refresh")

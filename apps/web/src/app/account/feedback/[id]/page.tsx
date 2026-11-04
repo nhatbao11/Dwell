@@ -1,6 +1,6 @@
 import { Suspense } from 'react';
 import { FeedbackPage } from '@/features/feedback/FeedbackPage';
-export const metadata = { title: 'Chi tiết phản hồi' };
+export const metadata = { title: 'Dwell' };
 async function Content({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   return <FeedbackPage basePath="/account/feedback" view="detail" id={id} />;

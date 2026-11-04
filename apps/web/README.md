@@ -1,6 +1,6 @@
 # Dwell Web
 
-Web Portal của Dwell dùng Next.js App Router, React và Tailwind CSS v4. Hiện đã có trang chủ `/`, tìm phòng `/search`, chi tiết phòng `/rooms/[id]`, đăng nhập `/login` và đăng ký `/register`; dữ liệu vẫn là mẫu, chưa kết nối Backend REST API.
+Web Portal của Dwell dùng Next.js App Router, React và Tailwind CSS v4. Hiện đã có trang chủ `/`, tìm phòng `/search`, chi tiết phòng `/rooms/[id]`, đăng nhập `/login` và đăng ký `/register`; xác thực đã kết nối Nest REST API. Tin đăng, tin nhắn, phản hồi và vận hành vẫn dùng dữ liệu mẫu.
 
 ## Chạy và kiểm tra
 
@@ -35,13 +35,13 @@ src/
 │   ├── layout.tsx                 # HTML, font, provider thực sự dùng toàn ứng dụng
 │   ├── (site)/                    # Header công khai dùng chung khi chuyển trang
 │   │   ├── (home)/                # Trang chủ + footer đầy đủ
-│   │   └── (browse)/              # Tìm kiếm, chi tiết phòng, khám phá + footer gọn
+│   │   └── (browse)/              # Tìm kiếm, chi tiết phòng + footer gọn
 │   ├── (auth)/                    # Đăng nhập, đăng ký
 │   ├── account/                   # Không gian người thuê
 │   ├── landlord/                  # Không gian chủ nhà và đăng tin
 │   ├── admin/                     # Không gian quản trị
 │   ├── collaborator/              # Không gian cộng tác viên
-│   ├── dashboard/                 # Điểm vào theo phiên mẫu
+│   ├── dashboard/                 # Điểm vào theo vai trò đã được cấp
 │   └── saved/                     # Tin và tìm kiếm đã lưu
 ├── components/                    # Layout, UI, thông báo và phiên dùng chung
 ├── features/                      # Mã theo chức năng: home, rentals, account, ...
@@ -65,7 +65,7 @@ Xem [giải thích layout, nguồn dữ liệu, những gì đã dọn và việ
 - Bấm ảnh hoặc tên phòng mở `/rooms/[id]`. Trang mẫu đầy đủ là `/rooms/studio-ben-thanh`; các phòng khác giữ đúng ảnh, giá của mình và ghi “chưa cung cấp” cho phần còn thiếu.
 - Gallery lọc khu vực ảnh, xem lớn, dùng phím mũi tên và Escape. Số ảnh lấy từ dữ liệu thực có.
 - `useSavedRoom` đồng bộ lưu/bỏ lưu qua `localStorage` giữa trang chủ và chi tiết. Chia sẻ dùng Web Share, clipboard hoặc liên kết sao chép thủ công.
-- Liên hệ, báo cáo, xác thực và đăng tin hiện là giao diện thử nghiệm, chưa gửi yêu cầu thật đến Backend.
+- Liên hệ, báo cáo và đăng tin vẫn là giao diện thử nghiệm. Đăng ký/đăng nhập/phiên/đăng xuất đã gọi Backend thật.
 - Bảng phí và tổng cố định dùng chung `CostBreakdown` / `fixedMonthlyCost`. Studio tính mẫu cho **1 người + 1 xe máy**, tổng 5.000.000 đ/tháng; tiền cọc, điện sử dụng và khoản chưa biết được tách riêng.
 - Route group `(site)` giữ header chung; `(home)` dùng footer đầy đủ, `(browse)` dùng footer gọn. Nội dung loading không tự bọc lại header/footer.
 
@@ -98,12 +98,11 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 
 ## Giao diện tài khoản
 
-- `/login`, `/register` dùng route group `(auth)` và layout riêng; các view, form, trường nhập liệu và kiểm tra đầu vào nằm trong `features/auth`.
-- Header và menu mobile dẫn đến hai trang tài khoản. Mỗi trang có liên kết chuyển qua lại và tiếp tục tìm nhà.
-- Đăng ký gồm lựa chọn người thuê/chủ nhà (enum `UserRole` từ `@dwell/types`), họ tên, điện thoại Việt Nam, email, mật khẩu, xác nhận mật khẩu và đồng ý điều khoản. Lựa chọn này là ý định sử dụng trên giao diện, chưa cấp quyền hay tạo tài khoản.
-- Form có lỗi theo từng trường, focus trường lỗi đầu tiên, hiện/ẩn mật khẩu và chỉ báo độ mạnh khi đăng ký. Khôi phục mật khẩu là hộp thoại minh họa.
-- Đây là giao diện: submit kiểm tra đầu vào rồi mở phiên giả lập theo vai trò đã chọn. Không gửi request xác thực thật hoặc tạo JWT. Phiên trải nghiệm giả lập lưu trên tab trình duyệt; xem phần Luồng thao tác giả lập bên dưới. Chưa kiểm tra email/điện thoại trùng; không hiển thị lỗi tài khoản đã tồn tại giả.
-- Khi nối API, xác thực, chính sách mật khẩu, phân quyền và phiên đăng nhập phải được xử lý qua Backend REST độc lập. Những nội dung chính sách hiện chưa hoàn thiện được mở bằng thông báo bản dựng.
+- `/login`, `/register` dùng route group `(auth)`; form và validation UX nằm trong `features/auth`.
+- Đăng ký gửi tên, email, điện thoại đã chuẩn hóa, password và initialRole TENANT/LANDLORD tới Nest; thành công chuyển về đăng nhập. Mật khẩu tối thiểu 15 ký tự, tối đa 128; không trim mật khẩu.
+- Đăng nhập dùng email/password. Lỗi tài khoản đã tồn tại, sai mật khẩu, rate limit hoặc mất kết nối lấy từ API và hiển thị bằng bộ phản hồi chung. Nút submit có trạng thái chờ và chống gửi trùng.
+- Quên mật khẩu đã nối API, gửi liên kết qua hàng đợi SMTP. Xem [hướng dẫn thử Mailpit/Gmail](../../docs/backend/07-password-reset.md). SMS/OTP chưa triển khai.
+- Quyền truy cập lấy từ `/auth/me`; chọn khu vực không tự cấp vai trò mới. Chi tiết transport cookie, refresh và triển khai nằm ở mục Kết nối auth bên dưới.
 
 ## Khu vực tài khoản
 
@@ -164,20 +163,19 @@ Nút Lưu nháp và tự lưu sau 30 giây ngừng nhập dùng `sessionStorage`
 
 Bản xem trước tính riêng các khoản cố định hằng tháng, với cơ sở 1 người/1 xe. Tiền cọc, phí sử dụng, thỏa thuận, khoản một lần và chưa cung cấp không gộp vào tổng. Cọc để trống vẫn hiển thị Chưa cung cấp. Gửi tin mẫu kiểm tra lại cả 6 bước trước, sau đó thêm vào danh sách Chờ duyệt trong phiên; không có request gửi duyệt, trừ lượt hoặc công khai thật. Khi kết nối hệ thống, những nghiệp vụ này phải thực hiện qua Backend REST độc lập.
 
-## Luồng thao tác giả lập
+## Phiên thật và dữ liệu nghiệp vụ mẫu
 
-Bắt đầu từ `/login`: chọn **Người thuê** hoặc **Chủ nhà** trong phần tài khoản mẫu, hoặc dùng biểu mẫu đăng nhập/đăng ký. Đăng ký mở đúng không gian theo vai trò; không tạo tài khoản trên Backend. Đăng nhập bằng điện thoại có mã mẫu `123456`, không gửi SMS. Mật khẩu chỉ kiểm tra đầu vào, không được lưu hoặc xác thực.
+Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo vai trò đã được cấp; trang cần đăng nhập giữ `next` để quay lại sau khi xác thực. Đăng xuất thu hồi phiên trong Nest và xóa cookie Web. Admin/CTV cần được cấp vai trò, không có nút đăng nhập nhân sự mẫu.
 
-`/dashboard` là điểm vào tự điều hướng theo vai trò hiện tại. Chưa có phiên thì các trang quản lý mở đăng nhập với `next`, sau đăng nhập quay về đúng trang. Nút Đăng tin và menu chuyển vai trò cập nhật vai trò hoạt động trên cùng hồ sơ. Đăng xuất kết thúc phiên và về trang chủ; dữ liệu demo từng tài khoản vẫn giữ trên trình duyệt theo phạm vi bên dưới. URL `/account` và `/landlord` tiếp tục tách hai không gian, người dùng đi qua menu thay vì tự nhập URL. Guard chỉ phục vụ luồng UI; không phải xác thực hay phân quyền bảo mật thực tế.
+Danh tính tài khoản lấy từ Nest; các nội dung sau vẫn là dữ liệu mẫu theo tài khoản:
 
-- Phiên: `sessionStorage` theo tab; hồ sơ demo có tên/email/điện thoại trong localStorage để nhận lại danh tính khi đăng nhập bằng email hoặc điện thoại. Không có mật khẩu/JWT/cookie xác thực. Khi có API, thay bằng access/refresh token và RBAC từ Backend.
 - Tin và tìm kiếm đã lưu: một `SavedDataProvider` dùng chung ở root, dữ liệu localStorage theo tài khoản. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu trên thiết bị; sau đăng nhập các mục khách lưu được chuyển vào tài khoản và xóa khỏi vùng khách. Hai tài khoản mẫu có dữ liệu sẵn, tài khoản đăng ký mới bắt đầu trống.
 - Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt thông báo giữ sau tải lại, chưa gửi thông báo thật.
 - Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang nguồn mới khi mở ứng dụng. Ảnh trên trang Đã lưu dùng asset local của chính tin, không dùng URL ảnh ngoài hoặc mượn ảnh căn khác. Tổng chi phí lấy từ dữ liệu tin hiện tại.
 - Hội thoại và quản lý tin: dữ liệu minh họa trên sessionStorage được tách theo tài khoản. Liên hệ từ chi tiết phòng mở đúng hội thoại; phòng chưa có hội thoại tạo mục mới. Các tin nhắn minh họa giữ khi tải lại, vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà giữ trạng thái qua tải lại và đổi vai trò. Media object URL không được khôi phục: dùng placeholder, cần chọn lại tệp nếu tiếp tục chỉnh sửa.
 - Bản nháp chủ nhà: khóa theo tài khoản và từng tin, tránh đọc nhầm bản nháp khi đổi tài khoản. Nội dung vẫn chỉ lưu cục bộ.
 
-Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì phiên mẫu chỉ có sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi có session từ API/cookie, cần thiết kế lại server rendering và kiểm tra quyền thực tế.
+Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì trạng thái phiên trên client được khôi phục sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi nối dữ liệu nghiệp vụ thật cần xác thực/phân quyền trước khi đọc/render dữ liệu riêng tư trên server, không chỉ dựa vào chốt giao diện.
 
 ## Khu vực quản trị
 
@@ -205,3 +203,23 @@ Từ trang chủ, bấm **Khu vực** (biểu tượng hai mũi tên trên đi�
 ## Icon, màu và trạng thái dùng chung
 
 Import icon từ `@/components/ui/icons`; dùng token màu ngữ nghĩa và `StatusBadge`, `Alert`, `FieldError` cho trạng thái. Xem [quy chuẩn giao diện chung](../../docs/web-design-system.md). Trang tài chính dùng cùng chiều rộng vùng nội dung với các trang quản trị khác.
+
+## Kết nối auth với Nest API
+
+Chạy Nest bằng `npm run dev:api`, Web bằng `npm run dev:web`. Biến **server-only** `API_BASE_URL` trong `apps/web/.env.local` mặc định cho local là `http://127.0.0.1:4000/api/v1`. Khi deploy Web lên Vercel phải cấu hình biến này thành URL HTTPS của Nest đã triển khai; Vercel không truy cập được backend trên máy tính cá nhân.
+
+Luồng: form → Next Route Handler `/api/auth/*` → Nest `/api/v1/auth/*`. Route Handler chỉ chuyển tiếp HTTP và quản lý cookie cho trình duyệt. Nest giữ validation, hashing, kiểm tra vai trò, session và transaction; không truy cập database từ Web, không dùng Server Actions cho nghiệp vụ. Mobile/Swagger tiếp tục gọi trực tiếp Nest bằng JWT.
+
+Token chỉ lưu trong cookie HttpOnly, SameSite=Lax, Secure khi production, scope `/api/auth`; không gửi token về JSON cho JavaScript, không lưu token trong localStorage/sessionStorage. Client chỉ giữ thông tin user trong bộ nhớ và vai trò hiển thị đã được cấp. Cookie requests dùng custom header, POST kiểm tra Origin để chống CSRF. Không log password/token.
+
+Đăng ký thành công chuyển về login với email được điền sẵn. Login dùng email/password; bỏ các nút đăng nhập mẫu và lối OTP giả. Client khôi phục phiên từ `/api/auth/session` khi tải lại/hiện tab và định kỳ; nếu access hết hạn, lớp chuyển tiếp gọi refresh rồi đổi cookie. Các thao tác phiên được tuần tự hóa; Web Locks phối hợp giữa các tab trên trình duyệt hỗ trợ. Không tự retry refresh sau lỗi mạng vì backend áp dụng replay detection nghiêm; có thể cần đăng nhập lại nếu mất response refresh.
+
+Đăng xuất chỉ xóa cookie sau khi API thu hồi phiên thành công (hoặc phiên đã không còn hợp lệ). Khi backend không kết nối được, Web hiển thị lỗi và cho thử lại. Profile editor chưa có API cập nhật nên chỉ thông báo chưa hỗ trợ; không sửa tên tài khoản giả trong localStorage.
+
+`RequireSession` là chốt giao diện theo vai trò DB, không phải ranh giới bảo mật cho dữ liệu server. Các endpoint Nest nhạy cảm vẫn phải có guard và kiểm tra quyền sở hữu. Hiện các vùng nghiệp vụ khác chỉ render dữ liệu mẫu; khi nối dữ liệu thật phải kiểm tra phiên/phân quyền trước truy vấn/render riêng tư ở server. Role chọn trên UI không cấp thêm quyền; admin/CTV không được tự đăng ký qua form công khai.
+
+Giới hạn triển khai: Throttler của Nest hiện dùng IP mà backend thấy; qua proxy Next cần thiết kế trusted proxy/client IP và quota chia sẻ phù hợp trước khi chạy nhiều người dùng/instance. Cấu hình hiện đủ cho phát triển local, không tự tin cậy X-Forwarded-For từ Internet. Cookie host-only giúp phiên Web gắn domain Web; cấu hình API không cần browser CORS để lớp chuyển tiếp server gọi Nest.
+
+## Menu tài khoản và điều hướng
+
+Menu tài khoản mở khi rê chuột trên máy tính; chạm/click hoặc Enter/Space vẫn mở được, Escape/click bên ngoài đóng menu. Đã bỏ trang liệt kê luồng `/explore`, nút Chuyển khu vực thử nghiệm và bộ chọn giả lập trạng thái dữ liệu CTV. Điều hướng nghiệp vụ qua menu/sidebars đúng vai trò được cấp; các dữ liệu nghiệp vụ chưa có API vẫn được ghi rõ là mẫu.

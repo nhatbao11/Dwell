@@ -12,13 +12,12 @@ app/layout.tsx                      Font, CSS, Toast, SavedDataProvider, session
 │   └── (browse)/layout.tsx         Footer gọn
 │       ├── search/                 /search
 │       ├── rooms/[id]/             /rooms/:id
-│       └── explore/                /explore
 ├── (auth)/                         /login, /register
 ├── account/                        /account và các chức năng người thuê
 ├── landlord/                       /landlord, đăng tin, quản lý
 ├── admin/                          /admin, quản trị
 ├── collaborator/                   /collaborator, CTV
-├── dashboard/                      Điểm vào theo phiên mẫu
+├── dashboard/                      Điểm vào theo vai trò được cấp
 └── saved/                          /saved, dùng AccountShell
 ```
 

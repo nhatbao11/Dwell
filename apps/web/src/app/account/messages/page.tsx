@@ -1,11 +1,11 @@
-// Browser-only demo session intentionally defers these segments until hydration.
+// Client session UI resolves after hydration.
 export const instant = false;
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { MessagesPageView } from '@/features/account/MessagesPageView';
 
 export const metadata: Metadata = {
-  title: 'Tin nhắn liên hệ',
+  title: 'Dwell',
   description: 'Trao đổi với người đăng về từng căn nhà bạn quan tâm trên Dwell.',
 };
 export default function Page() {

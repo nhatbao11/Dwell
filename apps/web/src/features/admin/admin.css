@@ -162,3 +162,9 @@
   height: 16px;
   flex-shrink: 0;
 }
+
+.admin-workspace .admin-link:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  text-decoration: none;
+}

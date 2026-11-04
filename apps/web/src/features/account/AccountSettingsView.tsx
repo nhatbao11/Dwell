@@ -1,5 +1,5 @@
 'use client';
-import { useDemoSession, initials } from '@/lib/demo-session';
+import { useSession, initials } from '@/lib/auth-session';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { UserRound, ShieldCheck, LockKeyhole, ArrowUpRight } from '@/components/ui/icons';
 import type { AccountProfile } from './types';
@@ -9,9 +9,10 @@ import { PasswordEditor } from './components/PasswordEditor';
 import { NotificationSettings } from './components/NotificationSettings';
 
 export function AccountSettingsView({ profile: initialProfile }: { profile: AccountProfile }) {
-  const { session } = useDemoSession();
+  const { session } = useSession();
   const profile = {
     ...initialProfile,
+    sessionLabel: 'Phiên đăng nhập DWELL hiện tại',
     fullName: session?.name || initialProfile.fullName,
     initials: session ? initials(session.name) : initialProfile.initials,
     emailLabel: session?.email
@@ -119,7 +120,7 @@ export function AccountSettingsView({ profile: initialProfile }: { profile: Acco
         </SettingsSection>
       </div>
       <p className="mt-4 text-caption text-muted">
-        Tài khoản mẫu · Các thông tin trên chỉ để minh họa giao diện.
+        Thông tin tài khoản được lấy từ hệ thống. Các tùy chọn chưa có API vẫn là bản xem trước.
       </p>
     </>
   );

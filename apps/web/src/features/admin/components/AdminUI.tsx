@@ -231,6 +231,15 @@ export function Pagination({
   onChange: (page: number) => void;
   noun?: string;
 }) {
+  const visiblePages = Array.from(
+    new Set([
+      1,
+      ...Array.from({ length: 5 }, (_, index) => page - 2 + index).filter(
+        (value) => value > 1 && value < pages,
+      ),
+      pages,
+    ]),
+  ).sort((a, b) => a - b);
   return (
     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-3 text-sm">
       <p className="text-muted">
@@ -247,17 +256,26 @@ export function Pagination({
         >
           <ChevronLeft size={16} />
         </button>
-        {Array.from({ length: pages }, (_, i) => i + 1).map((p) => (
-          <button
-            type="button"
-            key={p}
-            aria-label={`Trang ${p}`}
-            aria-current={page === p ? 'page' : undefined}
-            className={`admin-page ${page === p ? 'bg-info-soft font-semibold' : ''}`}
-            onClick={() => onChange(p)}
-          >
-            {p}
-          </button>
+        {visiblePages.map((p, index) => (
+          <span key={p} className="flex items-center gap-1">
+            {index > 0 && p > visiblePages[index - 1] + 1 && (
+              <span aria-hidden="true" className="px-1 text-muted">
+                …
+              </span>
+            )}
+            <button
+              type="button"
+              key={p}
+              aria-label={`Trang ${p}`}
+              aria-current={page === p ? 'page' : undefined}
+              className={`admin-page ${page === p ? 'bg-info-soft font-semibold' : ''}`}
+              onClick={() => {
+                if (p !== page) onChange(p);
+              }}
+            >
+              {p}
+            </button>
+          </span>
         ))}
         <button
           type="button"

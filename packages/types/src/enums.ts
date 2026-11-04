@@ -1,8 +1,8 @@
 export enum UserRole {
   TENANT = 'TENANT',
   LANDLORD = 'LANDLORD',
-  ENTERPRISE_HR = 'ENTERPRISE_HR',
   ADMIN = 'ADMIN',
+  COLLABORATOR = 'COLLABORATOR',
 }
 
 export enum RoomStatus {

@@ -84,10 +84,18 @@ npm run build --workspace=@dwell/api
 npm run start --workspace=@dwell/api
 ```
 
-Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` là output; import local trong TypeScript dùng đuôi `.js` theo ESM/NodeNext.
+Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` là output cho build, test và lệnh vận hành; `npm run dev` dùng `tsconfig.dev.json` để ghi riêng vào `dist-dev/`. Vì vậy chạy build hoặc lệnh bootstrap Admin không xóa output mà tiến trình watch đang sử dụng. Import local trong TypeScript dùng đuôi `.js` theo ESM/NodeNext.
 
 ## Học theo luồng
 
 1. [Nền API và thuật ngữ](../../docs/backend/01-bootstrap.md).
 2. [Đăng ký và mô hình dữ liệu](../../docs/backend/02-registration.md).
 3. [Đăng nhập, phiên và thử Swagger](../../docs/backend/03-login-and-sessions.md).
+
+4. [Phân quyền thật và khởi tạo Admin đầu tiên](../../docs/backend/04-role-management.md).
+
+5. [Quản lý người dùng: đối chiếu giao diện, API và DB](../../docs/backend/05-user-management.md).
+
+6. [Đo và tối ưu hiệu năng đọc](../../docs/backend/06-performance.md).
+
+7. [Quên mật khẩu qua email, thử miễn phí và cấu hình Gmail](../../docs/backend/07-password-reset.md).
