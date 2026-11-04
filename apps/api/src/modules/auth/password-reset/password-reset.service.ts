@@ -8,7 +8,11 @@ import { PrismaService } from "../../../database/prisma.service.js";
 import { PasswordService } from "../password.service.js";
 import { ResetMailQueue, type ResetMailPayload } from "./reset-mail.queue.js";
 import { ResetMailSender } from "./reset-mail.sender.js";
-import { RESET_ACCEPTED, RESET_TTL_MS } from "./password-reset.config.js";
+import {
+  PasswordResetConfig,
+  RESET_ACCEPTED,
+  RESET_TTL_MS,
+} from "./password-reset.config.js";
 const hash = (token: string) =>
   createHash("sha256").update(token).digest("hex");
 const invalid = () =>
@@ -24,6 +28,7 @@ export class PasswordResetService {
     private readonly passwords: PasswordService,
     private readonly mail: ResetMailQueue,
     private readonly sender: ResetMailSender,
+    private readonly config: PasswordResetConfig,
   ) {}
   async request(email: string) {
     const normalizedEmail = email.trim().toLowerCase();
@@ -41,7 +46,10 @@ export class PasswordResetService {
         code: "ACCOUNT_UNAVAILABLE",
         message: "Tài khoản này không thể đặt lại mật khẩu.",
       });
-    await this.mail.enqueue(normalizedEmail);
+    const payload = await this.mail.enqueue(normalizedEmail);
+    if (this.config.workerMode === "inline") {
+      await this.deliver(payload);
+    }
     return { message: RESET_ACCEPTED };
   }
   async deliver(payload: ResetMailPayload) {

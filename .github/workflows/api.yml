@@ -63,6 +63,15 @@ jobs:
       API_DATABASE_CA_CERT: ${{ secrets.API_DATABASE_CA_CERT }}
       API_JWT_ACCESS_SECRET: ${{ secrets.API_JWT_ACCESS_SECRET }}
       API_JWT_REFRESH_SECRET: ${{ secrets.API_JWT_REFRESH_SECRET }}
+      API_MAIL_ENABLED: ${{ secrets.API_MAIL_ENABLED }}
+      API_REDIS_URL: ${{ secrets.API_REDIS_URL }}
+      API_SMTP_HOST: ${{ secrets.API_SMTP_HOST }}
+      API_SMTP_PORT: ${{ secrets.API_SMTP_PORT }}
+      API_SMTP_SECURE: ${{ secrets.API_SMTP_SECURE }}
+      API_SMTP_USER: ${{ secrets.API_SMTP_USER }}
+      API_SMTP_PASSWORD: ${{ secrets.API_SMTP_PASSWORD }}
+      API_MAIL_FROM: ${{ secrets.API_MAIL_FROM }}
+      API_MAIL_WORKER_MODE: ${{ secrets.API_MAIL_WORKER_MODE }}
     steps:
       - uses: actions/checkout@v4
         with:

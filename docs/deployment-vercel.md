@@ -124,15 +124,22 @@ không thêm tiền tố `NEXT_PUBLIC_` vào API_BASE_URL. Các dữ liệu nghi
 vẫn là bản mẫu. `vercel pull` lấy cấu hình theo môi trường trước build.
 Biến có tiền tố `NEXT_PUBLIC_` được nhúng vào client bundle; không dùng cho secret.
 
-Quên mật khẩu qua email cần **API và mail worker được triển khai riêng** cùng
-Redis có thể truy cập từ hai tiến trình. Chạy worker bằng
-`npm run worker:mail --workspace=@dwell/api`; API và worker phải có cùng DB,
-JWT secrets, Redis và cấu hình SMTP. Đặt `PASSWORD_RESET_WEB_ORIGIN` thành
-origin HTTPS của Web đã deploy để liên kết trong thư không trỏ về localhost.
-Không dùng Mailpit/Redis localhost trên máy cá nhân cho bản Vercel. Workflow
-hiện tại deploy Web và Nest với `MAIL_ENABLED=false` online; chưa deploy Redis
-hoặc worker. Đăng ký/đăng nhập/phiên hoạt động độc lập với hàng đợi mail. Xem
-[hướng dẫn email](backend/07-password-reset.md) để cấu hình gửi thư thật.
+Quên mật khẩu qua email sử dụng hàng đợi BullMQ và Redis. Trên Vercel, API
+tự động nhận diện môi trường Serverless để gửi thư trực tiếp (chế độ inline) sau
+khi ghi nhận vào BullMQ, hoặc bạn có thể chạy tiến trình worker chuyên biệt
+(`npm run worker:mail --workspace=@dwell/api`) trên máy cá nhân/Koyeb/Render
+kết nối cùng Redis (ví dụ Upstash Redis). Để bật tính năng này khi deploy lên
+Vercel, thêm các GitHub secrets tùy chọn:
+- `API_REDIS_URL`: Chuỗi kết nối Cloud Redis (ví dụ Upstash `rediss://default:...@...upstash.io:6379`)
+- `API_SMTP_HOST`: Máy chủ SMTP (ví dụ `smtp.gmail.com` hoặc Resend/Brevo)
+- `API_SMTP_PORT`: Cổng SMTP (`465` hoặc `587`)
+- `API_SMTP_SECURE`: `true` với cổng 465, `false` với cổng 587
+- `API_SMTP_USER`: Tên đăng nhập SMTP
+- `API_SMTP_PASSWORD`: Mật khẩu SMTP / App Password
+- `API_MAIL_FROM`: Tên và địa chỉ người gửi (ví dụ `Dwell <no-reply@dwell.support>`)
+- `API_MAIL_ENABLED`: Tùy chọn đặt `"true"` (mặc định tự bật khi có Redis và SMTP user)
+
+Xem [hướng dẫn email](backend/07-password-reset.md) để cấu hình gửi thư thật.
 
 Nguồn: [NestJS trên Vercel](https://vercel.com/docs/frameworks/backend/nestjs).
 

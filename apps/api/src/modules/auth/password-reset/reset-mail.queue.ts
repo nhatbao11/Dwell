@@ -86,8 +86,8 @@ export class ResetMailQueue implements OnModuleDestroy {
     }
     return this.queue;
   }
-  async enqueue(email: string): Promise<void> {
-    const payload = {
+  async enqueue(email: string): Promise<ResetMailPayload> {
+    const payload: ResetMailPayload = {
       id: randomUUID(),
       email,
       token: randomBytes(32).toString("base64url"),
@@ -108,6 +108,7 @@ export class ResetMailQueue implements OnModuleDestroy {
           removeOnFail: { age: 86400, count: 1000 },
         },
       );
+      return payload;
     } catch {
       throw new ServiceUnavailableException();
     }

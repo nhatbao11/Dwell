@@ -108,14 +108,42 @@ try {
         WEB_ORIGINS: webDomains.map((d) => `https://${d}`).join(","),
         HOST: "0.0.0.0",
         NODE_OPTIONS: "--experimental-require-module",
-        MAIL_ENABLED: "false",
+        MAIL_ENABLED:
+          process.env.API_MAIL_ENABLED ||
+          (process.env.API_REDIS_URL && process.env.API_SMTP_USER
+            ? "true"
+            : "false"),
         PASSWORD_RESET_WEB_ORIGIN: webOrigin,
+        ...(process.env.API_REDIS_URL
+          ? { REDIS_URL: process.env.API_REDIS_URL }
+          : {}),
+        ...(process.env.API_SMTP_HOST
+          ? { SMTP_HOST: process.env.API_SMTP_HOST }
+          : {}),
+        ...(process.env.API_SMTP_PORT
+          ? { SMTP_PORT: process.env.API_SMTP_PORT }
+          : {}),
+        ...(process.env.API_SMTP_SECURE
+          ? { SMTP_SECURE: process.env.API_SMTP_SECURE }
+          : {}),
+        ...(process.env.API_SMTP_USER
+          ? { SMTP_USER: process.env.API_SMTP_USER }
+          : {}),
+        ...(process.env.API_SMTP_PASSWORD
+          ? { SMTP_PASSWORD: process.env.API_SMTP_PASSWORD }
+          : {}),
+        ...(process.env.API_MAIL_FROM
+          ? { MAIL_FROM: process.env.API_MAIL_FROM }
+          : {}),
+        ...(process.env.API_MAIL_WORKER_MODE
+          ? { MAIL_WORKER_MODE: process.env.API_MAIL_WORKER_MODE }
+          : {}),
       },
       ["production"],
     );
     output("project_id", project.id);
     console.log(
-      "API project configured; database TLS enabled; password-reset mail disabled online.",
+      "API project configured; database TLS enabled; environment synced.",
     );
   } else if (mode === "migration") {
     const database = new URL(

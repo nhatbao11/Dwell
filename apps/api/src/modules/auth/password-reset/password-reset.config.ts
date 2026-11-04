@@ -19,6 +19,7 @@ export class PasswordResetConfig {
   readonly smtpUser?: string;
   readonly smtpPassword?: string;
   readonly from: string;
+  readonly workerMode: "worker" | "inline";
   readonly logoUrl = process.env.MAIL_LOGO_URL || "";
   constructor(auth: AuthConfig) {
     // Domain-separated key encrypts queue payloads; no raw reset token is stored in Redis.
@@ -26,6 +27,8 @@ export class PasswordResetConfig {
       .update("dwell-reset-mail-v1\0")
       .update(auth.refreshSecret)
       .digest();
+    this.workerMode =
+      process.env.MAIL_WORKER_MODE === "inline" ? "inline" : "worker";
     this.redisUrl = process.env.REDIS_URL || "";
     this.webOrigin = process.env.PASSWORD_RESET_WEB_ORIGIN || "";
     this.smtpHost = process.env.SMTP_HOST || "";

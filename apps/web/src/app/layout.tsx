@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     'Khám phá phòng trọ, studio và căn hộ phù hợp. So sánh tiền thuê, tiền cọc và từng khoản phí rõ ràng cùng Dwell.',
   robots: { index: false, follow: false },
   icons: {
-    icon: { url: '/brand/mark.svg', type: 'image/svg+xml', sizes: 'any' },
+    icon: '/brand/logo-color.png',
     apple: '/brand/logo-color.png',
   },
 };
