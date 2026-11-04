@@ -101,7 +101,7 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - `/login`, `/register` dùng route group `(auth)`; form và validation UX nằm trong `features/auth`.
 - Đăng ký gửi tên, email, điện thoại đã chuẩn hóa, password và initialRole TENANT/LANDLORD tới Nest; thành công chuyển về đăng nhập. Mật khẩu tối thiểu 15 ký tự, tối đa 128; không trim mật khẩu.
 - Đăng nhập dùng email/password. Lỗi tài khoản đã tồn tại, sai mật khẩu, rate limit hoặc mất kết nối lấy từ API và hiển thị bằng bộ phản hồi chung. Nút submit có trạng thái chờ và chống gửi trùng.
-- Quên mật khẩu đã nối API, gửi liên kết qua hàng đợi SMTP. Xem [hướng dẫn thử Mailpit/Gmail](../../docs/backend/07-password-reset.md). SMS/OTP chưa triển khai.
+- Quên mật khẩu đã nối API, gửi liên kết qua hàng đợi SMTP. Xem [hướng dẫn thử Mailpit/Gmail](../../docs/backend/07-password-reset.md). Không triển khai tính năng gửi mã qua SIM SMS/OTP (số điện thoại chỉ lưu làm thông tin liên hệ).
 - Quyền truy cập lấy từ `/auth/me`; chọn khu vực không tự cấp vai trò mới. Chi tiết transport cookie, refresh và triển khai nằm ở mục Kết nối auth bên dưới.
 
 ## Khu vực tài khoản

@@ -124,19 +124,20 @@ không thêm tiền tố `NEXT_PUBLIC_` vào API_BASE_URL. Các dữ liệu nghi
 vẫn là bản mẫu. `vercel pull` lấy cấu hình theo môi trường trước build.
 Biến có tiền tố `NEXT_PUBLIC_` được nhúng vào client bundle; không dùng cho secret.
 
-Quên mật khẩu qua email sử dụng hàng đợi BullMQ và Redis. API trên Vercel đẩy
-yêu cầu vào hàng đợi, và tiến trình worker chuyên biệt
-(`npm run worker:mail --workspace=@dwell/api`) chạy trên máy cá nhân hoặc
-server riêng kết nối cùng Redis (ví dụ Upstash Redis) để bốc job và gửi email.
-Để bật tính năng này khi deploy lên Vercel, thêm các GitHub secrets tùy chọn:
+Quên mật khẩu qua email sử dụng hàng đợi BullMQ và Redis (không dùng SIM SMS/OTP).
+API trên Vercel chỉ đóng vai trò Producer đẩy yêu cầu đã mã hóa vào hàng đợi Redis
+(chỉ cần `MAIL_ENABLED=true` và `REDIS_URL`), còn tiến trình worker chuyên biệt
+(`npm run worker:mail --workspace=@dwell/api`) chạy trên máy chủ/máy cá nhân sẽ
+kết nối cùng Redis (ví dụ Upstash Redis, tự động bật TLS cho `.upstash.io`) để
+lấy job và gửi email qua SMTP.
+Cả `dwell-web` (`apps/web/vercel.json`) và `dwell-api` (`apps/api/vercel.json`)
+đều được đặt cùng region `fra1` (Frankfurt) cùng khu vực với Supabase Database để
+tối ưu tốc độ phản hồi khi đăng nhập/đăng xuất.
+Có thể cấu hình biến môi trường trực tiếp trên Vercel Dashboard (script CI sẽ giữ
+nguyên `MAIL_ENABLED` đã bật trên Vercel) hoặc qua các GitHub secrets tùy chọn:
 - `API_REDIS_URL`: Chuỗi kết nối Cloud Redis (ví dụ Upstash `rediss://default:...@...upstash.io:6379`)
-- `API_SMTP_HOST`: Máy chủ SMTP (ví dụ `smtp.gmail.com` hoặc Resend/Brevo)
-- `API_SMTP_PORT`: Cổng SMTP (`465` hoặc `587`)
-- `API_SMTP_SECURE`: `true` với cổng 465, `false` với cổng 587
-- `API_SMTP_USER`: Tên đăng nhập SMTP
-- `API_SMTP_PASSWORD`: Mật khẩu SMTP / App Password
-- `API_MAIL_FROM`: Tên và địa chỉ người gửi (ví dụ `Dwell <no-reply@dwell.support>`)
-- `API_MAIL_ENABLED`: Tùy chọn đặt `"true"` (mặc định tự bật khi có Redis và SMTP user)
+- `API_MAIL_ENABLED`: Đặt `"true"` để bật hàng đợi quên mật khẩu trên API
+- `API_SMTP_HOST`, `API_SMTP_PORT`, `API_SMTP_SECURE`, `API_SMTP_USER`, `API_SMTP_PASSWORD`, `API_MAIL_FROM`: Tùy chọn nếu chạy worker trên hạ tầng cloud cùng biến môi trường.
 
 Xem [hướng dẫn email](backend/07-password-reset.md) để cấu hình gửi thư thật.
 

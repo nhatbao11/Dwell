@@ -19,7 +19,7 @@ Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployme
 - [x] Tạo Skill kiến trúc & Domain Data Model ([`dwell-architecture`](file:///home/bao/Documents/Dwell/.agents/skills/dwell-architecture/SKILL.md)).
 - [x] Tạo gói thư viện dùng chung [`@dwell/types`](file:///home/bao/Documents/Dwell/packages/types/README.md) cho toàn bộ các ứng dụng.
 - [ ] Xây dựng **Backend API ([`apps/api`](file:///home/bao/Documents/Dwell/apps/api/README.md))**:
-  - Module Xác thực đa nền tảng (JWT Auth, OTP qua SĐT, Phân quyền RBAC).
+  - Module Xác thực đa nền tảng (JWT Auth, Khôi phục mật khẩu qua Email Queue, Phân quyền RBAC; không dùng SIM SMS/OTP).
   - Module Khu trọ & Phòng trọ (`Property & Room Management`).
   - Module Bản đồ & Tìm kiếm địa lý PostGIS (`Geospatial Search by Radius & KCN`).
   - Module Đặt lịch xem phòng & Đặt cọc giữ chỗ.

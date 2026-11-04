@@ -51,7 +51,7 @@ Thứ tự đọc: `dto/register.dto.ts` → `auth.controller.ts` → `auth.serv
 
 Đăng ký công khai chỉ nhận một `initialRole`: TENANT hoặc LANDLORD. Có role catalog chưa có nghĩa hệ thống đã có RBAC guards hay API cấp quyền.
 
-Email và điện thoại **chưa xác minh** (`*_verified_at = null`). Số điện thoại hiện chỉ là thông tin liên hệ, chưa unique và chưa dùng đăng nhập/khôi phục tài khoản: không nên để một số chưa xác minh chiếm định danh của người khác. Email hiện là định danh unique; cơ chế xác minh, đăng ký dở dang và phục hồi tài khoản là bước tiếp theo trước phát hành thực tế.
+Số điện thoại chỉ dùng làm thông tin liên hệ khi trao đổi hoặc đặt lịch xem phòng; dự án **không triển khai tính năng gửi mã xác thực qua SIM SMS/OTP**. Email là định danh duy nhất (unique) dùng để đăng nhập và khôi phục mật khẩu.
 
 Schema mới là `dwell`, khác bản nháp `dwell_draft` và Supabase `auth.users`. Chưa liên kết Supabase Auth. Không expose schema này cho Supabase Data API; Web/Mobile gọi Nest API. Migration bật RLS, không tạo policy truy cập trực tiếp. Kết nối backend cần tài khoản DB được cấp quyền phù hợp (chủ bảng/BYPASSRLS trong môi trường phát triển); sau này tách quyền runtime và migration rõ ràng. Đừng dùng URL DB hoặc mật khẩu database trong Web/Mobile.
 

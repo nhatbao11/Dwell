@@ -51,20 +51,22 @@ Health trả `{ success: true, data: { status: "ok" } }` để công cụ giám 
 
 ## API và database
 
-| Endpoint dưới `/api/v1` | Chức năng                                                  |
-| ----------------------- | ---------------------------------------------------------- |
-| `POST /auth/register`   | Tạo tài khoản TENANT hoặc LANDLORD                         |
-| `POST /auth/login`      | Đăng nhập email/password, cấp access/refresh JWT           |
-| `GET /auth/me`          | Đọc tài khoản và vai trò hiện tại; cần Bearer access token |
-| `POST /auth/refresh`    | Đổi refresh token một lần lấy cặp token mới                |
-| `POST /auth/logout`     | Thu hồi phiên hiện tại; cần Bearer access token            |
-| `GET /health`           | HTTP liveness công khai                                    |
+| Endpoint dưới `/api/v1`      | Chức năng                                                  |
+| ---------------------------- | ---------------------------------------------------------- |
+| `POST /auth/register`        | Tạo tài khoản TENANT hoặc LANDLORD                         |
+| `POST /auth/login`           | Đăng nhập email/password, cấp access/refresh JWT           |
+| `GET /auth/me`               | Đọc tài khoản và vai trò hiện tại; cần Bearer access token |
+| `POST /auth/refresh`         | Đổi refresh token một lần lấy cặp token mới                |
+| `POST /auth/logout`          | Thu hồi phiên hiện tại; cần Bearer access token            |
+| `POST /auth/forgot-password` | Đưa yêu cầu đặt lại mật khẩu vào hàng đợi Redis/BullMQ     |
+| `POST /auth/reset-password`  | Đặt mật khẩu mới bằng token một lần và thu hồi phiên cũ    |
+| `GET /health`                | HTTP liveness công khai                                    |
 
-Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
+Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
 
 Access token hạn 15 phút; phiên có hạn cố định 7 ngày. Refresh không kéo dài hạn phiên. Dùng lại refresh token cũ sẽ thu hồi phiên đó; client phải tuần tự hóa refresh. Guard kiểm tra phiên, tài khoản và vai trò trong DB.
 
-Response thành công dùng `{ success: true, data }`; lỗi dùng `{ success: false, error: { code, message, details? } }`. ValidationPipe từ chối trường thừa. CORS allowlist không thay xác thực/phân quyền. Rate limit hiện dùng bộ nhớ từng instance; chưa chia sẻ quota qua Redis. Chưa có OTP/email verification, password reset hay nối form Web.
+Response thành công dùng `{ success: true, data }`; lỗi dùng `{ success: false, error: { code, message, details? } }`. ValidationPipe từ chối trường thừa. CORS allowlist không thay xác thực/phân quyền. Rate limit hiện dùng bộ nhớ từng instance; chưa chia sẻ quota qua Redis. Khôi phục mật khẩu hoạt động qua Email Queue (BullMQ + Redis + SMTP Worker); hệ thống **không triển khai gửi mã qua SIM SMS/OTP** (số điện thoại chỉ dùng để liên hệ).
 
 Các biến HTTP tùy chọn: `HOST` mặc định `127.0.0.1`, `PORT` mặc định `4000`, `WEB_ORIGINS` mặc định `http://localhost:3000`. Backend dùng `DATABASE_URL`; Prisma CLI dùng `DIRECT_URL` nếu được cấu hình. Không đưa thông tin kết nối hoặc JWT secret vào client/Git.
 

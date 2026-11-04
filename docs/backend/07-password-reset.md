@@ -78,19 +78,17 @@ tên miền `dwell.support` và cấu hình địa chỉ gửi hợp lệ với 
 (ví dụ Google Workspace hoặc dịch vụ SMTP xác minh tên miền). Gmail cá nhân
 có thể vẫn hiển thị địa chỉ Gmail gốc; xem [hướng dẫn Send mail as của Google](https://support.google.com/mail/answer/22370).
 
-Logo trong nội dung thư và ảnh đại diện người gửi ở Gmail là hai phần riêng.
-`MAIL_LOGO_URL=https://<public-host>/brand/logo-color.png` dùng ảnh HTTPS công
-khai, không đính kèm PNG. URL phải trả trực tiếp ảnh và không yêu cầu đăng nhập;
-không dùng localhost hoặc deployment Vercel có bảo vệ đăng nhập. Khi để trống,
-worker nhúng ảnh bằng CID để thử local; Gmail có thể hiện chip `dwell-logo.png`.
-Giao diện Gmail quyết định ảnh đại diện người gửi; HTML email không điều khiển nó.
-Worker không tự tải lại mã/cấu hình: phải khởi động lại sau khi thay đổi.
+Mẫu email (`reset-mail.template.ts`) được thiết kế **tối giản**, không dùng logo hay tệp đính kèm, không có phần chân trang dư thừa, sử dụng hai tông màu thương hiệu của Dwell là **Xanh Navy (`#193158`)** và **Vàng Gold (`#fdcb27`)**. Hệ thống chỉ khôi phục mật khẩu qua email và **không sử dụng SIM SMS/OTP**.
+Worker không tự tải lại mã/cấu hình: phải khởi động lại (`Ctrl+C` rồi chạy lại `npm run worker:mail --workspace=@dwell/api`) sau khi thay đổi.
 
 ## Cấu hình
 
-`MAIL_ENABLED=false` mặc định trong `.env.example`: không kết nối Redis/SMTP chỉ vì khởi động API. Khi bật mail, thiếu cấu hình hợp lệ làm startup fail rõ ràng, không in credentials. `SMTP_SECURE=true` thường dùng cổng 465; cổng 587 dùng false + bắt buộc STARTTLS với SMTP ngoài máy. Không cho client chọn redirect URL/SMTP server; liên kết luôn dùng `PASSWORD_RESET_WEB_ORIGIN` đã cấu hình.
+`MAIL_ENABLED=false` mặc định trong `.env.example`: không kết nối Redis/SMTP chỉ vì khởi động API. Khi bật `MAIL_ENABLED=true`:
+- **Trên API (Producer - ví dụ Vercel `dwell-api`):** chỉ bắt buộc kiểm tra `REDIS_URL` hợp lệ (`redis://` hoặc `rediss://`; tự động bật TLS với các host `.upstash.io` và bật `enableOfflineQueue: true` để đợi bắt tay TLS). Không bắt buộc khai báo biến `SMTP_*` trên Vercel nếu Worker chạy ở máy/server riêng.
+- **Trên Worker (`npm run worker:mail --workspace=@dwell/api`):** hàm `assertSmtpReady()` kiểm tra đầy đủ `PASSWORD_RESET_WEB_ORIGIN`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` và `MAIL_FROM` trước khi lắng nghe queue.
+- `SMTP_SECURE=true` thường dùng cổng 465; cổng 587 dùng `false` + bắt buộc STARTTLS với SMTP ngoài máy. Không cho client chọn redirect URL/SMTP server; liên kết luôn dùng `PASSWORD_RESET_WEB_ORIGIN` đã cấu hình trên Worker.
 
-Sử dụng SMTP khác: đổi host/port/user/password/from theo nhà cung cấp. Ở production dùng HTTPS cho Web và Redis có bảo vệ mạng/xác thực/TLS phù hợp. Cả API và worker phải dùng cùng Redis, DB, JWT secrets và cấu hình origin.
+Sử dụng SMTP khác: đổi host/port/user/password/from theo nhà cung cấp. Ở production dùng HTTPS cho Web và Redis có xác thực/TLS (như Upstash Redis). Cả API và worker phải dùng cùng `REDIS_URL`, `DATABASE_URL` và `JWT_REFRESH_SECRET` (dùng để mã hóa/giải mã AES-256-GCM cho payload trong Redis).
 
 ## API cho Web và Mobile
 
