@@ -124,3 +124,128 @@ test('password recovery transport preserves accepted response and clears cookies
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('session and logout preserve rotated cookies if downstream /me or /logout fails with 503', async () => {
+  let failDownstream = true;
+  const server = createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/api/v1/auth/refresh') {
+      res.end(
+        JSON.stringify({
+          success: true,
+          data: {
+            accessToken: 'fresh-access',
+            refreshToken: 'rotated-refresh',
+            expiresIn: 900,
+            refreshExpiresAt: new Date(Date.now() + 86400000).toISOString(),
+          },
+        }),
+      );
+      return;
+    }
+    if (req.headers.authorization === 'Bearer expired') {
+      res.statusCode = 401;
+      res.end(
+        JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'expired' } }),
+      );
+      return;
+    }
+    if (failDownstream) {
+      res.statusCode = 503;
+      res.end(JSON.stringify({ success: false, error: { code: 'UNAVAILABLE', message: 'down' } }));
+      return;
+    }
+    res.end(
+      JSON.stringify({
+        success: true,
+        data:
+          req.url === '/api/v1/auth/me'
+            ? {
+                id: 'u1',
+                fullName: 'Bảo',
+                email: 'bao@example.com',
+                phone: '0912345678',
+                roles: ['ADMIN'],
+                createdAt: '2026-11-04T00:00:00Z',
+              }
+            : { loggedOut: true },
+      }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  try {
+    const sessionReq = new NextRequest('http://localhost/api/auth/session', {
+      headers: { 'X-Dwell-Auth': '1', Cookie: 'dwell_access=expired; dwell_refresh=old-refresh' },
+    });
+    const failedSession = await handleAuth(sessionReq, 'session');
+    assert.equal(failedSession.status, 503);
+    const sessionCookies = failedSession.headers.get('set-cookie') || '';
+    assert.ok(sessionCookies.includes('dwell_access=fresh-access'));
+    assert.ok(sessionCookies.includes('dwell_refresh=rotated-refresh'));
+
+    const logoutReq = new NextRequest('http://localhost/api/auth/logout', {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost',
+        'X-Dwell-Auth': '1',
+        Cookie: 'dwell_access=expired; dwell_refresh=old-refresh',
+      },
+    });
+    const failedLogout = await handleAuth(logoutReq, 'logout');
+    assert.equal(failedLogout.status, 503);
+    const logoutCookies = failedLogout.headers.get('set-cookie') || '';
+    assert.ok(logoutCookies.includes('dwell_access=fresh-access'));
+    assert.ok(logoutCookies.includes('dwell_refresh=rotated-refresh'));
+
+    failDownstream = false;
+    const okSession = await handleAuth(sessionReq, 'session');
+    assert.equal(okSession.status, 200);
+  } finally {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('parallel GETs with X-Dwell-Refresh: 0 defer rotation without clearing cookies and forward signed client IP', async () => {
+  const calls = [];
+  const headersSeen = [];
+  const server = createServer((req, res) => {
+    calls.push(req.url);
+    headersSeen.push(req.headers);
+    res.setHeader('Content-Type', 'application/json');
+    res.statusCode = 401;
+    res.end(
+      JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'expired' } }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previousUrl = process.env.API_BASE_URL;
+  const previousSecret = process.env.PROXY_SHARED_SECRET;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  process.env.PROXY_SHARED_SECRET = 'test-bff-shared-secret';
+  try {
+    const deferredReq = new NextRequest('http://localhost/api/auth/access/users', {
+      headers: {
+        'X-Dwell-Auth': '1',
+        'X-Dwell-Refresh': '0',
+        'X-Forwarded-For': '203.0.113.42, 10.0.0.1',
+        Cookie: 'dwell_access=expired; dwell_refresh=refresh-token',
+      },
+    });
+    const res = await handleAccess(deferredReq, []);
+    assert.equal(res.status, 401);
+    assert.equal(res.headers.get('set-cookie'), null, 'must not clear cookies when deferring');
+    assert.deepEqual(calls, ['/api/v1/admin/users'], 'must not call /auth/refresh inside BFF');
+    assert.equal(headersSeen[0]['x-dwell-client-ip'], '203.0.113.42');
+    assert.match(headersSeen[0]['x-dwell-proxy-signature'], /^[0-9a-f]{64}$/);
+  } finally {
+    if (previousUrl === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previousUrl;
+    if (previousSecret === undefined) delete process.env.PROXY_SHARED_SECRET;
+    else process.env.PROXY_SHARED_SECRET = previousSecret;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

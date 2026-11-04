@@ -55,11 +55,21 @@ export function openMail(sealed: string, key: Buffer): ResetMailPayload {
     throw new Error("Invalid mail job");
   return job as ResetMailPayload;
 }
+interface ProducerInstance {
+  queue: Queue<EncryptedMailJob>;
+  client: Redis;
+  activeCount: number;
+  retiring: boolean;
+  closed: boolean;
+}
+
 @Injectable()
 export class ResetMailQueue implements OnModuleDestroy {
   private readonly logger = new Logger(ResetMailQueue.name);
   private queue?: Queue<EncryptedMailJob>;
   private producerConnection?: Redis;
+  private producer?: ProducerInstance;
+  private readonly retiringProducers = new Set<ProducerInstance>();
   private workerConnection?: Redis;
   private lastWarning = 0;
   private warn(message: string) {
@@ -70,23 +80,59 @@ export class ResetMailQueue implements OnModuleDestroy {
   }
   private worker?: Worker<EncryptedMailJob>;
   constructor(private readonly config: PasswordResetConfig) {}
-  private getQueue() {
+  private getProducer(): ProducerInstance {
     if (!this.config.enabled) throw new ServiceUnavailableException();
-    if (!this.queue) {
-      this.producerConnection = new Redis(this.config.connection());
-      this.producerConnection.on("error", () =>
-        this.warn("Mail queue connection is unavailable."),
-      );
-      this.queue = new Queue<EncryptedMailJob>(RESET_QUEUE, {
-        connection: this.producerConnection,
-      });
-      this.queue.on("error", () =>
-        this.warn("Mail queue is unavailable; connection details omitted."),
-      );
+    if (!this.producer) {
+      if (!this.queue || !this.producerConnection) {
+        this.producerConnection = new Redis(this.config.connection());
+        this.producerConnection.on("error", () =>
+          this.warn("Mail queue connection is unavailable."),
+        );
+        this.queue = new Queue<EncryptedMailJob>(RESET_QUEUE, {
+          connection: this.producerConnection,
+        });
+        this.queue.on("error", () =>
+          this.warn("Mail queue is unavailable; connection details omitted."),
+        );
+      }
+      this.producer = {
+        queue: this.queue,
+        client: this.producerConnection,
+        activeCount: 0,
+        retiring: false,
+        closed: false,
+      };
     }
-    return this.queue;
+    return this.producer;
   }
-  async enqueue(email: string): Promise<void> {
+  private closeProducer(instance: ProducerInstance) {
+    if (instance.closed) return;
+    instance.closed = true;
+    this.retiringProducers.delete(instance);
+    if (this.producer === instance) {
+      this.producer = undefined;
+      this.queue = undefined;
+      this.producerConnection = undefined;
+    }
+    // Synchronously flush offlineQueue and destroy the socket so timed-out commands never fire later.
+    instance.client?.disconnect();
+    void instance.queue?.close().catch(() => undefined);
+  }
+  private retireProducer(instance: ProducerInstance) {
+    if (instance.closed) return;
+    instance.retiring = true;
+    if (this.producer === instance) {
+      this.producer = undefined;
+      this.queue = undefined;
+      this.producerConnection = undefined;
+    }
+    if (instance.activeCount === 0 || instance.client?.status !== "ready") {
+      this.closeProducer(instance);
+    } else {
+      this.retiringProducers.add(instance);
+    }
+  }
+  async enqueue(email: string, timeoutMs = 3500): Promise<void> {
     const payload = {
       id: randomUUID(),
       email,
@@ -96,8 +142,12 @@ export class ResetMailQueue implements OnModuleDestroy {
     const digest = createHmac("sha256", this.config.key)
       .update(email)
       .digest("hex");
+    const instance = this.getProducer();
+    instance.activeCount++;
+    let timer: NodeJS.Timeout | undefined;
+    let faulted = false;
     try {
-      await this.getQueue().add(
+      const addPromise = instance.queue.add(
         "reset-password",
         { sealed: sealMail(payload, this.config.key) },
         {
@@ -108,8 +158,25 @@ export class ResetMailQueue implements OnModuleDestroy {
           removeOnFail: { age: 86400, count: 1000 },
         },
       );
+      addPromise.catch(() => undefined);
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Mail queue enqueue timed out")),
+          timeoutMs,
+        );
+      });
+      await Promise.race([addPromise, timeoutPromise]);
     } catch {
+      faulted = true;
       throw new ServiceUnavailableException();
+    } finally {
+      if (timer) clearTimeout(timer);
+      instance.activeCount = Math.max(0, instance.activeCount - 1);
+      if (faulted) {
+        this.retireProducer(instance);
+      } else if (instance.retiring && instance.activeCount === 0) {
+        this.closeProducer(instance);
+      }
     }
   }
   async startWorker(process: (payload: ResetMailPayload) => Promise<void>) {
@@ -117,11 +184,7 @@ export class ResetMailQueue implements OnModuleDestroy {
       throw new Error("Enable mail before starting the worker.");
     this.config.assertSmtpReady();
     if (this.worker) return;
-    this.workerConnection = new Redis({
-      ...this.config.connection(),
-      maxRetriesPerRequest: null,
-      enableOfflineQueue: true,
-    });
+    this.workerConnection = new Redis(this.config.workerConnection());
     this.workerConnection.on("error", () =>
       this.warn("Mail worker connection is unavailable."),
     );
@@ -153,14 +216,16 @@ export class ResetMailQueue implements OnModuleDestroy {
   }
   async onModuleDestroy() {
     await this.worker?.close();
-    await this.queue?.close();
-    for (const client of [this.producerConnection, this.workerConnection]) {
-      if (client) {
-        try {
-          await client.quit();
-        } catch {
-          client.disconnect();
-        }
+    const allProducers = new Set<ProducerInstance>(this.retiringProducers);
+    if (this.producer) allProducers.add(this.producer);
+    for (const instance of allProducers) {
+      this.closeProducer(instance);
+    }
+    if (this.workerConnection) {
+      try {
+        await this.workerConnection.quit();
+      } catch {
+        this.workerConnection.disconnect();
       }
     }
   }

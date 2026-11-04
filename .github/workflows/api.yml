@@ -92,7 +92,7 @@ jobs:
         env:
           VERCEL_PROJECT_ID: ${{ steps.configure.outputs.project_id }}
         run: |
-          url=$(npm exec --yes --package=vercel@65.9.0 -- vercel deploy --prod --skip-domain --yes --token="$VERCEL_TOKEN")
+          url=$(npm exec --yes --package=vercel@65.9.0 -- vercel deploy --prod --skip-domain --archive=tgz --yes --token="$VERCEL_TOKEN")
           echo "url=$url" >> "$GITHUB_OUTPUT"
       - name: Check candidate startup and database before promotion
         env:

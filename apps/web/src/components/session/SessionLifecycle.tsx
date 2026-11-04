@@ -1,6 +1,6 @@
 'use client';
 import { useEffect } from 'react';
-import { refreshSession } from '@/lib/auth-session';
+import { handleAuthBroadcast, refreshSession } from '@/lib/auth-session';
 export function SessionLifecycle() {
   useEffect(() => {
     void refreshSession();
@@ -11,7 +11,7 @@ export function SessionLifecycle() {
     const interval = window.setInterval(onVisible, 5 * 60 * 1000);
     const channel =
       typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('dwell-auth');
-    if (channel) channel.onmessage = () => void refreshSession();
+    if (channel) channel.onmessage = (event) => handleAuthBroadcast(event.data);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
       window.clearInterval(interval);

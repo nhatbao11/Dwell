@@ -45,57 +45,74 @@ export function AdminUsersView() {
   const [summary, setSummary] = useState<AccountSummary>();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const requestId = useRef(0);
-  const fetchData = useCallback(
-    () =>
-      Promise.all([
-        accessRequest<AccessUser[]>(
-          `?${new URLSearchParams({ page: String(filter.page), limit: '6', ...(filter.q ? { q: filter.q } : {}), ...(filter.group ? { group: filter.group } : {}), ...(filter.role ? { role: filter.role } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.verification ? { verification: filter.verification } : {}), sort: filter.sort })}`,
-        ),
-        accessRequest<AccountSummary>('/summary'),
-      ]),
+  const listAbort = useRef<AbortController | null>(null);
+  const fetchList = useCallback(
+    (signal?: AbortSignal) =>
+      accessRequest<AccessUser[]>(
+        `?${new URLSearchParams({ page: String(filter.page), limit: '6', ...(filter.q ? { q: filter.q } : {}), ...(filter.group ? { group: filter.group } : {}), ...(filter.role ? { role: filter.role } : {}), ...(filter.status ? { status: filter.status } : {}), ...(filter.verification ? { verification: filter.verification } : {}), sort: filter.sort })}`,
+        'GET',
+        undefined,
+        signal ? { signal } : undefined,
+      ),
     [filter],
   );
-  const apply = useCallback((result: Awaited<ReturnType<typeof fetchData>>) => {
-    setUsers(result[0].data || []);
-    setMeta(result[0].meta);
-    setSummary(result[1].data);
-    setError('');
-  }, []);
+  const fetchSummary = useCallback(() => accessRequest<AccountSummary>('/summary'), []);
   const reload = useCallback(async () => {
+    listAbort.current?.abort();
+    const controller = new AbortController();
+    listAbort.current = controller;
     invalidateAccessCache();
-    const id = ++requestId.current;
+    fetchSummary()
+      .then((res) => setSummary(res.data))
+      .catch(() => undefined);
     try {
-      const result = await fetchData();
-      if (id === requestId.current) apply(result);
+      const result = await fetchList(controller.signal);
+      if (!controller.signal.aborted) {
+        setUsers(result.data || []);
+        setMeta(result.meta);
+        setError('');
+      }
     } catch (error) {
-      if (id === requestId.current)
+      if (!controller.signal.aborted)
         setError(error instanceof Error ? error.message : 'Không tải được tài khoản.');
     } finally {
-      if (id === requestId.current) setLoading(false);
+      if (!controller.signal.aborted) setLoading(false);
     }
-  }, [fetchData, apply]);
+  }, [fetchList, fetchSummary]);
   useEffect(() => {
     let active = true;
-    const id = ++requestId.current;
-    const timer = window.setTimeout(() => {
-      fetchData()
-        .then((result) => {
-          if (active && id === requestId.current) apply(result);
-        })
-        .catch((error) => {
-          if (active && id === requestId.current)
-            setError(error instanceof Error ? error.message : 'Không tải được tài khoản.');
-        })
-        .finally(() => {
-          if (active && id === requestId.current) setLoading(false);
-        });
-    }, 250);
+    fetchSummary()
+      .then((res) => {
+        if (active) setSummary(res.data);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
-      window.clearTimeout(timer);
     };
-  }, [fetchData, apply]);
+  }, [fetchSummary]);
+  useEffect(() => {
+    listAbort.current?.abort();
+    const controller = new AbortController();
+    listAbort.current = controller;
+    fetchList(controller.signal)
+      .then((result) => {
+        if (!controller.signal.aborted) {
+          setUsers(result.data || []);
+          setMeta(result.meta);
+          setError('');
+        }
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setError(error instanceof Error ? error.message : 'Không tải được tài khoản.');
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) setLoading(false);
+      });
+    return () => {
+      controller.abort();
+    };
+  }, [fetchList]);
   function updateFilter(change: Partial<typeof filter>) {
     setLoading(true);
     setFilter((current) => ({ ...current, ...change, page: change.page || 1 }));

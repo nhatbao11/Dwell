@@ -75,7 +75,7 @@ export class PasswordResetConfig {
       );
     }
   }
-  connection() {
+  private baseConnection() {
     const url = new URL(this.redisUrl);
     const useTls =
       url.protocol === "rediss:" || url.hostname.endsWith(".upstash.io");
@@ -86,6 +86,21 @@ export class PasswordResetConfig {
       password: url.password ? decodeURIComponent(url.password) : undefined,
       db: Number(url.pathname.slice(1) || 0),
       ...(useTls ? { tls: { servername: url.hostname } } : {}),
+    };
+  }
+  connection() {
+    return {
+      ...this.baseConnection(),
+      connectTimeout: 3000,
+      commandTimeout: 3500,
+      maxRetriesPerRequest: 1,
+      enableOfflineQueue: true,
+      retryStrategy: (times: number) => (times <= 1 ? 200 : null),
+    };
+  }
+  workerConnection() {
+    return {
+      ...this.baseConnection(),
       connectTimeout: 10000,
       maxRetriesPerRequest: null,
       enableOfflineQueue: true,

@@ -1,4 +1,5 @@
 // Runs in Actions. Never print environment values, API response bodies, or credentials.
+import { createHash } from "node:crypto";
 import { appendFileSync, writeFileSync } from "node:fs";
 
 const team = process.env.VERCEL_ORG_ID;
@@ -105,6 +106,10 @@ try {
           : {}),
         JWT_ACCESS_SECRET: process.env.API_JWT_ACCESS_SECRET,
         JWT_REFRESH_SECRET: process.env.API_JWT_REFRESH_SECRET,
+        PROXY_SHARED_SECRET: createHash("sha256")
+          .update("dwell-bff-proxy-v1\0")
+          .update(process.env.API_JWT_ACCESS_SECRET)
+          .digest("hex"),
         WEB_ORIGINS: webDomains.map((d) => `https://${d}`).join(","),
         HOST: "0.0.0.0",
         NODE_OPTIONS: "--experimental-require-module",
@@ -174,7 +179,21 @@ try {
       apiDomains.find((d) => !d.endsWith(".vercel.app")) || apiDomains[0];
     const base = `https://${domain}/api/v1`;
     await checkApi(base);
-    await upsert(webProject, { API_BASE_URL: base }, ["production"]);
+    await upsert(
+      webProject,
+      {
+        API_BASE_URL: base,
+        ...(process.env.API_JWT_ACCESS_SECRET
+          ? {
+              PROXY_SHARED_SECRET: createHash("sha256")
+                .update("dwell-bff-proxy-v1\0")
+                .update(process.env.API_JWT_ACCESS_SECRET)
+                .digest("hex"),
+            }
+          : {}),
+      },
+      ["production"],
+    );
     output("api_url", base);
     console.log(`Web configured to call ${base}`);
   } else throw new Error("Unknown deployment mode.");

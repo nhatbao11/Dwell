@@ -1,3 +1,5 @@
+import { createHmac } from 'node:crypto';
+import { isIP } from 'node:net';
 import { NextRequest, NextResponse } from 'next/server';
 import type { ApiResponse, AuthTokens, AuthUser } from '@dwell/types';
 
@@ -83,9 +85,32 @@ function pickTokens(value: unknown): AuthTokens {
     refreshExpiresAt: tokens.refreshExpiresAt,
   };
 }
+function forwardedClientHeaders(request?: NextRequest): Record<string, string> {
+  const secret = process.env.PROXY_SHARED_SECRET;
+  if (!request || !secret) return {};
+  const raw =
+    request.headers.get('x-real-ip')?.trim() ||
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    '';
+  if (!raw || raw.length > 64 || /[\r\n\s]/.test(raw)) return {};
+  const zoneIndex = raw.indexOf('%');
+  const bare = zoneIndex === -1 ? raw : raw.slice(0, zoneIndex);
+  if (isIP(bare) === 0) return {};
+  const signature = createHmac('sha256', secret).update(raw).digest('hex');
+  return {
+    'X-Dwell-Client-Ip': raw,
+    'X-Dwell-Proxy-Signature': signature,
+  };
+}
 async function backend(
   path: string,
-  options: { body?: unknown; access?: string; method?: string; envelope?: boolean } = {},
+  options: {
+    body?: unknown;
+    access?: string;
+    method?: string;
+    envelope?: boolean;
+    request?: NextRequest;
+  } = {},
 ): Promise<unknown> {
   const base =
     process.env.API_BASE_URL ||
@@ -99,6 +124,7 @@ async function backend(
       cache: 'no-store',
       signal: AbortSignal.timeout(15000),
       headers: {
+        ...forwardedClientHeaders(options.request),
         ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
         ...(options.access ? { Authorization: `Bearer ${options.access}` } : {}),
       },
@@ -131,14 +157,21 @@ async function backend(
     );
   return options.envelope ? envelope : envelope.data;
 }
-function upstream(path: string, options: { body?: unknown; access?: string } = {}) {
+function upstream(
+  path: string,
+  options: { body?: unknown; access?: string; request?: NextRequest } = {},
+) {
   return backend(`auth/${path}`, options);
 }
-async function authenticated(request: NextRequest) {
+async function authenticated(request: NextRequest, onRotate?: (tokens: AuthTokens) => void) {
   const access = request.cookies.get(ACCESS_COOKIE)?.value;
   if (access) {
     try {
-      return { user: pickUser(await upstream('me', { access })), access, tokens: undefined };
+      return {
+        user: pickUser(await upstream('me', { access, request })),
+        access,
+        tokens: undefined,
+      };
     } catch (error) {
       if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
     }
@@ -146,9 +179,10 @@ async function authenticated(request: NextRequest) {
   const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
   if (!refreshToken)
     throw new AuthProxyError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục.');
-  const tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
+  const tokens = pickTokens(await upstream('refresh', { body: { refreshToken }, request }));
+  onRotate?.(tokens);
   return {
-    user: pickUser(await upstream('me', { access: tokens.accessToken })),
+    user: pickUser(await upstream('me', { access: tokens.accessToken, request })),
     access: tokens.accessToken,
     tokens,
   };
@@ -167,6 +201,7 @@ export async function handleAuth(
     return fail(403, 'FORBIDDEN', 'Yêu cầu không hợp lệ.');
   if (request.method === 'POST' && request.headers.get('origin') !== request.nextUrl.origin)
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
+  let tokens: AuthTokens | undefined;
   try {
     if (['login', 'register', 'forgot-password', 'reset-password'].includes(action)) {
       if (!request.headers.get('content-type')?.startsWith('application/json'))
@@ -177,7 +212,7 @@ export async function handleAuth(
       } catch {
         return fail(400, 'VALIDATION_ERROR', 'Dữ liệu gửi lên không hợp lệ.');
       }
-      const result = await upstream(action, { body });
+      const result = await upstream(action, { body, request });
       if (action === 'forgot-password') return response({ success: true, data: result }, 202);
       if (action === 'reset-password') {
         const res = response({ success: true, data: result });
@@ -185,40 +220,45 @@ export async function handleAuth(
         return res;
       }
       if (action === 'register') return response({ success: true, data: pickUser(result) }, 201);
-      const tokens = pickTokens(result);
+      const issued = pickTokens(result);
       const user = pickUser((result as Record<string, unknown>).user);
       const res = response({ success: true, data: user });
-      setTokens(res, tokens);
+      setTokens(res, issued);
       return res;
     }
     if (action === 'session') {
-      const current = await authenticated(request);
+      const current = await authenticated(request, (rotated) => {
+        tokens = rotated;
+      });
       const res = response({ success: true, data: current.user });
-      if (current.tokens) setTokens(res, current.tokens);
+      if (tokens) setTokens(res, tokens);
       return res;
     }
     try {
       const access = request.cookies.get(ACCESS_COOKIE)?.value;
       if (access) {
         try {
-          await upstream('logout', { access, body: {} });
+          await upstream('logout', { access, body: {}, request });
         } catch (error) {
           if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
           const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
           if (refreshToken) {
-            const tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
-            await upstream('logout', { access: tokens.accessToken, body: {} });
+            tokens = pickTokens(await upstream('refresh', { body: { refreshToken }, request }));
+            await upstream('logout', { access: tokens.accessToken, body: {}, request });
+            tokens = undefined;
           }
         }
       } else {
         const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
         if (refreshToken) {
-          const tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
-          await upstream('logout', { access: tokens.accessToken, body: {} });
+          tokens = pickTokens(await upstream('refresh', { body: { refreshToken }, request }));
+          await upstream('logout', { access: tokens.accessToken, body: {}, request });
+          tokens = undefined;
         }
       }
     } catch (error) {
       if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
+      tokens = undefined;
     }
     const res = response({ success: true, data: { loggedOut: true } });
     clearCookies(res);
@@ -228,6 +268,7 @@ export async function handleAuth(
       error instanceof AuthProxyError
         ? fail(error.status, error.code, error.message)
         : fail(500, 'INTERNAL_ERROR', 'Không thể hoàn thành yêu cầu.');
+    if (tokens) setTokens(res, tokens);
     if (error instanceof AuthProxyError && error.status === 401) clearCookies(res);
     return res;
   }
@@ -255,6 +296,7 @@ export async function handleAccess(request: NextRequest, segments: string[]) {
     (request.method === 'POST' && segments.length === 2 && segments[1] === 'revoke-sessions');
   if (!valid || segments.some((part) => !/^[a-zA-Z0-9-]+$/.test(part)))
     return fail(404, 'NOT_FOUND', 'Không tìm thấy API.');
+  const deferRefresh = request.method === 'GET' && request.headers.get('x-dwell-refresh') === '0';
   let tokens: AuthTokens | undefined;
   try {
     let body: unknown;
@@ -269,16 +311,19 @@ export async function handleAccess(request: NextRequest, segments: string[]) {
     }
     const path = `admin/users${segments.length ? '/' + segments.join('/') : ''}${request.nextUrl.search}`;
     let access = request.cookies.get(ACCESS_COOKIE)?.value;
-    const forward = () => backend(path, { access, method: request.method, body, envelope: true });
+    const forward = () =>
+      backend(path, { access, method: request.method, body, envelope: true, request });
     let result: unknown;
     try {
       if (!access) throw new AuthProxyError(401, 'UNAUTHORIZED', 'Cần đăng nhập.');
       result = await forward();
     } catch (error) {
       if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
+      if (deferRefresh)
+        throw new AuthProxyError(401, 'ACCESS_EXPIRED', 'Cần làm mới phiên đăng nhập.');
       const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
       if (!refreshToken) throw error;
-      tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
+      tokens = pickTokens(await upstream('refresh', { body: { refreshToken }, request }));
       access = tokens.accessToken;
       result = await forward();
     }
@@ -291,7 +336,7 @@ export async function handleAccess(request: NextRequest, segments: string[]) {
         ? fail(error.status, error.code, error.message)
         : fail(500, 'INTERNAL_ERROR', 'Không thể hoàn thành yêu cầu.');
     if (tokens) setTokens(res, tokens);
-    if (error instanceof AuthProxyError && error.status === 401) clearCookies(res);
+    if (error instanceof AuthProxyError && error.status === 401 && !deferRefresh) clearCookies(res);
     return res;
   }
 }

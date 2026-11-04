@@ -45,3 +45,49 @@ test('failed reads are never cached', async () => {
   );
   assert.equal(await cache.read('a', async () => 'recovered'), 'recovered');
 });
+
+test('reads with AbortSignal preserve cache TTL, deduplicate in-flight requests, and isolate caller cancellation', async () => {
+  const cache = new ShortLivedCache(5_000, 10);
+  let networkCalls = 0;
+  let underlyingAborted = false;
+
+  const slowFetcher = (signal) =>
+    new Promise((resolve, reject) => {
+      networkCalls++;
+      const timer = setTimeout(() => resolve(`value-${networkCalls}`), 25);
+      signal.addEventListener(
+        'abort',
+        () => {
+          underlyingAborted = true;
+          clearTimeout(timer);
+          reject(new DOMException('Aborted', 'AbortError'));
+        },
+        { once: true },
+      );
+    });
+
+  // 1. Two concurrent callers with separate AbortSignals share one network request;
+  // aborting caller 1 does NOT abort caller 2 or the underlying fetch.
+  const c1 = new AbortController();
+  const c2 = new AbortController();
+  const p1 = cache.read('users:page1', slowFetcher, c1.signal);
+  const p2 = cache.read('users:page1', slowFetcher, c2.signal);
+  setTimeout(() => c1.abort(), 5);
+
+  await assert.rejects(p1, (err) => err.name === 'AbortError');
+  assert.equal(await p2, 'value-1');
+  assert.equal(networkCalls, 1);
+  assert.equal(underlyingAborted, false);
+
+  // 2. Subsequent read with a new AbortSignal hits the TTL cache without a second network request.
+  const c3 = new AbortController();
+  assert.equal(await cache.read('users:page1', slowFetcher, c3.signal), 'value-1');
+  assert.equal(networkCalls, 1);
+
+  // 3. Aborting the sole subscriber cancels the underlying fetch and does not cache.
+  const c4 = new AbortController();
+  const p4 = cache.read('users:page2', slowFetcher, c4.signal);
+  setTimeout(() => c4.abort(), 5);
+  await assert.rejects(p4, (err) => err.name === 'AbortError');
+  assert.equal(underlyingAborted, true);
+});
