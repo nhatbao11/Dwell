@@ -198,8 +198,25 @@ export async function handleAuth(
       return res;
     }
     try {
-      const current = await authenticated(request);
-      await upstream('logout', { access: current.access, body: {} });
+      const access = request.cookies.get(ACCESS_COOKIE)?.value;
+      if (access) {
+        try {
+          await upstream('logout', { access, body: {} });
+        } catch (error) {
+          if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
+          const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+          if (refreshToken) {
+            const tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
+            await upstream('logout', { access: tokens.accessToken, body: {} });
+          }
+        }
+      } else {
+        const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+        if (refreshToken) {
+          const tokens = pickTokens(await upstream('refresh', { body: { refreshToken } }));
+          await upstream('logout', { access: tokens.accessToken, body: {} });
+        }
+      }
     } catch (error) {
       if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
     }

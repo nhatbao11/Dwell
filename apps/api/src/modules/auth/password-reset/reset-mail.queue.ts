@@ -115,6 +115,7 @@ export class ResetMailQueue implements OnModuleDestroy {
   async startWorker(process: (payload: ResetMailPayload) => Promise<void>) {
     if (!this.config.enabled)
       throw new Error("Enable mail before starting the worker.");
+    this.config.assertSmtpReady();
     if (this.worker) return;
     this.workerConnection = new Redis({
       ...this.config.connection(),

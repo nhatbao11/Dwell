@@ -75,19 +75,30 @@ export class SessionsService {
     }
     const sessionId = randomUUID();
     const expiresAt = new Date(Date.now() + SESSION_TTL_SECONDS * 1000);
-    const tokens = await this.prisma.$transaction(async (tx) => {
+    const prepared = await this.signTokens(user.id, sessionId, expiresAt);
+    await this.prisma.$transaction(async (tx) => {
       // Serialize account disabling/deletion with session creation.
       const active = await tx.$queryRaw<{ id: string }[]>(
         Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id}::uuid AND disabled_at IS NULL AND password_hash = ${user.passwordHash} FOR UPDATE`,
       );
       if (!active.length) throw new UnauthorizedException();
       await tx.authSession.create({
-        data: { id: sessionId, userId: user.id, expiresAt },
+        data: {
+          id: sessionId,
+          userId: user.id,
+          expiresAt,
+          tokens: {
+            create: {
+              id: prepared.refreshId,
+              tokenHash: prepared.refreshHash,
+              expiresAt: prepared.refreshExpiresAtDate,
+            },
+          },
+        },
       });
-      return this.issueTokens(tx, user.id, sessionId, expiresAt);
     });
     // Do not spread the login DB record: it includes the credential hash.
-    return { ...tokens, user: serializeUser(user) };
+    return { ...prepared.tokens, user: serializeUser(user) };
   }
 
   private async verify(
@@ -124,14 +135,10 @@ export class SessionsService {
     return claims as Claims;
   }
 
-  private async issueTokens(
-    tx: Prisma.TransactionClient,
-    userId: string,
-    sessionId: string,
-    expiresAt: Date,
-  ) {
+  private async signTokens(userId: string, sessionId: string, expiresAt: Date) {
     const refreshId = randomUUID();
     const refreshExp = Math.floor(expiresAt.getTime() / 1000);
+    const refreshExpiresAtDate = new Date(refreshExp * 1000);
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(
         { sub: userId, sid: sessionId, type: "access" },
@@ -155,21 +162,36 @@ export class SessionsService {
         },
       ),
     ]);
+    return {
+      refreshId,
+      refreshHash: hashToken(refreshToken),
+      refreshExpiresAtDate,
+      tokens: {
+        accessToken,
+        refreshToken,
+        tokenType: "Bearer",
+        expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+        refreshExpiresAt: refreshExpiresAtDate.toISOString(),
+      },
+    };
+  }
+
+  private async issueTokens(
+    tx: Prisma.TransactionClient,
+    userId: string,
+    sessionId: string,
+    expiresAt: Date,
+  ) {
+    const prepared = await this.signTokens(userId, sessionId, expiresAt);
     await tx.refreshToken.create({
       data: {
-        id: refreshId,
+        id: prepared.refreshId,
         sessionId,
-        tokenHash: hashToken(refreshToken),
-        expiresAt: new Date(refreshExp * 1000),
+        tokenHash: prepared.refreshHash,
+        expiresAt: prepared.refreshExpiresAtDate,
       },
     });
-    return {
-      accessToken,
-      refreshToken,
-      tokenType: "Bearer",
-      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
-      refreshExpiresAt: new Date(refreshExp * 1000).toISOString(),
-    };
+    return prepared.tokens;
   }
 
   async authenticate(accessToken: string): Promise<AuthPrincipal> {

@@ -108,11 +108,11 @@ try {
         WEB_ORIGINS: webDomains.map((d) => `https://${d}`).join(","),
         HOST: "0.0.0.0",
         NODE_OPTIONS: "--experimental-require-module",
-        MAIL_ENABLED:
-          process.env.API_MAIL_ENABLED ||
-          (process.env.API_REDIS_URL && process.env.API_SMTP_USER
-            ? "true"
-            : "false"),
+        ...(process.env.API_MAIL_ENABLED
+          ? { MAIL_ENABLED: process.env.API_MAIL_ENABLED }
+          : process.env.API_REDIS_URL
+            ? { MAIL_ENABLED: "true" }
+            : {}),
         PASSWORD_RESET_WEB_ORIGIN: webOrigin,
         ...(process.env.API_REDIS_URL
           ? { REDIS_URL: process.env.API_REDIS_URL }

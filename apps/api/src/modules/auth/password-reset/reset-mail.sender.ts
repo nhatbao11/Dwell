@@ -10,6 +10,7 @@ export class ResetMailSender implements OnModuleDestroy {
   constructor(private readonly config: PasswordResetConfig) {}
 
   async send(email: string, token: string, requestId: string) {
+    this.config.assertSmtpReady();
     this.transport ??= nodemailer.createTransport({
       host: this.config.smtpHost,
       port: this.config.smtpPort,

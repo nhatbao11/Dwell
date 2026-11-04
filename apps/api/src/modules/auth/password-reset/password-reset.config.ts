@@ -36,15 +36,23 @@ export class PasswordResetConfig {
     this.from = process.env.MAIL_FROM || "";
     if (!this.enabled) return;
     try {
+      const redis = new URL(this.redisUrl);
+      if (!["redis:", "rediss:"].includes(redis.protocol)) throw new Error();
+    } catch {
+      throw new Error(
+        "Mail queue configuration is invalid. Set REDIS_URL to a redis:// or rediss:// URL.",
+      );
+    }
+  }
+  assertSmtpReady() {
+    try {
       if (this.logoUrl && new URL(this.logoUrl).protocol !== "https:")
         throw new Error();
       const origin = new URL(this.webOrigin);
-      const redis = new URL(this.redisUrl);
       const localSmtp = ["localhost", "127.0.0.1", "::1"].includes(
         this.smtpHost,
       );
       if (
-        !["redis:", "rediss:"].includes(redis.protocol) ||
         origin.origin !== this.webOrigin ||
         !(
           origin.protocol === "https:" ||
@@ -63,7 +71,7 @@ export class PasswordResetConfig {
         throw new Error();
     } catch {
       throw new Error(
-        "Mail configuration is invalid. See apps/api/.env.example; do not log SMTP credentials.",
+        "Mail SMTP configuration is invalid. See apps/api/.env.example; do not log SMTP credentials.",
       );
     }
   }

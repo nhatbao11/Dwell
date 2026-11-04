@@ -101,7 +101,6 @@ export function useAuthForm(mode: AuthMode) {
           message: 'Đăng nhập thành công. Chào mừng bạn trở lại!',
         });
         router.replace(safeDestination(params.get('next'), session));
-        router.refresh();
       }
     } catch (cause) {
       if (cause instanceof AuthRequestError && cause.code === 'EMAIL_ALREADY_EXISTS')
