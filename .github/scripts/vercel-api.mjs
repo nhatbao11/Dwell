@@ -50,6 +50,26 @@ async function upsert(project, values, target) {
     })),
   );
 }
+async function checkApi(base) {
+  const health = await fetch(`${base}/health`);
+  if (!health.ok || !(await health.json()).success)
+    throw new Error(
+      `API health check failed (HTTP ${health.status}); production promotion stopped.`,
+    );
+  const login = await fetch(`${base}/auth/login`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      email: `deploy-check-${Date.now()}@example.invalid`,
+      password: "Not a real account password 2026",
+    }),
+  });
+  const result = await login.json();
+  if (login.status !== 401 || result.error?.code !== "INVALID_CREDENTIALS")
+    throw new Error(
+      "API login/database smoke check failed. Web deployment stopped.",
+    );
+}
 const mode = process.argv[2];
 try {
   if (!team || !token || !webProject)
@@ -112,6 +132,14 @@ try {
       process.env.GITHUB_ENV,
       `DIRECT_URL=${database.toString()}\n`,
     );
+  } else if (mode === "check-candidate") {
+    const candidate = new URL(process.env.CANDIDATE_API_URL);
+    if (candidate.protocol !== "https:")
+      throw new Error("Candidate URL must use HTTPS.");
+    await checkApi(`${candidate.origin}/api/v1`);
+    console.log(
+      "Candidate startup and database checks passed; eligible for promotion.",
+    );
   } else if (mode === "connect-web") {
     const apiDomains = await domains(process.env.VERCEL_API_PROJECT_ID);
     if (!apiDomains.length)
@@ -119,22 +147,7 @@ try {
     const domain =
       apiDomains.find((d) => !d.endsWith(".vercel.app")) || apiDomains[0];
     const base = `https://${domain}/api/v1`;
-    const health = await fetch(`${base}/health`);
-    if (!health.ok || !(await health.json()).success)
-      throw new Error("Deployed API health check failed.");
-    const login = await fetch(`${base}/auth/login`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        email: `deploy-check-${Date.now()}@example.invalid`,
-        password: "Not a real account password 2026",
-      }),
-    });
-    const result = await login.json();
-    if (login.status !== 401 || result.error?.code !== "INVALID_CREDENTIALS")
-      throw new Error(
-        "API login/database smoke check failed. Web deployment stopped.",
-      );
+    await checkApi(base);
     await upsert(webProject, { API_BASE_URL: base }, ["production"]);
     output("api_url", base);
     console.log(`Web configured to call ${base}`);

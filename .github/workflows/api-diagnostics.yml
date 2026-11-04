@@ -23,4 +23,4 @@ jobs:
           npm exec --yes --package=vercel@65.9.0 -- vercel logs
           --project=dwell-api --scope="$VERCEL_ORG_ID"
           --query='level:error AND environment:production'
-          --since=1h --limit=10 --json --token="$VERCEL_TOKEN"
+          --since=5m --limit=10 --json --token="$VERCEL_TOKEN"
