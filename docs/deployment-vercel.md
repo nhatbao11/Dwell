@@ -79,6 +79,10 @@ secrets (không đưa giá trị vào code hoặc gửi trong chat):
 | `API_JWT_ACCESS_SECRET` | Khóa access JWT riêng, tối thiểu 32 byte |
 | `API_JWT_REFRESH_SECRET` | Khóa refresh JWT khác access, tối thiểu 32 byte |
 
+Workflow ưu tiên secret `DWELL` nếu có (token Vercel mới đã cấu hình trong repo),
+sau đó mới dùng `VERCEL_TOKEN`. Khi xoay token, cập nhật secret đang được ưu tiên;
+không để hai token khác nhau rồi vô tình tiếp tục dùng token cũ.
+
 Bật `VERCEL_API_DEPLOY_ENABLED=true` sau khi điền đủ secrets. Token Vercel phải
 có quyền tạo/cấu hình project trong team, không chỉ quyền deploy Web. Script
 không sao chép `.env` vào repository; upload từng biến cần thiết dưới dạng
