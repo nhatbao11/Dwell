@@ -47,7 +47,7 @@ export function RegisterForm() {
         value={values.phone}
         onChange={(e) => update('phone', e.target.value)}
         error={errors.phone}
-        hint="Dùng để liên hệ. Số điện thoại chưa được xác minh bằng OTP."
+        hint="Dùng để liên hệ khi trao đổi hoặc đặt lịch xem phòng."
       />
       <AuthField
         id="register-email"

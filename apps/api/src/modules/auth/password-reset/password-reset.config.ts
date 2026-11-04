@@ -77,16 +77,18 @@ export class PasswordResetConfig {
   }
   connection() {
     const url = new URL(this.redisUrl);
+    const useTls =
+      url.protocol === "rediss:" || url.hostname.endsWith(".upstash.io");
     return {
       host: url.hostname,
       port: Number(url.port || 6379),
       username: url.username ? decodeURIComponent(url.username) : undefined,
       password: url.password ? decodeURIComponent(url.password) : undefined,
       db: Number(url.pathname.slice(1) || 0),
-      ...(url.protocol === "rediss:" ? { tls: {} } : {}),
-      connectTimeout: 3000,
-      maxRetriesPerRequest: 1,
-      enableOfflineQueue: false,
+      ...(useTls ? { tls: { servername: url.hostname } } : {}),
+      connectTimeout: 10000,
+      maxRetriesPerRequest: null,
+      enableOfflineQueue: true,
     };
   }
 }
