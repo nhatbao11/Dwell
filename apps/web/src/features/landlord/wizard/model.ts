@@ -22,16 +22,12 @@ export const PHOTO_LABELS = [
   'Khu vực bếp hoặc tiện ích',
   'Lối vào hoặc khu vực chung',
 ];
-export type FeeMode = 'FIXED' | 'USAGE' | 'NEGOTIATED' | 'UNKNOWN';
-export interface DraftFee {
-  id: string;
-  name: string;
-  amount: string;
-  unit: string;
-  mode: FeeMode;
-}
+import type { ListingDraft } from '@dwell/types';
+export type { ListingDraft, DraftFee, FeeMode } from '@dwell/types';
 export interface LocalPhoto {
   fingerprint: string;
+  assetId?: string;
+  file?: File;
   src: string;
   name: string;
   width: number;
@@ -39,62 +35,14 @@ export interface LocalPhoto {
   size: number;
 }
 export interface LocalVideo {
+  assetId?: string;
+  file?: File;
   src: string;
   name: string;
   seconds: number;
   size: number;
   width: number;
   height: number;
-}
-export interface ListingDraft {
-  type: string;
-  province: string;
-  district: string;
-  ward: string;
-  address: string;
-  poster: string;
-  title: string;
-  area: string;
-  loft: string;
-  loftArea: string;
-  bathroom: string;
-  kitchen: string;
-  balcony: string;
-  window: string;
-  furnishing: string;
-  equipment: string[];
-  amenities: string[];
-  entrance: string;
-  curfew: string;
-  closeTime: string;
-  openTime: string;
-  pets: string;
-  petsNote: string;
-  cooking: string;
-  availability: string;
-  availableDate: string;
-  description: string;
-  rent: string;
-  fees: DraftFee[];
-  deposit: string;
-  depositBasis: string;
-  depositPolicy: string;
-  minLease: string;
-  contractMonths: string;
-  renewal: string;
-  noticeDays: string;
-  maxTenants: string;
-  visitors: string;
-  smoking: string;
-  noise: string;
-  quietStart: string;
-  quietEnd: string;
-  otherRules: string;
-  contactName: string;
-  phone: string;
-  email: string;
-  mediaConsent: boolean;
-  consent: boolean;
 }
 const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy', 'Phí khác'];
 export function createDraft(room?: ManagedRentalPreview): ListingDraft {

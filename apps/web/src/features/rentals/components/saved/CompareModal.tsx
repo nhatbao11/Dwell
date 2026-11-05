@@ -61,6 +61,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                   <th scope="col" key={listing.id} className="pb-4 pl-3 pr-4">
                     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-[#EEF1F5]">
                       <Image
+                        unoptimized
                         src={listing.image?.src || '/images/studio-loft.jpg'}
                         alt={listing.title}
                         fill

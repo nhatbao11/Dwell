@@ -1,0 +1,280 @@
+import { PublicListingsService } from "./public-listings.service.js";
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Header,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  UseGuards,
+  HttpCode,
+} from "@nestjs/common";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
+import { Throttle } from "@nestjs/throttler";
+import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
+import { Roles } from "../auth/decorators/roles.decorator.js";
+import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard.js";
+import { RolesGuard } from "../auth/guards/roles.guard.js";
+import type { AuthPrincipal } from "../auth/auth.interface.js";
+import { ListingsService } from "./listings.service.js";
+import { MediaService } from "./media.service.js";
+import {
+  MediaBatchDto,
+  DecisionDto,
+  ModerationQueryDto,
+  ListingWriteDto,
+  PageDto,
+  PublicQueryDto,
+  PublicationDto,
+  UploadDto,
+  VersionDto,
+} from "./listings.dto.js";
+
+@ApiTags("Landlord listings")
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("LANDLORD")
+@Controller("landlord/listings")
+export class ListingsController {
+  constructor(private readonly listings: ListingsService) {}
+  @Get("summary")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Số lượt miễn phí thực tế của tài khoản" })
+  @ApiResponse({ status: 200, description: "Tổng lượt, đã sử dụng và còn lại" })
+  summary(@CurrentUser() actor: AuthPrincipal) {
+    return this.listings.summary(actor.user.id);
+  }
+  @Get()
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Danh sách tin của chủ trọ, phân trang" })
+  @ApiResponse({ status: 200, description: "Danh sách tin và meta phân trang" })
+  list(@CurrentUser() actor: AuthPrincipal, @Query() page: PageDto) {
+    return this.listings.list(actor.user.id, page);
+  }
+  @Get(":id")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Bản nháp và trạng thái tin thuộc sở hữu" })
+  @ApiResponse({ status: 200, description: "Chi tiết tin, media và version" })
+  detail(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.listings.detail(actor.user.id, id);
+  }
+  @Post()
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({ summary: "Tạo bản nháp theo form đăng tin" })
+  @ApiResponse({ status: 201, description: "Bản nháp đã lưu" })
+  create(@CurrentUser() actor: AuthPrincipal, @Body() input: ListingWriteDto) {
+    return this.listings.create(actor.user.id, input);
+  }
+  @Patch(":id")
+  @ApiOperation({ summary: "Lưu nháp, kiểm tra version để chống ghi đè" })
+  @ApiResponse({
+    status: 200,
+    description: "Bản nháp với version mới; 409 nếu tranh chấp",
+  })
+  update(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() input: ListingWriteDto,
+  ) {
+    return this.listings.update(actor.user.id, id, input);
+  }
+  @Post(":id/submit")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @ApiOperation({ summary: "Gửi snapshot bất biến để kiểm duyệt" })
+  @ApiResponse({ status: 200, description: "Tin chờ duyệt" })
+  submit(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() input: VersionDto,
+  ) {
+    return this.listings.submit(actor.user.id, id, input.version);
+  }
+  @Post(":id/publish")
+  @HttpCode(200)
+  @ApiOperation({
+    summary:
+      "Công khai/cập nhật bản đã duyệt; renew=true để gia hạn sau hết hạn",
+  })
+  @ApiResponse({ status: 200, description: "Tin công khai hoặc lỗi hết lượt" })
+  publish(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() input: PublicationDto,
+  ) {
+    return this.listings.publish(actor.user.id, id, input.version, input.renew);
+  }
+  @Post(":id/:action")
+  @HttpCode(200)
+  @ApiOperation({ summary: "Ẩn, hiện lại, nhân bản hoặc lưu trữ tin" })
+  @ApiResponse({ status: 200, description: "Kết quả thao tác" })
+  action(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("action") action: string,
+    @Body() input: VersionDto,
+  ) {
+    if (!["archive", "hide", "resume", "copy"].includes(action))
+      throw new BadRequestException("Unsupported listing action");
+    return this.listings.action(
+      actor.user.id,
+      id,
+      input.version,
+      action as "archive" | "hide" | "resume" | "copy",
+    );
+  }
+}
+@ApiTags("Landlord media")
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("LANDLORD")
+@Controller("landlord/media")
+export class MediaController {
+  constructor(private readonly media: MediaService) {}
+  @Post()
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Tái sử dụng tệp hoặc cấp URL upload R2 trong 5 phút",
+  })
+  @ApiResponse({
+    status: 201,
+    description: "Asset ID, URL upload hoặc asset đã có",
+  })
+  create(@CurrentUser() a: AuthPrincipal, @Body() b: UploadDto) {
+    return this.media.create(a.user.id, b);
+  }
+  @Post(":id/complete")
+  @HttpCode(202)
+  @ApiOperation({
+    summary: "Đưa media vào queue xác thực; gọi lại không tạo job trùng",
+  })
+  @ApiResponse({
+    status: 202,
+    description: "Đã tiếp nhận; worker xác thực bất đồng bộ",
+  })
+  complete(
+    @CurrentUser() a: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.media.complete(a.user.id, id);
+  }
+  @Get()
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Đọc trạng thái tối đa 10 tệp trong một lần" })
+  @ApiResponse({
+    status: 200,
+    description: "Metadata media thuộc tài khoản hiện tại",
+  })
+  batch(@CurrentUser() actor: AuthPrincipal, @Query() query: MediaBatchDto) {
+    return this.media.batch(actor.user.id, [...new Set(query.ids.split(","))]);
+  }
+  @Get(":id")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "Đọc trạng thái từ DB, không HEAD/GET R2 để kiểm tra",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Metadata và URL preview khi READY",
+  })
+  get(
+    @CurrentUser() a: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.media.get(a.user.id, id);
+  }
+}
+@ApiTags("Listing moderation")
+@ApiBearerAuth()
+@UseGuards(JwtAuthGuard, RolesGuard)
+@Roles("ADMIN")
+@Controller("admin/listings")
+export class ModerationController {
+  constructor(private readonly listings: ListingsService) {}
+  @Get()
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Hàng đợi duyệt tin, có phân trang" })
+  @ApiResponse({ status: 200, description: "Phiên bản chờ duyệt" })
+  queue(@Query() p: ModerationQueryDto) {
+    return this.listings.queue(p);
+  }
+  @Get(":id")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Snapshot và media thật của bản gửi duyệt" })
+  @ApiResponse({
+    status: 200,
+    description: "Snapshot không phụ thuộc bản nháp hiện tại",
+  })
+  review(@Param("id", new ParseUUIDPipe()) id: string) {
+    return this.listings.review(id);
+  }
+  @Post(":id/decision")
+  @HttpCode(200)
+  @ApiOperation({
+    summary: "Ghi quyết định theo revision và 6 nhóm kiểm duyệt",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Quyết định; 409 nếu revision đã được xử lý",
+  })
+  decide(
+    @CurrentUser() a: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+    @Body() b: DecisionDto,
+  ) {
+    return this.listings.decide(a.user.id, id, b);
+  }
+}
+
+@ApiTags("Public rentals")
+@Controller("rentals")
+export class PublicListingsController {
+  constructor(private readonly rentals: PublicListingsService) {}
+  @Get()
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "Tìm tin đã duyệt và công khai, có phân trang/bán kính",
+  })
+  @ApiResponse({ status: 200, description: "Summary list và meta" })
+  list(@Query() q: PublicQueryDto) {
+    return this.rentals.list(q);
+  }
+  @Get("areas")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Số tin công khai theo khu vực" })
+  @ApiResponse({ status: 200, description: "Các khu vực có tin" })
+  areas() {
+    return this.rentals.areas();
+  }
+  @Get("facets")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({ summary: "Số tin theo loại hình và bộ lọc hiện tại" })
+  @ApiResponse({ status: 200, description: "Số lượng theo loại hình" })
+  facets(@Query() q: PublicQueryDto) {
+    return this.rentals.facets(q);
+  }
+  @Get(":id")
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary: "Chi tiết bản công khai, không lộ địa chỉ riêng hoặc liên hệ",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Chi tiết tin; 404 nếu đã ẩn/hết hạn",
+  })
+  detail(@Param("id", new ParseUUIDPipe()) id: string) {
+    return this.rentals.detail(id);
+  }
+}

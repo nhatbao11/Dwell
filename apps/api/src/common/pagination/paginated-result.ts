@@ -6,6 +6,7 @@ export class PaginatedResult<T> {
       limit: number;
       total: number;
       totalPages: number;
+      counts?: Record<string, number>;
     },
   ) {}
 }

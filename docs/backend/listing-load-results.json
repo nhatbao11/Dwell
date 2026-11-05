@@ -1,0 +1,177 @@
+{
+  "environment": {
+    "scope": "Local single API instance, PostgreSQL/PostGIS in Docker, VERCEL=1 pool max=3",
+    "http": "Public controller, validation and response interceptor; no global auth/rate limiting, CDN, real R2, browser render or worker load",
+    "workload": "500 requests each at concurrency 20/50/100; five repeated URLs: newest, price sort, one detail, areas, facets; cache/coalescing friendly burst, not a soak test"
+  },
+  "dataset": {
+    "listings": 3000,
+    "revisions": 36000,
+    "descriptionCharacters": 6000,
+    "samples": 7
+  },
+  "reads": {
+    "moderation": {
+      "medianMs": 17.11,
+      "rawStatements": 1,
+      "rows": 20,
+      "total": 3000,
+      "plans": [
+        {
+          "executionMs": 14.077,
+          "sharedHits": 1176,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revision_latest_cover_idx",
+            "listing_revisions_pkey",
+            "listings_pkey",
+            "users_created_at_id_idx"
+          ]
+        }
+      ]
+    },
+    "moderation_search": {
+      "medianMs": 60.4,
+      "rawStatements": 1,
+      "rows": 20,
+      "total": 300,
+      "plans": [
+        {
+          "executionMs": 58.334,
+          "sharedHits": 10177,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revision_latest_cover_idx",
+            "listing_revisions_pkey",
+            "listing_revisions_id_listing_id_key",
+            "listings_pkey",
+            "users_created_at_id_idx"
+          ]
+        }
+      ]
+    },
+    "public_newest": {
+      "medianMs": 12.86,
+      "rawStatements": 1,
+      "rows": 12,
+      "total": 3000,
+      "plans": [
+        {
+          "executionMs": 13.448,
+          "sharedHits": 891,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revisions_pkey",
+            "listing_revisions_id_listing_id_key"
+          ]
+        }
+      ]
+    },
+    "public_price": {
+      "medianMs": 5.45,
+      "rawStatements": 1,
+      "rows": 12,
+      "total": 201,
+      "plans": [
+        {
+          "executionMs": 4.48,
+          "sharedHits": 1796,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revision_rent_idx",
+            "listings_pkey",
+            "rooms_pkey",
+            "listing_revisions_id_listing_id_key"
+          ]
+        }
+      ]
+    },
+    "public_geo": {
+      "medianMs": 67.41,
+      "rawStatements": 1,
+      "rows": 12,
+      "total": 904,
+      "plans": [
+        {
+          "executionMs": 81.391,
+          "sharedHits": 17806,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revisions_pkey",
+            "listings_pkey",
+            "listing_revisions_id_listing_id_key"
+          ]
+        }
+      ]
+    },
+    "public_geo_selective": {
+      "medianMs": 24.34,
+      "rawStatements": 1,
+      "rows": 12,
+      "total": 90,
+      "plans": [
+        {
+          "executionMs": 15.493,
+          "sharedHits": 1044,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revision_location_idx",
+            "listings_pkey",
+            "users_created_at_id_idx",
+            "rooms_pkey",
+            "listing_revisions_id_listing_id_key"
+          ]
+        }
+      ]
+    },
+    "owner": {
+      "medianMs": 33.86,
+      "rawStatements": 1,
+      "rows": 20,
+      "total": 3000,
+      "plans": [
+        {
+          "executionMs": 28.257,
+          "sharedHits": 9698,
+          "sharedReads": 0,
+          "indexes": [
+            "listing_revisions_listing_id_revision_key",
+            "listings_pkey"
+          ]
+        }
+      ]
+    }
+  },
+  "httpLoad": [
+    {
+      "concurrency": 20,
+      "requests": 500,
+      "errors": 0,
+      "errorStatuses": {},
+      "requestsPerSecond": 495,
+      "p50Ms": 36.06,
+      "p95Ms": 70.27,
+      "databaseQueries": 114
+    },
+    {
+      "concurrency": 50,
+      "requests": 500,
+      "errors": 0,
+      "errorStatuses": {},
+      "requestsPerSecond": 728,
+      "p50Ms": 55,
+      "p95Ms": 158.79,
+      "databaseQueries": 70
+    },
+    {
+      "concurrency": 100,
+      "requests": 500,
+      "errors": 0,
+      "errorStatuses": {},
+      "requestsPerSecond": 777,
+      "p50Ms": 76.18,
+      "p95Ms": 548.31,
+      "databaseQueries": 58
+    }
+  ]
+}

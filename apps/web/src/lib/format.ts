@@ -1,4 +1,5 @@
-export function formatMoney(amount: number): string {
+export function formatMoney(amount: number | null): string {
+  if (amount === null) return 'Chưa cung cấp';
   return `${new Intl.NumberFormat('vi-VN').format(amount)} đ`;
 }
 

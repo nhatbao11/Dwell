@@ -12,7 +12,16 @@ const labels: Record<RentalPhotoCategory, string> = {
   ENTRANCE: 'Lối vào',
 };
 
-export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: string }) {
+export function RoomGallery({
+  photos,
+  title,
+  video,
+}: {
+  photos: RentalPhoto[];
+  title: string;
+  video?: { url: string } | null;
+}) {
+  const [showVideo, setShowVideo] = useState(false);
   const [category, setCategory] = useState<RentalPhotoCategory | 'ALL'>('ALL');
   const [photoId, setPhotoId] = useState(photos[0].id);
   const dialog = useRef<HTMLDialogElement>(null);
@@ -24,6 +33,7 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
   const secondary = filtered.filter((item) => item.id !== photo.id).slice(0, 4);
   const categories = [...new Set(photos.map((item) => item.category))];
   function open(id: string) {
+    setShowVideo(false);
     setPhotoId(id);
     dialog.current?.showModal();
   }
@@ -44,6 +54,7 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
           onClick={() => open(photo.id)}
         >
           <Image
+            unoptimized
             src={photo.src}
             alt={photo.alt}
             fill
@@ -70,6 +81,7 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
                 aria-label={`Xem ảnh: ${item.alt}`}
               >
                 <Image
+                  unoptimized
                   src={item.src}
                   alt={item.alt}
                   fill
@@ -115,17 +127,34 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
               {labels[value]}
             </button>
           ))}
+          {video && (
+            <button
+              type="button"
+              className="gallery-filter border-border text-muted"
+              onClick={() => {
+                setShowVideo(true);
+                dialog.current?.showModal();
+              }}
+            >
+              Video
+            </button>
+          )}
         </div>
         <p className="flex items-start gap-1.5 text-caption text-muted">
           <Info size={14} className="mt-1 shrink-0" />
-          Ảnh minh họa; nhãn khu vực chưa được xác minh.
+          Ảnh do chủ nhà cung cấp; nhãn khu vực chưa được xác minh.
         </p>
       </div>
       <dialog
         ref={dialog}
         aria-labelledby={dialogTitle}
         className="gallery-dialog"
+        onClose={() => {
+          dialog.current?.querySelector('video')?.pause();
+          setShowVideo(false);
+        }}
         onKeyDown={(event) => {
+          if (showVideo) return;
           if (event.key === 'ArrowRight') {
             event.preventDefault();
             move(1);
@@ -151,14 +180,27 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
           </button>
         </div>
         <div className="relative flex h-[55dvh] items-center justify-center sm:h-[65dvh]">
-          <Image
-            src={photo.src}
-            alt={photo.alt}
-            fill
-            sizes="(max-width: 767px) 100vw, 1200px"
-            className="object-contain"
-          />
-          {filtered.length > 1 && (
+          {showVideo && video ? (
+            <video
+              src={video.url}
+              controls
+              preload="none"
+              poster={photos[0].src}
+              playsInline
+              aria-label={`Video ${title}`}
+              className="h-full w-full object-contain"
+            />
+          ) : (
+            <Image
+              unoptimized
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              sizes="(max-width: 767px) 100vw, 1200px"
+              className="object-contain"
+            />
+          )}
+          {!showVideo && filtered.length > 1 && (
             <>
               <button
                 type="button"
@@ -181,13 +223,13 @@ export function RoomGallery({ photos, title }: { photos: RentalPhoto[]; title: s
         </div>
         <div className="flex flex-col justify-between gap-2 p-4 text-label text-white/80 sm:flex-row">
           <p>
-            {photo.alt}
+            {showVideo ? 'Video do chủ nhà cung cấp' : photo.alt}
             <span className="mt-1 block text-caption text-white/65">
-              Ảnh: {photo.credit} · Hình minh họa
+              {!showVideo && `Ảnh: ${photo.credit}`}
             </span>
           </p>
           <p className="shrink-0 tabular-nums">
-            Ảnh {currentIndex + 1}/{filtered.length}
+            {!showVideo && `Ảnh ${currentIndex + 1}/${filtered.length}`}
           </p>
         </div>
       </dialog>

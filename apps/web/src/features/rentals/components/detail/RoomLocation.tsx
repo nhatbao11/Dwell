@@ -16,6 +16,7 @@ export function RoomLocation({ room }: { room: RentalListingDetail }) {
         <>
           <div className="relative mt-4 aspect-[16/7] overflow-hidden rounded-xl bg-surface">
             <Image
+              unoptimized
               src={room.areaImage.src}
               alt={room.areaImage.alt}
               fill

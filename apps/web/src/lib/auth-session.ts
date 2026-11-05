@@ -254,11 +254,11 @@ async function fetchAccessJson<T>(
   path: string,
   method: 'GET' | 'PUT' | 'DELETE' | 'PATCH' | 'POST',
   body?: unknown,
-  options?: { deferRefresh?: boolean; signal?: AbortSignal },
+  options?: { deferRefresh?: boolean; signal?: AbortSignal; resource?: string },
 ): Promise<{ res: Response; json: ApiResponse<T> }> {
   let res: Response;
   try {
-    res = await fetch(`/api/auth/access/users${path}`, {
+    res = await fetch(`/api/auth/access/${options?.resource || 'users'}${path}`, {
       method,
       credentials: 'same-origin',
       cache: 'no-store',
@@ -304,7 +304,11 @@ export function accessRequest<T>(
   path = '',
   method: 'GET' | 'PUT' | 'DELETE' | 'PATCH' | 'POST' = 'GET',
   body?: unknown,
-  options?: { signal?: AbortSignal },
+  options?: {
+    signal?: AbortSignal;
+    cache?: boolean;
+    resource?: 'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings';
+  },
 ): Promise<ApiResponse<T>> {
   if (method !== 'GET') {
     const epochAtStart = authEpoch;
@@ -313,6 +317,7 @@ export function accessRequest<T>(
       if (hasSessionChanged(epochAtStart)) throwSessionChangedError();
       const { res, json } = await fetchAccessJson<T>(path, method, body, {
         signal: options?.signal,
+        resource: options?.resource,
       });
       invalidateAccessAcrossTabs();
       if (hasSessionChanged(epochAtStart)) throwSessionChangedError();
@@ -338,6 +343,7 @@ export function accessRequest<T>(
     if (hasSessionChanged(epochAtStart)) throwSessionChangedError();
     let { res, json } = await fetchAccessJson<T>(path, 'GET', undefined, {
       deferRefresh: true,
+      resource: options?.resource,
       signal,
     });
     if (res.status === 401) {
@@ -352,6 +358,7 @@ export function accessRequest<T>(
       if (hasSessionChanged(epochAtStart)) throwSessionChangedError();
       ({ res, json } = await fetchAccessJson<T>(path, 'GET', undefined, {
         deferRefresh: true,
+        resource: options?.resource,
         signal,
       }));
       if (res.status === 401 && !refreshedBySelf) {
@@ -362,6 +369,7 @@ export function accessRequest<T>(
         if (hasSessionChanged(epochAtStart)) throwSessionChangedError();
         ({ res, json } = await fetchAccessJson<T>(path, 'GET', undefined, {
           deferRefresh: true,
+          resource: options?.resource,
           signal,
         }));
       }
@@ -383,8 +391,12 @@ export function accessRequest<T>(
   };
 
   // UI cache is scoped to the authenticated account; HTTP responses remain no-store.
-  return state.session && transitioning === 0 && !signingOut
-    ? accessCache.read(`${state.session.id}:${path}`, performGet, options?.signal)
+  return state.session && transitioning === 0 && !signingOut && options?.cache !== false
+    ? accessCache.read(
+        `${state.session.id}:${options?.resource || 'users'}:${path}`,
+        performGet,
+        options?.signal,
+      )
     : performGet(options?.signal);
 }
 

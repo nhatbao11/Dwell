@@ -117,8 +117,8 @@ export function LandlordShell({ children }: { children: ReactNode }) {
               className="h-7 w-auto"
             />
             <p className="max-w-xl text-caption text-muted sm:text-right">
-              Bản dựng giao diện · Tin đăng, lượt xem và liên hệ là dữ liệu mẫu, chưa được xác minh.
-              Thay đổi chỉ dùng để xem trước.
+              Tin đăng được lưu vào tài khoản. Thống kê lượt xem và liên hệ chưa được kết nối. Thay
+              đổi chỉ dùng để xem trước.
             </p>
           </footer>
         </div>

@@ -19,6 +19,10 @@ model User {
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
   disabledAt      DateTime?     @map("disabled_at") @db.Timestamptz(3)
+  properties Property[]
+  ownedListings Listing[]
+  mediaAssets MediaAsset[]
+  listingGrant ListingGrant?
   passwordResets PasswordReset[]
   sessions        AuthSession[]
   roles           UserRole[]
@@ -111,4 +115,140 @@ model PasswordReset {
   @@index([userId, createdAt(sort: Desc)])
   @@map("password_resets")
   @@schema("dwell")
+}
+
+model Listing {
+  roomId String? @unique @map("room_id") @db.Uuid
+  room Room? @relation(fields: [roomId], references: [id], onDelete: Restrict)
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  version Int @default(1)
+  draft Json
+  media Json @default("[]")
+  cover Int @default(0)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  revisions ListingRevision[]
+  publications ListingPublication[]
+  @@index([ownerId, updatedAt(sort: Desc), id(sort: Desc)])
+  @@map("listings")
+  @@schema("dwell")
+}
+// Latest-revision covering and JSON numeric-price indexes are maintained in
+// 202611050001_listing_read_indexes (Prisma cannot express INCLUDE/JSON indexes).
+model ListingRevision {
+  id String @id @default(uuid()) @db.Uuid
+  listingId String @map("listing_id") @db.Uuid
+  revision Int
+  draft Json
+  media Json
+  cover Int
+  latitude Float
+  longitude Float
+  status String @default("pending") @db.VarChar(30)
+  checks String[] @default([])
+  reason String?
+  decidedBy String? @map("decided_by") @db.Uuid
+  decidedAt DateTime? @map("decided_at") @db.Timestamptz(3)
+  submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(3)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  publications ListingPublication[]
+  @@unique([listingId, revision])
+  @@unique([id, listingId])
+  @@index([status, submittedAt])
+  @@map("listing_revisions")
+  @@schema("dwell")
+}
+model ListingPublication {
+  id String @id @default(uuid()) @db.Uuid
+  listingId String @map("listing_id") @db.Uuid
+  revisionId String @map("revision_id") @db.Uuid
+  status String @default("ACTIVE") @db.VarChar(20)
+  startsAt DateTime @default(now()) @map("starts_at") @db.Timestamptz(3)
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  revision ListingRevision @relation(fields: [revisionId, listingId], references: [id, listingId], onDelete: Restrict)
+  usage ListingUsage?
+  @@index([status, expiresAt])
+  @@map("listing_publications")
+  @@schema("dwell")
+}
+model ListingGrant {
+  userId String @id @map("user_id") @db.Uuid
+  quantity Int @default(3)
+  consumed Int @default(0)
+  campaign String @default("landlord-welcome-v1")
+  user User @relation(fields: [userId], references: [id], onDelete: Restrict)
+  usages ListingUsage[]
+  @@map("listing_grants")
+  @@schema("dwell")
+}
+model ListingUsage {
+  publicationId String @id @map("publication_id") @db.Uuid
+  userId String @map("user_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  publication ListingPublication @relation(fields: [publicationId], references: [id], onDelete: Restrict)
+  grant ListingGrant @relation(fields: [userId], references: [userId], onDelete: Restrict)
+  @@map("listing_usages")
+  @@schema("dwell")
+}
+model MediaAsset {
+  id String @id @default(uuid()) @db.Uuid
+  ownerId String @map("owner_id") @db.Uuid
+  stagingKey String @unique @map("staging_key")
+  // Retained read-only for an explicitly reviewed migration of former private objects.
+  legacyStorageKey String? @map("storage_key")
+  // Canonical optimized object in R2_BUCKET; the existing DB column is reused.
+  mediaKey String? @map("public_key")
+  thumbnailKey String? @map("thumbnail_key")
+  storedBytes Int @default(0) @map("stored_bytes")
+  stagingDeletedAt DateTime? @map("staging_deleted_at") @db.Timestamptz(3)
+  kind String @db.VarChar(10)
+  mime String @db.VarChar(60)
+  size Int
+  name String @db.VarChar(200)
+  status String @default("PENDING") @db.VarChar(20)
+  width Int?
+  height Int?
+  seconds Float?
+  fingerprint String?
+  expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
+  @@index([ownerId, createdAt])
+  @@map("media_assets")
+  @@schema("dwell")
+}
+
+model Property {
+ id String @id @default(uuid()) @db.Uuid
+ landlordId String @map("landlord_id") @db.Uuid
+ address String
+ ward String
+ district String
+ province String
+ latitude Float
+ longitude Float
+ location Unsupported("geometry(Point,4326)")?
+ owner User @relation(fields: [landlordId], references: [id], onDelete: Restrict)
+ rooms Room[]
+ @@map("properties")
+ @@schema("dwell")
+}
+model Room {
+ id String @id @default(uuid()) @db.Uuid
+ propertyId String @map("property_id") @db.Uuid
+ roomNumber String @map("room_number")
+ status String @default("AVAILABLE") @db.VarChar(20)
+ areaSqm Decimal @map("area_sqm") @db.Decimal(10,2)
+ basePriceMonthly Decimal @map("base_price_monthly") @db.Decimal(14,0)
+ depositAmount Decimal? @map("deposit_amount") @db.Decimal(14,0)
+ maxTenants Int @map("max_tenants")
+ property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
+ listing Listing?
+ @@unique([propertyId, roomNumber])
+ @@map("rooms")
+ @@schema("dwell")
 }

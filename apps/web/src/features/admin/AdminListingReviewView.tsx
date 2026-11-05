@@ -14,20 +14,15 @@ import { adminDate, adminMoney, MODERATION_LABELS } from './config';
 import { REVIEW_GROUPS } from './operations-config';
 import type { ModerationState } from './types';
 import type { ListingReviewDraft } from './operations-types';
-const images = [
-  '/images/rooms/studio-loft-bedroom.jpg',
-  '/images/rooms/studio-dining.jpg',
-  '/images/rooms/studio-kitchen.jpg',
-  '/images/student-room.jpg',
-  '/images/rooms/studio-bathroom.jpg',
-  '/images/metro-studio.jpg',
-];
 export function AdminListingReviewView({ listingId }: { listingId: string }) {
-  const { listings, users, moderate, audit } = useAdmin();
+  const { listings, users, moderate, audit, listingReviews, moderationError, moderationLoading } =
+    useAdmin();
   const { reviews, saveReview } = useOperations();
   const { notify } = useToast();
   const listing = listings.find((l) => l.id === listingId);
-  const draft = reviews[listingId] ?? {
+  const real = listingReviews[listingId];
+  const reviewKey = `${listingId}:${real?.revision || 0}`;
+  const draft = reviews[reviewKey] ?? {
     groups: Array.from({ length: 6 }, () => 'unchecked' as const),
     note: '',
   };
@@ -38,25 +33,30 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
   if (!listing)
     return (
       <EmptyState
-        title="Không tìm thấy tin đăng"
-        description="Quay lại hàng đợi để chọn tin đăng mẫu khác."
+        title={moderationLoading ? 'Đang tải tin đăng…' : 'Không tải được tin đăng'}
+        description={moderationError || 'Quay lại hàng đợi để chọn tin đăng khác.'}
       />
     );
   const owner = users.find((u) => u.id === listing.ownerId);
-  const editable = ['pending', 'changes_requested'].includes(listing.status);
+  const editable = listing.status === 'pending';
   const passed = draft.groups.filter((s) => s === 'pass').length;
   const changes = draft.groups.filter((s) => s === 'changes').length;
   const unchecked = 6 - passed - changes;
-  const shortVideo = listingId === 'LST-000927';
-  const duration = shortVideo ? 29 : 30;
-  const gallery = [listing.image.src, ...images.filter((src) => src !== listing.image.src)].slice(
-    0,
-    6,
-  );
+  const video = real?.assets.find((a) => a.kind === 'VIDEO');
+  const duration = video?.seconds || 0;
+  const shortVideo = duration < 30;
+  const gallery = real
+    ? real.media
+        .filter((m) => m.slot !== 'video')
+        .flatMap((m) => {
+          const a = real.assets.find((a) => a.id === m.assetId);
+          return a?.url ? [a.url] : [];
+        })
+    : [];
   function update(value: Partial<ListingReviewDraft>) {
-    saveReview(listingId, { ...draft, ...value });
+    saveReview(reviewKey, { ...draft, ...value });
   }
-  function submit(e: FormEvent) {
+  async function submit(e: FormEvent) {
     e.preventDefault();
     if (!decision) return;
     if (reason.trim().length < 10) {
@@ -71,13 +71,14 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
       setError('Đánh dấu ít nhất một nhóm cần sửa.');
       return;
     }
-    moderate(
-      listingId,
-      decision,
-      `${reason.trim()}\nChecklist: ${REVIEW_GROUPS.map((g, i) => `${g}: ${{ unchecked: 'Chưa kiểm tra', pass: 'Đạt', changes: 'Cần sửa' }[draft.groups[i]]}`).join('; ')}${draft.note.trim() ? `\nGhi chú nội bộ: ${draft.note.trim()}` : ''}`,
-    );
+    try {
+      await moderate(listingId, decision, reason.trim(), draft.groups);
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không ghi nhận được quyết định.');
+      return;
+    }
     setDecision(null);
-    notify({ message: 'Đã ghi nhận quyết định kiểm duyệt trong bản mẫu.' });
+    notify({ message: 'Đã lưu quyết định kiểm duyệt.' });
   }
   const start = (state: ModerationState) => {
     setReason('');
@@ -97,6 +98,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
       <Panel>
         <div className="flex items-start gap-4 p-5">
           <Image
+            unoptimized
             src={listing.image.src}
             alt={listing.image.alt}
             width={86}
@@ -130,7 +132,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             ['Ngày gửi', adminDate(listing.submittedAt, true)],
             ['Chủ nhà', owner?.fullName ?? ''],
             ['Lần gửi duyệt hiện tại', `Lần ${listing.submissionCount}`],
-            ['Lượt đăng còn lại', '1 lượt (dữ liệu minh họa)'],
+            ['Lượt đăng còn lại', 'Kiểm tra khi công khai'],
           ].map(([k, v]) => (
             <div key={k}>
               <p className="mb-1 text-xs text-muted">{k}</p>
@@ -156,7 +158,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           </Panel>
           <Panel
             title="Thông tin căn nhà"
-            description="Dữ liệu minh họa hồ sơ gửi duyệt."
+            description="Thông tin trong phiên bản đã gửi duyệt."
             footer="Thông tin do người đăng cung cấp."
           >
             <p className="px-5 pt-4 text-sm leading-6">{listing.description}</p>
@@ -164,25 +166,22 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
               rows={[
                 ['Tiêu đề', listing.title],
                 ['Diện tích', `${listing.areaSqm} m²`],
-                ['Số phòng ngủ', '1 phòng ngủ'],
-                ['Số phòng vệ sinh', '1 phòng vệ sinh'],
-                ['Khu bếp', 'Khu bếp riêng'],
-                ['Nội thất', 'Nội thất cơ bản'],
+                ['Số phòng ngủ', 'Chưa cung cấp'],
+                ['Số phòng vệ sinh', real?.draft.bathroom || 'Chưa cung cấp'],
+                ['Khu bếp', real?.draft.kitchen || 'Chưa cung cấp'],
+                ['Nội thất', real?.draft.furnishing || 'Chưa cung cấp'],
               ]}
             />
             <div className="flex flex-wrap gap-2 p-5">
-              {['Máy lạnh', 'Internet', 'Gửi xe', 'Máy nước nóng'].map((a) => (
+              {(real?.draft.equipment || []).map((a) => (
                 <Badge key={a}>{a}</Badge>
               ))}
             </div>
           </Panel>
-          <Panel
-            title="Hình ảnh và video"
-            footer="Ảnh trong bản dựng được dùng để minh họa bố cục; chưa đối chiếu với căn nhà thật."
-          >
+          <Panel title="Hình ảnh và video" footer="Ảnh và video do chủ nhà cung cấp.">
             <div className="space-y-3 p-5">
               <div className="flex flex-wrap gap-2 text-xs">
-                <Badge tone="info">6 ảnh</Badge>
+                <Badge tone="info">{gallery.length} ảnh</Badge>
                 <Badge tone={shortVideo ? 'warning' : 'info'}>Video 00:{duration}</Badge>
                 <span className="text-muted">Tối thiểu 5 ảnh và video tổng quan 30 giây.</span>
               </div>
@@ -196,6 +195,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                     onClick={() => setMedia(src)}
                   >
                     <Image
+                      unoptimized
                       src={src}
                       alt={`Ảnh minh họa căn nhà ${i + 1}`}
                       fill
@@ -212,12 +212,16 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
               </div>
               <div className="flex items-center gap-3 rounded-lg border border-border p-3">
                 <div className="relative flex h-16 w-24 items-center justify-center overflow-hidden rounded bg-slate-100">
-                  <Play size={22} />
+                  {video?.url ? (
+                    <video src={video.url} controls preload="none" className="h-full w-full" />
+                  ) : (
+                    <Play size={22} />
+                  )}
                 </div>
                 <div>
                   <p className="text-sm font-medium">Video tổng quan · 00:{duration}</p>
                   <p className="mt-1 text-xs text-muted">
-                    Hồ sơ minh họa thời lượng, chưa đính kèm tệp phát video.
+                    Video đã qua kiểm tra định dạng và thời lượng.
                   </p>
                 </div>
               </div>
@@ -237,13 +241,16 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             <DetailRows
               rows={[
                 ['Tiền thuê /tháng', adminMoney(listing.basePriceMonthly)],
-                ['Tiền cọc · 1 tháng', adminMoney(listing.basePriceMonthly)],
-                ['Phí quản lý /tháng', '200.000 đ'],
-                ['Điện · theo sử dụng', '3.800 đ/kWh'],
-                ['Nước /người/tháng', '100.000 đ'],
-                ['Gửi xe /xe/tháng', '100.000 đ'],
-                ['Phí dịch vụ /tháng', '100.000 đ'],
-                ['Phí khác', 'Chưa cung cấp'],
+                [
+                  'Tiền cọc',
+                  real?.draft.deposit ? adminMoney(Number(real.draft.deposit)) : 'Chưa cung cấp',
+                ],
+                ...(real?.draft.fees || []).map((f): [string, string] => [
+                  f.name + ' · ' + f.unit,
+                  f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'
+                    ? 'Chưa cung cấp'
+                    : adminMoney(Number(f.amount)),
+                ]),
               ]}
             />
             <div className="m-5 rounded-lg bg-slate-50 p-3">
@@ -251,10 +258,18 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                 <span>
                   Chi phí cố định đã biết{' '}
                   <span className="block text-xs text-muted">
-                    Minh họa cho 1 người, 1 xe; chưa gồm điện, cọc.
+                    Theo các khoản phí cố định đã khai báo; chưa gồm điện và cọc.
                   </span>
                 </span>
-                <strong>{adminMoney(listing.basePriceMonthly + 500000)}/tháng</strong>
+                <strong>
+                  {adminMoney(
+                    listing.basePriceMonthly +
+                      (real?.draft.fees || [])
+                        .filter((f) => f.mode === 'FIXED')
+                        .reduce((sum, f) => sum + Number(f.amount), 0),
+                  )}
+                  /tháng
+                </strong>
               </div>
             </div>
           </Panel>
@@ -264,10 +279,15 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           >
             <DetailRows
               rows={[
-                ['Thời hạn thuê', 'Tối thiểu 6 tháng'],
-                ['Nhận phòng từ', '05/11/2026'],
-                ['Số người ở', 'Tối đa 2 người'],
-                ['Quy định', 'Không nuôi thú cưng · Không hút thuốc trong nhà · Giờ giấc tự do'],
+                ['Thời hạn thuê', `Tối thiểu ${real?.draft.minLease || '—'} tháng`],
+                ['Nhận phòng từ', real?.draft.availableDate || 'Có thể nhận ngay'],
+                ['Số người ở', `Tối đa ${real?.draft.maxTenants || '—'} người`],
+                [
+                  'Quy định',
+                  [real?.draft.pets, real?.draft.smoking, real?.draft.curfew]
+                    .filter(Boolean)
+                    .join(' · '),
+                ],
                 ['Thông tin bổ sung', 'Chưa cung cấp'],
               ]}
             />
@@ -311,7 +331,6 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                 <strong>Chủ nhà gửi tin · Lần {listing.submissionCount}</strong>
                 <p className="mt-1 text-xs text-muted">
                   {adminDate(listing.submittedAt, true)} · Hệ thống · Trạng thái ban đầu của hồ sơ
-                  mẫu
                 </p>
               </div>
             </div>
@@ -376,7 +395,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
               disabled={!editable || passed !== 6 || shortVideo}
               onClick={() => start('approved')}
             >
-              Phê duyệt & xuất bản
+              Phê duyệt tin
             </button>
             <button
               className="admin-button w-full"
@@ -407,7 +426,10 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           onClose={() => setDecision(null)}
         >
           <form className="space-y-4" onSubmit={submit}>
-            <Alert>Quyết định và checklist được ghi vào lịch sử dữ liệu mẫu.</Alert>
+            <Alert>
+              Quyết định và checklist được lưu vào phiên bản gửi duyệt. Chủ nhà công khai tin sau
+              khi được phê duyệt.
+            </Alert>
             <label className="block text-sm">
               Nhận xét / lý do *
               <textarea

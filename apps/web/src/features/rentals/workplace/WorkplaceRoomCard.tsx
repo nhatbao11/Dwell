@@ -52,6 +52,7 @@ export function WorkplaceRoomCard({
           aria-label={`Chọn ${listing.title} trên bản đồ`}
         >
           <Image
+            unoptimized
             src={listing.image.src}
             alt={listing.image.alt}
             fill

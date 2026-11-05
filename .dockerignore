@@ -1,0 +1,12 @@
+**/node_modules
+**/dist
+**/.next
+**/.env
+**/.env.*
+**/.certs
+.git
+.aws
+.codex
+.agents
+**/coverage
+**/*.log

@@ -39,6 +39,8 @@ src/
 ├── generated/prisma/       # Output sinh từ schema; không sửa hoặc commit
 └── modules/
     ├── auth/               # Đăng ký, đăng nhập, phiên, DTO, guard, decorator
+    ├── access/             # Quản trị người dùng và vai trò
+    ├── listings/           # Tin chủ nhà, media, kiểm duyệt và tìm phòng
     └── health/             # Controller, module và DTO tài liệu liveness
 prisma/
 ├── schema.prisma           # Mô hình DB
@@ -51,18 +53,23 @@ Health trả `{ success: true, data: { status: "ok" } }` để công cụ giám 
 
 ## API và database
 
-| Endpoint dưới `/api/v1`      | Chức năng                                                  |
-| ---------------------------- | ---------------------------------------------------------- |
-| `POST /auth/register`        | Tạo tài khoản TENANT hoặc LANDLORD                         |
-| `POST /auth/login`           | Đăng nhập email/password, cấp access/refresh JWT           |
-| `GET /auth/me`               | Đọc tài khoản và vai trò hiện tại; cần Bearer access token |
-| `POST /auth/refresh`         | Đổi refresh token một lần lấy cặp token mới                |
-| `POST /auth/logout`          | Thu hồi phiên hiện tại; cần Bearer access token            |
-| `POST /auth/forgot-password` | Đưa yêu cầu đặt lại mật khẩu vào hàng đợi Redis/BullMQ     |
-| `POST /auth/reset-password`  | Đặt mật khẩu mới bằng token một lần và thu hồi phiên cũ    |
-| `GET /health`                | HTTP liveness công khai                                    |
+| Endpoint dưới `/api/v1`      | Chức năng                                                        |
+| ---------------------------- | ---------------------------------------------------------------- |
+| `POST /auth/register`        | Tạo tài khoản TENANT hoặc LANDLORD                               |
+| `POST /auth/login`           | Đăng nhập email/password, cấp access/refresh JWT                 |
+| `GET /auth/me`               | Đọc tài khoản và vai trò hiện tại; cần Bearer access token       |
+| `POST /auth/refresh`         | Đổi refresh token một lần lấy cặp token mới                      |
+| `POST /auth/logout`          | Thu hồi phiên hiện tại; cần Bearer access token                  |
+| `POST /auth/forgot-password` | Đưa yêu cầu đặt lại mật khẩu vào hàng đợi Redis/BullMQ           |
+| `POST /auth/reset-password`  | Đặt mật khẩu mới bằng token một lần và thu hồi phiên cũ          |
+| `GET /health`                | HTTP liveness công khai                                          |
+| `/admin/users`               | Quản lý người dùng, quyền và lịch sử; yêu cầu ADMIN              |
+| `/landlord/listings`         | Nháp, gửi duyệt, công khai, ẩn/hiện và lưu trữ; yêu cầu LANDLORD |
+| `/landlord/media`            | Cấp URL upload và trạng thái xử lý media thuộc chủ nhà           |
+| `/admin/listings`            | Hàng đợi, chi tiết snapshot và quyết định kiểm duyệt             |
+| `/rentals`                   | Danh sách phân trang, facets, khu vực và chi tiết tin công khai  |
 
-Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
+Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`; module listings bổ sung `listings`, `listing_revisions`, `listing_publications`, `listing_grants`, `listing_usages`, `media_assets`, `properties`, `rooms` và PostGIS. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
 
 Access token hạn 15 phút; phiên có hạn cố định 7 ngày. Refresh không kéo dài hạn phiên. Dùng lại refresh token cũ sẽ thu hồi phiên đó; client phải tuần tự hóa refresh. Guard kiểm tra phiên, tài khoản và vai trò trong DB.
 
@@ -79,7 +86,9 @@ npm run typecheck --workspace=@dwell/api
 npm test --workspace=@dwell/api
 ```
 
-Test runner là `node:test`, dùng `@nestjs/testing` và output đã biên dịch. `pretest` tự build. Test DB chỉ chạy khi có `TEST_DATABASE_URL` trỏ tới database riêng đã migrate; thiếu biến này thì báo skipped. CI có PostgreSQL service riêng. Không dùng Supabase phát triển đang chứa dữ liệu làm test DB.
+Test runner là `node:test`, dùng `@nestjs/testing` và output đã biên dịch. `pretest` tự build. Các file test chạy tuần tự vì cùng dùng fixture DB; các ca kiểm tra cạnh tranh vẫn tạo request đồng thời bên trong test. Test DB chỉ chạy khi có `TEST_DATABASE_URL` trỏ tới database riêng đã migrate; thiếu biến này thì báo skipped. CI có PostgreSQL/PostGIS service riêng. Không dùng Supabase phát triển đang chứa dữ liệu làm test DB.
+
+Media dùng một bucket public cấu hình bằng `R2_BUCKET`; nguồn tạm ở `staging/v2/`, output ổn định ở `media/`. Duyệt/publish/ẩn/hiện chỉ cập nhật DB, không copy file. Media worker chạy riêng: `npm run worker:media --workspace=@dwell/api`, cần R2, Redis, DB và ffmpeg/ffprobe. Có `apps/api/Dockerfile.media`. Worker mới có queue ảnh riêng (2 job) và video/grant cũ (1 job); cần migration `202611050002_media_thumbnails` trước khi chạy bản mới. Ảnh mới có thumbnail 640px; ảnh cũ fallback ảnh lớn. `npm run r2:setup --workspace=@dwell/api` chỉ in kế hoạch; `-- --apply` mới cấu hình bucket. Hai lệnh đều tự build trước khi chạy. API chạy được khi media chưa bật, nhưng không cấp upload grant. Xem bài 08 trước khi cấu hình hoặc triển khai; code/migration trong repo không có nghĩa DB Supabase hay Vercel đã được cập nhật.
 
 ```bash
 npm run build --workspace=@dwell/api
@@ -101,3 +110,11 @@ Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` l
 6. [Đo và tối ưu hiệu năng đọc](../../docs/backend/06-performance.md).
 
 7. [Quên mật khẩu qua email, thử miễn phí và cấu hình Gmail](../../docs/backend/07-password-reset.md).
+
+8. [Tin chủ nhà, kiểm duyệt, R2 và worker media](../../docs/backend/08-landlord-listings.md).
+
+9. [Tối ưu truy vấn tin đăng và benchmark trên DB test](../../docs/backend/09-listing-performance.md).
+
+`npm run perf:listings --workspace=@dwell/api -- --seed` tạo fixture benchmark trên database local riêng được chỉ định bằng `TEST_DATABASE_URL`; bỏ `--seed` để đo lại. Lệnh này tự build trước, không dùng DATABASE_URL ứng dụng và không chấp nhận URL cloud. Không dùng chung DB fixture với integration tests. Xem bài 09 để đọc cách đo và giới hạn.
+
+Bản Word mô tả luồng hiện tại: [08-landlord-listings.docx](../../docs/backend/08-landlord-listings.docx).

@@ -1,39 +1,89 @@
 import { Suspense } from 'react';
 import { FeaturedListingsSkeleton } from '@/features/rentals/components/search/FeaturedListings';
 import {
-  getFeaturedRental,
   getRecentRentals,
   getRentalAreas,
+  searchRentals,
+  RentalDataError,
 } from '@/features/rentals/data/rentals.server';
 import type { RentalSearchParams } from '@/features/rentals/types';
 import { Hero } from './components/Hero';
-import { HomeRentalResults } from './components/HomeRentalResults';
+import { FeaturedListings } from '@/features/rentals/components/search/FeaturedListings';
+import { RentalUnavailable } from '@/features/rentals/components/RentalUnavailable';
+import {
+  parseRentalSearchParams,
+  isRentalSearchActive,
+  getRentalSearchBadges,
+} from '@/features/rentals/utils/search-params';
 import { TransparencySection } from './components/TransparencySection';
 import { LocationsSection } from './components/LocationsSection';
 import { RecentListings } from './components/RecentListings';
 import { HowItWorks } from './components/HowItWorks';
 import { LandlordCTA } from './components/LandlordCTA';
 
-export async function HomePageView({
-  searchParams,
-}: {
-  searchParams: Promise<RentalSearchParams>;
-}) {
-  const [featuredRental, recentRentals, areas] = await Promise.all([
-    getFeaturedRental(),
-    getRecentRentals(),
-    getRentalAreas(),
-  ]);
+async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
+  const query = parseRentalSearchParams(await searchParams);
+  let result;
+  try {
+    result = await searchRentals(query);
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return (
+      <section id="tin-noi-bat" className="page-container section-space">
+        <RentalUnavailable />
+      </section>
+    );
+  }
+  return (
+    <FeaturedListings
+      {...result}
+      active={isRentalSearchActive(query)}
+      badges={getRentalSearchBadges(query)}
+    />
+  );
+}
+async function RecentSection({ transparency = false }: { transparency?: boolean }) {
+  let listings;
+  try {
+    listings = await getRecentRentals();
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return null;
+  }
+  return transparency ? (
+    listings[0] && <TransparencySection listing={listings[0]} />
+  ) : (
+    <RecentListings listings={listings} />
+  );
+}
+async function AreasSection() {
+  let areas;
+  try {
+    areas = await getRentalAreas();
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return null;
+  }
+  return <LocationsSection areas={areas} />;
+}
+
+export function HomePageView({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
   return (
     <>
       <main id="noi-dung">
         <Hero searchParams={searchParams} />
         <Suspense fallback={<FeaturedListingsSkeleton />}>
-          <HomeRentalResults searchParams={searchParams} />
+          <FeaturedSection searchParams={searchParams} />
         </Suspense>
-        {featuredRental && <TransparencySection listing={featuredRental} />}
-        <LocationsSection areas={areas} />
-        <RecentListings listings={recentRentals} />
+        <Suspense fallback={null}>
+          <RecentSection transparency />
+        </Suspense>
+        <Suspense fallback={null}>
+          <AreasSection />
+        </Suspense>
+        <Suspense fallback={null}>
+          <RecentSection />
+        </Suspense>
         <HowItWorks />
         <LandlordCTA />
       </main>

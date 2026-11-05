@@ -12,10 +12,10 @@ const offers = [
   { name: 'Combo 20', price: 349000, count: 20, days: 365 },
 ];
 export function PlansView() {
-  const { listings, snapshot } = useLandlord();
+  const { listings, accountSummary } = useLandlord();
   const [tab, setTab] = useState('usage');
   const pending = listings.filter((l) => l.state === 'pending');
-  const remaining = Math.max(0, 5 - 1 - pending.length);
+  const remaining = accountSummary?.remainingCredits ?? 0;
   return (
     <>
       <PageHeading
@@ -26,21 +26,23 @@ export function PlansView() {
         {[
           {
             title: 'Lượt miễn phí',
-            value: 0,
+            value: remaining,
             icon: Gift,
-            note: 'Đã sử dụng 3/3 lượt được cấp một lần.',
+            note: accountSummary
+              ? `Đã dùng ${accountSummary.usedCredits}/${accountSummary.totalCredits} lượt được cấp một lần.`
+              : 'Đang tải số lượt thực tế.',
           },
           {
             title: 'Lượt đã mua',
-            value: remaining,
+            value: 0,
             icon: Ticket,
-            note: `Gói mẫu 5 lượt: đã dùng 1, dành ${pending.length} lượt chờ duyệt.`,
+            note: 'Chưa kết nối mua lượt và thanh toán.',
           },
           {
             title: 'Tổng lượt có thể sử dụng',
             value: remaining,
             icon: Layers,
-            note: 'Lượt còn lại trong dữ liệu minh họa, chưa kết nối thanh toán.',
+            note: 'Chỉ trừ lượt khi công khai tin thành công.',
           },
         ].map(({ title, value, icon: Icon, note }) => (
           <div key={title} className="rounded-xl border border-border bg-white p-4">
@@ -63,7 +65,7 @@ export function PlansView() {
         ))}
       </div>
       <p className="mt-3 text-caption text-muted">
-        Số liệu mẫu tính đến {snapshot}. Thay đổi trong phiên được phản ánh ở số tin chờ duyệt.
+        Số lượt lấy từ tài khoản. Tin đang chờ duyệt chưa sử dụng lượt đăng.
       </p>
       <div className="mt-8">
         <Panel
@@ -81,8 +83,8 @@ export function PlansView() {
               <p>Tin hết hạn không tự động gia hạn.</p>
             </div>
             <p className="rounded-lg bg-surface p-3 text-caption text-muted">
-              Quy tắc minh họa theo thiết kế. Thời hạn combo là thời gian dùng lượt chưa đăng, không
-              phải thời gian hiển thị tin.
+              Lượt miễn phí được cấp một lần cho mỗi tài khoản. Ẩn tin không hoàn lại lượt đã sử
+              dụng.
             </p>
           </div>
         </Panel>
@@ -141,8 +143,8 @@ export function PlansView() {
       <section className="mt-8">
         <h2 className="mb-4 text-xl font-semibold text-navy">Gói của tôi</h2>
         <Panel
-          title={`Combo 5 · Còn ${remaining} lượt đăng`}
-          description="Hạn sử dụng mẫu: 10/01/2027 · Mã gói C5-2610-0412"
+          title={`Lượt miễn phí · Còn ${remaining} lượt đăng`}
+          description="Lượt chào mừng dành cho tài khoản chủ nhà"
           action={
             <Link href="/landlord/listings/new" className="button-outline text-sm">
               Đăng tin mới →
@@ -151,8 +153,8 @@ export function PlansView() {
         >
           <div className="grid grid-cols-2 gap-5 p-5 text-sm sm:grid-cols-4">
             {[
-              ['Tổng lượt', 5],
-              ['Đã đăng thành công', 1],
+              ['Tổng lượt', accountSummary?.totalCredits ?? '…'],
+              ['Đã đăng thành công', accountSummary?.usedCredits ?? '…'],
               ['Đang chờ duyệt', pending.length],
               ['Còn có thể đăng', remaining],
             ].map(([label, value]) => (
@@ -188,7 +190,7 @@ export function PlansView() {
           className="overflow-x-auto rounded-xl border border-border bg-white"
           tabIndex={0}
           role="region"
-          aria-label="Bảng lịch sử minh họa"
+          aria-label="Hoạt động tin đăng và thanh toán"
         >
           <table className="w-full min-w-[650px] text-left text-sm">
             <thead className="border-b border-border text-caption text-muted">
@@ -217,13 +219,7 @@ export function PlansView() {
                             ? 'Hết hạn · Không đổi số lượt'
                             : 'Đã sử dụng 1 lượt'}
                       </td>
-                      <td className="p-4 text-muted">
-                        {l.id === 'studio-ben-thanh' ||
-                        l.id === 'studio-metro' ||
-                        l.state === 'expired'
-                          ? 'Miễn phí'
-                          : 'Combo 5'}
-                      </td>
+                      <td className="p-4 text-muted">Miễn phí</td>
                       <td className="p-4">
                         <StateBadge state={l.state} />
                       </td>
@@ -231,11 +227,9 @@ export function PlansView() {
                   ))
               ) : (
                 <tr>
-                  <td className="p-4 text-muted">12/10/2026, 09:02</td>
-                  <td className="p-4">Combo 5 · {formatMoney(119000)}</td>
-                  <td className="p-4">Đã mua (dữ liệu mẫu)</td>
-                  <td className="p-4">+5 lượt</td>
-                  <td className="p-4 text-success">Thành công · mẫu</td>
+                  <td className="p-4 text-muted" colSpan={5}>
+                    Chưa có giao dịch thanh toán.
+                  </td>
                 </tr>
               )}
             </tbody>

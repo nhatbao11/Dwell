@@ -33,8 +33,8 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         >
           {children}
           <p className="mt-8 border-t border-border pt-4 text-sm leading-relaxed text-muted">
-            Tài khoản được xác thực qua hệ thống DWELL. Các tính năng tin đăng, tin nhắn và thanh
-            toán hiện vẫn sử dụng dữ liệu mẫu.
+            Tài khoản và tin đăng được lưu qua hệ thống DWELL. Tin nhắn và thanh toán chưa được kết
+            nối.
           </p>
         </main>
       </div>

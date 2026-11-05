@@ -5,13 +5,13 @@ import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel } from './components/DashboardUI';
 import { RecentContacts } from './components/RecentContacts';
 export function OverviewView() {
-  const { listings, threads, snapshot } = useLandlord();
+  const { listings, threads, snapshot, listingMeta } = useLandlord();
   const issues = listings.filter((l) => l.issue);
   const stats = [
     {
       label: 'Tin đang hiển thị',
-      value: listings.filter((l) => l.state === 'published').length,
-      detail: `trên ${listings.length} tin đã tạo`,
+      value: listingMeta?.counts?.published ?? 0,
+      detail: `trên ${listingMeta?.counts?.all ?? 0} tin đã tạo`,
       icon: Home,
       href: '/landlord/listings?status=published',
     },
@@ -34,7 +34,7 @@ export function OverviewView() {
     {
       label: 'Lượt xem',
       value: listings.reduce((s, l) => s + l.views, 0),
-      detail: '7 ngày tại mốc dữ liệu mẫu',
+      detail: 'Chưa bật thống kê lượt xem',
       icon: Eye,
       href: '/landlord/listings',
     },
@@ -65,7 +65,7 @@ export function OverviewView() {
       </div>
       <p className="mt-3 flex items-center gap-2 text-caption text-muted">
         <Info size={14} />
-        Số liệu mẫu tính đến {snapshot}
+        Dữ liệu tin đăng từ tài khoản{snapshot ? ` · ${snapshot}` : ''}
       </p>
       <div id="can-xu-ly" className="mt-8 scroll-mt-6">
         <Panel
@@ -87,16 +87,22 @@ export function OverviewView() {
                 <div>
                   <h3 className="text-body font-medium">{l.room.title}</h3>
                   <p className="mt-1 text-sm text-muted">
-                    {l.issue === 'fees'
-                      ? 'Chưa cung cấp đầy đủ thông tin các khoản phí.'
-                      : 'Thiếu hình ảnh theo yêu cầu đăng tin.'}
+                    {l.issue === 'moderation'
+                      ? l.server?.reason || 'Tin cần chỉnh sửa theo kết quả kiểm duyệt.'
+                      : l.issue === 'fees'
+                        ? 'Chưa cung cấp đầy đủ thông tin các khoản phí.'
+                        : 'Thiếu hình ảnh theo yêu cầu đăng tin.'}
                   </p>
                 </div>
                 <Link
-                  href={`/landlord/listings/new?edit=${l.id}&step=${l.issue === 'fees' ? 4 : 3}`}
+                  href={`/landlord/listings/new?edit=${l.id}&step=${l.issue === 'moderation' ? 6 : l.issue === 'fees' ? 4 : 3}`}
                   className="button-outline text-sm"
                 >
-                  {l.issue === 'fees' ? 'Bổ sung phí' : 'Bổ sung ảnh'}
+                  {l.issue === 'moderation'
+                    ? 'Xem yêu cầu chỉnh sửa'
+                    : l.issue === 'fees'
+                      ? 'Bổ sung phí'
+                      : 'Bổ sung ảnh'}
                 </Link>
               </div>
             ))

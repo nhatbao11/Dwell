@@ -27,6 +27,7 @@ export function RoomCard({
           className="absolute inset-0"
         >
           <Image
+            unoptimized
             src={listing.image.src}
             alt={listing.image.alt}
             fill

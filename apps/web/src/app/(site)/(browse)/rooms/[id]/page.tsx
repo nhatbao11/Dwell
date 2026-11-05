@@ -2,24 +2,27 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { RoomDetailView } from '@/features/rentals/RoomDetailView';
 import {
-  getRentalStaticParams,
   getRelatedRentals,
   getRoomDetail,
+  RentalDataError,
 } from '@/features/rentals/data/rentals.server';
+import { RentalUnavailable } from '@/features/rentals/components/RentalUnavailable';
 
 interface RoomPageProps {
   params: Promise<{ id: string }>;
 }
 
-export async function generateStaticParams() {
-  return getRentalStaticParams();
-}
-
 export async function generateMetadata({ params }: RoomPageProps): Promise<Metadata> {
   const { id } = await params;
-  const room = await getRoomDetail(id);
+  let room;
+  try {
+    room = await getRoomDetail(id);
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return { title: 'Dwell', robots: { index: false, follow: false } };
+  }
   if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
-  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${room.property.ward}, ${room.property.district}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell. Tin đăng mẫu.`;
+  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${room.property.ward}, ${room.property.district}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell.`;
   return {
     title: 'Dwell',
     description,
@@ -35,8 +38,18 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
 
 export default async function RoomPage({ params }: RoomPageProps) {
   const { id } = await params;
-  const room = await getRoomDetail(id);
-  if (!room) notFound();
-  const relatedRooms = await getRelatedRentals(room);
+  let room, relatedRooms;
+  try {
+    room = await getRoomDetail(id);
+    if (!room) notFound();
+    relatedRooms = await getRelatedRentals(room);
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return (
+      <main id="noi-dung" className="page-container py-12">
+        <RentalUnavailable />
+      </main>
+    );
+  }
   return <RoomDetailView room={room} relatedRooms={relatedRooms} />;
 }

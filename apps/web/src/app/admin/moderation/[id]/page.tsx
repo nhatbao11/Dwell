@@ -2,15 +2,13 @@ import { Suspense } from 'react';
 import AdminLoading from '../../loading';
 import { notFound } from 'next/navigation';
 import { AdminListingReviewView } from '@/features/admin/AdminListingReviewView';
-import { getAdminListingIds } from '@/features/admin/data/admin.server';
 export const metadata = {
   title: 'Dwell',
-  description: 'Kiểm tra nội dung và lịch sử kiểm duyệt tin đăng mẫu.',
+  description: 'Kiểm tra nội dung và lịch sử kiểm duyệt tin đăng.',
 };
-export const generateStaticParams = getAdminListingIds;
 async function ListingReviewContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  if (!(await getAdminListingIds()).some((listing) => listing.id === id)) notFound();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   return <AdminListingReviewView listingId={id} />;
 }
 

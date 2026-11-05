@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
+import { Alert } from '@/components/ui/Alert';
 import Link from 'next/link';
-import { useState } from 'react';
 import { Clock3, Pencil, CircleCheck, CircleX, RotateCcw, Search } from '@/components/ui/icons';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useAdmin } from './components/AdminProvider';
@@ -11,48 +11,41 @@ import {
   Pagination,
   Panel,
   StatCard,
-  usePage,
   type AdminColumn,
 } from './components/AdminUI';
-import { adminDate, adminMoney, MODERATION_LABELS, normalizeSearch } from './config';
+import { adminDate, adminMoney, MODERATION_LABELS } from './config';
 import type { AdminListing } from './types';
 export function AdminModerationView() {
-  const { listings, users, snapshot } = useAdmin();
+  const {
+    listings,
+    users,
+    snapshot,
+    moderationError,
+    moderationLoading,
+    refreshModeration,
+    moderationQuery,
+    moderationMeta,
+    setModerationQuery,
+  } = useAdmin();
   const { notify } = useToast();
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState('all');
-  const [period, setPeriod] = useState('all');
-  const [sort, setSort] = useState('oldest');
-  const queue = listings.filter((l) => l.inQueue);
+  const { q: query, status, period, sort } = moderationQuery;
+  const setQuery = (q: string) => setModerationQuery({ q });
+  const setStatus = (status: string) => setModerationQuery({ status });
+  const setPeriod = (period: string) => setModerationQuery({ period });
+  const setSort = (sort: string) => setModerationQuery({ sort });
   const owner = (l: AdminListing) => users.find((u) => u.id === l.ownerId);
   const age = (l: AdminListing) =>
     Math.max(0, Math.floor((Date.parse(snapshot) - Date.parse(l.submittedAt)) / 86400000));
-  const filtered = queue
-    .filter(
-      (l) =>
-        normalizeSearch(`${l.id} ${l.title} ${owner(l)?.fullName || ''}`).includes(
-          normalizeSearch(query),
-        ) &&
-        (status === 'all' || l.status === status) &&
-        (period === 'all' || age(l) <= Number(period)),
-    )
-    .sort((a, b) =>
-      sort === 'newest'
-        ? b.submittedAt.localeCompare(a.submittedAt)
-        : sort === 'price'
-          ? a.basePriceMonthly - b.basePriceMonthly
-          : sort === 'oldest'
-            ? Number(b.status === 'pending') - Number(a.status === 'pending') ||
-              a.submittedAt.localeCompare(b.submittedAt)
-            : a.submittedAt.localeCompare(b.submittedAt),
-    );
-  const paging = usePage(filtered, 10);
+  const paging = {
+    rows: listings,
+    page: moderationQuery.page,
+    pages: Math.max(1, moderationMeta.totalPages),
+    total: moderationMeta.total,
+    size: moderationQuery.limit,
+    setPage: (page: number) => setModerationQuery({ page }),
+  };
   function reset() {
-    setQuery('');
-    setStatus('all');
-    setPeriod('all');
-    setSort('oldest');
-    paging.setPage(1);
+    setModerationQuery({ q: '', status: 'all', period: 'all', sort: 'oldest', page: 1 });
   }
   const columns: AdminColumn<AdminListing>[] = [
     {
@@ -62,6 +55,7 @@ export function AdminModerationView() {
       render: (l) => (
         <div className="flex items-center gap-3">
           <Image
+            unoptimized
             src={l.image.src}
             alt={l.image.alt}
             width={48}
@@ -123,7 +117,7 @@ export function AdminModerationView() {
       className: 'text-right',
       render: (l) => (
         <Link href={`/admin/moderation/${l.id}`} className="admin-link whitespace-nowrap">
-          {['pending', 'changes_requested'].includes(l.status) ? 'Kiểm tra' : 'Xem chi tiết'}
+          {l.status === 'pending' ? 'Kiểm tra' : 'Xem chi tiết'}
         </Link>
       ),
     },
@@ -140,9 +134,10 @@ export function AdminModerationView() {
           className="admin-link"
           onClick={() => {
             reset();
+            refreshModeration();
             notify({
               tone: 'info',
-              message: 'Đã làm mới bộ lọc hàng đợi mẫu. Các quyết định trong phiên vẫn được giữ.',
+              message: 'Đang tải lại hàng đợi kiểm duyệt.',
             });
           }}
         >
@@ -150,6 +145,12 @@ export function AdminModerationView() {
           Làm mới hàng đợi
         </button>
       </div>
+      {moderationError && <Alert tone="warning">{moderationError}</Alert>}
+      {moderationLoading && (
+        <p role="status" className="text-sm text-muted">
+          Đang tải hàng đợi…
+        </p>
+      )}
       <div>
         <h1 className="text-2xl font-semibold">Kiểm duyệt tin đăng</h1>
         <p className="mt-1 text-sm text-muted">
@@ -161,20 +162,19 @@ export function AdminModerationView() {
           [
             ['pending', Clock3, 'Tin đang chờ kiểm tra'],
             ['changes_requested', Pencil, 'Đã yêu cầu chủ nhà sửa'],
-            ['approved', CircleCheck, 'Đã phê duyệt và xuất bản'],
+            ['approved', CircleCheck, 'Đã phê duyệt, chủ nhà có thể công khai'],
             ['rejected', CircleX, 'Bị từ chối kiểm duyệt'],
           ] as const
         ).map(([state, icon, note]) => (
           <StatCard
             key={state}
             label={MODERATION_LABELS[state]}
-            value={queue.filter((l) => l.status === state).length}
+            value={moderationMeta.counts?.[state] || 0}
             icon={icon}
             note={note}
             active={status === state}
             onClick={() => {
               setStatus(state);
-              paging.setPage(1);
             }}
           />
         ))}
@@ -190,7 +190,6 @@ export function AdminModerationView() {
               value={query}
               onChange={(e) => {
                 setQuery(e.target.value);
-                paging.setPage(1);
               }}
             />
           </div>
@@ -200,7 +199,6 @@ export function AdminModerationView() {
             value={status}
             onChange={(e) => {
               setStatus(e.target.value);
-              paging.setPage(1);
             }}
           >
             <option value="all">Tất cả trạng thái</option>
@@ -216,7 +214,6 @@ export function AdminModerationView() {
             value={period}
             onChange={(e) => {
               setPeriod(e.target.value);
-              paging.setPage(1);
             }}
           >
             <option value="all">Tất cả thời gian gửi</option>
@@ -230,7 +227,6 @@ export function AdminModerationView() {
             value={sort}
             onChange={(e) => {
               setSort(e.target.value);
-              paging.setPage(1);
             }}
           >
             <option value="oldest">Chờ lâu nhất</option>
@@ -243,8 +239,9 @@ export function AdminModerationView() {
           </button>
         </div>
         <p className="mt-3 border-t border-border pt-3 text-sm text-muted" role="status">
-          {filtered.length} tin · {filtered.filter((l) => l.status === 'pending').length} tin đang
-          chờ duyệt
+          {moderationMeta.total} tin ·{' '}
+          {status !== 'all' && status !== 'pending' ? 0 : moderationMeta.counts?.pending || 0} tin
+          đang chờ duyệt
         </p>
       </section>
       <Panel

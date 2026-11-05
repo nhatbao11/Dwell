@@ -25,6 +25,7 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
           >
             <div className="relative row-span-2 aspect-[4/3] overflow-hidden rounded-lg sm:row-span-1">
               <Image
+                unoptimized
                 src={listing.image.src}
                 alt={listing.image.alt}
                 fill

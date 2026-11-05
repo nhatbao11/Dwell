@@ -1,3 +1,4 @@
+import { ListingsModule } from "./modules/listings/listings.module.js";
 import { AccessModule } from "./modules/access/access.module.js";
 import { Module } from "@nestjs/common";
 import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
@@ -7,7 +8,7 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 
 @Module({
-  imports: [HealthModule, AuthModule, AccessModule],
+  imports: [HealthModule, AuthModule, AccessModule, ListingsModule],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

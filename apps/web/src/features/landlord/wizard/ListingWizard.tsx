@@ -1,7 +1,7 @@
 'use client';
 
 import { Alert } from '@/components/ui/Alert';
-import { useState, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -23,7 +23,16 @@ import {
   type LocalVideo,
 } from './model';
 import { useSession } from '@/lib/auth-session';
-import { PropertyType, type RentalFee } from '@dwell/types';
+import type { OwnerListing } from '@dwell/types';
+import {
+  ownerRequest,
+  saveListing,
+  persistMedia,
+  uploadMedia,
+  waitForMedia,
+} from '../data/listings.client';
+import { UploadScheduler } from '../upload-scheduler';
+import { managedListing } from '../data/listing-mapping';
 import type { ManagedRentalPreview } from '../types';
 const subscribe = () => () => {};
 function storedDraft(key: string, base: ListingDraft) {
@@ -69,45 +78,98 @@ export function ListingWizard() {
   const params = useSearchParams();
   const { listings } = useLandlord();
   const edit = params.get('edit');
-  const entry = listings.find((l) => l.id === edit);
-  if (!ready) return <p className="page-container py-12 text-muted">Đang mở bản nháp…</p>;
+  const { session } = useSession();
+  const [detail, setDetail] = useState<OwnerListing | null>(null);
+  const [detailError, setDetailError] = useState('');
+  useEffect(() => {
+    if (!edit) return;
+    let active = true;
+    ownerRequest<OwnerListing>(`/${edit}`)
+      .then((r) => {
+        if (active) {
+          setDetail(r.data!);
+          setDetailError('');
+        }
+      })
+      .catch((error) => {
+        if (active)
+          setDetailError(error instanceof Error ? error.message : 'Không tải được bản nháp.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [edit]);
+  const entry =
+    edit && detail?.id === edit ? managedListing(detail) : listings.find((l) => l.id === edit);
+  if (!ready || (edit && detail?.id !== edit && !detailError))
+    return <p className="page-container py-12 text-muted">Đang mở bản nháp…</p>;
   if (edit && !entry)
     return (
       <main id="noi-dung" className="page-container py-12">
-        <h1 className="section-title">Không tìm thấy tin trong bản xem trước</h1>
+        <h1 className="section-title">{detailError || 'Không tìm thấy tin đăng'}</h1>
         <Link href="/landlord/listings" className="button-outline mt-6">
           Về Tin đăng
         </Link>
       </main>
     );
-  return <WizardEditor key={edit || 'new'} room={entry?.room} initialDraft={entry?.draft} />;
+  return (
+    <WizardEditor
+      key={`${session?.id || 'guest'}:${edit || 'new'}`}
+      room={entry?.room}
+      initialDraft={entry?.draft}
+      initialServer={entry?.server}
+    />
+  );
 }
 function WizardEditor({
   room,
   initialDraft,
+  initialServer,
 }: {
   room?: ManagedRentalPreview;
   initialDraft?: ListingDraft;
+  initialServer?: OwnerListing;
 }) {
-  const { setListings, listings, trackMediaUrl } = useLandlord();
+  const { setListings, trackMediaUrl, refreshListings } = useLandlord();
   const params = useSearchParams();
   const requested = Number(params.get('step') || 1);
   const step = Number.isInteger(requested) && requested >= 1 && requested <= 7 ? requested : 1;
   const router = useRouter();
   const { session } = useSession();
   const key = `dwell:landlord:draft:${session?.id || 'guest'}:${room?.id || 'new'}`;
-  const [draft, setDraft] = useState(() =>
-    storedDraft(
-      key,
-      initialDraft || {
-        ...createDraft(room),
-        contactName: session?.name || 'Nguyễn Văn H.',
-        phone: session?.phone || '',
-        email: session?.email || '',
-      },
-    ),
+  const [draft, setDraft] = useState(
+    () =>
+      initialDraft ||
+      storedDraft(
+        key,
+        initialDraft || {
+          ...createDraft(room),
+          contactName: session?.name || '',
+          phone: session?.phone || '',
+          email: session?.email || '',
+        },
+      ),
   );
+  const savedAsset = (slot: string) => {
+    const ref = initialServer?.media.find((m) => m.slot === slot);
+    return initialServer?.assets.find((a) => a.id === ref?.assetId);
+  };
   const [photos, setPhotos] = useState<(LocalPhoto | null)[]>(() => {
+    if (initialServer)
+      return Array.from({ length: 5 }, (_, i) => {
+        const a = savedAsset(`photo-${i}`);
+        return a
+          ? {
+              assetId: a.id,
+              src: a.url || '/images/listing-placeholder.svg',
+              name: a.name,
+              fingerprint: a.fingerprint || a.id,
+              width: a.width || 0,
+              height: a.height || 0,
+              size: a.size,
+            }
+          : null;
+      });
     const availablePhotos =
       room?.gallery.filter((p) => p.src !== '/images/listing-placeholder.svg') || [];
     const living = availablePhotos.filter((p) => p.category === 'LIVING');
@@ -131,12 +193,95 @@ function WizardEditor({
         : null,
     );
   });
-  const [extras, setExtras] = useState<LocalPhoto[]>([]);
-  const [video, setVideo] = useState<LocalVideo | null>(null);
-  const [cover, setCover] = useState(0);
+  const [extras, setExtras] = useState<LocalPhoto[]>(() =>
+    (initialServer?.media.filter((m) => m.slot.startsWith('extra-')) || []).flatMap((m) => {
+      const a = savedAsset(m.slot);
+      return a
+        ? [
+            {
+              assetId: a.id,
+              src: a.url || '/images/listing-placeholder.svg',
+              name: a.name,
+              fingerprint: a.fingerprint || a.id,
+              width: a.width || 0,
+              height: a.height || 0,
+              size: a.size,
+            },
+          ]
+        : [];
+    }),
+  );
+  const [video, setVideo] = useState<LocalVideo | null>(() => {
+    const a = savedAsset('video');
+    return a
+      ? {
+          assetId: a.id,
+          src: a.url || '/images/listing-placeholder.svg',
+          name: a.name,
+          seconds: a.seconds || 0,
+          width: a.width || 0,
+          height: a.height || 0,
+          size: a.size,
+        }
+      : null;
+  });
+  const uploader = useMemo(() => new UploadScheduler(uploadMedia), []);
+  const mediaStatus = useSyncExternalStore(uploader.subscribe, uploader.getSnapshot, () => '');
+  const waitController = useRef<AbortController | null>(null);
+  useEffect(() => () => waitController.current?.abort(), []);
+  useEffect(() => {
+    for (const item of [...photos, ...extras, video]) {
+      if (item?.file && !item.assetId) void uploader.prepare(item.file).catch(() => undefined);
+    }
+  }, [photos, extras, video, uploader]);
+  const [cover, setCover] = useState(initialServer?.cover || 0);
+  const savedId = useRef<string | null>(initialServer?.id || null);
+  const savedVersion = useRef(initialServer?.version || 0);
+  const saveInFlight = useRef<Promise<OwnerListing | null> | null>(null);
+  const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [saveStatus, setSaveStatus] = useState('Chưa lưu bản nháp trên thiết bị');
+  const [saveStatus, setSaveStatus] = useState(
+    initialServer ? 'Đã lưu bản nháp vào tài khoản' : 'Chưa lưu bản nháp vào tài khoản',
+  );
   const [feedback, setFeedback] = useState('');
+  useEffect(() => {
+    const pendingIds =
+      initialServer?.assets
+        .filter((asset) => ['PENDING', 'PROCESSING'].includes(asset.status))
+        .map((asset) => asset.id) || [];
+    if (!pendingIds.length) return;
+    const controller = new AbortController();
+    void waitForMedia(pendingIds, controller.signal)
+      .then((assets) => {
+        if (controller.signal.aborted) return;
+        const byId = new Map(assets.map((asset) => [asset.id, asset]));
+        const refreshPhoto = (photo: LocalPhoto | null) => {
+          const asset = photo?.assetId ? byId.get(photo.assetId) : undefined;
+          return photo && asset?.url
+            ? { ...photo, src: asset.url, width: asset.width || 0, height: asset.height || 0 }
+            : photo;
+        };
+        setPhotos((old) => old.map(refreshPhoto));
+        setExtras((old) => old.map((photo) => refreshPhoto(photo)!));
+        setVideo((old) => {
+          const asset = old?.assetId ? byId.get(old.assetId) : undefined;
+          return old && asset?.url
+            ? {
+                ...old,
+                src: asset.url,
+                seconds: asset.seconds || 0,
+                width: asset.width || 0,
+                height: asset.height || 0,
+              }
+            : old;
+        });
+      })
+      .catch((error: unknown) => {
+        if (!controller.signal.aborted)
+          setFeedback(error instanceof Error ? error.message : 'Không đọc được trạng thái media.');
+      });
+    return () => controller.abort();
+  }, [initialServer]);
   const [submitted, setSubmitted] = useState(false);
   const [preview, setPreview] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -164,21 +309,43 @@ function WizardEditor({
     });
     setFeedback('');
   }
-  function save() {
-    try {
-      const at = new Intl.DateTimeFormat('vi-VN', {
-        hour: '2-digit',
-        minute: '2-digit',
-        timeZone: 'Asia/Ho_Chi_Minh',
-      }).format(new Date());
-      sessionStorage.setItem(key, JSON.stringify({ draft, at }));
-      setSaveStatus(`Đã lưu trên tab này lúc ${at}`);
-      dirty.current = false;
-    } catch {
-      setSaveStatus(
-        'Không thể lưu bản nháp trên trình duyệt này. Giữ trang mở để tránh mất dữ liệu.',
-      );
-    }
+  function save(updateUrl = true): Promise<OwnerListing | null> {
+    if (saveInFlight.current) return saveInFlight.current;
+    setPending(true);
+    const operation = (async () => {
+      try {
+        setSaveStatus('Đang lưu bản nháp và media…');
+        const media = await persistMedia(photos, extras, video, (file) => uploader.prepare(file));
+        const result = await saveListing(savedId.current, {
+          version: savedVersion.current,
+          draft,
+          media,
+          cover,
+        });
+        savedId.current = result.id;
+        savedVersion.current = result.version;
+        setListings((old) => [managedListing(result), ...old.filter((l) => l.id !== result.id)]);
+        refreshListings();
+        sessionStorage.removeItem(key);
+        setSaveStatus('Đã lưu bản nháp vào tài khoản');
+        dirty.current = false;
+        if (updateUrl && !params.get('edit')) {
+          const url = new URL(window.location.href);
+          url.searchParams.set('edit', result.id);
+          window.history.replaceState(null, '', url.pathname + url.search);
+        }
+        return result;
+      } catch (cause) {
+        setFeedback(cause instanceof Error ? cause.message : 'Không lưu được bản nháp.');
+        setSaveStatus('Chưa lưu được thay đổi.');
+        return null;
+      } finally {
+        setPending(false);
+        saveInFlight.current = null;
+      }
+    })();
+    saveInFlight.current = operation;
+    return operation;
   }
   useEffect(() => {
     if (!dirty.current) return;
@@ -186,7 +353,6 @@ function WizardEditor({
       try {
         sessionStorage.setItem(key, JSON.stringify({ draft, at: new Date().toISOString() }));
         setSaveStatus('Đã tự lưu trên tab này · chưa gồm tệp ảnh/video');
-        dirty.current = false;
       } catch {
         setSaveStatus('Không thể tự lưu. Vui lòng giữ trang mở.');
       }
@@ -224,87 +390,38 @@ function WizardEditor({
     }
     return true;
   }
-  function submitPreview() {
-    for (let s = 1; s <= 6; s++) {
-      const e = validateStep(s, draft, photos, video);
-      if (Object.keys(e).length) {
-        go(s);
-        setErrors(e);
-        setFeedback(`Kiểm tra lại bước ${s} trước khi gửi bản mẫu.`);
+  async function submitPreview() {
+    for (let current = 1; current <= 6; current++) {
+      const next = validateStep(current, draft, photos, video);
+      if (Object.keys(next).length) {
+        go(current);
+        setErrors(next);
         return;
       }
     }
-    const id = room?.id || `preview-${crypto.randomUUID()}`;
-    const base = room || listings[0]?.room;
-    if (!base) return;
-    const fees: RentalFee[] = draft.fees.map((f) =>
-      f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'
-        ? { name: f.name, kind: 'UNKNOWN', amount: null, unit: f.unit }
-        : { name: f.name, kind: f.mode, amount: Number(f.amount), unit: f.unit },
-    );
-    const next: ManagedRentalPreview = {
-      ...base,
-      id,
-      title: draft.title,
-      areaSqm: Number(draft.area),
-      basePriceMonthly: Number(draft.rent),
-      depositAmount: draft.deposit === '' ? null : Number(draft.deposit),
-      maxTenants: Number(draft.maxTenants),
-      minimumLeaseMonths: Number(draft.minLease),
-      property: {
-        ...base.property,
-        propertyType:
-          draft.type === 'Phòng trọ'
-            ? PropertyType.BOARDING_HOUSE
-            : draft.type === 'Studio'
-              ? PropertyType.MINI_APARTMENT
-              : PropertyType.APARTMENT,
-        ward: draft.ward,
-        district: draft.district,
-        province: draft.province,
-      },
-      typeLabel: draft.type,
-      fees,
-      description: [draft.description],
-      availableFrom:
-        draft.availability === 'date'
-          ? draft.availableDate
-          : draft.availability === 'now'
-            ? new Date().toISOString()
-            : null,
-      updatedAt: new Date().toISOString(),
-      furnishingDescription: draft.furnishing,
-      depositReturnPolicy: draft.depositPolicy || null,
-      image: { src: photos[cover]!.src, alt: draft.title, credit: 'Tệp xem trước trên thiết bị' },
-      gallery: photos.map((p, i) => ({
-        id: `preview-photo-${i}`,
-        src: p!.src,
-        alt: draft.title,
-        credit: 'Tệp trên thiết bị',
-        category: i === 2 ? 'BATHROOM' : i === 3 ? 'KITCHEN' : i === 4 ? 'ENTRANCE' : 'LIVING',
-      })),
-      advertiser: {
-        displayName: draft.contactName,
-        roleLabel: draft.poster,
-        maskedPhone: null,
-        memberSince: null,
-        activeListingsCount: null,
-      },
-    };
-    setListings((old) => [
-      {
-        id,
-        room: next,
-        draft,
-        state: 'pending',
-        views: 0,
-        ...(draft.fees.some((f) => f.mode === 'UNKNOWN') ? { issue: 'fees' as const } : {}),
-      },
-      ...old.filter((l) => l.id !== id),
-    ]);
-    save();
-    setSubmitted(true);
-    go(7);
+    const saved = await save(false);
+    if (!saved) return;
+    setPending(true);
+    try {
+      setSaveStatus('Bản nháp đã lưu · đang chờ ảnh/video xử lý trước khi gửi duyệt…');
+      waitController.current?.abort();
+      waitController.current = new AbortController();
+      await waitForMedia(
+        saved.media.map((ref) => ref.assetId),
+        waitController.current.signal,
+      );
+      const result = await ownerRequest<OwnerListing>(`/${saved.id}/submit`, 'POST', {
+        version: saved.version,
+      });
+      savedVersion.current = result.data!.version;
+      setListings((old) => [managedListing(result.data!), ...old.filter((l) => l.id !== saved.id)]);
+      setSubmitted(true);
+      go(7);
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : 'Không gửi được tin.');
+    } finally {
+      setPending(false);
+    }
   }
   const props = { draft, update, errors };
   const titles = [...STEPS];
@@ -316,7 +433,7 @@ function WizardEditor({
     'Mỗi khoản cần số tiền và cách tính riêng. Khoản chưa có, chọn Chưa cung cấp thay vì nhập 0.',
     'Thiết lập thời gian nhận phòng, thời hạn thuê và quy định sinh hoạt.',
     'Đây là những gì người thuê sẽ thấy nếu tin được duyệt. Kiểm tra và sửa từng phần trước khi gửi.',
-    'Kiểm tra lần cuối. Tin chỉ chuyển sang chờ duyệt trong bản xem trước này.',
+    'Kiểm tra lần cuối. Tin sẽ được gửi tới hệ thống kiểm duyệt.',
   ];
   return (
     <div className="bg-white">
@@ -339,14 +456,23 @@ function WizardEditor({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              onClick={save}
+              disabled={pending}
+              onClick={() => {
+                void save();
+              }}
               className="min-h-11 rounded-lg border border-white/30 px-3 text-sm"
             >
               Lưu nháp
             </button>
             <Link
               href="/landlord/listings"
-              onClick={save}
+              aria-disabled={pending}
+              onClick={async (event) => {
+                event.preventDefault();
+                if (pending) return;
+                const result = await save(false);
+                if (result) router.push('/landlord/listings');
+              }}
               className="text-link text-sm text-white/80"
             >
               <X size={16} />
@@ -371,7 +497,7 @@ function WizardEditor({
                 key={label}
                 type="button"
                 aria-current={step === i + 1 ? 'step' : undefined}
-                disabled={submitted}
+                disabled={submitted || pending}
                 onClick={() => go(i + 1)}
                 className={`flex min-h-12 shrink-0 items-start gap-3 rounded-lg px-2 py-3 text-left text-sm ${step === i + 1 ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'}`}
               >
@@ -392,18 +518,18 @@ function WizardEditor({
             ))}
           </nav>
           <p className="mt-5 hidden rounded-lg bg-surface p-3 text-caption text-muted lg:block">
-            Bạn có thể quay lại bất kỳ bước nào. Bản nháp lưu trên tab trình duyệt này, chưa đồng bộ
-            tài khoản.
+            Bạn có thể quay lại bất kỳ bước nào. Bấm Lưu nháp để lưu thông tin và media vào tài
+            khoản.
           </p>
         </aside>
         <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_280px]">
           <main id="noi-dung" className="min-w-0 p-4 pb-8 sm:p-8">
             <h1 className="section-title">
-              {submitted ? 'Đã gửi tin mẫu để duyệt' : titles[step - 1]}
+              {submitted ? 'Đã gửi tin để duyệt' : titles[step - 1]}
             </h1>
             <p className="mt-2 text-body text-muted">
               {submitted
-                ? 'Mô phỏng thành công. Chưa gửi đến hệ thống kiểm duyệt thật, tin chưa công khai và chưa được xác minh.'
+                ? 'Tin đã được gửi đến hệ thống kiểm duyệt. Tin chưa được công khai.'
                 : descriptions[step - 1]}
             </p>
             {submitted ? (
@@ -414,19 +540,19 @@ function WizardEditor({
                     <StateBadge state="pending" />
                   </div>
                   <p className="mt-4 text-sm text-muted">
-                    Tin đã chuyển sang Chờ duyệt trong phiên xem trước. Chưa trừ lượt đăng tin.
+                    Tin đang chờ kiểm duyệt. Chưa trừ lượt đăng tin.
                   </p>
                 </div>
                 <section className="rounded-xl border border-border p-5">
-                  <h2 className="font-semibold text-navy">Tiến trình minh họa</h2>
+                  <h2 className="font-semibold text-navy">Tiến trình xử lý</h2>
                   <ol className="mt-4 space-y-4 text-sm">
                     <li className="flex gap-3">
                       <Check size={17} className="text-success" />
-                      Đã ghi nhận tin trong danh sách mẫu
+                      Đã tiếp nhận tin đăng
                     </li>
                     <li className="flex gap-3 text-muted">
                       <Info size={17} />
-                      Kiểm tra nội dung và ảnh · Chưa có hệ thống duyệt thật
+                      Kiểm tra nội dung, ảnh và video
                     </li>
                     <li className="flex gap-3 text-muted">
                       <Eye size={17} />
@@ -452,7 +578,10 @@ function WizardEditor({
                   <Link
                     href="/landlord/listings/new"
                     onClick={() => {
+                      refreshListings();
                       sessionStorage.removeItem(key);
+                      savedId.current = null;
+                      savedVersion.current = 0;
                       setDraft(createDraft());
                       setPhotos([null, null, null, null, null]);
                       setVideo(null);
@@ -469,6 +598,7 @@ function WizardEditor({
               </div>
             ) : (
               <form
+                inert={pending}
                 ref={formRef}
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -489,13 +619,25 @@ function WizardEditor({
                   <MediaStep
                     {...props}
                     photos={photos}
-                    setPhotos={setPhotos}
+                    setPhotos={(value) => {
+                      dirty.current = true;
+                      setPhotos(value);
+                    }}
                     extras={extras}
-                    setExtras={setExtras}
+                    setExtras={(value) => {
+                      dirty.current = true;
+                      setExtras(value);
+                    }}
                     video={video}
-                    setVideo={setVideo}
+                    setVideo={(value) => {
+                      dirty.current = true;
+                      setVideo(value);
+                    }}
                     cover={cover}
-                    setCover={setCover}
+                    setCover={(value) => {
+                      dirty.current = true;
+                      setCover(value);
+                    }}
                     trackUrl={trackMediaUrl}
                   />
                 )}
@@ -509,8 +651,8 @@ function WizardEditor({
                       {draft.title || 'Tin chưa có tiêu đề'}
                     </h2>
                     <p className="text-sm text-muted">
-                      Bấm nút bên dưới để kiểm tra đủ 6 bước và chuyển tin mẫu sang Chờ duyệt. Không
-                      gửi dữ liệu lên máy chủ, không trừ lượt đăng và không xác minh nội dung.
+                      Bấm nút bên dưới để lưu tin và gửi phiên bản hiện tại cho quản trị viên kiểm
+                      duyệt. Chưa trừ lượt đăng và chưa hiển thị công khai.
                     </p>
                     <button
                       type="button"
@@ -541,7 +683,7 @@ function WizardEditor({
                   </button>
                   <button type="submit" className="button-solid">
                     {step === 7
-                      ? 'Gửi tin mẫu để duyệt'
+                      ? 'Gửi tin để duyệt'
                       : step === 6
                         ? 'Tiếp tục: Gửi tin để duyệt'
                         : `Tiếp tục: ${STEPS[step]}`}
@@ -572,7 +714,10 @@ function WizardEditor({
           <div>
             <button
               type="button"
-              onClick={save}
+              disabled={pending}
+              onClick={() => {
+                void save();
+              }}
               className="text-link text-sm font-medium text-navy"
             >
               <Save size={16} />
@@ -580,9 +725,11 @@ function WizardEditor({
             </button>
             <p role="status" className="mt-1 text-caption text-muted">
               {saveStatus}
+              {mediaStatus && <span className="block mt-1">{mediaStatus}</span>}
             </p>
             <p className="mt-1 text-caption text-muted">
-              Tự lưu sau 30 giây ngừng nhập · tệp ảnh/video chỉ giữ khi trang đang mở.
+              Văn bản tự lưu trên tab sau 30 giây. Bấm Lưu nháp để giữ ảnh/video cùng tin trên tài
+              khoản.
             </p>
           </div>
           <button

@@ -1,0 +1,306 @@
+import {
+  Injectable,
+  NotFoundException,
+  BadRequestException,
+} from "@nestjs/common";
+import { Prisma } from "../../generated/prisma/client.js";
+import { PrismaService } from "../../database/prisma.service.js";
+import { PaginatedResult } from "../../common/pagination/paginated-result.js";
+import { StorageService } from "./storage.service.js";
+import type {
+  ListingDraftDto,
+  MediaRefDto,
+  PublicQueryDto,
+} from "./listings.dto.js";
+
+import { ReadCache } from "./read-cache.js";
+
+interface PublicRow {
+  thumbnailKey?: string | null;
+  videoSeconds?: number | null;
+  id: string;
+  revision: number;
+  draft: Prisma.JsonValue;
+  media: Prisma.JsonValue;
+  cover: number;
+  submittedAt: Date;
+}
+@Injectable()
+export class PublicListingsService {
+  private readonly cache = new ReadCache();
+  constructor(
+    private readonly db: PrismaService,
+    private readonly storage: StorageService,
+  ) {}
+  private record(row: PublicRow, detailed = true) {
+    const d = row.draft as unknown as ListingDraftDto;
+    const refs = row.media as unknown as MediaRefDto[];
+    const image = (m: MediaRefDto) => ({
+      id: m.assetId,
+      src: this.storage.publicUrl(
+        !detailed && row.thumbnailKey
+          ? row.thumbnailKey
+          : `media/${m.assetId}.webp`,
+      ),
+      alt: d.title,
+      credit: "Chủ nhà cung cấp",
+      category:
+        m.slot === "photo-2"
+          ? "BATHROOM"
+          : m.slot === "photo-3"
+            ? "KITCHEN"
+            : m.slot === "photo-4"
+              ? "ENTRANCE"
+              : "LIVING",
+    });
+    const photos = refs.filter((m) => m.slot !== "video");
+    return {
+      id: row.id,
+      title: d.title,
+      areaSqm: Number(d.area),
+      basePriceMonthly: Number(d.rent),
+      depositAmount: d.deposit === "" ? null : Number(d.deposit),
+      maxTenants: Number(d.maxTenants),
+      amenities: d.amenities,
+      property: {
+        propertyType:
+          d.type === "Phòng trọ"
+            ? "BOARDING_HOUSE"
+            : d.type === "Studio"
+              ? "MINI_APARTMENT"
+              : "APARTMENT",
+        province: d.province,
+        district: d.district,
+        ward: d.ward,
+      },
+      typeLabel: d.type,
+      image: image(photos.find((m) => m.slot === `photo-${row.cover}`)!),
+      ...(detailed
+        ? {
+            gallery: photos.map(image),
+            video: refs.find((m) => m.slot === "video")
+              ? {
+                  url: this.storage.publicUrl(
+                    `media/${refs.find((m) => m.slot === "video")!.assetId}.mp4`,
+                  ),
+                  seconds: row.videoSeconds ?? null,
+                }
+              : null,
+          }
+        : {}),
+      fees: d.fees.map((f) => ({
+        name: f.name,
+        kind: ["UNKNOWN", "NEGOTIATED"].includes(f.mode) ? "UNKNOWN" : f.mode,
+        amount: ["UNKNOWN", "NEGOTIATED"].includes(f.mode)
+          ? null
+          : Number(f.amount),
+        unit: f.unit,
+      })),
+      costNote: "Chi phí do chủ nhà khai báo",
+      availableFrom:
+        d.availability === "date"
+          ? d.availableDate
+          : d.availability === "now"
+            ? row.submittedAt.toISOString()
+            : null,
+      minimumLeaseMonths: Number(d.minLease),
+      updatedAt: row.submittedAt,
+      ...(detailed
+        ? {
+            bedroomDescription: null,
+            furnishingDescription: d.furnishing,
+            description: [d.description],
+            paymentTerms: null,
+            foreignTenantsAllowed: null,
+            houseRules: [d.otherRules, d.pets, d.curfew].filter(Boolean),
+            depositReturnPolicy: d.depositPolicy || null,
+            additionalAmenities: d.equipment,
+            unavailableAmenities: [],
+            areaImage: null,
+            advertiser: {
+              displayName: d.contactName,
+              roleLabel: d.poster,
+              maskedPhone: null,
+              memberSince: null,
+              activeListingsCount: null,
+            },
+          }
+        : {}),
+    };
+  }
+  private from(conditions: Prisma.Sql[]) {
+    return Prisma.sql`FROM dwell.listing_publications p JOIN dwell.listings l ON l.id=p.listing_id JOIN dwell.users u ON u.id=l.owner_id JOIN dwell.rooms room ON room.id=l.room_id JOIN dwell.listing_revisions r ON r.id=p.revision_id WHERE p.status='ACTIVE' AND p.expires_at>now() AND l.archived_at IS NULL AND u.disabled_at IS NULL AND room.status='AVAILABLE' ${
+      conditions.length
+        ? Prisma.sql`AND ${Prisma.join(
+            conditions.map((c) => Prisma.sql`(${c})`),
+            " AND ",
+          )}`
+        : Prisma.empty
+    }`;
+  }
+  async detail(id: string) {
+    // Always authorize visibility against live DB state, even with a warm payload cache.
+    const [visible] = await this.cache.read(`visibility:${id}`, 0, () =>
+      this.db.$queryRaw<{ revisionId: string }[]>(
+        Prisma.sql`SELECT r.id AS "revisionId" ${this.from([Prisma.sql`l.id=${id}::uuid`])}`,
+      ),
+    );
+    if (!visible) throw new NotFoundException();
+    const row = await this.cache.read(
+      `revision:${id}:${visible.revisionId}`,
+      60000,
+      async () => {
+        const [snapshot] = await this.db.$queryRaw<PublicRow[]>(Prisma.sql`
+        SELECT ${id}::uuid AS id,r.revision,r.draft,r.media,r.cover,r.submitted_at AS "submittedAt",
+          (SELECT a.seconds FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='video' LIMIT 1)) AS "videoSeconds"
+        FROM dwell.listing_revisions r WHERE r.id=${visible.revisionId}::uuid`);
+        if (!snapshot) throw new NotFoundException();
+        return snapshot;
+      },
+    );
+    return this.record(row);
+  }
+  private conditions(q: PublicQueryDto) {
+    const conditions: Prisma.Sql[] = [];
+    if (q.district)
+      conditions.push(Prisma.sql`r.draft->>'district'=${q.district}`);
+    if (q.typeLabel)
+      conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
+    if (q.propertyType)
+      conditions.push(
+        Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' ELSE 'APARTMENT' END)=${q.propertyType}`,
+      );
+    for (const [field, min, max] of [
+      [Prisma.sql`(r.draft->>'rent')::numeric`, q.minPrice, q.maxPrice],
+      [Prisma.sql`(r.draft->>'area')::numeric`, q.minArea, q.maxArea],
+    ] as const) {
+      if (min !== undefined) conditions.push(Prisma.sql`${field}>=${min}`);
+      if (max !== undefined) conditions.push(Prisma.sql`${field}<=${max}`);
+    }
+    if (q.amenities)
+      conditions.push(
+        Prisma.sql`((r.draft->'amenities') || (r.draft->'equipment')) @> ${JSON.stringify(q.amenities.split(","))}::jsonb`,
+      );
+    if (q.types)
+      conditions.push(
+        Prisma.sql`r.draft->>'type' IN (${Prisma.join(q.types.split(","))})`,
+      );
+    if (q.furnishing)
+      conditions.push(
+        Prisma.sql`r.draft->>'furnishing'=${q.furnishing === "full" ? "Đầy đủ nội thất" : "Nội thất cơ bản"}`,
+      );
+    if (q.bedrooms)
+      throw new BadRequestException({
+        code: "UNSUPPORTED_BEDROOM_FILTER",
+        message: "Tin đăng hiện chưa có dữ liệu số phòng ngủ để lọc.",
+      });
+    if (q.availableBy)
+      conditions.push(
+        Prisma.sql`r.draft->>'availability'='now' OR (r.draft->>'availability'='date' AND r.draft->>'availableDate'<=${q.availableBy})`,
+      );
+    const geo = [q.latitude, q.longitude, q.radiusKm].filter(
+      (v) => v !== undefined,
+    ).length;
+    if (geo && geo !== 3)
+      throw new BadRequestException("Cần đủ latitude, longitude và radiusKm.");
+    if (geo === 3)
+      conditions.push(
+        Prisma.sql`ST_DWithin(ST_SetSRID(ST_MakePoint(r.longitude,r.latitude),4326)::geography,ST_SetSRID(ST_MakePoint(${q.longitude!},${q.latitude!}),4326)::geography,${q.radiusKm! * 1000})`,
+      );
+    return conditions;
+  }
+  list(q: PublicQueryDto) {
+    return this.cache.read(`list:${JSON.stringify(q)}`, 0, () =>
+      this.loadList(q),
+    );
+  }
+  private async loadList(q: PublicQueryDto) {
+    const conditions = this.conditions(q);
+    const sortKey =
+      q.sort === "price-asc" || q.sort === "price-desc"
+        ? Prisma.sql`(r.draft->>'rent')::numeric`
+        : q.sort === "area-desc"
+          ? Prisma.sql`(r.draft->>'area')::numeric`
+          : Prisma.sql`p.starts_at`;
+    const direction =
+      q.sort === "price-asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+    const from = this.from(conditions);
+    // Materialize only IDs and sort keys, rather than full drafts for every match.
+    // Count and page share one statement/snapshot and one database round trip.
+    const [result] = await this.db.$queryRaw<
+      {
+        total: number;
+        rows: (Omit<PublicRow, "submittedAt"> & { submittedAt: string })[];
+      }[]
+    >(Prisma.sql`WITH eligible AS MATERIALIZED (
+      SELECT l.id, r.id AS revision_id, ${sortKey} AS sort_key
+      ${from}
+    ), page AS (
+      SELECT * FROM eligible ORDER BY sort_key ${direction}, id
+      LIMIT ${q.limit} OFFSET ${(q.page - 1) * q.limit}
+    ) SELECT (SELECT count(*)::int FROM eligible) AS total,
+      COALESCE((SELECT jsonb_agg(jsonb_build_object(
+        'id',page.id,'revision',r.revision,'submittedAt',r.submitted_at,'cover',r.cover,
+        'thumbnailKey',(SELECT a.thumbnail_key FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover LIMIT 1)),
+        'media',(SELECT jsonb_agg(m) FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover),
+        'draft',jsonb_build_object(
+          'title',r.draft->'title','area',r.draft->'area','rent',r.draft->'rent',
+          'deposit',r.draft->'deposit','maxTenants',r.draft->'maxTenants','amenities',r.draft->'amenities',
+          'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward',
+          'fees',r.draft->'fees','availability',r.draft->'availability','availableDate',r.draft->'availableDate','minLease',r.draft->'minLease'
+        )
+      ) ORDER BY page.sort_key ${direction},page.id)
+      FROM page JOIN dwell.listing_revisions r ON r.id=page.revision_id),'[]'::jsonb) AS rows`);
+    return new PaginatedResult(
+      result.rows.map((row) => {
+        const detail = this.record(
+          { ...row, submittedAt: new Date(row.submittedAt) },
+          false,
+        );
+        return {
+          id: detail.id,
+          title: detail.title,
+          areaSqm: detail.areaSqm,
+          basePriceMonthly: detail.basePriceMonthly,
+          depositAmount: detail.depositAmount,
+          maxTenants: detail.maxTenants,
+          amenities: detail.amenities,
+          property: detail.property,
+          typeLabel: detail.typeLabel,
+          image: detail.image,
+          fees: detail.fees,
+          costNote: detail.costNote,
+          availableFrom: detail.availableFrom,
+          minimumLeaseMonths: detail.minimumLeaseMonths,
+          updatedAt: detail.updatedAt,
+        };
+      }),
+      {
+        page: q.page,
+        limit: q.limit,
+        total: result.total,
+        totalPages: Math.ceil(result.total / q.limit),
+      },
+    );
+  }
+  areas() {
+    return this.cache.read("areas", 15000, () =>
+      this.db.$queryRaw<
+        { district: string; province: string; listingCount: number }[]
+      >(
+        Prisma.sql`SELECT r.draft->>'district' AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY r.draft->>'district',r.draft->>'province' ORDER BY count(*) DESC`,
+      ),
+    );
+  }
+  facets(q: PublicQueryDto) {
+    return this.cache.read(`facets:${JSON.stringify(q)}`, 0, () =>
+      this.loadFacets(q),
+    );
+  }
+  private async loadFacets(q: PublicQueryDto) {
+    const rows = await this.db.$queryRaw<{ label: string; count: number }[]>(
+      Prisma.sql`SELECT r.draft->>'type' AS label,count(*)::int AS count ${this.from(this.conditions({ ...q, types: undefined, typeLabel: undefined }))} GROUP BY r.draft->>'type'`,
+    );
+    return Object.fromEntries(rows.map((r) => [r.label, r.count]));
+  }
+}

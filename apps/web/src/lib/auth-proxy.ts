@@ -275,7 +275,11 @@ export async function handleAuth(
 }
 
 /** Fixed allowlist transport; all authorization and role mutations run in Nest. */
-export async function handleAccess(request: NextRequest, segments: string[]) {
+export async function handleAccess(
+  request: NextRequest,
+  segments: string[],
+  resource: 'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' = 'users',
+) {
   if (
     request.headers.get('x-dwell-auth') !== '1' ||
     request.headers.get('sec-fetch-site') === 'cross-site'
@@ -284,16 +288,27 @@ export async function handleAccess(request: NextRequest, segments: string[]) {
   if (request.method !== 'GET' && request.headers.get('origin') !== request.nextUrl.origin)
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
-    (request.method === 'GET' &&
-      (segments.length === 0 ||
-        segments.length === 1 ||
-        (segments.length === 2 && segments[1] === 'history'))) ||
-    (['PUT', 'DELETE'].includes(request.method) &&
-      segments.length === 3 &&
-      segments[1] === 'roles' &&
-      ['ADMIN', 'COLLABORATOR'].includes(segments[2])) ||
-    (request.method === 'PATCH' && segments.length === 2 && segments[1] === 'status') ||
-    (request.method === 'POST' && segments.length === 2 && segments[1] === 'revoke-sessions');
+    resource === 'users'
+      ? (request.method === 'GET' &&
+          (segments.length === 0 ||
+            segments.length === 1 ||
+            (segments.length === 2 && segments[1] === 'history'))) ||
+        (['PUT', 'DELETE'].includes(request.method) &&
+          segments.length === 3 &&
+          segments[1] === 'roles' &&
+          ['ADMIN', 'COLLABORATOR'].includes(segments[2])) ||
+        (request.method === 'PATCH' && segments.length === 2 && segments[1] === 'status') ||
+        (request.method === 'POST' && segments.length === 2 && segments[1] === 'revoke-sessions')
+      : (request.method === 'GET' && segments.length <= 1) ||
+        (request.method === 'POST' && segments.length === 0 && resource.startsWith('landlord/')) ||
+        (request.method === 'PATCH' && segments.length === 1 && resource === 'landlord/listings') ||
+        (request.method === 'POST' &&
+          segments.length === 2 &&
+          (resource === 'landlord/listings'
+            ? ['submit', 'publish', 'archive', 'hide', 'resume', 'copy'].includes(segments[1])
+            : resource === 'landlord/media'
+              ? segments[1] === 'complete'
+              : segments[1] === 'decision'));
   if (!valid || segments.some((part) => !/^[a-zA-Z0-9-]+$/.test(part)))
     return fail(404, 'NOT_FOUND', 'Không tìm thấy API.');
   const deferRefresh = request.method === 'GET' && request.headers.get('x-dwell-refresh') === '0';
@@ -309,7 +324,7 @@ export async function handleAccess(request: NextRequest, segments: string[]) {
         return fail(400, 'VALIDATION_ERROR', 'JSON không hợp lệ.');
       }
     }
-    const path = `admin/users${segments.length ? '/' + segments.join('/') : ''}${request.nextUrl.search}`;
+    const path = `${resource === 'users' ? 'admin/users' : resource}${segments.length ? '/' + segments.join('/') : ''}${request.nextUrl.search}`;
     let access = request.cookies.get(ACCESS_COOKIE)?.value;
     const forward = () =>
       backend(path, { access, method: request.method, body, envelope: true, request });

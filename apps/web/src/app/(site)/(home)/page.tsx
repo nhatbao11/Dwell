@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { Suspense } from 'react';
 import { HomePageView } from '@/features/home/HomePageView';
 import type { RentalSearchParams } from '@/features/rentals/types';
 
@@ -18,5 +19,15 @@ export function generateMetadata(): Metadata {
   };
 }
 export default function Home({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
-  return <HomePageView searchParams={searchParams} />;
+  return (
+    <Suspense
+      fallback={
+        <main id="noi-dung" className="page-container py-12">
+          Đang tải phòng…
+        </main>
+      }
+    >
+      <HomePageView searchParams={searchParams} />
+    </Suspense>
+  );
 }

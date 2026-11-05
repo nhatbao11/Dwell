@@ -17,6 +17,8 @@ export interface PaginationMeta {
   limit: number;
   total: number;
   totalPages: number;
+  /** Optional facet counts before the current status filter. */
+  counts?: Record<string, number>;
 }
 
 export interface PaginationQuery {

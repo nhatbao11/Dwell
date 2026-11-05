@@ -1,12 +1,12 @@
 import 'server-only';
 import { createOperationsData } from '../mocks/operations-data';
 import { feedbackExamples, feedbackEvents } from '../mocks/feedback-data';
-import { getRecentRentals } from '@/features/rentals/data/rentals.server';
+import { getRentalPreviewCatalog } from '@/features/rentals/data/rentals.server';
 import { ADMIN_USER_IDS, ADMIN_LISTING_IDS, createAdminPreview } from '../mocks/admin-data';
 
 /** Replace this preview source with independent, authorized REST endpoints later. */
 export async function getAdminPreviewData() {
-  const rentals = await getRecentRentals(50);
+  const rentals = await getRentalPreviewCatalog(50);
   const preview = createAdminPreview(rentals);
   const operations = createOperationsData(preview);
   return { ...preview, operations };

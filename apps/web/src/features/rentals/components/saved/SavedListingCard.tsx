@@ -42,6 +42,7 @@ export function SavedListingCard({
       {/* Listing image container */}
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#EEF1F5]">
         <Image
+          unoptimized
           src={listing.image.src}
           alt={listing.image.alt}
           fill

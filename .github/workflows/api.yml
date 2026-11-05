@@ -13,7 +13,7 @@ jobs:
     timeout-minutes: 10
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgis/postgis:16-3.6
         env:
           POSTGRES_USER: dwell
           POSTGRES_PASSWORD: local_ci_only
@@ -63,6 +63,15 @@ jobs:
       API_DATABASE_CA_CERT: ${{ secrets.API_DATABASE_CA_CERT }}
       API_JWT_ACCESS_SECRET: ${{ secrets.API_JWT_ACCESS_SECRET }}
       API_JWT_REFRESH_SECRET: ${{ secrets.API_JWT_REFRESH_SECRET }}
+      API_MEDIA_STORAGE_BUDGET_BYTES: ${{ secrets.API_MEDIA_STORAGE_BUDGET_BYTES }}
+      API_MEDIA_ENABLED: ${{ secrets.API_MEDIA_ENABLED }}
+      API_R2_ACCOUNT_ID: ${{ secrets.API_R2_ACCOUNT_ID }}
+      API_R2_ACCESS_KEY_ID: ${{ secrets.API_R2_ACCESS_KEY_ID }}
+      API_R2_SECRET_ACCESS_KEY: ${{ secrets.API_R2_SECRET_ACCESS_KEY }}
+      API_R2_BUCKET: ${{ secrets.API_R2_BUCKET }}
+      API_R2_PUBLIC_ORIGIN: ${{ secrets.API_R2_PUBLIC_ORIGIN }}
+      API_MAPBOX_GEOCODING_TOKEN: ${{ secrets.API_MAPBOX_GEOCODING_TOKEN }}
+      API_MAPBOX_PERMANENT_GEOCODING: ${{ secrets.API_MAPBOX_PERMANENT_GEOCODING }}
       API_MAIL_ENABLED: ${{ secrets.API_MAIL_ENABLED }}
       API_REDIS_URL: ${{ secrets.API_REDIS_URL }}
       API_SMTP_HOST: ${{ secrets.API_SMTP_HOST }}

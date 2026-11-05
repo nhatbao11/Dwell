@@ -8,6 +8,7 @@ import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
+import { mediaFingerprint } from '../media-fingerprint';
 async function readPhoto(file: File): Promise<LocalPhoto> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
     throw new Error('Chọn ảnh JPG, PNG hoặc WebP.');
@@ -19,11 +20,9 @@ async function readPhoto(file: File): Promise<LocalPhoto> {
     await img.decode();
     if (Math.max(img.width, img.height) < 1280 || Math.min(img.width, img.height) < 720)
       throw new Error('Ảnh cần tối thiểu 1280 × 720 px (chấp nhận ảnh dọc).');
-    const digest = await crypto.subtle.digest('SHA-256', await file.arrayBuffer());
     return {
-      fingerprint: Array.from(new Uint8Array(digest))
-        .map((v) => v.toString(16).padStart(2, '0'))
-        .join(''),
+      file,
+      fingerprint: await mediaFingerprint(file),
       src,
       name: file.name,
       width: img.width,
@@ -49,11 +48,17 @@ async function readVideo(file: File): Promise<LocalVideo> {
     });
     if (!Number.isFinite(video.duration) || video.duration < 30 || video.duration > 60)
       throw new Error('Video cần dài từ 30 đến 60 giây.');
-    if (video.videoWidth < 1920 || video.videoHeight < 1080)
-      throw new Error('Video cần độ phân giải tối thiểu 1920 × 1080 px.');
+    if (
+      Math.max(video.videoWidth, video.videoHeight) < 1920 ||
+      Math.min(video.videoWidth, video.videoHeight) < 1080
+    )
+      throw new Error('Video cần tối thiểu Full HD: 1920 × 1080 hoặc 1080 × 1920 px.');
+    if (video.videoWidth * video.videoHeight > 3840 * 2160)
+      throw new Error('Video tối đa 4K. Hãy xuất video ở Full HD để tải nhanh hơn.');
     return {
       src,
       name: file.name,
+      file,
       seconds: video.duration,
       size: file.size,
       width: video.videoWidth,
@@ -105,7 +110,7 @@ export function MediaStep({
       }
       trackUrl(p.src);
       setPhotos(photos.map((old, i) => (i === index ? p : old)));
-      setFeedback('Đã chọn ảnh trên thiết bị. Chưa tải lên máy chủ.');
+      setFeedback('Đã chọn ảnh. File được tải lên nền trong khi bạn điền thông tin.');
     } catch (error) {
       setFeedback((error as Error).message);
     } finally {
@@ -138,7 +143,7 @@ export function MediaStep({
       const v = await readVideo(file);
       trackUrl(v.src);
       setVideo(v);
-      setFeedback('Đã chọn video hợp lệ trên thiết bị, chưa tải lên máy chủ.');
+      setFeedback('Đã chọn video. File được tải lên và xử lý nền.');
     } catch (error) {
       setFeedback((error as Error).message);
     } finally {
@@ -148,8 +153,8 @@ export function MediaStep({
   return (
     <div className="space-y-8">
       <p className="rounded-lg bg-surface p-3 text-sm text-muted">
-        Tệp chỉ dùng trên thiết bị để xem trước. Ảnh và video chưa được tải lên máy chủ; cần chọn
-        lại sau khi tải lại trang.
+        Ảnh và video tự tải lên khi được chọn. Bạn có thể tiếp tục điền thông tin; bấm Lưu nháp
+        trước khi thoát.
       </p>
       {feedback && (
         <Alert tone="warning" className="mt-3">
@@ -185,7 +190,7 @@ export function MediaStep({
                   <p className="text-caption text-muted">
                     {photos[i]!.width
                       ? `${photos[i]!.width} × ${photos[i]!.height} · ${(photos[i]!.size / 1024 / 1024).toFixed(1)} MB`
-                      : 'Ảnh có sẵn trong tin mẫu'}
+                      : 'Ảnh đã lưu trong tin đăng'}
                   </p>
                 )}
                 <div className="flex flex-wrap items-center gap-2">
@@ -330,8 +335,8 @@ export function MediaStep({
           )}
         </div>
         <p className="text-caption text-muted">
-          MP4, tối thiểu 1920 × 1080 px, tối đa 150 MB. Trình duyệt kiểm tra định dạng, kích thước
-          và thời lượng; chưa kiểm tra nội dung thực tế.
+          MP4 H.264/HEVC, tối thiểu Full HD (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
+          định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
         </p>
         {errors.video && <FieldError message={errors.video} />}
         <details className="rounded-xl border border-border p-4">

@@ -1,6 +1,6 @@
 # Dwell Web
 
-Web Portal của Dwell dùng Next.js App Router, React và Tailwind CSS v4. Hiện đã có trang chủ `/`, tìm phòng `/search`, chi tiết phòng `/rooms/[id]`, đăng nhập `/login` và đăng ký `/register`; xác thực đã kết nối Nest REST API. Tin đăng, tin nhắn, phản hồi và vận hành vẫn dùng dữ liệu mẫu.
+Web Portal của Dwell dùng Next.js App Router, React và Tailwind CSS v4. Xác thực, tin đăng chủ nhà, kiểm duyệt và danh sách phòng công khai đã kết nối Nest REST API. Tin nhắn, phản hồi và một số phần vận hành vẫn dùng dữ liệu mẫu.
 
 ## Chạy và kiểm tra
 
@@ -26,6 +26,16 @@ npm run format --workspace=@dwell/web
 ```
 
 Mở URL mà Next.js in ra, mặc định `http://localhost:3000`. Nếu cổng đã được sử dụng, Next.js chọn cổng khác. Nội dung mẫu đang đặt `noindex`.
+
+Mặc định trang chủ/tìm kiếm đọc API thật. Đặt `API_BASE_URL` trong `apps/web/.env.local` thành URL backend đã deploy (ví dụ `https://your-api.example/api/v1`) hoặc `http://127.0.0.1:4000/api/v1` khi chạy API local bằng `npm run dev:api` ở terminal khác. Web local gọi được backend đã deploy; không bắt buộc chạy cả hai local. Backend được chọn cần module listings và DB đã áp dụng các migration hiện tại, bao gồm PostGIS. Khi API không chạy, web hiển thị thông báo kết nối và nút thử lại; không giả thành danh sách trống hoặc tự chuyển sang dữ liệu mẫu.
+
+Nếu chỉ xem giao diện với dữ liệu mẫu và không chạy API tin đăng, dùng chế độ preview tường minh:
+
+```bash
+RENTALS_DATA_SOURCE=preview npm run dev:web
+```
+
+Hoặc đặt `RENTALS_DATA_SOURCE=preview` trong `apps/web/.env.local` rồi khởi động lại web. Bỏ thiết lập này để dùng dữ liệu thật. Preview chỉ thay nguồn tin công khai, không thay backend đăng nhập hay lưu tin chủ nhà.
 
 ## Cấu trúc và quy tắc phụ thuộc
 
@@ -61,11 +71,11 @@ Xem [giải thích layout, nguồn dữ liệu, những gì đã dọn và việ
 
 ## Các luồng hiện có
 
-- Form trang chủ chuyển sang `/search` với khu vực, loại hình và ngân sách qua query string. URL lọc trực tiếp trên trang chủ vẫn được hỗ trợ; `HomeRentalResults` là server container, truyền kết quả cho `FeaturedListings`.
-- Bấm ảnh hoặc tên phòng mở `/rooms/[id]`. Trang mẫu đầy đủ là `/rooms/studio-ben-thanh`; các phòng khác giữ đúng ảnh, giá của mình và ghi “chưa cung cấp” cho phần còn thiếu.
-- Gallery lọc khu vực ảnh, xem lớn, dùng phím mũi tên và Escape. Số ảnh lấy từ dữ liệu thực có.
+- Form trang chủ chuyển sang `/search` với khu vực, loại hình và ngân sách qua query string. URL lọc trực tiếp trên trang chủ vẫn được hỗ trợ; `HomeRentalSections` tải dữ liệu phía server và truyền kết quả cho `FeaturedListings`.
+- Bấm ảnh hoặc tên phòng mở `/rooms/[id]` theo ID tin đang công khai. Chế độ preview tường minh có trang mẫu `/rooms/studio-ben-thanh`. Các trường chưa khai báo hiển thị “Chưa cung cấp”.
+- Gallery lọc khu vực ảnh, xem lớn, dùng phím mũi tên và Escape. Video đã xuất bản mở trong cùng hộp thoại, có controls, preload="none", không autoplay; đóng hộp thoại sẽ dừng phát.
 - `useSavedRoom` đồng bộ lưu/bỏ lưu qua `localStorage` giữa trang chủ và chi tiết. Chia sẻ dùng Web Share, clipboard hoặc liên kết sao chép thủ công.
-- Liên hệ, báo cáo và đăng tin vẫn là giao diện thử nghiệm. Đăng ký/đăng nhập/phiên/đăng xuất đã gọi Backend thật.
+- Đăng tin, kiểm duyệt, công khai và xác thực đã nối REST API. Liên hệ và báo cáo vẫn là giao diện thử nghiệm.
 - Bảng phí và tổng cố định dùng chung `CostBreakdown` / `fixedMonthlyCost`. Studio tính mẫu cho **1 người + 1 xe máy**, tổng 5.000.000 đ/tháng; tiền cọc, điện sử dụng và khoản chưa biết được tách riêng.
 - Route group `(site)` giữ header chung; `(home)` dùng footer đầy đủ, `(browse)` dùng footer gọn. Nội dung loading không tự bọc lại header/footer.
 
@@ -94,7 +104,7 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - Điều kiện và cách sắp xếp được giữ trên URL, hỗ trợ tải lại, chia sẻ, bỏ từng chip và xóa tất cả. Sắp xếp giữ các điều kiện lọc, đổi bộ lọc đưa về trang đầu.
 - Khoảng nhập ngược được chặn ở form và chuẩn hóa khi truy cập URL trực tiếp. Giá trị không hợp lệ bị bỏ qua. Tiêu chí chưa có thông tin không được xem là đáp ứng bộ lọc.
 - Lưu tìm kiếm chỉ lưu trên trình duyệt qua localStorage, chưa đồng bộ tài khoản hoặc gửi thông báo.
-- Số lượng kết quả và phân trang lấy từ fixtures thực tế (6 tin, 6 tin/trang), không hiển thị số lượng giả từ mẫu thiết kế. Khi có API, thay truy vấn mock tại `rentals.server.ts`.
+- Chế độ API lấy số lượng và phân trang từ REST, 12 tin/trang. Chế độ preview dùng fixtures riêng; không tự fallback sang fixtures khi API lỗi.
 
 ## Giao diện tài khoản
 
@@ -141,47 +151,44 @@ Ba chỉ số gồm tin đã lưu, hội thoại chưa đọc và lịch sắp t
 - Hội thoại trên mobile mở toàn màn hình, có nút quay lại danh sách và ô soạn ở đáy. Viewport hỗ trợ bàn phím thu nhỏ vùng nội dung; nhập liệu giữ 16px để tránh tự zoom.
 - Đã lưu dùng typography chung, tab tách riêng tin/tìm kiếm. So sánh hỗ trợ tối đa 3 căn, bảng cuộn ngang với cột tiêu chí cố định; chỉ ghi tổng cố định đã biết và giữ riêng tiền cọc/khoản chưa cung cấp.
 - `DialogSurface` dùng native dialog cho so sánh, liên hệ và đề xuất lịch: focus trap, Escape, trả focus về nút mở, giới hạn theo chiều cao màn hình. Liên hệ không dùng số điện thoại chủ nhà giả dùng chung cho mọi tin.
-- Tất cả vẫn thuộc luồng người thuê và dữ liệu giao diện mẫu. Khu vực chủ nhà có dashboard riêng tại `/landlord`; chưa kết nối API xác thực/gửi lịch.
+- Các tương tác lịch hẹn trên vẫn thuộc luồng người thuê và dùng dữ liệu mẫu. Khu vực chủ nhà có dashboard riêng tại `/landlord`; xác thực và tin đăng đã nối API, gửi lịch hẹn chưa kết nối.
 
-## Khu vực chủ nhà (giao diện mẫu)
+## Khu vực chủ nhà
 
-- `/landlord`: Tổng quan, chỉ số tính từ cùng danh sách tin/liên hệ; việc cần bổ sung mở đúng bước chỉnh sửa.
-- `/landlord/listings`: sáu bộ lọc trạng thái, xem tin công khai hoặc xem trước, sửa tin, nhân bản, ẩn/hiện, gia hạn mẫu và xóa có xác nhận. Thay đổi chỉ nằm trong phiên giao diện, không sửa dữ liệu công khai hoặc tạo giao dịch.
-- `/landlord/listings/new`: form 7 bước dùng chung cho tạo/sửa (`?edit=<id>&step=<1..7>`). Loại hình/địa điểm → căn nhà → ảnh/video → phí → điều kiện → liên hệ/xem lại → gửi mẫu để duyệt.
-- `/landlord/messages`: tìm/lọc hội thoại, phản hồi minh họa, đề xuất lịch cho người thuê xác nhận, xem/hủy lịch mẫu. Tin mới ghi rõ chưa gửi; không tự xác nhận hai bên.
-- `/landlord/settings`: hồ sơ, liên hệ từng tin, bảo mật, thông báo và quy trình xác nhận xóa tài khoản mẫu. Không thay đổi tài khoản thực.
-- `/landlord/plans`: lượt miễn phí/đã mua mẫu, lượt dành cho tin chờ duyệt, giá combo minh họa, lịch sử sử dụng/thanh toán. Mua gói bị vô hiệu hóa vì giá chưa được phê duyệt và chưa kết nối thanh toán.
-- `/landlord/guide`: checklist chuẩn bị, hướng dẫn tương tác theo 7 bước, FAQ và liên kết vào các trang quản trị.
+- `/landlord`: tổng quan tin từ API; thống kê lượt xem/liên hệ chưa kết nối.
+- `/landlord/listings`: xem/sửa/nhân bản, ẩn/hiện, gia hạn và lưu trữ tin qua API. Bản đang công khai tách biệt với revision gửi duyệt. Bản sửa được duyệt có thao tác **Áp dụng bản cập nhật** ngay cả khi tin cũ vẫn hiển thị.
+- `/landlord/listings/new`: giữ form 7 bước, tạo/sửa bằng `?edit=<id>&step=<1..7>`, lưu nháp và gửi duyệt thật. Chỉ revision gửi duyệt mới nhất được approved mới có thể công khai. Gửi duyệt chưa trừ lượt; công khai lần đầu/gia hạn sau hết hạn bắt đầu kỳ 30 ngày và trừ một lượt. Sửa và áp dụng bản sửa trong kỳ giữ nguyên hạn, trạng thái ẩn/hiện, không trừ lượt. Ẩn/hiện không dừng thời hạn; retry không trừ lại.
+- `/landlord/plans`: số dư miễn phí lấy từ API, gói mua/thanh toán chưa kết nối. Lịch sử hiện là hoạt động từ danh sách tin đang tải, chưa phải ledger phân trang đầy đủ.
+- `/landlord/messages`, settings và phản hồi còn các tương tác mẫu; chưa gửi tin nhắn, lịch hẹn hoặc thanh toán thật.
+- `/landlord/guide`: checklist và hướng dẫn theo các bước hiện có.
 
-`features/landlord/data/landlord.server.ts` ghép tin từ đầu mối rentals với fixtures chủ nhà; các page/layout là Server Components. `LandlordProvider` giữ trạng thái bản xem trước theo tài khoản trên tab qua sessionStorage, hỗ trợ tải lại và chuyển vai trò. Các model Web dựa trên shared types, trạng thái tin đăng được tách khỏi trạng thái vật lý `RoomStatus`. Header/menu và nút đăng tin dẫn đến khu vực mới; sidebar người thuê vẫn được giữ riêng.
+`LandlordProvider` đọc tin có JWT qua BFF, backend kiểm tra owner. Dashboard hiện tải tối đa 50 tin; cần nối phân trang server trước khi dùng vượt giới hạn này. Trang sửa tải riêng theo ID.
 
 ### Bản nháp và media
 
-Nút Lưu nháp và tự lưu sau 30 giây ngừng nhập dùng `sessionStorage` trên tab hiện tại, không lưu trên tài khoản. Các thông tin liên hệ/địa chỉ người dùng tự nhập nằm trong bản nháp cục bộ; không có token hoặc mật khẩu trong đó. Ảnh/video dùng object URL, không tải lên máy chủ và cần chọn lại sau khi tải lại trang. Object URL được thu hồi khi rời khu vực chủ nhà.
+**Lưu nháp** upload media chưa lưu và ghi dữ liệu vào tài khoản qua REST API. Sau reload, tin và media đã lưu được đọc lại từ backend. Tự lưu sau 30 giây chỉ là bản phục hồi văn bản trên `sessionStorage`; file chưa upload vẫn chỉ tồn tại trong tab. Không lưu password/token trong bản phục hồi. Object URL được thu hồi khi rời khu vực chủ nhà.
 
-Ảnh kiểm tra loại tệp, dung lượng tối đa 10 MB, kích thước tối thiểu 1280 × 720 px và trùng nội dung giữa các góc chụp bằng SHA-256. Video MP4 kiểm tra giới hạn 150 MB, thời lượng 30–60 giây và độ phân giải tối thiểu 1920 × 1080. Đây là kiểm tra kỹ thuật trên trình duyệt; chưa kiểm duyệt nội dung, codec, bản quyền hoặc xác minh căn nhà. Form giữ chung ngày nhận phòng, giờ giấc, thú cưng và nấu ăn giữa bước 2/5.
+Ảnh tối đa 10 MB, tối thiểu 1280 × 720 px. SHA-256 được tái sử dụng cho cùng File từ bước chọn ảnh đến upload. Video MP4 H.264/HEVC tối đa 150 MB, 30–60 giây, tối thiểu Full HD ngang hoặc dọc và tối đa 4K. Worker xử lý metadata xoay và giữ tỷ lệ. Browser upload trực tiếp prefix staging/v2/ trong một bucket R2 public, tối đa hai file đồng thời. Worker ghi output một lần vào media/; URL ổn định từ khi READY, duyệt/công khai không di chuyển file. Worker kiểm tra lại hash/nội dung, nén WebP hoặc chuyển mã Full HD/30fps; API không chạy ffmpeg. Đọc/ghi video dùng stream qua file tạm. Admin kiểm duyệt nội dung độc lập với kiểm tra kỹ thuật.
 
-Bản xem trước tính riêng các khoản cố định hằng tháng, với cơ sở 1 người/1 xe. Tiền cọc, phí sử dụng, thỏa thuận, khoản một lần và chưa cung cấp không gộp vào tổng. Cọc để trống vẫn hiển thị Chưa cung cấp. Gửi tin mẫu kiểm tra lại cả 6 bước trước, sau đó thêm vào danh sách Chờ duyệt trong phiên; không có request gửi duyệt, trừ lượt hoặc công khai thật. Khi kết nối hệ thống, những nghiệp vụ này phải thực hiện qua Backend REST độc lập.
+Bản xem trước tính riêng các khoản cố định hằng tháng theo cơ sở 1 người/1 xe; cọc, phí sử dụng và khoản chưa cung cấp không gộp vào tổng. Gửi duyệt tạo snapshot bất biến trong DB; sửa nháp không sửa snapshot đang duyệt hoặc publication cũ. Xem [triển khai và giới hạn module 08](../../docs/backend/08-landlord-listings.md).
 
 ## Phiên thật và dữ liệu nghiệp vụ mẫu
 
 Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo vai trò đã được cấp; trang cần đăng nhập giữ `next` để quay lại sau khi xác thực. Đăng xuất thu hồi phiên trong Nest và xóa cookie Web. Admin/CTV cần được cấp vai trò, không có nút đăng nhập nhân sự mẫu.
 
-Danh tính tài khoản lấy từ Nest; các nội dung sau vẫn là dữ liệu mẫu theo tài khoản:
+Danh tính tài khoản lấy từ Nest. Tin đã lưu, tìm kiếm và hội thoại vẫn là preview; bản nháp chủ nhà đã dùng DB như mô tả dưới đây:
 
 - Tin và tìm kiếm đã lưu: một `SavedDataProvider` dùng chung ở root, dữ liệu localStorage theo tài khoản. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu trên thiết bị; sau đăng nhập các mục khách lưu được chuyển vào tài khoản và xóa khỏi vùng khách. Hai tài khoản mẫu có dữ liệu sẵn, tài khoản đăng ký mới bắt đầu trống.
 - Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt thông báo giữ sau tải lại, chưa gửi thông báo thật.
 - Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang nguồn mới khi mở ứng dụng. Ảnh trên trang Đã lưu dùng asset local của chính tin, không dùng URL ảnh ngoài hoặc mượn ảnh căn khác. Tổng chi phí lấy từ dữ liệu tin hiện tại.
-- Hội thoại và quản lý tin: dữ liệu minh họa trên sessionStorage được tách theo tài khoản. Liên hệ từ chi tiết phòng mở đúng hội thoại; phòng chưa có hội thoại tạo mục mới. Các tin nhắn minh họa giữ khi tải lại, vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà giữ trạng thái qua tải lại và đổi vai trò. Media object URL không được khôi phục: dùng placeholder, cần chọn lại tệp nếu tiếp tục chỉnh sửa.
-- Bản nháp chủ nhà: khóa theo tài khoản và từng tin, tránh đọc nhầm bản nháp khi đổi tài khoản. Nội dung vẫn chỉ lưu cục bộ.
+- Hội thoại mẫu: dữ liệu minh họa trên sessionStorage được tách theo tài khoản, tin nhắn vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà dùng REST API riêng, không lấy trạng thái công khai từ bộ nhớ mẫu.
+- Bản nháp chủ nhà: nút Lưu nháp lưu DB theo tài khoản và version; sessionStorage chỉ giữ bản phục hồi văn bản chưa lưu.
 
 Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì trạng thái phiên trên client được khôi phục sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi nối dữ liệu nghiệp vụ thật cần xác thực/phân quyền trước khi đọc/render dữ liệu riêng tư trên server, không chỉ dựa vào chốt giao diện.
 
 ## Khu vực quản trị
 
-Giao diện mẫu tại `/admin/users` và `/admin/moderation`, gồm hồ sơ người dùng với
-năm tab, ghi chú nội bộ, lịch sử quản trị và luồng kiểm duyệt tin đăng. Xem
-[đường dẫn, tương tác và giới hạn bản mẫu](../../docs/admin-preview.md).
+`/admin/users` và `/admin/moderation` đọc/ghi qua API có phân quyền. Chỉ revision pending có thể nhận quyết định; changes_requested/rejected/approved là lịch sử, chủ nhà phải gửi revision mới để duyệt lại. Hàng đợi tải revisions/media theo lô, vẫn xem được lịch sử nếu asset không còn READY. Một số ghi chú và phần vận hành khác vẫn là preview; xem [giới hạn từng màn](../../docs/admin-preview.md).
 
 ## Khu vực cộng tác viên
 
@@ -216,10 +223,12 @@ Token chỉ lưu trong cookie HttpOnly, SameSite=Lax, Secure khi production, sco
 
 Đăng xuất chỉ xóa cookie sau khi API thu hồi phiên thành công (hoặc phiên đã không còn hợp lệ). Khi backend không kết nối được, Web hiển thị lỗi và cho thử lại. Profile editor chưa có API cập nhật nên chỉ thông báo chưa hỗ trợ; không sửa tên tài khoản giả trong localStorage.
 
-`RequireSession` là chốt giao diện theo vai trò DB, không phải ranh giới bảo mật cho dữ liệu server. Các endpoint Nest nhạy cảm vẫn phải có guard và kiểm tra quyền sở hữu. Hiện các vùng nghiệp vụ khác chỉ render dữ liệu mẫu; khi nối dữ liệu thật phải kiểm tra phiên/phân quyền trước truy vấn/render riêng tư ở server. Role chọn trên UI không cấp thêm quyền; admin/CTV không được tự đăng ký qua form công khai.
+`RequireSession` là chốt giao diện theo vai trò DB, không phải ranh giới bảo mật cho dữ liệu server. Các endpoint Nest nhạy cảm vẫn phải có guard và kiểm tra quyền sở hữu. Dữ liệu tin đăng riêng tư được tải qua BFF có JWT; backend kiểm tra vai trò và owner. Các vùng nghiệp vụ chưa nối API vẫn dùng preview. Role chọn trên UI không cấp thêm quyền; admin/CTV không được tự đăng ký qua form công khai.
 
-Giới hạn triển khai: Throttler của Nest hiện dùng IP mà backend thấy; qua proxy Next cần thiết kế trusted proxy/client IP và quota chia sẻ phù hợp trước khi chạy nhiều người dùng/instance. Cấu hình hiện đủ cho phát triển local, không tự tin cậy X-Forwarded-For từ Internet. Cookie host-only giúp phiên Web gắn domain Web; cấu hình API không cần browser CORS để lớp chuyển tiếp server gọi Nest.
+BFF ký HMAC cho X-Dwell-Client-Ip bằng PROXY_SHARED_SECRET dùng chung với API; guard chỉ tin IP có chữ ký hợp lệ từ proxy tin cậy. Quota throttler vẫn ở RAM từng instance, chưa được chia sẻ qua Redis. Không tự tin cậy X-Forwarded-For từ Internet. Cookie host-only giúp phiên Web gắn domain Web; cấu hình API không cần browser CORS để lớp chuyển tiếp server gọi Nest.
 
 ## Menu tài khoản và điều hướng
 
 Menu tài khoản mở khi rê chuột trên máy tính; chạm/click hoặc Enter/Space vẫn mở được, Escape/click bên ngoài đóng menu. Đã bỏ trang liệt kê luồng `/explore`, nút Chuyển khu vực thử nghiệm và bộ chọn giả lập trạng thái dữ liệu CTV. Điều hướng nghiệp vụ qua menu/sidebars đúng vai trò được cấp; các dữ liệu nghiệp vụ chưa có API vẫn được ghi rõ là mẫu.
+
+Hàng đợi `/admin/moderation` phân trang/lọc/tìm kiếm/sắp xếp qua API, không giới hạn ở 50 tin đầu. Mặc định ưu tiên pending chờ lâu nhất. Trạng thái bản sửa chờ duyệt tách khỏi trạng thái hiển thị; lý do yêu cầu sửa hiển thị đúng nội dung admin và liên kết đến bước 6.

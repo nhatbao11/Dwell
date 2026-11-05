@@ -1,8 +1,27 @@
 'use client';
-import { createContext, useContext, useRef, useEffect, useCallback, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useRef,
+  useEffect,
+  useCallback,
+  useState,
+  type ReactNode,
+} from 'react';
 import { useLandlordPreviewState } from './useLandlordPreviewState';
+import { usePathname, useSearchParams } from 'next/navigation';
+import type { PaginationMeta } from '@dwell/types';
+import { useSession } from '@/lib/auth-session';
+import { ownerRequest } from '../data/listings.client';
+import { managedListing } from '../data/listing-mapping';
+import type { OwnerListing, ListingAccountSummary } from '@dwell/types';
 import type { LandlordData, ManagedListing, LandlordThread } from '../types';
 interface PreviewContext extends LandlordData {
+  loading: boolean;
+  listingMeta: PaginationMeta | null;
+  refreshListings: () => void;
+  error: string;
+  accountSummary: ListingAccountSummary | null;
   trackMediaUrl: (url: string) => void;
   markThreadRead: (id: string) => void;
   setListings: React.Dispatch<React.SetStateAction<ManagedListing[]>>;
@@ -21,7 +40,74 @@ export function LandlordProvider({
   const trackMediaUrl = useCallback((url: string) => {
     urls.current.push(url);
   }, []);
-  const [listings, setListings] = useLandlordPreviewState('listings', initial.listings);
+  const [listings, setListings] = useState(initial.listings);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+  const [accountSummary, setAccountSummary] = useState<ListingAccountSummary | null>(null);
+  const { session } = useSession();
+  const sessionId = session?.id;
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const requestedState = pathname === '/landlord/listings' ? params.get('status') : 'all';
+  const state = ['draft', 'pending', 'published', 'hidden', 'expired'].includes(
+    requestedState || '',
+  )
+    ? requestedState!
+    : 'all';
+  const requestedPage = pathname === '/landlord/listings' ? Number(params.get('page') || 1) : 1;
+  const page =
+    Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100000
+      ? requestedPage
+      : 1;
+  const [listingMeta, setListingMeta] = useState<PaginationMeta | null>(null);
+  const [revision, setRevision] = useState(0);
+  const refreshListings = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    if (!sessionId) return;
+    let active = true;
+    const controller = new AbortController();
+    // Defer updates so the previous render can finish before loading the next page.
+    queueMicrotask(() => {
+      if (active) setLoading(true);
+    });
+    ownerRequest<OwnerListing[]>(
+      `?limit=20&page=${page}&state=${state}`,
+      'GET',
+      undefined,
+      controller.signal,
+    )
+      .then((result) => {
+        if (active) {
+          setListings((result.data || []).map(managedListing));
+          setListingMeta(result.meta || null);
+          setError('');
+        }
+      })
+      .catch((cause) => {
+        if (active) setError(cause instanceof Error ? cause.message : 'Không tải được tin đăng.');
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [sessionId, page, state, revision]);
+  useEffect(() => {
+    if (!sessionId) return;
+    let active = true;
+    ownerRequest<ListingAccountSummary>('/summary')
+      .then((r) => {
+        if (active) setAccountSummary(r.data!);
+      })
+      .catch(() => {
+        if (active) setAccountSummary(null);
+      });
+    return () => {
+      active = false;
+    };
+  }, [sessionId, revision]);
   const [threads, setThreads] = useLandlordPreviewState('threads', initial.threads);
   const markThreadRead = useCallback(
     (id: string) =>
@@ -32,6 +118,11 @@ export function LandlordProvider({
     <Context.Provider
       value={{
         ...initial,
+        loading,
+        listingMeta,
+        refreshListings,
+        error,
+        accountSummary,
         listings,
         threads,
         setListings,

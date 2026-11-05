@@ -1,7 +1,8 @@
 import type { Property, Room } from './models';
 
 /** Public listing summary; excludes private tenant and landlord information. */
-export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceMonthly' | 'depositAmount' | 'maxTenants' | 'amenities'> {
+export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceMonthly' | 'maxTenants' | 'amenities'> {
+  depositAmount: number | null;
   title: string;
   property: Pick<Property, 'propertyType' | 'province' | 'district' | 'ward'>;
   typeLabel: string;
@@ -36,6 +37,7 @@ export interface RentalPhoto extends RentalListingImage {
 
 /** Detail-only fields stay separate from the lightweight listing summary. */
 export interface RentalListingDetail extends RentalListing {
+  video?: { url: string; seconds: number | null } | null;
   gallery: RentalPhoto[];
   bedroomDescription: string | null;
   furnishingDescription: string | null;

@@ -3,7 +3,8 @@ import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
 import { ChevronRight, X } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { getRentalTypeCounts, searchRentals } from './data/rentals.server';
+import { getRentalTypeCounts, searchRentals, RentalDataError } from './data/rentals.server';
+import { RentalUnavailable } from './components/RentalUnavailable';
 import type { RentalSearchParams } from './types';
 import {
   getRentalFilterChips,
@@ -24,10 +25,18 @@ export async function SearchPageView({
   searchParams: Promise<RentalSearchParams>;
 }) {
   const query = parseRentalSearchParams(await searchParams);
-  const [result, typeCounts] = await Promise.all([
-    searchRentals(query),
-    getRentalTypeCounts(query),
-  ]);
+  let data;
+  try {
+    data = await Promise.all([searchRentals(query), getRentalTypeCounts(query)]);
+  } catch (error) {
+    if (!(error instanceof RentalDataError)) throw error;
+    return (
+      <main id="noi-dung" className="page-container py-12">
+        <RentalUnavailable />
+      </main>
+    );
+  }
+  const [result, typeCounts] = data;
   const chips = getRentalFilterChips(query);
   const title = query.district
     ? `Cho thuê nhà tại ${query.district}, TP. Hồ Chí Minh`

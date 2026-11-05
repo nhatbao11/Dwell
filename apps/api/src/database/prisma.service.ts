@@ -21,6 +21,9 @@ export class PrismaService extends PrismaClient implements OnModuleDestroy {
       adapter: new PrismaPg({
         connectionString: ca ? url.toString() : connectionString,
         ...(ca ? { ssl: { ca, rejectUnauthorized: true } } : {}),
+        // PostGIS can live in public (local), extensions (Supabase), or dwell
+        // on older installations. Do not depend on a pooler's default search_path.
+        options: "-c search_path=dwell,public,extensions",
         max: process.env.VERCEL ? 3 : 10,
         // Retain one established connection instead of reconnecting after each short pause.
         min: process.env.VERCEL ? 0 : 1,

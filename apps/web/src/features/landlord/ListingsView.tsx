@@ -21,9 +21,13 @@ import { formatMoney, formatDate } from '@/lib/format';
 import { useLandlord } from './components/LandlordProvider';
 import { STATE_LABELS, StateBadge, PageHeading } from './components/DashboardUI';
 import { RecentContacts } from './components/RecentContacts';
+import { ownerRequest } from './data/listings.client';
+import { managedListing } from './data/listing-mapping';
+import type { OwnerListing } from '@dwell/types';
 import type { ListingState, ManagedListing } from './types';
 export function ListingsView() {
-  const { listings, setListings, threads, snapshot } = useLandlord();
+  const { listings, setListings, threads, loading, error, listingMeta, refreshListings } =
+    useLandlord();
   const params = useSearchParams();
   const requested = params.get('status');
   const status = requested && requested in STATE_LABELS ? requested : 'all';
@@ -38,37 +42,34 @@ export function ListingsView() {
     );
     setMenu(null);
   }
-  function mutate(item: ManagedListing, kind: 'hide' | 'copy' | 'renew') {
+  function changePage(page: number) {
+    const query = new URLSearchParams();
+    if (status !== 'all') query.set('status', status);
+    query.set('page', String(page));
+    window.history.replaceState(null, '', `/landlord/listings?${query}`);
     setMenu(null);
-    if (kind === 'copy') {
-      const id = `preview-${crypto.randomUUID()}`;
-      setListings((old) => [
-        {
-          ...item,
-          id,
-          state: 'draft',
-          views: 0,
-          room: { ...item.room, id, title: `Bản sao · ${item.room.title}` },
-        },
-        ...old,
-      ]);
-      setFeedback('Đã tạo bản sao minh họa ở trạng thái Bản nháp.');
-    } else {
-      setListings((old) =>
-        old.map((l) =>
-          l.id === item.id
-            ? {
-                ...l,
-                state: kind === 'renew' ? 'pending' : l.state === 'hidden' ? 'published' : 'hidden',
-              }
-            : l,
-        ),
-      );
-      setFeedback(
-        kind === 'renew'
-          ? 'Đã chuyển sang Chờ duyệt trong bản xem trước; chưa trừ lượt hay gửi yêu cầu thật.'
-          : 'Đã thay đổi trạng thái trong bản xem trước; tin công khai thực tế không thay đổi.',
-      );
+  }
+  async function mutate(item: ManagedListing, kind: 'hide' | 'copy' | 'renew') {
+    setMenu(null);
+    try {
+      const action =
+        kind === 'copy'
+          ? 'copy'
+          : kind === 'renew'
+            ? 'publish'
+            : item.state === 'hidden'
+              ? 'resume'
+              : 'hide';
+      const result = await ownerRequest<OwnerListing>(`/${item.id}/${action}`, 'POST', {
+        version: item.version,
+        ...(action === 'publish' ? { renew: item.state === 'expired' } : {}),
+      });
+      const next = managedListing(result.data!);
+      setListings((old) => [next, ...old.filter((l) => l.id !== next.id)]);
+      refreshListings();
+      setFeedback('Đã cập nhật tin đăng.');
+    } catch (cause) {
+      setFeedback(cause instanceof Error ? cause.message : 'Không cập nhật được tin.');
     }
   }
   return (
@@ -80,9 +81,7 @@ export function ListingsView() {
       />
       <div className="my-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-border py-4 text-sm text-muted">
         <p>
-          <strong className="block text-lg text-navy">
-            {listings.filter((l) => l.state === 'published').length}
-          </strong>
+          <strong className="block text-lg text-navy">{listingMeta?.counts?.published ?? 0}</strong>
           đang hiển thị
         </p>
         <p>
@@ -102,7 +101,7 @@ export function ListingsView() {
           </strong>
           liên hệ chưa trả lời
         </p>
-        <p className="self-center text-caption xl:ml-auto">Số liệu mẫu: {snapshot}</p>
+        <p className="self-center text-caption xl:ml-auto">Số liệu tin đăng hiện tại</p>
       </div>
       <div className="rounded-xl border border-border bg-white p-4">
         <p className="flex items-center gap-2 text-sm font-semibold text-navy">
@@ -128,16 +127,20 @@ export function ListingsView() {
             className={`min-h-12 shrink-0 border-b-2 px-1 py-3 text-sm ${status === value ? 'border-gold font-medium text-navy' : 'border-transparent text-muted'}`}
           >
             {value === 'all' ? 'Tất cả' : STATE_LABELS[value as ListingState]}{' '}
-            <span className="ml-1 text-caption">
-              {listings.filter((l) => value === 'all' || l.state === value).length}
-            </span>
+            <span className="ml-1 text-caption">{listingMeta?.counts?.[value] ?? 0}</span>
           </button>
         ))}
       </div>
-      {feedback && <Alert className="mt-3">{feedback}</Alert>}
+      {(feedback || error) && <Alert className="mt-3">{feedback || error}</Alert>}
       <div className="mt-2">
         {listings
-          .filter((l) => status === 'all' || l.state === status)
+          .filter(
+            (l) =>
+              status === 'all' ||
+              (status === 'pending'
+                ? l.server?.moderationStatus === 'pending' || l.state === 'pending'
+                : l.state === status),
+          )
           .map((l) => (
             <article
               key={l.id}
@@ -151,6 +154,7 @@ export function ListingsView() {
                     </span>
                   ) : (
                     <Image
+                      unoptimized
                       src={l.room.image.src}
                       alt={l.room.image.alt}
                       fill
@@ -171,17 +175,23 @@ export function ListingsView() {
               </div>
               <div>
                 <StateBadge state={l.state} />
+                {l.server?.moderationStatus === 'pending' && l.state !== 'pending' && (
+                  <p className="mt-1 text-caption text-muted">Bản sửa đang chờ duyệt</p>
+                )}
                 <p className="mt-2 text-caption text-muted">{formatDate(l.room.updatedAt)}</p>
               </div>
               <div>
                 <p className={`text-sm ${l.issue ? 'text-warning' : 'text-muted'}`}>
-                  {l.issue === 'fees'
-                    ? 'Chưa có thông tin phí khác'
-                    : l.issue === 'photos'
-                      ? 'Thiếu ảnh và phí nước'
-                      : l.state === 'expired'
-                        ? 'Tin đã hết hạn, không còn hiển thị'
-                        : 'Xem chi phí và điều kiện đã khai báo'}
+                  {l.server?.reason ||
+                    (l.server?.canPublish
+                      ? 'Phiên bản đã được duyệt, có thể công khai'
+                      : l.issue === 'fees'
+                        ? 'Chưa có thông tin phí khác'
+                        : l.issue === 'photos'
+                          ? 'Thiếu ảnh và phí nước'
+                          : l.state === 'expired'
+                            ? 'Tin đã hết hạn, không còn hiển thị'
+                            : 'Xem chi phí và điều kiện đã khai báo')}
                 </p>
                 <p className="mt-2 text-caption text-muted">
                   {l.views} lượt xem · {threads.filter((t) => t.roomId === l.id).length} liên hệ
@@ -223,6 +233,17 @@ export function ListingsView() {
                     <div className="absolute right-0 top-full z-20 w-56 rounded-xl border border-border bg-white p-2 shadow-xl">
                       {[
                         { label: 'Nhân bản tin', icon: Copy, run: () => mutate(l, 'copy') },
+                        ...(l.server?.canPublish && l.state !== 'expired'
+                          ? [
+                              {
+                                label: ['published', 'hidden'].includes(l.state)
+                                  ? 'Áp dụng bản cập nhật'
+                                  : 'Công khai tin',
+                                icon: Eye,
+                                run: () => mutate(l, 'renew'),
+                              },
+                            ]
+                          : []),
                         ...(l.state === 'published' || l.state === 'hidden'
                           ? [
                               {
@@ -266,15 +287,49 @@ export function ListingsView() {
               </div>
             </article>
           ))}
-        {!listings.some((l) => status === 'all' || l.state === status) && (
+        {!listings.some(
+          (l) =>
+            status === 'all' ||
+            (status === 'pending'
+              ? l.server?.moderationStatus === 'pending' || l.state === 'pending'
+              : l.state === status),
+        ) && (
           <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
-            <h2 className="font-medium text-navy">Chưa có tin trong trạng thái này</h2>
+            <h2 className="font-medium text-navy">
+              {loading ? 'Đang tải tin đăng…' : 'Chưa có tin trong trạng thái này'}
+            </h2>
             <button onClick={() => filter('all')} className="button-outline mt-4" type="button">
               Xem tất cả tin
             </button>
           </div>
         )}
       </div>
+      {(listingMeta?.totalPages || 0) > 1 && (
+        <nav
+          aria-label="Phân trang tin đăng"
+          className="mt-6 flex items-center justify-center gap-4"
+        >
+          <button
+            className="button-outline"
+            type="button"
+            disabled={loading || listingMeta!.page <= 1}
+            onClick={() => changePage(listingMeta!.page - 1)}
+          >
+            Trang trước
+          </button>
+          <span className="text-sm">
+            Trang {listingMeta!.page}/{listingMeta!.totalPages}
+          </span>
+          <button
+            className="button-outline"
+            type="button"
+            disabled={loading || listingMeta!.page >= listingMeta!.totalPages}
+            onClick={() => changePage(listingMeta!.page + 1)}
+          >
+            Trang sau
+          </button>
+        </nav>
+      )}
       <div className="mt-8">
         <RecentContacts />
       </div>
@@ -286,7 +341,7 @@ export function ListingsView() {
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="delete-listing-title" className="text-lg font-semibold text-navy">
-              Xóa tin trong bản xem trước?
+              Xóa tin đăng?
             </h2>
             <button
               type="button"
@@ -298,8 +353,7 @@ export function ListingsView() {
             </button>
           </div>
           <p className="mt-3 text-sm text-muted">
-            {deleting?.room.title}. Thao tác này xóa khỏi danh sách mẫu trong phiên hiện tại. Bạn
-            cần tạo lại nếu muốn khôi phục trong phiên.
+            {deleting?.room.title}. Tin sẽ được lưu trữ và ngừng hiển thị công khai.
           </p>
           <div className="mt-5 flex justify-end gap-3">
             <button type="button" className="button-outline" onClick={() => setDeleting(null)}>
@@ -308,10 +362,19 @@ export function ListingsView() {
             <button
               type="button"
               className="button-solid bg-error"
-              onClick={() => {
-                setListings((old) => old.filter((l) => l.id !== deleting?.id));
-                setDeleting(null);
-                setFeedback('Đã xóa tin khỏi bản xem trước.');
+              onClick={async () => {
+                if (!deleting) return;
+                try {
+                  await ownerRequest(`/${deleting.id}/archive`, 'POST', {
+                    version: deleting.version,
+                  });
+                  setListings((old) => old.filter((l) => l.id !== deleting.id));
+                  setDeleting(null);
+                  refreshListings();
+                  setFeedback('Đã lưu trữ tin.');
+                } catch (cause) {
+                  setFeedback(cause instanceof Error ? cause.message : 'Không xóa được tin.');
+                }
               }}
             >
               Xóa tin
