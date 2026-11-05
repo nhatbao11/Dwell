@@ -29,7 +29,7 @@ const preparation = [
     icon: Images,
     lines: [
       '5 góc chụp thực tế, tối thiểu 1280 × 720 px',
-      '1 video MP4 dài 30–60 giây, tối đa 150 MB',
+      '1 video MP4/MOV dài 30–60 giây, tối đa 150 MB',
       'Rõ nét, phản ánh đúng tình trạng căn nhà',
     ],
   },

@@ -158,3 +158,35 @@ test('browser accepts HD video in both orientations and retains duration/4K limi
     /tối đa 4K/,
   );
 });
+
+test('MOV MIME aliases normalize and unreadable MOV previews defer to worker without relaxing known limits', async () => {
+  const { videoMime, readVideoMetadata } =
+    await import('../src/features/landlord/video-validation.ts');
+  for (const type of ['', 'application/octet-stream', 'video/quicktime', 'video/x-quicktime'])
+    assert.equal(videoMime({ name: 'PHONE.MOV', type }), 'video/quicktime');
+  assert.equal(videoMime({ name: 'clip.mp4', type: 'video/mp4' }), 'video/mp4');
+  assert.equal(videoMime({ name: 'clip.avi', type: 'video/x-msvideo' }), null);
+  const previous = globalThis.document;
+  let error = true;
+  globalThis.document = {
+    createElement: () => ({
+      duration: 10,
+      videoWidth: 1280,
+      videoHeight: 720,
+      set src(_value) {
+        queueMicrotask(() => (error ? this.onerror() : this.onloadedmetadata()));
+      },
+      removeAttribute() {},
+      load() {},
+    }),
+  };
+  try {
+    assert.equal(await readVideoMetadata('blob:mov', true), null);
+    await assert.rejects(readVideoMetadata('blob:mp4', false), /không đọc/);
+    error = false;
+    await assert.rejects(readVideoMetadata('blob:mov', true), /30 đến 60/);
+  } finally {
+    if (previous === undefined) delete globalThis.document;
+    else globalThis.document = previous;
+  }
+});

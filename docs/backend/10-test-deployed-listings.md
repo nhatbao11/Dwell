@@ -136,7 +136,7 @@ API_BASE_URL là biến server-only; không đổi thành NEXT_PUBLIC_* và khô
 
 ## 6. Test theo thứ tự
 
-1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 1280 × 720, tối đa 10 MB/ảnh; thêm video MP4 HD 720p trở lên dài 30–60 giây, tối đa 150 MB.
+1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 1280 × 720, tối đa 10 MB/ảnh; thêm video MP4/MOV HD 720p trở lên dài 30–60 giây, tối đa 150 MB.
 2. Chọn file và điền form. Mở Network kiểm tra chưa có POST /landlord/media hoặc /landlord/listings khi chọn file/chuyển bước.
 3. Bấm Lưu nháp: kiểm tra localStorage có nội dung theo tài khoản/tin và Network không có POST. Reload phục hồi văn bản; ảnh/video chưa gửi phải chọn lại.
 4. Điền đủ các bước và bấm Gửi tin ở bước cuối. Lúc này Web mới upload, chờ media READY và tạo/cập nhật listing server; API kiểm tra lại và lấy tọa độ từ Mapbox. Thành công thì tin chuyển sang chờ duyệt, chưa có trong tìm kiếm công khai.

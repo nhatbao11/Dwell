@@ -33,10 +33,18 @@ test(
         ["hevc", "1080x1920", "libx265", false, 30, 720, 1280],
         ["hd", "1280x720", "libx264", false, 30, 1280, 720],
         ["hd-portrait", "720x1280", "libx264", false, 30, 720, 1280],
+        ["mov-h264", "1280x720", "libx264", false, 30, 1280, 720],
+        ["mov-hevc", "720x1280", "libx265", false, 30, 720, 1280],
         ["too-small", "960x540", "libx264", false, 30, null, null],
         ["short", "1920x1080", "libx264", false, 2, null, null],
       ]) {
-        const path = join(directory, `source-${name}.mp4`);
+        if (
+          process.env.MEDIA_VIDEO_CASES &&
+          !process.env.MEDIA_VIDEO_CASES.split(",").includes(name)
+        )
+          continue;
+        const isMov = name.startsWith("mov-");
+        const path = join(directory, `source-${name}.${isMov ? "mov" : "mp4"}`);
         await exec(
           process.env.FFMPEG_PATH || "ffmpeg",
           [
@@ -85,7 +93,7 @@ test(
           ownerId: "test-owner",
           status: "PENDING",
           kind: "VIDEO",
-          mime: "video/mp4",
+          mime: isMov ? "video/quicktime" : "video/mp4",
           size: source.length,
           fingerprint: createHash("sha256").update(source).digest("hex"),
           stagingKey: "staging/v2/test",

@@ -198,8 +198,22 @@ export class DecisionDto {
 export class UploadDto {
   @ApiProperty() @IsString() @Matches(/^[a-f0-9]{64}$/) fingerprint!: string;
   @ApiProperty() @IsString() @MinLength(1) @MaxLength(200) name!: string;
-  @ApiProperty({ enum: ["image/jpeg", "image/png", "image/webp", "video/mp4"] })
-  @IsIn(["image/jpeg", "image/png", "image/webp", "video/mp4"])
+  @ApiProperty({
+    enum: [
+      "image/jpeg",
+      "image/png",
+      "image/webp",
+      "video/mp4",
+      "video/quicktime",
+    ],
+  })
+  @IsIn([
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "video/mp4",
+    "video/quicktime",
+  ])
   mime!: string;
   @ApiProperty() @IsInt() @Min(1) @Max(150 * 1024 * 1024) size!: number;
 }

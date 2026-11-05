@@ -2,6 +2,7 @@
 import type { ListingAsset, ListingMediaRef, ListingWrite, OwnerListing } from '@dwell/types';
 import { accessRequest } from '@/lib/auth-session';
 import type { LocalPhoto, LocalVideo } from '../wizard/model';
+import { videoMime } from '../video-validation';
 import { mediaFingerprint } from '../media-fingerprint';
 
 export function ownerRequest<T>(
@@ -30,7 +31,7 @@ export async function uploadMedia(
   }>(
     '',
     'POST',
-    { name: file.name, mime: file.type, size: file.size, fingerprint },
+    { name: file.name, mime: videoMime(file) || file.type, size: file.size, fingerprint },
     { resource: 'landlord/media' },
   );
   const grant = created.data!;

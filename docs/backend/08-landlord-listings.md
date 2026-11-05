@@ -44,9 +44,11 @@ Upload xong một file nhường slot cho file tiếp theo, không đợi READY;
 
 Nếu submit thất bại sau khi listing đã tạo (ví dụ Mapbox lỗi), Web giữ ID/version server trong bộ nhớ và nháp local để lần thử lại cập nhật đúng tin, không chủ động tạo thêm tin mới. Khi thành công xóa nháp local. Worker chưa chạy thì bước gửi chờ xử lý; Lưu nháp local vẫn dùng được. Giữ tab mở khi gửi để tránh mất file đang chọn.
 
+MOV dùng MIME chuẩn video/quicktime; Web chuẩn hóa cả trường hợp trình duyệt để MIME trống cho file .mov. Nếu trình duyệt không đọc được metadata MOV, vẫn giữ file trên thiết bị và kiểm tra ở worker khi gửi; MOV có metadata đọc được vẫn phải đạt thời lượng/HD như MP4. Worker kiểm tra magic bytes/MIME, codec và kích thước thật; đầu ra luôn MP4 H.264/AAC.
+
 ### 3.3. Worker xử lý một lần
 
-Media worker lấy job, đọc nguồn và tính lại hash. Ảnh được decode thật, kiểm tra kích thước, xoay đúng chiều, nén WebP quality 80/cạnh tối đa 1920 và bỏ metadata; output ảnh lớn tối đa 4 MiB. Worker tạo thêm thumbnail WebP cạnh tối đa 640 px/quality 72, tối đa 256 KiB để dùng ở danh sách; chi tiết/gallery vẫn dùng ảnh lớn. Video MP4 H.264/HEVC 30–60 giây, tối thiểu HD 720p ngang hoặc dọc, đầu vào tối đa 4K được ffprobe kiểm tra rồi ffmpeg chuyển sang H.264/AAC, tối đa HD 720p/30fps, giữ tỷ lệ và không phóng to video và xử lý metadata xoay; output tối đa 25 MiB. Video đọc/ghi qua file tạm bằng stream.
+Media worker lấy job, đọc nguồn và tính lại hash. Ảnh được decode thật, kiểm tra kích thước, xoay đúng chiều, nén WebP quality 80/cạnh tối đa 1920 và bỏ metadata; output ảnh lớn tối đa 4 MiB. Worker tạo thêm thumbnail WebP cạnh tối đa 640 px/quality 72, tối đa 256 KiB để dùng ở danh sách; chi tiết/gallery vẫn dùng ảnh lớn. Video MP4/MOV H.264/HEVC 30–60 giây, tối thiểu HD 720p ngang hoặc dọc, đầu vào tối đa 4K được ffprobe kiểm tra rồi ffmpeg chuyển sang H.264/AAC, tối đa HD 720p/30fps, giữ tỷ lệ và không phóng to video và xử lý metadata xoay; output tối đa 25 MiB. Video đọc/ghi qua file tạm bằng stream.
 
 Worker PUT bản tối ưu tới media/{assetId}.webp hoặc media/{assetId}.mp4 trong cùng R2_BUCKET, ghi mediaKey/thumbnailKey/storedBytes/kích thước/thời lượng và trạng thái READY vào DB, rồi DELETE nguồn staging. PUT URL của nguồn không ghi đè được key output. Job nhận lại asset READY không đọc/nén/ghi lại. File không đạt yêu cầu chuyển REJECTED và dọn nguồn. Lỗi hạ tầng có retry; lỗi PUT output giữ nguồn để thử lại, không khai báo READY khi chưa ghi xong output.
 

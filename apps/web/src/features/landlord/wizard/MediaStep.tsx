@@ -8,7 +8,7 @@ import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
-import { validateVideoMetadata } from '../video-validation';
+import { videoMime, readVideoMetadata } from '../video-validation';
 import { mediaFingerprint } from '../media-fingerprint';
 async function readPhoto(file: File): Promise<LocalPhoto> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -36,35 +36,27 @@ async function readPhoto(file: File): Promise<LocalPhoto> {
   }
 }
 async function readVideo(file: File): Promise<LocalVideo> {
-  if (file.type !== 'video/mp4') throw new Error('Chọn video MP4.');
+  const mime = videoMime(file);
+  if (!mime) throw new Error('Chọn video MP4 hoặc MOV.');
   if (file.size > 150 * 1024 * 1024) throw new Error('Video không được vượt quá 150 MB.');
   const src = URL.createObjectURL(file);
-  const video = document.createElement('video');
-  video.preload = 'metadata';
   try {
-    await new Promise<void>((resolve, reject) => {
-      video.onloadedmetadata = () => resolve();
-      video.onerror = () => reject(new Error('Trình duyệt không đọc được video này.'));
-      video.src = src;
-    });
-    validateVideoMetadata(video);
+    const metadata = await readVideoMetadata(src, mime === 'video/quicktime');
     return {
       src,
       name: file.name,
       file,
-      seconds: video.duration,
+      seconds: metadata?.seconds || 0,
       size: file.size,
-      width: video.videoWidth,
-      height: video.videoHeight,
+      width: metadata?.width || 0,
+      height: metadata?.height || 0,
     };
   } catch (error) {
     URL.revokeObjectURL(src);
     throw error;
-  } finally {
-    video.removeAttribute('src');
-    video.load();
   }
 }
+
 export function MediaStep({
   draft,
   update,
@@ -136,7 +128,11 @@ export function MediaStep({
       const v = await readVideo(file);
       trackUrl(v.src);
       setVideo(v);
-      setFeedback('Đã chọn video trên thiết bị. Chưa tải lên máy chủ.');
+      setFeedback(
+        v.seconds
+          ? 'Đã chọn video trên thiết bị. Chưa tải lên máy chủ.'
+          : 'Đã chọn MOV. Trình duyệt chưa xem trước được; hệ thống sẽ kiểm tra khi bạn gửi tin.',
+      );
     } catch (error) {
       setFeedback((error as Error).message);
     } finally {
@@ -289,15 +285,22 @@ export function MediaStep({
       <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 30–60 giây">
         {video && (
           <>
-            <video
-              src={video.src}
-              controls
-              preload="metadata"
-              className="aspect-video w-full rounded-xl bg-surface"
-            />
+            {video.seconds > 0 ? (
+              <video
+                src={video.src}
+                controls
+                preload="metadata"
+                className="aspect-video w-full rounded-xl bg-surface"
+              />
+            ) : (
+              <p className="flex aspect-video items-center justify-center rounded-xl bg-surface p-4 text-center text-sm text-muted">
+                Đã chọn video. Hệ thống sẽ kiểm tra và tạo bản xem được khi bạn gửi tin.
+              </p>
+            )}
             <p className="break-words text-sm text-navy">
-              {video.name} · {Math.round(video.seconds)} giây ·{' '}
-              {(video.size / 1024 / 1024).toFixed(1)} MB
+              {video.name} ·{' '}
+              {video.seconds ? `${Math.round(video.seconds)} giây` : 'Kiểm tra thời lượng khi gửi'}{' '}
+              · {(video.size / 1024 / 1024).toFixed(1)} MB
             </p>
           </>
         )}
@@ -309,7 +312,7 @@ export function MediaStep({
               type="file"
               aria-label="Video tổng quan"
               disabled={busy}
-              accept="video/mp4"
+              accept="video/mp4,video/quicktime,.mp4,.mov"
               className="sr-only"
               onChange={(e) => {
                 void addVideo(e.target.files?.[0]);
@@ -328,8 +331,8 @@ export function MediaStep({
           )}
         </div>
         <p className="text-caption text-muted">
-          MP4 H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
-          định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
+          MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm
+          tra định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
         </p>
         {errors.video && <FieldError message={errors.video} />}
         <details className="rounded-xl border border-border p-4">

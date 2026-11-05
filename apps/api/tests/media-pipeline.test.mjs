@@ -324,3 +324,22 @@ test("storage reads source and writes optimized media in the same bucket with ca
     "public, max-age=86400, s-maxage=604800, immutable",
   );
 });
+
+test("MOV upload DTO accepts QuickTime and media grants classify it as video", async () => {
+  const { validate } = await import("class-validator");
+  const { UploadDto } =
+    await import("../dist/modules/listings/listings.dto.js");
+  const input = Object.assign(new UploadDto(), {
+    name: "phone.mov",
+    mime: "video/quicktime",
+    size: 100 * 1024 * 1024,
+    fingerprint: "a".repeat(64),
+  });
+  assert.deepEqual(await validate(input), []);
+  const service = new MediaService(
+    { $transaction: async () => ({ id: "mov", status: "PROCESSING" }) },
+    { assertReady() {} },
+    {},
+  );
+  assert.equal((await service.create("owner", input)).id, "mov");
+});

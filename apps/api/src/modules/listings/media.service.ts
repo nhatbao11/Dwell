@@ -43,7 +43,9 @@ export class MediaService implements OnModuleDestroy {
   ) {}
   async create(ownerId: string, input: UploadDto) {
     this.storage.assertReady();
-    const kind = input.mime === "video/mp4" ? "VIDEO" : "IMAGE";
+    const kind = ["video/mp4", "video/quicktime"].includes(input.mime)
+      ? "VIDEO"
+      : "IMAGE";
     if (kind === "IMAGE" && input.size > 10 * 1024 * 1024)
       throw new BadRequestException("Ảnh tối đa 10 MB.");
     // One account cannot obtain unlimited upload grants in parallel.
