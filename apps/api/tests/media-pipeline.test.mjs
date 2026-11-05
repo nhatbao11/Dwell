@@ -324,3 +324,81 @@ test("storage reads source and writes optimized media in the same bucket with ca
     "public, max-age=86400, s-maxage=604800, immutable",
   );
 });
+
+test("phone photos: accept up to 20 MiB and reject oversized grants before touching DB", async () => {
+  let size;
+  const service = new MediaService(
+    { $transaction: async () => ({ id: "existing", status: "PROCESSING" }) },
+    { assertReady() {} },
+    {},
+  );
+  const input = {
+    name: "phone.jpg",
+    mime: "image/jpeg",
+    fingerprint: "a".repeat(64),
+  };
+  for (size of [15 * 1024 * 1024, 20 * 1024 * 1024])
+    assert.equal(
+      (await service.create("owner", { ...input, size })).existing,
+      true,
+    );
+  await assert.rejects(
+    service.create("owner", { ...input, size: 20 * 1024 * 1024 + 1 }),
+    (error) => error.getStatus() === 400,
+  );
+});
+
+test("phone photos: real decoding accepts 800x450 in either orientation without enlarging and rejects smaller inputs", async () => {
+  const { default: sharp } = await import("sharp");
+  for (const [width, height, valid] of [
+    [800, 450, true],
+    [450, 800, true],
+    [799, 450, false],
+    [800, 449, false],
+  ]) {
+    const source = await sharp({
+      create: { width, height, channels: 3, background: "#b0c0d0" },
+    })
+      .jpeg()
+      .toBuffer();
+    const asset = {
+      id: "image",
+      status: "PENDING",
+      kind: "IMAGE",
+      mime: "image/jpeg",
+      size: source.length,
+      fingerprint: createHash("sha256").update(source).digest("hex"),
+      stagingKey: "staging/v2/images/test",
+      expiresAt: new Date(Date.now() + 60000),
+    };
+    let writes = 0;
+    const service = new MediaService(
+      {
+        mediaAsset: {
+          findUnique: async () => ({ ...asset }),
+          update: async ({ data }) => {
+            Object.assign(asset, data);
+            return asset;
+          },
+        },
+      },
+      {
+        download: async () => source,
+        put: async (_key, buffer) => {
+          writes++;
+          const metadata = await sharp(buffer).metadata();
+          assert.ok(metadata.width <= width && metadata.height <= height);
+        },
+        remove: async () => {},
+      },
+      {},
+    );
+    await service.validate(asset.id);
+    assert.equal(
+      asset.status,
+      valid ? "READY" : "REJECTED",
+      `${width}x${height}`,
+    );
+    assert.equal(writes, valid ? 2 : 0);
+  }
+});

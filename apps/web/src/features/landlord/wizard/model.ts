@@ -183,7 +183,7 @@ export function validateStep(
   }
   if (step === 3) {
     if (photos.some((p) => !p)) errors.photos = 'Bổ sung đủ 5 góc chụp bắt buộc.';
-    if (!video) errors.video = 'Thêm video thực tế dài 30–60 giây.';
+    if (!video) errors.video = 'Thêm video thực tế dài 20–90 giây.';
     if (!d.mediaConsent)
       errors.mediaConsent = 'Xác nhận quyền sử dụng và tính thực tế của ảnh, video.';
   }

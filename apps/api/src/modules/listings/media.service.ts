@@ -44,8 +44,8 @@ export class MediaService implements OnModuleDestroy {
   async create(ownerId: string, input: UploadDto) {
     this.storage.assertReady();
     const kind = input.mime === "video/mp4" ? "VIDEO" : "IMAGE";
-    if (kind === "IMAGE" && input.size > 10 * 1024 * 1024)
-      throw new BadRequestException("Ảnh tối đa 10 MB.");
+    if (kind === "IMAGE" && input.size > 20 * 1024 * 1024)
+      throw new BadRequestException("Ảnh tối đa 20 MB.");
     // One account cannot obtain unlimited upload grants in parallel.
     const asset = await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM dwell.users WHERE id = ${ownerId}::uuid FOR UPDATE`;
@@ -249,7 +249,7 @@ export class MediaService implements OnModuleDestroy {
           const metadata = await image.metadata();
           width = metadata.width;
           height = metadata.height;
-          if (Math.max(width, height) < 1280 || Math.min(width, height) < 720)
+          if (Math.max(width, height) < 800 || Math.min(width, height) < 450)
             throw new Error("Image too small");
           const optimized = await image
             .rotate()
@@ -307,10 +307,10 @@ export class MediaService implements OnModuleDestroy {
             !stream ||
             !["h264", "hevc"].includes(stream.codec_name) ||
             !Number.isFinite(seconds) ||
-            seconds < 30 ||
-            seconds > 60 ||
-            Math.max(stream.width, stream.height) < 1920 ||
-            Math.min(stream.width, stream.height) < 1080 ||
+            seconds < 20 ||
+            seconds > 90 ||
+            Math.max(stream.width, stream.height) < 1280 ||
+            Math.min(stream.width, stream.height) < 720 ||
             stream.width * stream.height > 3840 * 2160
           )
             throw new Error("Invalid video");
@@ -330,7 +330,7 @@ export class MediaService implements OnModuleDestroy {
               "-map",
               "0:a:0?",
               "-vf",
-              "scale=w='if(gte(iw,ih),1920,1080)':h='if(gte(iw,ih),1080,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30",
+              "scale=w='min(iw,if(gte(iw,ih),1920,1080))':h='min(ih,if(gte(iw,ih),1080,1920))':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30",
               "-c:v",
               "libx264",
               "-threads",
@@ -340,9 +340,9 @@ export class MediaService implements OnModuleDestroy {
               "-crf",
               "26",
               "-maxrate",
-              "2500k",
+              "2000k",
               "-bufsize",
-              "5000k",
+              "4000k",
               "-pix_fmt",
               "yuv420p",
               "-c:a",
@@ -354,7 +354,7 @@ export class MediaService implements OnModuleDestroy {
               "-map_metadata",
               "-1",
               "-t",
-              "60",
+              "90",
               output,
             ],
             { timeout: 180000, maxBuffer: 1024 * 1024 },
