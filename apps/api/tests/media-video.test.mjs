@@ -10,7 +10,7 @@ import { MediaService } from "../dist/modules/listings/media.service.js";
 
 const exec = promisify(execFile);
 test(
-  "real ffmpeg: landscape, portrait, rotated and HEVC Full HD video preserve shape; short video is rejected",
+  "real ffmpeg: HD input and Full HD/HEVC/rotated input produce HD output; short and sub-HD video reject",
   {
     skip: process.env.RUN_MEDIA_VIDEO_TESTS !== "1",
     timeout: 300000,
@@ -27,11 +27,14 @@ test(
         expectedWidth,
         expectedHeight,
       ] of [
-        ["landscape", "1920x1080", "libx264", false, 30, 1920, 1080],
-        ["portrait", "1080x1920", "libx264", false, 30, 1080, 1920],
-        ["rotated", "1920x1080", "libx264", true, 30, 1080, 1920],
-        ["hevc", "1080x1920", "libx265", false, 30, 1080, 1920],
-        ["short", "1920x1080", "libx264", false, 2, 1920, 1080],
+        ["landscape", "1920x1080", "libx264", false, 30, 1280, 720],
+        ["portrait", "1080x1920", "libx264", false, 30, 720, 1280],
+        ["rotated", "1920x1080", "libx264", true, 30, 720, 1280],
+        ["hevc", "1080x1920", "libx265", false, 30, 720, 1280],
+        ["hd", "1280x720", "libx264", false, 30, 1280, 720],
+        ["hd-portrait", "720x1280", "libx264", false, 30, 720, 1280],
+        ["too-small", "960x540", "libx264", false, 30, null, null],
+        ["short", "1920x1080", "libx264", false, 2, null, null],
       ]) {
         const path = join(directory, `source-${name}.mp4`);
         await exec(
@@ -144,7 +147,7 @@ test(
         const service = new MediaService(db, storage, {});
         await service.validate(asset.id);
         assert.equal(reads, 1);
-        if (seconds === 30) {
+        if (expectedWidth !== null && seconds === 30) {
           assert.equal(asset.status, "READY", name);
           assert.equal(asset.width, expectedWidth);
           assert.equal(asset.height, expectedHeight);

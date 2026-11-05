@@ -1,0 +1,160 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { createDraft } from '../src/features/landlord/wizard/model.ts';
+import {
+  readLocalListingDraft,
+  saveLocalListingDraft,
+} from '../src/features/landlord/local-listing-draft.ts';
+import { submitListing } from '../src/features/landlord/submit-listing.ts';
+import { validateVideoMetadata } from '../src/features/landlord/video-validation.ts';
+
+function memoryStorage() {
+  const data = new Map();
+  return {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => data.set(key, value),
+    removeItem: (key) => data.delete(key),
+  };
+}
+
+test('saving/reloading local drafts makes no requests and isolates accounts and listing keys', (t) => {
+  t.mock.method(globalThis, 'fetch', () => {
+    throw new Error('Local save must not contact API');
+  });
+  const storage = memoryStorage(),
+    base = createDraft();
+  const draft = {
+    ...base,
+    title: 'Nội dung nháp trên thiết bị',
+    rent: '3000000',
+    mediaConsent: true,
+  };
+  saveLocalListingDraft(storage, 'owner-a:new', {
+    draft,
+    cover: 0,
+    serverId: null,
+    serverVersion: 0,
+    hasLocalFiles: true,
+  });
+  const restored = readLocalListingDraft(storage, 'owner-a:new', base);
+  assert.equal(restored.draft.title, draft.title);
+  assert.equal(restored.cover, 0);
+  assert.equal(restored.hasLocalFiles, true);
+  assert.equal(restored.restored, true);
+  assert.equal(readLocalListingDraft(storage, 'owner-b:new', base).restored, false);
+  assert.equal(readLocalListingDraft(storage, 'owner-a:another', base).restored, false);
+  assert.equal(globalThis.fetch.mock.callCount(), 0);
+});
+
+test('invalid storage data recovers safely, and write failures surface instead of claiming success', () => {
+  const storage = memoryStorage(),
+    base = createDraft();
+  storage.setItem('draft', '{');
+  assert.equal(readLocalListingDraft(storage, 'draft', base).restored, false);
+  storage.setItem(
+    'draft',
+    JSON.stringify({
+      draft: { title: 42, fees: [{ mode: 'broken' }], amenities: [false] },
+      serverId: 'bad-id',
+      serverVersion: -1,
+      cover: 99,
+    }),
+  );
+  const read = readLocalListingDraft(storage, 'draft', base);
+  assert.equal(read.draft.title, base.title);
+  assert.deepEqual(read.draft.fees, base.fees);
+  assert.equal(read.serverId, null);
+  assert.equal(read.serverVersion, 0);
+  assert.equal(read.cover, 0);
+  assert.throws(
+    () =>
+      saveLocalListingDraft(
+        {
+          ...storage,
+          setItem() {
+            throw new Error('quota');
+          },
+        },
+        'draft',
+        read,
+      ),
+    /quota/,
+  );
+});
+
+test('final confirmation uploads and waits before writing a listing, checkpoints before submitting', async () => {
+  const calls = [],
+    media = [{ assetId: 'image', slot: 'photo-0' }],
+    saved = { id: 'listing', version: 3 };
+  const result = await submitListing({
+    upload: async () => {
+      calls.push('upload');
+      return media;
+    },
+    wait: async (ids) => {
+      assert.deepEqual(ids, ['image']);
+      calls.push('ready');
+      return [];
+    },
+    save: async (refs) => {
+      assert.deepEqual(refs, media);
+      calls.push('save');
+      return saved;
+    },
+    checkpoint: (value) => {
+      assert.equal(value, saved);
+      calls.push('checkpoint');
+    },
+    submit: async (value) => {
+      assert.equal(value.version, 3);
+      calls.push('submit');
+      return { ...value, version: 4 };
+    },
+  });
+  assert.equal(result.version, 4);
+  assert.deepEqual(calls, ['upload', 'ready', 'save', 'checkpoint', 'submit']);
+});
+
+test('rejected/pending media never causes an early server listing write', async () => {
+  let writes = 0;
+  await assert.rejects(
+    submitListing({
+      upload: async () => [{ assetId: 'video', slot: 'video' }],
+      wait: async () => {
+        throw new Error('media rejected');
+      },
+      save: async () => {
+        writes++;
+      },
+      checkpoint() {},
+      submit: async () => {
+        writes++;
+      },
+    }),
+    /media rejected/,
+  );
+  assert.equal(writes, 0);
+});
+
+test('browser accepts HD video in both orientations and retains duration/4K limits', () => {
+  for (const [videoWidth, videoHeight] of [
+    [1280, 720],
+    [720, 1280],
+    [1920, 1080],
+    [2160, 3840],
+  ])
+    assert.doesNotThrow(() => validateVideoMetadata({ duration: 30, videoWidth, videoHeight }));
+  assert.throws(
+    () => validateVideoMetadata({ duration: 30, videoWidth: 960, videoHeight: 540 }),
+    /tối thiểu HD:/,
+  );
+  for (const duration of [29, 61, Infinity])
+    assert.throws(
+      () => validateVideoMetadata({ duration, videoWidth: 1280, videoHeight: 720 }),
+      /30 đến 60/,
+    );
+  assert.throws(
+    () => validateVideoMetadata({ duration: 30, videoWidth: 7680, videoHeight: 4320 }),
+    /tối đa 4K/,
+  );
+});

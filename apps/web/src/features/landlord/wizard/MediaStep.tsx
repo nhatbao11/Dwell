@@ -8,6 +8,7 @@ import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
+import { validateVideoMetadata } from '../video-validation';
 import { mediaFingerprint } from '../media-fingerprint';
 async function readPhoto(file: File): Promise<LocalPhoto> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -46,15 +47,7 @@ async function readVideo(file: File): Promise<LocalVideo> {
       video.onerror = () => reject(new Error('Trình duyệt không đọc được video này.'));
       video.src = src;
     });
-    if (!Number.isFinite(video.duration) || video.duration < 30 || video.duration > 60)
-      throw new Error('Video cần dài từ 30 đến 60 giây.');
-    if (
-      Math.max(video.videoWidth, video.videoHeight) < 1920 ||
-      Math.min(video.videoWidth, video.videoHeight) < 1080
-    )
-      throw new Error('Video cần tối thiểu Full HD: 1920 × 1080 hoặc 1080 × 1920 px.');
-    if (video.videoWidth * video.videoHeight > 3840 * 2160)
-      throw new Error('Video tối đa 4K. Hãy xuất video ở Full HD để tải nhanh hơn.');
+    validateVideoMetadata(video);
     return {
       src,
       name: file.name,
@@ -110,7 +103,7 @@ export function MediaStep({
       }
       trackUrl(p.src);
       setPhotos(photos.map((old, i) => (i === index ? p : old)));
-      setFeedback('Đã chọn ảnh. File được tải lên nền trong khi bạn điền thông tin.');
+      setFeedback('Đã chọn ảnh trên thiết bị. Chưa tải lên máy chủ.');
     } catch (error) {
       setFeedback((error as Error).message);
     } finally {
@@ -143,7 +136,7 @@ export function MediaStep({
       const v = await readVideo(file);
       trackUrl(v.src);
       setVideo(v);
-      setFeedback('Đã chọn video. File được tải lên và xử lý nền.');
+      setFeedback('Đã chọn video trên thiết bị. Chưa tải lên máy chủ.');
     } catch (error) {
       setFeedback((error as Error).message);
     } finally {
@@ -153,8 +146,8 @@ export function MediaStep({
   return (
     <div className="space-y-8">
       <p className="rounded-lg bg-surface p-3 text-sm text-muted">
-        Ảnh và video tự tải lên khi được chọn. Bạn có thể tiếp tục điền thông tin; bấm Lưu nháp
-        trước khi thoát.
+        Ảnh/video chỉ tải lên khi bấm Gửi tin ở bước cuối. Lưu nháp giữ nội dung trên thiết bị; tải
+        lại trang cần chọn lại ảnh/video chưa gửi.
       </p>
       {feedback && (
         <Alert tone="warning" className="mt-3">
@@ -335,7 +328,7 @@ export function MediaStep({
           )}
         </div>
         <p className="text-caption text-muted">
-          MP4 H.264/HEVC, tối thiểu Full HD (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
+          MP4 H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
           định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
         </p>
         {errors.video && <FieldError message={errors.video} />}

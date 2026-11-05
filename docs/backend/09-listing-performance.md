@@ -53,7 +53,7 @@ Test regression dùng HTTP/PostGIS kiểm tra summary khớp detail, lọc tiệ
 
 ## Đợt tối ưu trải nghiệm và kiểm thử tải HTTP
 
-Bản mới upload nền từ lúc chọn file, tách upload khỏi thời gian chờ READY, theo dõi media theo lô, tách queue ảnh/video, tạo thumbnail 640 px, phân trang/lọc/count owner trên server. Chi tiết cache payload revision tối đa 60 giây sau kiểm tra visibility live; danh sách/facets chỉ single-flight. Areas cache 15 giây. Không thêm Redis round trip cho mỗi lượt đọc công khai.
+Số đo lịch sử được lấy trước thay đổi lưu nháp local. Bản hiện tại chỉ upload khi xác nhận gửi ở bước cuối, tách upload khỏi thời gian chờ READY, theo dõi media theo lô, tách queue ảnh/video, tạo thumbnail 640 px, phân trang/lọc/count owner trên server. Chi tiết cache payload revision tối đa 60 giây sau kiểm tra visibility live; danh sách/facets chỉ single-flight. Areas cache 15 giây. Không thêm Redis round trip cho mỗi lượt đọc công khai.
 
 Chạy lại trên fixture 3.000 tin/36.000 revision, một API instance local, pool DB tối đa **3 kết nối** (VERCEL=1). Mỗi mức chạy 500 request HTTP vào năm URL lặp lại: danh sách mới nhất, danh sách theo giá, một chi tiết, areas và facets. Đây là burst ngắn thuận lợi cho cache/gộp request, không mô phỏng truy vấn độc nhất, cold start Vercel, mạng Internet, xác thực/rate limit toàn ứng dụng, R2 thật hoặc upload/video đồng thời.
 
@@ -73,4 +73,4 @@ Chạy lại với DB local riêng đã migrate và seed một lần:
 VERCEL=1 TEST_DATABASE_URL='postgresql://postgres:<local-password>@127.0.0.1:<port>/dwell_benchmark' npm run perf:listings --workspace=@dwell/api -- --load
 ```
 
-API regression: 42 pass, 2 optional skip trong bộ mặc định; test FFmpeg thật và Redis worker thật đã chạy riêng và đều pass. Test Redis dùng instance local tạm, giữ một video đang chạy và xác nhận hai ảnh vẫn được xử lý, ảnh thứ ba chờ đúng slot; cleanup chạy ngay lúc khởi động. Web có 29 test pass, build production và lint pass. Các test dùng storage mock để kiểm tra logic và ảnh decode thật; không thay kiểm thử CORS/CDN/credentials trên Cloudflare.
+API regression: 42 pass, 2 optional skip trong bộ mặc định; test FFmpeg thật và Redis worker thật đã chạy riêng và đều pass. Test Redis dùng instance local tạm, giữ một video đang chạy và xác nhận hai ảnh vẫn được xử lý, ảnh thứ ba chờ đúng slot; cleanup chạy ngay lúc khởi động. Web có 34 test pass, build production và lint pass. Các test dùng storage mock để kiểm tra logic và ảnh decode thật; không thay kiểm thử CORS/CDN/credentials trên Cloudflare.

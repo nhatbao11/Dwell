@@ -30,21 +30,23 @@ Redis online không có nghĩa worker đã online. API và worker có thể ch�
 
 ### 3.1. Chọn ảnh/video
 
-Chủ nhà đăng nhập với quyền LANDLORD, mở wizard và nhập dữ liệu. Chọn file hợp lệ tạo preview và bắt đầu upload nền, tối đa hai file đồng thời. Người dùng tiếp tục điền form trong lúc upload/xử lý. Tiến độ upload theo từng file hiện trong vùng trạng thái có sẵn; lỗi upload thử lại khi bấm Lưu nháp. Hash SHA-256 được tái sử dụng cho cùng File từ bước chọn đến upload. Bản phục hồi văn bản trong sessionStorage không thay thế việc lưu nháp DB, không chứa token/password và không giữ được File sau khi đóng tab.
+Chủ nhà đăng nhập LANDLORD, mở wizard và chọn file để xem trước trên thiết bị. Chọn ảnh/video, chuyển bước và bấm Lưu nháp không upload hoặc POST dữ liệu lên server. Nội dung form tự lưu vào localStorage sau một giây ngừng nhập; nút Lưu nháp lưu ngay trên thiết bị. Khóa nháp tách theo tài khoản và ID tin. File/blob không được nhét vào localStorage: ảnh/video chưa gửi chỉ tồn tại trong tab, cần chọn lại sau reload/đóng tab. Giao diện thông báo rõ giới hạn này; quota/storage lỗi không được báo lưu thành công. Không lưu token/password trong nháp.
 
-### 3.2. Upload nền, lưu nháp và gửi tin
+### 3.2. Chỉ upload và ghi server khi xác nhận gửi ở bước cuối
 
-Web gọi POST /api/v1/landlord/media với tên, MIME, kích thước và hash. API kiểm tra owner, giới hạn ảnh 10 MB/video 150 MB, quota ngày và ngân sách chung. Nếu tài khoản đã có cùng file đang xử lý hoặc READY trong luồng hiện tại, tái sử dụng asset thay vì upload lại; không tự dedup giữa tài khoản.
+Chỉ sau khi bấm Gửi tin ở bước cuối, Web gọi POST /api/v1/landlord/media với tên, MIME, kích thước và hash. API kiểm tra owner, giới hạn ảnh 10 MB/video 150 MB, quota ngày và ngân sách chung. Nếu tài khoản đã có cùng file đang xử lý hoặc READY trong luồng hiện tại, tái sử dụng asset thay vì upload lại; không tự dedup giữa tài khoản.
 
 Với file mới, API tạo media_assets PENDING, stagingKey ảnh mới dạng staging/v2/images/{ownerId}/{randomId}; video và grant cũ vẫn ở staging/v2/{ownerId}/{randomId}, grant sống một giờ và URL PUT sống năm phút. Ký URL là thao tác local của SDK, không gọi R2. URL ký khóa MIME/kích thước; browser upload trực tiếp vào R2, tối đa hai file đồng thời. File không đi qua API/Vercel.
 
 Upload xong, Web gọi POST /landlord/media/:id/complete. API kiểm tra owner/thời hạn và enqueue job theo asset ID vào Redis. Producer có timeout; worker chưa chạy thì API không tự xử lý ảnh/video thay worker. Ảnh mới vào dwell-media-images (hai job đồng thời); video và grant cũ vào dwell-media-validation (một job đồng thời). Đường dẫn staging quyết định queue ổn định, tránh chuyển cùng grant cũ sang hai queue. Một tiến trình worker chạy cả hai consumer; khi tăng số replica, mỗi replica thêm tối đa hai job ảnh và một job video. Giữ số replica phù hợp CPU/RAM và ngân sách.
 
-Upload xong một file là nhường slot cho file tiếp theo, không đợi READY. Lưu nháp chấp nhận media đang PENDING/PROCESSING hoặc bị REJECTED, nhưng vẫn kiểm tra owner/loại slot; bản chưa đạt không thể gửi duyệt/công khai. Khi gửi duyệt, Web kiểm tra trạng thái theo lô tối đa 10 file/request, giãn nhịp 1,5–7,5 giây, tối đa năm phút và hủy chờ khi rời editor. Backend vẫn kiểm tra READY trước geocoding và trong transaction. Bản nháp khôi phục được các asset ID đang xử lý; nếu không đạt, chọn lại tệp. File đang upload chưa được gắn vào nháp phải giữ tab mở tới khi bấm Lưu nháp thành công.
+Upload xong một file nhường slot cho file tiếp theo, không đợi READY; tối đa hai upload cùng lúc. Web theo dõi trạng thái theo lô tối đa 10 file/request, giãn nhịp 1,5–7,5 giây, tối đa năm phút và hủy chờ khi rời editor. Chờ tất cả READY rồi mới tạo/cập nhật listing trên server và POST submit để gửi duyệt. Backend vẫn kiểm tra owner/READY/ảnh trùng trước geocoding và trong transaction. Các REST endpoint lưu nháp server vẫn tồn tại cho client khác; nút Lưu nháp của Web chỉ dùng localStorage.
+
+Nếu submit thất bại sau khi listing đã tạo (ví dụ Mapbox lỗi), Web giữ ID/version server trong bộ nhớ và nháp local để lần thử lại cập nhật đúng tin, không chủ động tạo thêm tin mới. Khi thành công xóa nháp local. Worker chưa chạy thì bước gửi chờ xử lý; Lưu nháp local vẫn dùng được. Giữ tab mở khi gửi để tránh mất file đang chọn.
 
 ### 3.3. Worker xử lý một lần
 
-Media worker lấy job, đọc nguồn và tính lại hash. Ảnh được decode thật, kiểm tra kích thước, xoay đúng chiều, nén WebP quality 80/cạnh tối đa 1920 và bỏ metadata; output ảnh lớn tối đa 4 MiB. Worker tạo thêm thumbnail WebP cạnh tối đa 640 px/quality 72, tối đa 256 KiB để dùng ở danh sách; chi tiết/gallery vẫn dùng ảnh lớn. Video MP4 H.264/HEVC 30–60 giây, Full HD ngang hoặc dọc, đầu vào tối đa 4K được ffprobe kiểm tra rồi ffmpeg chuyển sang H.264/AAC, tối đa Full HD/30fps, giữ tỷ lệ và xử lý metadata xoay; output tối đa 25 MiB. Video đọc/ghi qua file tạm bằng stream.
+Media worker lấy job, đọc nguồn và tính lại hash. Ảnh được decode thật, kiểm tra kích thước, xoay đúng chiều, nén WebP quality 80/cạnh tối đa 1920 và bỏ metadata; output ảnh lớn tối đa 4 MiB. Worker tạo thêm thumbnail WebP cạnh tối đa 640 px/quality 72, tối đa 256 KiB để dùng ở danh sách; chi tiết/gallery vẫn dùng ảnh lớn. Video MP4 H.264/HEVC 30–60 giây, tối thiểu HD 720p ngang hoặc dọc, đầu vào tối đa 4K được ffprobe kiểm tra rồi ffmpeg chuyển sang H.264/AAC, tối đa HD 720p/30fps, giữ tỷ lệ và không phóng to video và xử lý metadata xoay; output tối đa 25 MiB. Video đọc/ghi qua file tạm bằng stream.
 
 Worker PUT bản tối ưu tới media/{assetId}.webp hoặc media/{assetId}.mp4 trong cùng R2_BUCKET, ghi mediaKey/thumbnailKey/storedBytes/kích thước/thời lượng và trạng thái READY vào DB, rồi DELETE nguồn staging. PUT URL của nguồn không ghi đè được key output. Job nhận lại asset READY không đọc/nén/ghi lại. File không đạt yêu cầu chuyển REJECTED và dọn nguồn. Lỗi hạ tầng có retry; lỗi PUT output giữ nguồn để thử lại, không khai báo READY khi chưa ghi xong output.
 
@@ -144,7 +146,7 @@ Ba dòng trên chạy ở ba terminal riêng. Nếu test email, mở thêm npm r
 
 Kiểm tra API health tại localhost:4000/api/v1/health, Swagger tại /api/docs và dòng Dwell media worker ready. Đăng ký chủ nhà và một tài khoản admin riêng; admin đầu tiên được cấp bằng npm run admin:bootstrap --workspace=@dwell/api -- --email <email-da-dang-ky>, rồi đăng nhập lại.
 
-Test theo thứ tự: điền form, chọn năm góc ảnh khác nhau và video Full HD 30–60 giây, lưu nháp, đợi xử lý và reload; gửi duyệt; admin duyệt đủ sáu nhóm; chủ nhà công khai; kiểm tra tin public; sửa/duyệt/áp dụng lại; ẩn/hiện. Quan sát key media không đổi, không có COPY/DELETE output khi duyệt/publish và lượt không giảm khi sửa trong kỳ.
+Test theo thứ tự: điền form, chọn năm góc ảnh khác nhau và video HD 720p trở lên dài 30–60 giây; kiểm tra Network chưa có POST upload/listing khi chọn file hoặc Lưu nháp; nháp chỉ ở localStorage; bấm Gửi tin ở bước cuối để upload, xử lý và gửi duyệt; admin duyệt đủ sáu nhóm; chủ nhà công khai; kiểm tra tin public; sửa/duyệt/áp dụng lại; ẩn/hiện. Quan sát key media không đổi, không có COPY/DELETE output khi duyệt/publish và lượt không giảm khi sửa trong kỳ.
 
 Mapbox là provider geocoding hiện tại. submit kiểm tra sơ bộ pending/media READY/ảnh trùng trước khi gọi dịch vụ, rồi kiểm tra lại dưới khóa transaction; không giữ khóa DB trong lúc chờ Mapbox. Cần tài khoản/token được dùng kết quả Permanent để lưu tọa độ. Chưa cấu hình thì vẫn lưu nháp/upload nhưng gửi duyệt báo chưa cấu hình vị trí. Xem [Mapbox Geocoding](https://docs.mapbox.com/api/search/geocoding/).
 

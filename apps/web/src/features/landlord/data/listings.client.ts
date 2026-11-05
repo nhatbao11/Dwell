@@ -103,7 +103,7 @@ export async function waitForMedia(ids: string[], signal?: AbortSignal): Promise
       });
   }
   if (remaining.length)
-    throw new Error('Media vẫn đang xử lý. Bản nháp đã lưu; bạn có thể quay lại gửi duyệt sau.');
+    throw new Error('Media vẫn đang xử lý. Giữ trang mở và bấm gửi lại sau ít phút.');
   return ready;
 }
 export async function persistMedia(

@@ -31,7 +31,7 @@ DATABASE_URL/JWT/Vercel đã có secret riêng trong workflow; giữ giá trị 
 
 Nếu các biến đã được đặt trực tiếp trong Vercel thì bước configure không tự xóa chúng khi GitHub secret trống. Nên dùng GitHub secrets làm đầu mối vì pipeline đồng bộ biến từ đó. Sau khi thêm/sửa secrets, chạy lại workflow Web CI/CD trên main bằng Run workflow. Chỉ thêm secret không tự redeploy bản đang chạy.
 
-Chưa có Mapbox thì vẫn test upload/lưu nháp; bước Gửi duyệt sẽ báo chưa cấu hình vị trí. Không bật Permanent chỉ để vượt kiểm tra khi tài khoản chưa được phép lưu kết quả.
+Chưa có Mapbox thì vẫn lưu nháp local được; upload chỉ bắt đầu ở bước gửi cuối và bước Gửi duyệt sẽ báo chưa cấu hình vị trí. Không bật Permanent chỉ để vượt kiểm tra khi tài khoản chưa được phép lưu kết quả.
 
 Lưu ý mail: workflow hiện có thể tự bật MAIL_ENABLED khi có API_REDIS_URL mà chưa đặt API_MAIL_ENABLED. Nếu chưa cấu hình gửi mail, đặt API_MAIL_ENABLED=false rõ ràng. Media không phụ thuộc SMTP; worker mail là tiến trình riêng.
 
@@ -136,16 +136,16 @@ API_BASE_URL là biến server-only; không đổi thành NEXT_PUBLIC_* và khô
 
 ## 6. Test theo thứ tự
 
-1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 1280 × 720, tối đa 10 MB/ảnh; thêm video MP4 Full HD 30–60 giây, tối đa 150 MB.
-2. Tiếp tục điền form trong khi file upload nền. Vùng trạng thái hiện tiến độ. Worker có thể xử lý ảnh trong lúc video đang chạy.
-3. Bấm Lưu nháp. Lưu xong có thể rời trang dù worker vẫn xử lý. Mở lại bản nháp: ảnh đang chờ sẽ tự cập nhật khi READY.
-4. Điền đủ các bước và bấm Gửi duyệt. Web đợi media READY; API kiểm tra lại và lấy tọa độ từ Mapbox. Thành công thì tin chuyển sang chờ duyệt, chưa có trong tìm kiếm công khai.
+1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 1280 × 720, tối đa 10 MB/ảnh; thêm video MP4 HD 720p trở lên dài 30–60 giây, tối đa 150 MB.
+2. Chọn file và điền form. Mở Network kiểm tra chưa có POST /landlord/media hoặc /landlord/listings khi chọn file/chuyển bước.
+3. Bấm Lưu nháp: kiểm tra localStorage có nội dung theo tài khoản/tin và Network không có POST. Reload phục hồi văn bản; ảnh/video chưa gửi phải chọn lại.
+4. Điền đủ các bước và bấm Gửi tin ở bước cuối. Lúc này Web mới upload, chờ media READY và tạo/cập nhật listing server; API kiểm tra lại và lấy tọa độ từ Mapbox. Thành công thì tin chuyển sang chờ duyệt, chưa có trong tìm kiếm công khai.
 5. Đăng nhập tài khoản ADMIN đã được cấp quyền, vào /admin/moderation. Kiểm tra snapshot/ảnh/video và duyệt đủ checklist. Không có tài khoản ADMIN thì dùng quy trình admin:bootstrap trong README API; không tự cấp quyền qua SQL tùy tiện.
 6. Trở về LANDLORD, mở tin đã duyệt và bấm Công khai. Kiểm tra trang chủ/tìm kiếm/chi tiết ở cửa sổ người thuê hoặc ẩn danh.
 7. Kiểm tra ảnh danh sách dùng key .thumb.webp với ảnh mới, gallery dùng ảnh lớn; video không tự phát/tải toàn bộ trước khi bấm xem.
 8. Ẩn tin, mở lại URL chi tiết: API phải trả 404. Hiện lại thì xem được nếu còn hạn.
 9. Sửa tin → gửi duyệt lại → admin duyệt → áp dụng bản cập nhật: giữ nguyên ngày hết hạn, không trừ thêm lượt trong kỳ đang có hiệu lực.
-10. Thử lưu một nháp khi worker tắt: upload/lưu vẫn được nhưng không READY/gửi duyệt; bật worker để job chạy tiếp trước khi grant hết hạn. Đây là thử nghiệm vận hành, không phải lỗi Redis.
+10. Tắt worker rồi Lưu nháp: vẫn lưu localStorage, không có upload/job nào. Bấm gửi ở bước cuối thì mới upload và chờ worker; bật worker để xử lý tiếp trước khi grant hết hạn.
 
 ## 7. Nhận diện lỗi nhanh
 

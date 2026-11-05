@@ -1,7 +1,7 @@
 'use client';
 
 import { Alert } from '@/components/ui/Alert';
-import { useState, useEffect, useRef, useMemo, useSyncExternalStore } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -31,44 +31,12 @@ import {
   uploadMedia,
   waitForMedia,
 } from '../data/listings.client';
+import { readLocalListingDraft, saveLocalListingDraft } from '../local-listing-draft';
+import { submitListing } from '../submit-listing';
 import { UploadScheduler } from '../upload-scheduler';
 import { managedListing } from '../data/listing-mapping';
 import type { ManagedRentalPreview } from '../types';
 const subscribe = () => () => {};
-function storedDraft(key: string, base: ListingDraft) {
-  try {
-    const raw = JSON.parse(sessionStorage.getItem(key) || 'null');
-    if (!raw?.draft) return base;
-    const d = { ...base };
-    for (const key of Object.keys(base) as (keyof ListingDraft)[]) {
-      const value = raw.draft[key];
-      if (typeof base[key] === 'string' && typeof value === 'string')
-        Object.assign(d, { [key]: value });
-      if (typeof base[key] === 'boolean' && typeof value === 'boolean')
-        Object.assign(d, { [key]: value });
-    }
-    for (const key of ['equipment', 'amenities'] as const)
-      if (
-        Array.isArray(raw.draft[key]) &&
-        raw.draft[key].every((v: unknown) => typeof v === 'string')
-      )
-        d[key] = raw.draft[key];
-    if (
-      Array.isArray(raw.draft.fees) &&
-      raw.draft.fees.length <= 30 &&
-      raw.draft.fees.every(
-        (v: Record<string, unknown>) =>
-          v &&
-          ['id', 'name', 'amount', 'unit'].every((k) => typeof v[k] === 'string') &&
-          ['FIXED', 'USAGE', 'NEGOTIATED', 'UNKNOWN'].includes(String(v.mode)),
-      )
-    )
-      d.fees = raw.draft.fees;
-    return d;
-  } catch {
-    return base;
-  }
-}
 export function ListingWizard() {
   const ready = useSyncExternalStore(
     subscribe,
@@ -130,26 +98,39 @@ function WizardEditor({
   initialDraft?: ListingDraft;
   initialServer?: OwnerListing;
 }) {
-  const { setListings, trackMediaUrl, refreshListings } = useLandlord();
+  const { setListings, refreshListings } = useLandlord();
+  const localUrls = useRef<string[]>([]);
+  const trackMediaUrl = useCallback((url: string) => {
+    localUrls.current.push(url);
+  }, []);
+  useEffect(() => () => localUrls.current.forEach((url) => URL.revokeObjectURL(url)), []);
   const params = useSearchParams();
   const requested = Number(params.get('step') || 1);
   const step = Number.isInteger(requested) && requested >= 1 && requested <= 7 ? requested : 1;
   const router = useRouter();
   const { session } = useSession();
   const key = `dwell:landlord:draft:${session?.id || 'guest'}:${room?.id || 'new'}`;
-  const [draft, setDraft] = useState(
-    () =>
-      initialDraft ||
-      storedDraft(
-        key,
-        initialDraft || {
-          ...createDraft(room),
-          contactName: session?.name || '',
-          phone: session?.phone || '',
-          email: session?.email || '',
-        },
-      ),
-  );
+  const [localDraft] = useState(() => {
+    const base = initialDraft || {
+      ...createDraft(room),
+      contactName: session?.name || '',
+      phone: session?.phone || '',
+      email: session?.email || '',
+    };
+    try {
+      return readLocalListingDraft(localStorage, key, base);
+    } catch {
+      return {
+        draft: base,
+        cover: 0,
+        serverId: null,
+        serverVersion: 0,
+        hasLocalFiles: false,
+        restored: false,
+      };
+    }
+  });
+  const [draft, setDraft] = useState(localDraft.draft);
   const savedAsset = (slot: string) => {
     const ref = initialServer?.media.find((m) => m.slot === slot);
     return initialServer?.assets.find((a) => a.id === ref?.assetId);
@@ -229,19 +210,20 @@ function WizardEditor({
   const mediaStatus = useSyncExternalStore(uploader.subscribe, uploader.getSnapshot, () => '');
   const waitController = useRef<AbortController | null>(null);
   useEffect(() => () => waitController.current?.abort(), []);
-  useEffect(() => {
-    for (const item of [...photos, ...extras, video]) {
-      if (item?.file && !item.assetId) void uploader.prepare(item.file).catch(() => undefined);
-    }
-  }, [photos, extras, video, uploader]);
-  const [cover, setCover] = useState(initialServer?.cover || 0);
-  const savedId = useRef<string | null>(initialServer?.id || null);
-  const savedVersion = useRef(initialServer?.version || 0);
-  const saveInFlight = useRef<Promise<OwnerListing | null> | null>(null);
+  const [cover, setCover] = useState(
+    localDraft.restored ? localDraft.cover : initialServer?.cover || 0,
+  );
+  const savedId = useRef<string | null>(localDraft.serverId || initialServer?.id || null);
+  const savedVersion = useRef(
+    localDraft.serverId ? localDraft.serverVersion : initialServer?.version || 0,
+  );
+  const submitInFlight = useRef(false);
   const [pending, setPending] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveStatus, setSaveStatus] = useState(
-    initialServer ? 'Đã lưu bản nháp vào tài khoản' : 'Chưa lưu bản nháp vào tài khoản',
+    localDraft.hasLocalFiles
+      ? 'Đã khôi phục nội dung trên thiết bị. Vui lòng chọn lại ảnh/video chưa gửi.'
+      : 'Bản nháp chỉ lưu trên thiết bị; chưa gửi lên máy chủ.',
   );
   const [feedback, setFeedback] = useState('');
   useEffect(() => {
@@ -309,65 +291,55 @@ function WizardEditor({
     });
     setFeedback('');
   }
-  function save(updateUrl = true): Promise<OwnerListing | null> {
-    if (saveInFlight.current) return saveInFlight.current;
-    setPending(true);
-    const operation = (async () => {
-      try {
-        setSaveStatus('Đang lưu bản nháp và media…');
-        const media = await persistMedia(photos, extras, video, (file) => uploader.prepare(file));
-        const result = await saveListing(savedId.current, {
-          version: savedVersion.current,
-          draft,
-          media,
-          cover,
-        });
-        savedId.current = result.id;
-        savedVersion.current = result.version;
-        setListings((old) => [managedListing(result), ...old.filter((l) => l.id !== result.id)]);
-        refreshListings();
-        sessionStorage.removeItem(key);
-        setSaveStatus('Đã lưu bản nháp vào tài khoản');
-        dirty.current = false;
-        if (updateUrl && !params.get('edit')) {
-          const url = new URL(window.location.href);
-          url.searchParams.set('edit', result.id);
-          window.history.replaceState(null, '', url.pathname + url.search);
-        }
-        return result;
-      } catch (cause) {
-        setFeedback(cause instanceof Error ? cause.message : 'Không lưu được bản nháp.');
-        setSaveStatus('Chưa lưu được thay đổi.');
-        return null;
-      } finally {
-        setPending(false);
-        saveInFlight.current = null;
-      }
-    })();
-    saveInFlight.current = operation;
-    return operation;
+  function save(): boolean {
+    try {
+      saveLocalListingDraft(localStorage, key, {
+        draft,
+        cover,
+        serverId: savedId.current,
+        serverVersion: savedVersion.current,
+        hasLocalFiles: [...photos, ...extras, video].some((item) => !!item?.file),
+      });
+      setSaveStatus(
+        'Đã lưu nháp trên thiết bị. Ảnh/video chưa gửi cần chọn lại nếu tải lại trang.',
+      );
+      dirty.current = false;
+      return true;
+    } catch {
+      setSaveStatus('Không lưu được bản nháp trên thiết bị. Vui lòng giữ trang mở.');
+      return false;
+    }
   }
   useEffect(() => {
-    if (!dirty.current) return;
+    if (!dirty.current || submitted) return;
     const timer = setTimeout(() => {
       try {
-        sessionStorage.setItem(key, JSON.stringify({ draft, at: new Date().toISOString() }));
-        setSaveStatus('Đã tự lưu trên tab này · chưa gồm tệp ảnh/video');
+        saveLocalListingDraft(localStorage, key, {
+          draft,
+          cover,
+          serverId: savedId.current,
+          serverVersion: savedVersion.current,
+          hasLocalFiles: [...photos, ...extras, video].some((item) => !!item?.file),
+        });
+        setSaveStatus('Đã tự lưu nội dung trên thiết bị; chưa gửi lên máy chủ.');
+        dirty.current = false;
       } catch {
         setSaveStatus('Không thể tự lưu. Vui lòng giữ trang mở.');
       }
-    }, 30000);
+    }, 1000);
     return () => clearTimeout(timer);
-  }, [draft, key]);
+  }, [draft, cover, photos, extras, video, key, submitted]);
   useEffect(() => {
-    function beforeLeave(e: BeforeUnloadEvent) {
-      if (dirty.current) {
-        e.preventDefault();
-      }
+    function beforeLeave(event: BeforeUnloadEvent) {
+      if (
+        !submitted &&
+        (pending || dirty.current || [...photos, ...extras, video].some((item) => !!item?.file))
+      )
+        event.preventDefault();
     }
     window.addEventListener('beforeunload', beforeLeave);
     return () => window.removeEventListener('beforeunload', beforeLeave);
-  }, []);
+  }, [pending, submitted, photos, extras, video]);
   function go(value: number) {
     const url = new URL(window.location.href);
     url.searchParams.set('step', String(value));
@@ -399,27 +371,70 @@ function WizardEditor({
         return;
       }
     }
-    const saved = await save(false);
-    if (!saved) return;
+    if (step !== 7 || submitInFlight.current || submitted) return;
+    submitInFlight.current = true;
     setPending(true);
+    save();
     try {
-      setSaveStatus('Bản nháp đã lưu · đang chờ ảnh/video xử lý trước khi gửi duyệt…');
       waitController.current?.abort();
       waitController.current = new AbortController();
-      await waitForMedia(
-        saved.media.map((ref) => ref.assetId),
-        waitController.current.signal,
-      );
-      const result = await ownerRequest<OwnerListing>(`/${saved.id}/submit`, 'POST', {
-        version: saved.version,
+      const signal = waitController.current.signal;
+      const result = await submitListing({
+        upload: async () => {
+          setSaveStatus('Đang tải ảnh/video để gửi tin…');
+          return persistMedia(photos, extras, video, (file) => uploader.prepare(file));
+        },
+        wait: async (ids) => {
+          setSaveStatus('Đang xử lý ảnh/video trước khi gửi duyệt…');
+          return waitForMedia(ids, signal);
+        },
+        save: (media) =>
+          saveListing(savedId.current, { version: savedVersion.current, draft, media, cover }),
+        checkpoint: (listing) => {
+          savedId.current = listing.id;
+          savedVersion.current = listing.version;
+          try {
+            saveLocalListingDraft(localStorage, key, {
+              draft,
+              cover,
+              serverId: listing.id,
+              serverVersion: listing.version,
+              hasLocalFiles: true,
+            });
+          } catch {
+            /* Storage availability must not block the explicitly requested submission. */
+          }
+        },
+        submit: async (listing) =>
+          (
+            await ownerRequest<OwnerListing>(
+              `/${listing.id}/submit`,
+              'POST',
+              { version: listing.version },
+              signal,
+            )
+          ).data!,
       });
-      savedVersion.current = result.data!.version;
-      setListings((old) => [managedListing(result.data!), ...old.filter((l) => l.id !== saved.id)]);
+      savedVersion.current = result.version;
+      setListings((old) => [
+        managedListing(result),
+        ...old.filter((listing) => listing.id !== result.id),
+      ]);
+      refreshListings();
+      try {
+        localStorage.removeItem(key);
+      } catch {
+        /* Submission succeeded; storage failure must not suggest resubmitting. */
+      }
+      dirty.current = false;
+      setSaveStatus('Đã gửi tin để duyệt.');
       setSubmitted(true);
       go(7);
     } catch (cause) {
       setFeedback(cause instanceof Error ? cause.message : 'Không gửi được tin.');
+      setSaveStatus('Chưa gửi thành công. Nội dung nháp vẫn trên thiết bị.');
     } finally {
+      submitInFlight.current = false;
       setPending(false);
     }
   }
@@ -456,7 +471,7 @@ function WizardEditor({
           <div className="flex items-center gap-3">
             <button
               type="button"
-              disabled={pending}
+              disabled={pending || submitted}
               onClick={() => {
                 void save();
               }}
@@ -466,12 +481,11 @@ function WizardEditor({
             </button>
             <Link
               href="/landlord/listings"
-              aria-disabled={pending}
-              onClick={async (event) => {
+              aria-disabled={pending || submitted}
+              onClick={(event) => {
                 event.preventDefault();
                 if (pending) return;
-                const result = await save(false);
-                if (result) router.push('/landlord/listings');
+                if (submitted || save()) router.push('/landlord/listings');
               }}
               className="text-link text-sm text-white/80"
             >
@@ -518,8 +532,8 @@ function WizardEditor({
             ))}
           </nav>
           <p className="mt-5 hidden rounded-lg bg-surface p-3 text-caption text-muted lg:block">
-            Bạn có thể quay lại bất kỳ bước nào. Bấm Lưu nháp để lưu thông tin và media vào tài
-            khoản.
+            Bạn có thể quay lại bất kỳ bước nào. Lưu nháp giữ nội dung trên thiết bị; chỉ bước gửi
+            cuối mới tải ảnh/video và lưu tin lên máy chủ.
           </p>
         </aside>
         <div className="grid min-w-0 xl:grid-cols-[minmax(0,1fr)_280px]">
@@ -579,7 +593,11 @@ function WizardEditor({
                     href="/landlord/listings/new"
                     onClick={() => {
                       refreshListings();
-                      sessionStorage.removeItem(key);
+                      try {
+                        localStorage.removeItem(key);
+                      } catch {
+                        /* Continue with a new editor. */
+                      }
                       savedId.current = null;
                       savedVersion.current = 0;
                       setDraft(createDraft());
@@ -714,7 +732,7 @@ function WizardEditor({
           <div>
             <button
               type="button"
-              disabled={pending}
+              disabled={pending || submitted}
               onClick={() => {
                 void save();
               }}
@@ -728,8 +746,8 @@ function WizardEditor({
               {mediaStatus && <span className="block mt-1">{mediaStatus}</span>}
             </p>
             <p className="mt-1 text-caption text-muted">
-              Văn bản tự lưu trên tab sau 30 giây. Bấm Lưu nháp để giữ ảnh/video cùng tin trên tài
-              khoản.
+              Nội dung lưu trên thiết bị. Ảnh/video chỉ tải lên khi bấm Gửi tin ở bước cuối; tải lại
+              trang cần chọn lại tệp chưa gửi.
             </p>
           </div>
           <button

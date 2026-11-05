@@ -309,8 +309,8 @@ export class MediaService implements OnModuleDestroy {
             !Number.isFinite(seconds) ||
             seconds < 30 ||
             seconds > 60 ||
-            Math.max(stream.width, stream.height) < 1920 ||
-            Math.min(stream.width, stream.height) < 1080 ||
+            Math.max(stream.width, stream.height) < 1280 ||
+            Math.min(stream.width, stream.height) < 720 ||
             stream.width * stream.height > 3840 * 2160
           )
             throw new Error("Invalid video");
@@ -330,7 +330,7 @@ export class MediaService implements OnModuleDestroy {
               "-map",
               "0:a:0?",
               "-vf",
-              "scale=w='if(gte(iw,ih),1920,1080)':h='if(gte(iw,ih),1080,1920)':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30",
+              "scale=w='min(iw,if(gte(iw,ih),1280,720))':h='min(ih,if(gte(iw,ih),720,1280))':force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1,fps=30",
               "-c:v",
               "libx264",
               "-threads",

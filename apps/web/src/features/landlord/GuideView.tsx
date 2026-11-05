@@ -70,7 +70,7 @@ const instructions = [
   ],
   [
     'Chọn đủ 5 góc chụp: toàn cảnh, đối diện, nhà vệ sinh, bếp/tiện ích, lối vào.',
-    'Thêm video tổng quan MP4 dài 30–60 giây, tối thiểu 1920 × 1080 px.',
+    'Thêm video tổng quan MP4 dài 30–60 giây, tối thiểu HD 1280 × 720 px, chấp nhận quay dọc.',
     'Xác nhận nội dung phản ánh đúng căn nhà. Tệp hiện chỉ xem trước trên thiết bị.',
   ],
   [
@@ -90,14 +90,14 @@ const instructions = [
   ],
   [
     'Kiểm tra các mục bắt buộc còn thiếu.',
-    'Gửi tin mẫu để chuyển sang Chờ duyệt trong phiên xem trước.',
-    'Chưa có hệ thống kiểm duyệt thật, chưa trừ lượt và chưa công khai.',
+    'Bấm Gửi tin ở bước cuối để tải ảnh/video và gửi nội dung tới hệ thống duyệt.',
+    'Đợi xử lý media và admin duyệt; tin chưa công khai và chưa trừ lượt ở bước này.',
   ],
 ];
 const faqs = [
   {
     q: 'Tôi có thể lưu bản nháp khi chưa hoàn thành không?',
-    a: 'Có. Nút Lưu nháp lưu các trường nhập trên tab trình duyệt hiện tại; sau 30 giây ngừng nhập sẽ tự lưu. Ảnh và video chưa tải lên máy chủ, cần chọn lại khi tải lại trang.',
+    a: 'Có. Lưu nháp lưu nội dung trong trình duyệt trên thiết bị và tự lưu sau khi ngừng nhập. Ảnh/video chỉ được tải lên khi bấm Gửi tin ở bước cuối; tải lại trang cần chọn lại tệp chưa gửi.',
   },
   {
     q: 'Làm thế nào để biết tin đã được duyệt?',

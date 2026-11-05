@@ -166,9 +166,9 @@ Ba chỉ số gồm tin đã lưu, hội thoại chưa đọc và lịch sắp t
 
 ### Bản nháp và media
 
-**Lưu nháp** upload media chưa lưu và ghi dữ liệu vào tài khoản qua REST API. Sau reload, tin và media đã lưu được đọc lại từ backend. Tự lưu sau 30 giây chỉ là bản phục hồi văn bản trên `sessionStorage`; file chưa upload vẫn chỉ tồn tại trong tab. Không lưu password/token trong bản phục hồi. Object URL được thu hồi khi rời khu vực chủ nhà.
+**Lưu nháp** chỉ lưu nội dung form vào `localStorage` theo tài khoản/tin, không POST hoặc upload. Nội dung tự lưu sau một giây ngừng nhập. Ảnh/video chưa gửi ở trong tab, cần chọn lại khi reload; không lưu file/base64 vào localStorage. Chỉ bấm Gửi tin ở bước cuối mới upload, chờ READY, ghi listing server và submit. Không lưu password/token vào nháp.
 
-Ảnh tối đa 10 MB, tối thiểu 1280 × 720 px. SHA-256 được tái sử dụng cho cùng File từ bước chọn ảnh đến upload. Video MP4 H.264/HEVC tối đa 150 MB, 30–60 giây, tối thiểu Full HD ngang hoặc dọc và tối đa 4K. Worker xử lý metadata xoay và giữ tỷ lệ. Browser upload trực tiếp prefix staging/v2/ trong một bucket R2 public, tối đa hai file đồng thời. Worker ghi output một lần vào media/; URL ổn định từ khi READY, duyệt/công khai không di chuyển file. Worker kiểm tra lại hash/nội dung, nén WebP hoặc chuyển mã Full HD/30fps; API không chạy ffmpeg. Đọc/ghi video dùng stream qua file tạm. Admin kiểm duyệt nội dung độc lập với kiểm tra kỹ thuật.
+Ảnh tối đa 10 MB, tối thiểu 1280 × 720 px. SHA-256 được tái sử dụng cho cùng File từ bước chọn ảnh đến upload. Video MP4 H.264/HEVC tối đa 150 MB, 30–60 giây, tối thiểu HD 720p ngang hoặc dọc và tối đa 4K. Worker xử lý metadata xoay và giữ tỷ lệ. Browser upload trực tiếp prefix staging/v2/ trong một bucket R2 public, tối đa hai file đồng thời. Worker ghi output một lần vào media/; URL ổn định từ khi READY, duyệt/công khai không di chuyển file. Worker kiểm tra lại hash/nội dung, nén WebP hoặc chuyển mã tối đa HD 720p/30fps, không phóng to video; API không chạy ffmpeg. Đọc/ghi video dùng stream qua file tạm. Admin kiểm duyệt nội dung độc lập với kiểm tra kỹ thuật.
 
 Bản xem trước tính riêng các khoản cố định hằng tháng theo cơ sở 1 người/1 xe; cọc, phí sử dụng và khoản chưa cung cấp không gộp vào tổng. Gửi duyệt tạo snapshot bất biến trong DB; sửa nháp không sửa snapshot đang duyệt hoặc publication cũ. Xem [triển khai và giới hạn module 08](../../docs/backend/08-landlord-listings.md).
 
@@ -182,7 +182,7 @@ Danh tính tài khoản lấy từ Nest. Tin đã lưu, tìm kiếm và hội th
 - Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt thông báo giữ sau tải lại, chưa gửi thông báo thật.
 - Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang nguồn mới khi mở ứng dụng. Ảnh trên trang Đã lưu dùng asset local của chính tin, không dùng URL ảnh ngoài hoặc mượn ảnh căn khác. Tổng chi phí lấy từ dữ liệu tin hiện tại.
 - Hội thoại mẫu: dữ liệu minh họa trên sessionStorage được tách theo tài khoản, tin nhắn vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà dùng REST API riêng, không lấy trạng thái công khai từ bộ nhớ mẫu.
-- Bản nháp chủ nhà: nút Lưu nháp lưu DB theo tài khoản và version; sessionStorage chỉ giữ bản phục hồi văn bản chưa lưu.
+- Bản nháp chủ nhà: nút Lưu nháp lưu localStorage, tách theo tài khoản/tin. Chỉ xác nhận gửi ở bước cuối mới ghi server.
 
 Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì trạng thái phiên trên client được khôi phục sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi nối dữ liệu nghiệp vụ thật cần xác thực/phân quyền trước khi đọc/render dữ liệu riêng tư trên server, không chỉ dựa vào chốt giao diện.
 
