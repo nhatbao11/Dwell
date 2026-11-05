@@ -28,8 +28,8 @@ const preparation = [
     title: 'Hình ảnh và video thực tế',
     icon: Images,
     lines: [
-      '5 góc chụp thực tế, tối thiểu 800 × 450 px, tối đa 20 MB/ảnh',
-      '1 video MP4 dài 20–90 giây, tối đa 150 MB',
+      '5 góc chụp thực tế, tối thiểu 1280 × 720 px',
+      '1 video MP4 dài 30–60 giây, tối đa 150 MB',
       'Rõ nét, phản ánh đúng tình trạng căn nhà',
     ],
   },
@@ -70,7 +70,7 @@ const instructions = [
   ],
   [
     'Chọn đủ 5 góc chụp: toàn cảnh, đối diện, nhà vệ sinh, bếp/tiện ích, lối vào.',
-    'Thêm video tổng quan MP4 dài 20–90 giây, tối thiểu HD 1280 × 720 px, chấp nhận quay dọc.',
+    'Thêm video tổng quan MP4 dài 30–60 giây, tối thiểu 1920 × 1080 px.',
     'Xác nhận nội dung phản ánh đúng căn nhà. Tệp hiện chỉ xem trước trên thiết bị.',
   ],
   [
@@ -97,7 +97,7 @@ const instructions = [
 const faqs = [
   {
     q: 'Tôi có thể lưu bản nháp khi chưa hoàn thành không?',
-    a: 'Có. Nút Lưu nháp giữ thông tin và ảnh/video đã tải lên trong tài khoản. Văn bản tự lưu trên tab sau 30 giây ngừng nhập; trước khi rời trang hãy bấm Lưu nháp và đợi báo lưu thành công.',
+    a: 'Có. Nút Lưu nháp lưu các trường nhập trên tab trình duyệt hiện tại; sau 30 giây ngừng nhập sẽ tự lưu. Ảnh và video chưa tải lên máy chủ, cần chọn lại khi tải lại trang.',
   },
   {
     q: 'Làm thế nào để biết tin đã được duyệt?',

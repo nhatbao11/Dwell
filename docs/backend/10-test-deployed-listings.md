@@ -136,7 +136,7 @@ API_BASE_URL là biến server-only; không đổi thành NEXT_PUBLIC_* và khô
 
 ## 6. Test theo thứ tự
 
-1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 800 × 450, tối đa 20 MB/ảnh; thêm video MP4 HD 720p trở lên dài 20–90 giây, tối đa 150 MB.
+1. Đăng nhập tài khoản LANDLORD, mở trang tạo tin. Chọn năm ảnh khác nhau đủ năm góc, tối thiểu 1280 × 720, tối đa 10 MB/ảnh; thêm video MP4 Full HD 30–60 giây, tối đa 150 MB.
 2. Tiếp tục điền form trong khi file upload nền. Vùng trạng thái hiện tiến độ. Worker có thể xử lý ảnh trong lúc video đang chạy.
 3. Bấm Lưu nháp. Lưu xong có thể rời trang dù worker vẫn xử lý. Mở lại bản nháp: ảnh đang chờ sẽ tự cập nhật khi READY.
 4. Điền đủ các bước và bấm Gửi duyệt. Web đợi media READY; API kiểm tra lại và lấy tọa độ từ Mapbox. Thành công thì tin chuyển sang chờ duyệt, chưa có trong tìm kiếm công khai.

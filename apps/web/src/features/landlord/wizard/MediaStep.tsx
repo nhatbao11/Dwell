@@ -12,14 +12,14 @@ import { mediaFingerprint } from '../media-fingerprint';
 async function readPhoto(file: File): Promise<LocalPhoto> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
     throw new Error('Chọn ảnh JPG, PNG hoặc WebP.');
-  if (file.size > 20 * 1024 * 1024) throw new Error('Ảnh không được vượt quá 20 MB.');
+  if (file.size > 10 * 1024 * 1024) throw new Error('Ảnh không được vượt quá 10 MB.');
   const src = URL.createObjectURL(file);
   try {
     const img = new Image();
     img.src = src;
     await img.decode();
-    if (Math.max(img.width, img.height) < 800 || Math.min(img.width, img.height) < 450)
-      throw new Error('Ảnh cần tối thiểu 800 × 450 px (chấp nhận ảnh dọc).');
+    if (Math.max(img.width, img.height) < 1280 || Math.min(img.width, img.height) < 720)
+      throw new Error('Ảnh cần tối thiểu 1280 × 720 px (chấp nhận ảnh dọc).');
     return {
       file,
       fingerprint: await mediaFingerprint(file),
@@ -46,13 +46,13 @@ async function readVideo(file: File): Promise<LocalVideo> {
       video.onerror = () => reject(new Error('Trình duyệt không đọc được video này.'));
       video.src = src;
     });
-    if (!Number.isFinite(video.duration) || video.duration < 20 || video.duration > 90)
-      throw new Error('Video cần dài từ 20 đến 90 giây.');
+    if (!Number.isFinite(video.duration) || video.duration < 30 || video.duration > 60)
+      throw new Error('Video cần dài từ 30 đến 60 giây.');
     if (
-      Math.max(video.videoWidth, video.videoHeight) < 1280 ||
-      Math.min(video.videoWidth, video.videoHeight) < 720
+      Math.max(video.videoWidth, video.videoHeight) < 1920 ||
+      Math.min(video.videoWidth, video.videoHeight) < 1080
     )
-      throw new Error('Video cần tối thiểu HD: 1280 × 720 hoặc 720 × 1280 px.');
+      throw new Error('Video cần tối thiểu Full HD: 1920 × 1080 hoặc 1080 × 1920 px.');
     if (video.videoWidth * video.videoHeight > 3840 * 2160)
       throw new Error('Video tối đa 4K. Hãy xuất video ở Full HD để tải nhanh hơn.');
     return {
@@ -166,8 +166,8 @@ export function MediaStep({
         hint={`${photos.filter(Boolean).length}/5 góc chụp`}
       >
         <p className="text-sm text-muted">
-          Mỗi góc cần một ảnh riêng, chụp trực tiếp tại căn nhà. JPG, PNG, WebP; tối thiểu 800 × 450
-          px, tối đa 20 MB/ảnh. Ảnh rõ nét từ 1280 px được khuyến khích.
+          Mỗi góc cần một ảnh riêng, chụp trực tiếp tại căn nhà. JPG, PNG, WebP; tối thiểu 1280 ×
+          720 px, tối đa 10 MB/ảnh.
         </p>
         <div className="grid gap-3 sm:grid-cols-2">
           {PHOTO_LABELS.map((label, i) => (
@@ -293,7 +293,7 @@ export function MediaStep({
           />
         </label>
       </FormSection>
-      <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 20–90 giây">
+      <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 30–60 giây">
         {video && (
           <>
             <video
@@ -335,7 +335,7 @@ export function MediaStep({
           )}
         </div>
         <p className="text-caption text-muted">
-          MP4 H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
+          MP4 H.264/HEVC, tối thiểu Full HD (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm tra
           định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
         </p>
         {errors.video && <FieldError message={errors.video} />}

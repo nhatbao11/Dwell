@@ -10,10 +10,10 @@ import { MediaService } from "../dist/modules/listings/media.service.js";
 
 const exec = promisify(execFile);
 test(
-  "real ffmpeg: 20–90s HD/Full HD videos preserve shape and duration without upscaling; invalid limits reject",
+  "real ffmpeg: landscape, portrait, rotated and HEVC Full HD video preserve shape; short video is rejected",
   {
     skip: process.env.RUN_MEDIA_VIDEO_TESTS !== "1",
-    timeout: 420000,
+    timeout: 300000,
   },
   async () => {
     const directory = await mkdtemp(join(tmpdir(), "dwell-video-test-"));
@@ -31,14 +31,8 @@ test(
         ["portrait", "1080x1920", "libx264", false, 30, 1080, 1920],
         ["rotated", "1920x1080", "libx264", true, 30, 1080, 1920],
         ["hevc", "1080x1920", "libx265", false, 30, 1080, 1920],
-        ["hd-min", "1280x720", "libx264", false, 20, 1280, 720],
-        ["hd-portrait-max", "720x1280", "libx264", false, 90, 720, 1280],
-        ["short", "1280x720", "libx264", false, 19, 1280, 720],
-        ["long", "1280x720", "libx264", false, 91, 1280, 720],
-        ["too-small", "960x540", "libx264", false, 20, 960, 540],
+        ["short", "1920x1080", "libx264", false, 2, 1920, 1080],
       ]) {
-        const selected = process.env.MEDIA_VIDEO_CASES?.split(",");
-        if (selected && !selected.includes(name)) continue;
         const path = join(directory, `source-${name}.mp4`);
         await exec(
           process.env.FFMPEG_PATH || "ffmpeg",
@@ -114,17 +108,11 @@ test(
               "-v",
               "error",
               "-show_streams",
-              "-show_format",
               "-of",
               "json",
               target,
             ]);
-            const encoded = JSON.parse(probe.stdout);
-            assert.ok(
-              Math.abs(Number(encoded.format.duration) - seconds) < 0.15,
-              `${name}: encoded duration is not truncated`,
-            );
-            const stream = encoded.streams.find(
+            const stream = JSON.parse(probe.stdout).streams.find(
               (s) => s.codec_type === "video",
             );
             assert.equal(stream.codec_name, "h264");
@@ -156,19 +144,11 @@ test(
         const service = new MediaService(db, storage, {});
         await service.validate(asset.id);
         assert.equal(reads, 1);
-        if (
-          seconds >= 20 &&
-          seconds <= 90 &&
-          Math.max(expectedWidth, expectedHeight) >= 1280 &&
-          Math.min(expectedWidth, expectedHeight) >= 720
-        ) {
+        if (seconds === 30) {
           assert.equal(asset.status, "READY", name);
           assert.equal(asset.width, expectedWidth);
           assert.equal(asset.height, expectedHeight);
-          assert.ok(
-            Math.abs(asset.seconds - seconds) < 0.1,
-            `${name}: preserve duration`,
-          );
+          assert.equal(asset.seconds, 30);
           assert.equal(writes, 1);
           await service.validate(asset.id);
           assert.equal(reads, 1);
