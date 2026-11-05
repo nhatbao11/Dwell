@@ -44,7 +44,7 @@ Upload xong một file nhường slot cho file tiếp theo, không đợi READY;
 
 Nếu submit thất bại sau khi listing đã tạo (ví dụ Mapbox lỗi), Web giữ ID/version server trong bộ nhớ và nháp local để lần thử lại cập nhật đúng tin, không chủ động tạo thêm tin mới. Khi thành công xóa nháp local. Worker chưa chạy thì bước gửi chờ xử lý; Lưu nháp local vẫn dùng được. Giữ tab mở khi gửi để tránh mất file đang chọn.
 
-MOV dùng MIME chuẩn video/quicktime; Web chuẩn hóa cả trường hợp trình duyệt để MIME trống cho file .mov. Cả MP4/MOV luôn hiện trình phát local có controls/playsInline, không autoplay và không cần upload. Nếu chưa đọc được metadata vẫn hiện nút phát; lỗi đọc thông tin không đồng nghĩa lỗi phát. Lỗi phát thật được thông báo cạnh trình phát. Metadata đọc được vẫn phải đạt thời lượng/HD; thiếu metadata thì worker kiểm tra khi gửi. Worker kiểm tra magic bytes/MIME, codec và kích thước thật; đầu ra luôn MP4 H.264/AAC.
+MOV dùng MIME chuẩn video/quicktime; Web chuẩn hóa cả trường hợp trình duyệt để MIME trống cho file .mov. Khi chọn MP4/MOV, Web giữ File trong tab, tạo URL.createObjectURL(file) và gắn ngay vào trình phát local có controls/playsInline; chỉ phát khi người dùng bấm Play, không cần upload. Không chờ một trình phát ẩn đọc metadata trước: chính trình phát hiển thị nhận loadedmetadata để kiểm tra thời lượng/kích thước. URL tạm được thu hồi khi dọn phiên chỉnh sửa. Nếu chưa đọc được metadata vẫn hiện nút phát; lỗi đọc thông tin không đồng nghĩa lỗi phát. Lỗi phát thật được thông báo cạnh trình phát. Metadata đọc được vẫn phải đạt thời lượng/HD; thiếu metadata thì worker kiểm tra khi gửi. Worker kiểm tra magic bytes/MIME, codec và kích thước thật; đầu ra luôn MP4 H.264/AAC.
 
 ### 3.3. Worker xử lý một lần
 

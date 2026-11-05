@@ -14,10 +14,15 @@ const source = await readFile(
 );
 const compiled = transpileModule(source, {
   compilerOptions: { module: ModuleKind.ESNext, jsx: JsxEmit.ReactJSX },
-}).outputText.replace(
-  /from ['"](react(?:\/jsx-runtime)?)['"]/g,
-  (_match, name) => `from ${JSON.stringify(pathToFileURL(require.resolve(name)).href)}`,
-);
+})
+  .outputText.replace(
+    /from ['"]\.\.\/video-validation['"]/g,
+    `from ${JSON.stringify(new URL('../src/features/landlord/video-validation.ts', import.meta.url).href)}`,
+  )
+  .replace(
+    /from ['"](react(?:\/jsx-runtime)?)['"]/g,
+    (_match, name) => `from ${JSON.stringify(pathToFileURL(require.resolve(name)).href)}`,
+  );
 const { LocalVideoPreview } = await import(
   'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64')
 );

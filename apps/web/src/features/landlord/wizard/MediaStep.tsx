@@ -9,7 +9,7 @@ import { LocalVideoPreview } from './LocalVideoPreview';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
-import { videoMime, readVideoMetadata } from '../video-validation';
+import { createLocalVideo } from '../video-validation';
 import { mediaFingerprint } from '../media-fingerprint';
 async function readPhoto(file: File): Promise<LocalPhoto> {
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type))
@@ -36,28 +36,6 @@ async function readPhoto(file: File): Promise<LocalPhoto> {
     throw error;
   }
 }
-async function readVideo(file: File): Promise<LocalVideo> {
-  const mime = videoMime(file);
-  if (!mime) throw new Error('Chọn video MP4 hoặc MOV.');
-  if (file.size > 150 * 1024 * 1024) throw new Error('Video không được vượt quá 150 MB.');
-  const src = URL.createObjectURL(file);
-  try {
-    const metadata = await readVideoMetadata(src, true);
-    return {
-      src,
-      name: file.name,
-      file,
-      seconds: metadata?.seconds || 0,
-      size: file.size,
-      width: metadata?.width || 0,
-      height: metadata?.height || 0,
-    };
-  } catch (error) {
-    URL.revokeObjectURL(src);
-    throw error;
-  }
-}
-
 export function MediaStep({
   draft,
   update,
@@ -122,11 +100,11 @@ export function MediaStep({
       setBusy(false);
     }
   }
-  async function addVideo(file: File | undefined) {
+  function addVideo(file: File | undefined) {
     if (!file) return;
     setBusy(true);
     try {
-      const v = await readVideo(file);
+      const v = createLocalVideo(file);
       trackUrl(v.src);
       setVideo(v);
       setFeedback(
@@ -286,7 +264,11 @@ export function MediaStep({
       <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 30–60 giây">
         {video && (
           <>
-            <LocalVideoPreview key={video.src} src={video.src} />
+            <LocalVideoPreview
+              key={video.src}
+              src={video.src}
+              onMetadata={(metadata) => setVideo({ ...video, ...metadata })}
+            />
             <p className="break-words text-sm text-navy">
               {video.name} ·{' '}
               {video.seconds ? `${Math.round(video.seconds)} giây` : 'Kiểm tra thời lượng khi gửi'}{' '}

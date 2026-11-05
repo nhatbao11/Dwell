@@ -9,7 +9,7 @@
   ],
   "scripts": {
     "dev:api": "npm --workspace=@dwell/api run dev",
-    "dev:web": "npm --workspace=@dwell/web run dev",
+    "dev:web": "npm --workspace=@dwell/web run dev --",
     "dev:mobile": "npm --workspace=@dwell/mobile run start",
     "build:all": "npm run build --workspaces --if-present",
     "test:all": "npm run test --workspaces --if-present",

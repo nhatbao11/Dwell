@@ -25,34 +25,17 @@ export function videoMime(file: {
   return file.type === 'video/mp4' ? 'video/mp4' : null;
 }
 
-export async function readVideoMetadata(src: string, allowDeferred: boolean) {
-  const video = document.createElement('video');
-  video.preload = 'metadata';
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  try {
-    try {
-      await new Promise<void>((resolve, reject) => {
-        timer = setTimeout(() => reject(new Error('Không đọc được thông tin video.')), 8000);
-        video.onloadedmetadata = () => resolve();
-        video.onerror = () => reject(new Error('Trình duyệt không đọc được video này.'));
-        video.src = src;
-      });
-    } catch (error) {
-      if (allowDeferred) return null;
-      throw error;
-    }
-    if (
-      allowDeferred &&
-      (!Number.isFinite(video.duration) || !video.videoWidth || !video.videoHeight)
-    )
-      return null;
-    validateVideoMetadata(video);
-    return { seconds: video.duration, width: video.videoWidth, height: video.videoHeight };
-  } finally {
-    clearTimeout(timer);
-    video.onloadedmetadata = null;
-    video.onerror = null;
-    video.removeAttribute('src');
-    video.load();
-  }
+/** Selection is synchronous: no metadata probe, detached player, fetch or upload. */
+export function createLocalVideo(file: File) {
+  if (!videoMime(file)) throw new Error('Chọn video MP4 hoặc MOV.');
+  if (file.size > 150 * 1024 * 1024) throw new Error('Video không được vượt quá 150 MB.');
+  return {
+    file,
+    src: URL.createObjectURL(file),
+    name: file.name,
+    size: file.size,
+    seconds: 0,
+    width: 0,
+    height: 0,
+  };
 }

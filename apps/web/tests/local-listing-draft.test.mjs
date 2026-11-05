@@ -159,33 +159,35 @@ test('browser accepts HD video in both orientations and retains duration/4K limi
   );
 });
 
-test('MOV MIME aliases normalize and unavailable metadata does not block local preview for MP4/MOV', async () => {
-  const { videoMime, readVideoMetadata } =
+test('file selection immediately creates a local preview without reading metadata or making requests', async (t) => {
+  const { videoMime, createLocalVideo } =
     await import('../src/features/landlord/video-validation.ts');
   for (const type of ['', 'application/octet-stream', 'video/quicktime', 'video/x-quicktime'])
     assert.equal(videoMime({ name: 'PHONE.MOV', type }), 'video/quicktime');
-  assert.equal(videoMime({ name: 'clip.mp4', type: 'video/mp4' }), 'video/mp4');
   assert.equal(videoMime({ name: 'clip.avi', type: 'video/x-msvideo' }), null);
+  t.mock.method(globalThis, 'fetch', () => {
+    throw new Error('No upload before final confirmation');
+  });
   const previous = globalThis.document;
-  let error = true;
   globalThis.document = {
-    createElement: () => ({
-      duration: 10,
-      videoWidth: 1280,
-      videoHeight: 720,
-      set src(_value) {
-        queueMicrotask(() => (error ? this.onerror() : this.onloadedmetadata()));
-      },
-      removeAttribute() {},
-      load() {},
-    }),
+    createElement() {
+      throw new Error('Selection must not wait for a hidden player');
+    },
   };
   try {
-    assert.equal(await readVideoMetadata('blob:mov', true), null);
-    assert.equal(await readVideoMetadata('blob:mp4', true), null);
-    await assert.rejects(readVideoMetadata('blob:unsupported', false), /không đọc/);
-    error = false;
-    await assert.rejects(readVideoMetadata('blob:mov', true), /30 đến 60/);
+    for (const [name, type] of [
+      ['phone.mov', 'video/quicktime'],
+      ['phone.mp4', 'video/mp4'],
+    ]) {
+      const file = new File(['local file bytes'], name, { type });
+      const video = createLocalVideo(file);
+      assert.equal(video instanceof Promise, false);
+      assert.equal(video.file, file);
+      assert.match(video.src, /^blob:/);
+      assert.equal(video.seconds, 0);
+      URL.revokeObjectURL(video.src);
+    }
+    assert.equal(globalThis.fetch.mock.callCount(), 0);
   } finally {
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;
