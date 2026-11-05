@@ -5,6 +5,7 @@ import { Alert } from '@/components/ui/Alert';
 import { FieldError } from '@/components/ui/FieldError';
 import { useId, useState } from 'react';
 import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
+import { LocalVideoPreview } from './LocalVideoPreview';
 import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
@@ -41,7 +42,7 @@ async function readVideo(file: File): Promise<LocalVideo> {
   if (file.size > 150 * 1024 * 1024) throw new Error('Video không được vượt quá 150 MB.');
   const src = URL.createObjectURL(file);
   try {
-    const metadata = await readVideoMetadata(src, mime === 'video/quicktime');
+    const metadata = await readVideoMetadata(src, true);
     return {
       src,
       name: file.name,
@@ -131,7 +132,7 @@ export function MediaStep({
       setFeedback(
         v.seconds
           ? 'Đã chọn video trên thiết bị. Chưa tải lên máy chủ.'
-          : 'Đã chọn MOV. Trình duyệt chưa xem trước được; hệ thống sẽ kiểm tra khi bạn gửi tin.',
+          : 'Đã chọn video trên thiết bị. Bấm nút phát để xem; hệ thống sẽ kiểm tra khi gửi tin.',
       );
     } catch (error) {
       setFeedback((error as Error).message);
@@ -285,18 +286,7 @@ export function MediaStep({
       <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 30–60 giây">
         {video && (
           <>
-            {video.seconds > 0 ? (
-              <video
-                src={video.src}
-                controls
-                preload="metadata"
-                className="aspect-video w-full rounded-xl bg-surface"
-              />
-            ) : (
-              <p className="flex aspect-video items-center justify-center rounded-xl bg-surface p-4 text-center text-sm text-muted">
-                Đã chọn video. Hệ thống sẽ kiểm tra và tạo bản xem được khi bạn gửi tin.
-              </p>
-            )}
+            <LocalVideoPreview key={video.src} src={video.src} />
             <p className="break-words text-sm text-navy">
               {video.name} ·{' '}
               {video.seconds ? `${Math.round(video.seconds)} giây` : 'Kiểm tra thời lượng khi gửi'}{' '}

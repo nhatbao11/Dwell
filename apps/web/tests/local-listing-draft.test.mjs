@@ -159,7 +159,7 @@ test('browser accepts HD video in both orientations and retains duration/4K limi
   );
 });
 
-test('MOV MIME aliases normalize and unreadable MOV previews defer to worker without relaxing known limits', async () => {
+test('MOV MIME aliases normalize and unavailable metadata does not block local preview for MP4/MOV', async () => {
   const { videoMime, readVideoMetadata } =
     await import('../src/features/landlord/video-validation.ts');
   for (const type of ['', 'application/octet-stream', 'video/quicktime', 'video/x-quicktime'])
@@ -182,7 +182,8 @@ test('MOV MIME aliases normalize and unreadable MOV previews defer to worker wit
   };
   try {
     assert.equal(await readVideoMetadata('blob:mov', true), null);
-    await assert.rejects(readVideoMetadata('blob:mp4', false), /không đọc/);
+    assert.equal(await readVideoMetadata('blob:mp4', true), null);
+    await assert.rejects(readVideoMetadata('blob:unsupported', false), /không đọc/);
     error = false;
     await assert.rejects(readVideoMetadata('blob:mov', true), /30 đến 60/);
   } finally {
