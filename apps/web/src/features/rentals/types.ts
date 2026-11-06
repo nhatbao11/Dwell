@@ -50,12 +50,3 @@ export interface SavedListingItem {
   };
   defaultCompare?: boolean;
 }
-
-export interface SavedSearchItem {
-  id: string;
-  title: string;
-  savedAt: string;
-  filters: string[];
-  searchHref: string;
-  notificationsEnabled: boolean;
-}

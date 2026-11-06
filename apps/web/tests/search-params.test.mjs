@@ -1,0 +1,74 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import { transpileModule, ModuleKind, ScriptTarget } from 'typescript';
+
+const propertyTypeModule =
+  'data:text/javascript,' +
+  encodeURIComponent(
+    'export const PropertyType={BOARDING_HOUSE:"BOARDING_HOUSE",MINI_APARTMENT:"MINI_APARTMENT",APARTMENT:"APARTMENT"};',
+  );
+const searchOptionsSource = await readFile(
+  new URL('../src/features/rentals/config/search-options.ts', import.meta.url),
+  'utf8',
+);
+const searchOptionsDataUrl =
+  'data:text/javascript;base64,' +
+  Buffer.from(
+    transpileModule(
+      searchOptionsSource.replace(
+        "from '@dwell/types'",
+        `from ${JSON.stringify(propertyTypeModule)}`,
+      ),
+      { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } },
+    ).outputText,
+  ).toString('base64');
+const formatSource = await readFile(new URL('../src/lib/format.ts', import.meta.url), 'utf8');
+const formatDataUrl =
+  'data:text/javascript;base64,' +
+  Buffer.from(
+    transpileModule(formatSource, {
+      compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 },
+    }).outputText,
+  ).toString('base64');
+const source = await readFile(
+  new URL('../src/features/rentals/utils/search-params.ts', import.meta.url),
+  'utf8',
+);
+const compiled = transpileModule(
+  source
+    .replace("from '@dwell/types'", `from ${JSON.stringify(propertyTypeModule)}`)
+    .replace("from '@/lib/format'", `from ${JSON.stringify(formatDataUrl)}`)
+    .replace("from '../config/search-options'", `from ${JSON.stringify(searchOptionsDataUrl)}`),
+  { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } },
+).outputText;
+const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
+const { parseRentalSearchParams, rentalSearchHref } = await import(moduleUrl);
+
+test('multi-value filters survive URL serialization and parsing', () => {
+  const query = parseRentalSearchParams({
+    types: ['Phòng trọ', 'Studio'],
+    amenities: ['wifi', 'elevator'],
+  });
+  const href = rentalSearchHref(query);
+  const params = new URL(href, 'http://localhost').searchParams;
+
+  assert.deepEqual(params.getAll('types'), ['Phòng trọ', 'Studio']);
+  assert.deepEqual(params.getAll('amenities'), ['elevator', 'wifi']);
+  assert.deepEqual(
+    parseRentalSearchParams({
+      types: params.getAll('types'),
+      amenities: params.getAll('amenities'),
+    }).types,
+    ['Phòng trọ', 'Studio'],
+  );
+});
+
+test('invalid multi-value filters are removed instead of broadening the allowlist', () => {
+  const query = parseRentalSearchParams({
+    types: ['Phòng trọ', 'unknown'],
+    amenities: ['wifi', 'unknown'],
+  });
+  assert.deepEqual(query.types, ['Phòng trọ']);
+  assert.deepEqual(query.amenities, ['wifi']);
+});

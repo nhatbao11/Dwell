@@ -19,7 +19,7 @@ export function RoleSelector({
               value: UserRole.TENANT,
               icon: House,
               label: 'Tôi đang tìm nhà thuê',
-              description: 'Lưu tin, lưu tìm kiếm và theo dõi phòng phù hợp.',
+              description: 'Lưu tin và theo dõi phòng phù hợp.',
             },
             {
               value: UserRole.LANDLORD,

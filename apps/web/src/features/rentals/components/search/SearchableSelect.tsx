@@ -51,7 +51,7 @@ export function SearchableSelect({
 
   // Keep internal state in sync with prop
   useEffect(() => {
-    setValue(initialValue);
+    queueMicrotask(() => setValue(initialValue));
   }, [initialValue]);
 
   // Filter options based on user input
@@ -94,9 +94,6 @@ export function SearchableSelect({
         searchInputRef.current?.focus();
       }, 50);
       return () => clearTimeout(timer);
-    }
-    if (!open) {
-      setSearchTerm('');
     }
   }, [open, searchable, disabled]);
 
@@ -152,6 +149,7 @@ export function SearchableSelect({
         aria-haspopup="listbox"
         onClick={() => {
           if (disabled || loading) return;
+          if (open) setSearchTerm('');
           setOpen((current) => !current);
           setActive(Math.max(0, selectedIndex));
         }}
@@ -255,4 +253,3 @@ export function SearchableSelect({
     </div>
   );
 }
-

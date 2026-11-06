@@ -17,7 +17,7 @@ export function SearchSort({ value, children }: { value: string; children: React
       const formData = new FormData(form);
       for (const [key, val] of formData.entries()) {
         if (typeof val === 'string' && val.trim() && key !== 'sort') {
-          params.set(key, val.trim());
+          params.append(key, val.trim());
         }
       }
     }
@@ -40,9 +40,7 @@ export function SearchSort({ value, children }: { value: string; children: React
       onSubmit={(e) => e.preventDefault()}
     >
       {children}
-      <span className="text-xs font-medium text-muted whitespace-nowrap">
-        Sắp xếp:
-      </span>
+      <span className="text-xs font-medium text-muted whitespace-nowrap">Sắp xếp:</span>
       <div className="w-[155px] sm:w-[168px]">
         <SearchableSelect
           name="sort"

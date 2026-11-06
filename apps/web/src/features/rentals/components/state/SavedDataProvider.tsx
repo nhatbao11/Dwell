@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useRef,
+  useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
@@ -15,18 +16,16 @@ import { useToast } from '@/components/providers/ToastProvider';
 import { useSession } from '@/lib/auth-session';
 import {
   deleteSavedListing,
-  deleteSavedSearch,
   loadTenantSaved,
-  patchSavedSearch,
-  postSavedSearch,
   putSavedListing,
+  type TenantSavedPage,
 } from '../../data/tenant-saved.client';
-import type { SavedListingItem, SavedSearchItem } from '../../types';
+import type { SavedListingItem } from '../../types';
 import { fixedMonthlyCost } from '../../utils/costs';
 import { savedListingSnapshot } from '../../utils/saved-listing-snapshot';
-import { savedSearchInput } from '../../utils/saved-search';
 import { enqueueSavedMutation } from '../../utils/saved-mutation-queue';
 
+const PAGE_SIZE = 12;
 interface SavedRoomRecord {
   listing?: RentalListing;
   id: string;
@@ -34,22 +33,23 @@ interface SavedRoomRecord {
 }
 interface SavedData {
   rooms: SavedRoomRecord[];
-  searches: SavedSearchItem[];
 }
 interface SavedContext {
   catalog: SavedListingItem[];
   items: SavedListingItem[];
-  searches: SavedSearchItem[];
+  pageItems: SavedListingItem[];
+  savedTotal: number;
+  savedPage: number;
+  savedPageCount: number;
+  savedLoading: boolean;
+  loadSavedPage: (page: number) => void;
   saveRoom: (id: string, saved: boolean, listing?: RentalListing) => void;
-  saveSearch: (href: string) => void;
-  removeSearch: (id: string) => void;
-  toggleSearchNotification: (id: string) => void;
 }
 
 const Context = createContext<SavedContext | null>(null);
 const event = 'dwell:saved:v2';
 const memory: Record<string, string> = {};
-const empty: SavedData = { rooms: [], searches: [] };
+const empty: SavedData = { rooms: [] };
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 function subscribe(callback: () => void) {
@@ -71,7 +71,7 @@ function read(key: string) {
 function parse(raw: string, fallback: SavedData = empty): SavedData {
   try {
     const value = JSON.parse(raw);
-    if (!value || !Array.isArray(value.rooms) || !Array.isArray(value.searches)) return fallback;
+    if (!value || !Array.isArray(value.rooms)) return fallback;
     return {
       rooms: value.rooms
         .filter(
@@ -83,18 +83,6 @@ function parse(raw: string, fallback: SavedData = empty): SavedData {
           savedAt: room.savedAt,
           listing: savedListingSnapshot(room.listing),
         })),
-      searches: value.searches.filter(
-        (search: SavedSearchItem) =>
-          search &&
-          typeof search.id === 'string' &&
-          typeof search.title === 'string' &&
-          typeof search.searchHref === 'string' &&
-          search.searchHref.startsWith('/search') &&
-          typeof search.savedAt === 'string' &&
-          typeof search.notificationsEnabled === 'boolean' &&
-          Array.isArray(search.filters) &&
-          search.filters.every((filter) => typeof filter === 'string'),
-      ),
     };
   } catch {
     return fallback;
@@ -109,15 +97,18 @@ function write(key: string, data: SavedData) {
 function displayDate(value: string | Date) {
   return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
 }
-function fromServer(data: Awaited<ReturnType<typeof loadTenantSaved>>): SavedData {
+function toItem(record: SavedRoomRecord, catalog: SavedListingItem[]) {
+  const catalogItem = catalog.find((item) => item.id === record.id);
+  if (catalogItem) return { ...catalogItem, savedAt: record.savedAt };
+  if (!record.listing) return undefined;
   return {
-    rooms: data.listings.map((item) => ({
-      id: item.id,
-      savedAt: displayDate(item.savedAt),
-      listing: item.listing,
-    })),
-    searches: data.searches.map((item) => ({ ...item, savedAt: displayDate(item.savedAt) })),
-  };
+    id: record.id,
+    listing: record.listing,
+    imageUrl: record.listing.image.src,
+    savedAt: record.savedAt,
+    fixedCostMonthly: fixedMonthlyCost(record.listing),
+    costNote: record.listing.costNote,
+  } satisfies SavedListingItem;
 }
 
 export function SavedDataProvider({
@@ -130,25 +121,24 @@ export function SavedDataProvider({
   const { session, ready } = useSession();
   const { notify } = useToast();
   const key = `dwell:saved:v2:${session?.id || 'guest'}`;
-  const getSnapshot = useCallback(() => read(key), [key]);
-  const raw = useSyncExternalStore(subscribe, getSnapshot, () => '');
+  const raw = useSyncExternalStore(
+    subscribe,
+    useCallback(() => read(key), [key]),
+    () => '',
+  );
   const data = useMemo(() => parse(raw), [raw]);
   const isTenant = Boolean(session?.roles.includes('TENANT'));
   const roomVersions = useRef(new Map<string, number>());
-  const searchVersions = useRef(new Map<string, number>());
-  const notificationVersions = useRef(new Map<string, number>());
-  const serverSearchIds = useRef(new Map<string, string>());
+  const pendingRoomIds = useRef(new Set<string>());
+  const cachedPageIds = useRef(new Map<number, string[]>());
+  const requestSequence = useRef(0);
   const sessionIdRef = useRef(session?.id);
-  sessionIdRef.current = session?.id;
-
+  const [pageIds, setPageIds] = useState<string[]>([]);
+  const [pageState, setPageState] = useState({ page: 1, total: 0, totalPages: 0 });
+  const [savedLoading, setSavedLoading] = useState(false);
   useEffect(() => {
-    serverSearchIds.current.clear();
+    sessionIdRef.current = session?.id;
   }, [session?.id]);
-
-  useEffect(() => {
-    for (const search of data.searches)
-      if (uuid.test(search.id)) serverSearchIds.current.set(search.searchHref, search.id);
-  }, [data.searches]);
 
   const writeSafely = useCallback(
     (next: SavedData) => {
@@ -164,6 +154,99 @@ export function SavedDataProvider({
       }
     },
     [key, notify],
+  );
+
+  const applyServerPage = useCallback(
+    (server: TenantSavedPage, startVersions: Map<string, number>, reset: boolean) => {
+      const current = parse(read(key));
+      const initial = reset
+        ? current.rooms.filter(
+            (room) =>
+              pendingRoomIds.current.has(room.id) ||
+              (roomVersions.current.get(room.id) || 0) !== (startVersions.get(room.id) || 0),
+          )
+        : current.rooms;
+      const byId = new Map(initial.map((room) => [room.id, room]));
+      if (!reset) {
+        for (const oldId of cachedPageIds.current.get(server.page) || []) {
+          if (
+            !pendingRoomIds.current.has(oldId) &&
+            (roomVersions.current.get(oldId) || 0) === (startVersions.get(oldId) || 0)
+          )
+            byId.delete(oldId);
+        }
+      }
+      for (const item of server.listings) {
+        if (
+          pendingRoomIds.current.has(item.id) ||
+          (roomVersions.current.get(item.id) || 0) !== (startVersions.get(item.id) || 0)
+        )
+          continue;
+        byId.set(item.id, {
+          id: item.id,
+          savedAt: displayDate(item.savedAt),
+          listing: item.listing,
+        });
+      }
+      const rooms = [...byId.values()];
+      writeSafely({ rooms });
+      const ids = server.listings.map((item) => item.id).filter((id) => byId.has(id));
+      if (server.page === 1) {
+        for (const room of rooms) {
+          const changedDuringRequest =
+            pendingRoomIds.current.has(room.id) ||
+            (roomVersions.current.get(room.id) || 0) !== (startVersions.get(room.id) || 0);
+          if (changedDuringRequest && !ids.includes(room.id)) ids.unshift(room.id);
+        }
+      }
+      cachedPageIds.current.set(server.page, ids);
+      return ids;
+    },
+    [key, writeSafely],
+  );
+
+  const loadPage = useCallback(
+    async (page: number, reset = false) => {
+      const requestedPage = Math.max(1, Math.floor(page));
+      const requestId = ++requestSequence.current;
+      const requestedSession = session?.id;
+      const startVersions = new Map(roomVersions.current);
+      setSavedLoading(true);
+      try {
+        if (!isTenant || !requestedSession) {
+          const rooms = parse(read(key)).rooms;
+          const totalPages = Math.ceil(rooms.length / PAGE_SIZE);
+          const safePage = Math.min(requestedPage, Math.max(1, totalPages));
+          if (requestSequence.current === requestId) {
+            setPageIds(
+              rooms.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE).map((room) => room.id),
+            );
+            setPageState({ page: safePage, total: rooms.length, totalPages });
+          }
+          return;
+        }
+        let server = await loadTenantSaved(requestedPage, PAGE_SIZE);
+        if (sessionIdRef.current !== requestedSession) return;
+        if (server.totalPages > 0 && server.page > server.totalPages)
+          server = await loadTenantSaved(server.totalPages, PAGE_SIZE);
+        if (sessionIdRef.current !== requestedSession) return;
+        const ids = applyServerPage(server, startVersions, reset);
+        if (requestSequence.current === requestId) {
+          setPageIds(ids);
+          setPageState({ page: server.page, total: server.total, totalPages: server.totalPages });
+        }
+      } catch {
+        if (requestSequence.current === requestId)
+          notify({
+            id: 'saved-sync',
+            tone: 'warning',
+            message: 'Chưa tải được tin đã lưu. Vui lòng thử lại.',
+          });
+      } finally {
+        if (requestSequence.current === requestId) setSavedLoading(false);
+      }
+    },
+    [applyServerPage, isTenant, key, notify, session?.id],
   );
 
   useEffect(() => {
@@ -182,7 +265,6 @@ export function SavedDataProvider({
       const guestKey = 'dwell:saved:v2:guest';
       const guest = parse(read(guestKey));
       write(guestKey, {
-        ...guest,
         rooms: [
           ...guest.rooms,
           ...ids
@@ -196,66 +278,55 @@ export function SavedDataProvider({
       });
       ids.forEach((id) => localStorage.removeItem(`dwell:saved:${id}`));
     } catch {
-      // Retry the migration when storage becomes available.
+      // Retry on the next mount when storage becomes available.
     }
   }, [catalog]);
 
   useEffect(() => {
-    if (!ready || !session?.id || !isTenant) return;
+    if (!ready) return;
+    cachedPageIds.current.clear();
+    roomVersions.current.clear();
+    pendingRoomIds.current.clear();
+    queueMicrotask(() => {
+      setPageIds([]);
+      setPageState({ page: 1, total: 0, totalPages: 0 });
+    });
+    if (!session?.id || !isTenant) {
+      queueMicrotask(() => void loadPage(1));
+      return;
+    }
     let cancelled = false;
     const sync = async () => {
       const guestKey = 'dwell:saved:v2:guest';
       const guest = parse(read(guestKey));
       const rooms = guest.rooms.filter((room) => uuid.test(room.id));
-      try {
-        const roomResults = await Promise.allSettled(rooms.map((room) => putSavedListing(room.id)));
-        const searchResults = await Promise.allSettled(
-          guest.searches.map((search) =>
-            postSavedSearch({
-              title: search.title,
-              filters: search.filters,
-              searchHref: search.searchHref,
-            }),
-          ),
-        );
-        const server = await loadTenantSaved();
-        if (cancelled) return;
-        for (const search of server.searches)
-          serverSearchIds.current.set(search.searchHref, search.id);
-        write(key, fromServer(server));
-        const remaining: SavedData = {
-          rooms: guest.rooms.filter(
-            (room) =>
-              !uuid.test(room.id) || roomResults[rooms.indexOf(room)]?.status === 'rejected',
-          ),
-          searches: guest.searches.filter(
-            (_search, index) => searchResults[index]?.status === 'rejected',
-          ),
-        };
-        write(guestKey, remaining);
-        const hasRejectedMigration = [...roomResults, ...searchResults].some(
-          (result) => result.status === 'rejected',
-        );
-        if (hasRejectedMigration)
-          notify({
-            id: 'saved-sync-partial',
-            tone: 'warning',
-            message: 'Một số mục lưu tạm không còn khả dụng hoặc chưa thể đồng bộ.',
-          });
-      } catch {
-        if (!cancelled)
-          notify({
-            id: 'saved-sync',
-            tone: 'warning',
-            message: 'Chưa đồng bộ được các mục đã lưu. Dữ liệu trên thiết bị vẫn được giữ lại.',
-          });
-      }
+      const results = await Promise.allSettled(rooms.map((room) => putSavedListing(room.id)));
+      if (cancelled) return;
+      write(guestKey, {
+        rooms: guest.rooms.filter(
+          (room) => !uuid.test(room.id) || results[rooms.indexOf(room)]?.status === 'rejected',
+        ),
+      });
+      if (results.some((result) => result.status === 'rejected'))
+        notify({
+          id: 'saved-sync-partial',
+          tone: 'warning',
+          message: 'Một số tin lưu tạm không còn khả dụng hoặc chưa thể đồng bộ.',
+        });
+      await loadPage(1, true);
     };
     void sync();
     return () => {
       cancelled = true;
     };
-  }, [isTenant, key, notify, ready, session?.id]);
+  }, [isTenant, loadPage, notify, ready, session?.id]);
+
+  function updateCount(delta: number) {
+    setPageState((state) => {
+      const total = Math.max(0, state.total + delta);
+      return { ...state, total, totalPages: Math.ceil(total / PAGE_SIZE) };
+    });
+  }
 
   function saveRoom(id: string, saved: boolean, listing?: RentalListing) {
     const current = parse(read(key));
@@ -276,7 +347,16 @@ export function SavedDataProvider({
         ...(snapshot ? { listing: snapshot } : {}),
         savedAt: displayDate(new Date()),
       });
-    writeSafely({ ...current, rooms });
+    writeSafely({ rooms });
+    const changed = saved ? !previous : Boolean(previous);
+    if (changed) {
+      updateCount(saved ? 1 : -1);
+      setPageIds((ids) =>
+        saved && pageState.page === 1
+          ? [id, ...ids.filter((item) => item !== id)].slice(0, PAGE_SIZE)
+          : ids.filter((item) => item !== id),
+      );
+    }
     notify({
       id: 'saved-data',
       message:
@@ -291,186 +371,47 @@ export function SavedDataProvider({
     if (!sessionId) return;
     const version = (roomVersions.current.get(id) || 0) + 1;
     roomVersions.current.set(id, version);
+    pendingRoomIds.current.add(id);
     void enqueueSavedMutation(`listing:${sessionId}:${id}`, async () => {
       if (sessionIdRef.current !== sessionId) return;
       try {
         await (saved ? putSavedListing(id) : deleteSavedListing(id));
+        if (roomVersions.current.get(id) === version) {
+          pendingRoomIds.current.delete(id);
+          await loadPage(saved ? 1 : pageState.page);
+        }
       } catch {
         if (sessionIdRef.current === sessionId && roomVersions.current.get(id) === version) {
           const latest = parse(read(key));
           const restored = latest.rooms.filter((room) => room.id !== id);
           if (previous) restored.unshift(previous);
-          writeSafely({ ...latest, rooms: restored });
+          writeSafely({ rooms: restored });
+          if (changed) updateCount(saved ? -1 : 1);
+          setPageIds((ids) =>
+            previous
+              ? [id, ...ids.filter((item) => item !== id)]
+              : ids.filter((item) => item !== id),
+          );
           notify({
             id: 'saved-data',
             tone: 'warning',
             message: 'Không thể đồng bộ thay đổi. Vui lòng thử lại.',
           });
         }
-      }
-    });
-  }
-
-  function saveSearch(href: string) {
-    const current = parse(read(key));
-    const existing = current.searches.find((search) => search.searchHref === href);
-    if (existing) {
-      removeSearch(existing.id);
-      return;
-    }
-    const input = savedSearchInput(href, window.location.origin);
-    const temporary: SavedSearchItem = {
-      ...input,
-      id: crypto.randomUUID(),
-      savedAt: displayDate(new Date()),
-      notificationsEnabled: false,
-    };
-    writeSafely({ ...current, searches: [temporary, ...current.searches] });
-    notify({ id: 'saved-data', message: 'Đã lưu tìm kiếm.' });
-    if (!isTenant) return;
-    const sessionId = session?.id;
-    if (!sessionId) return;
-    const version = (searchVersions.current.get(input.searchHref) || 0) + 1;
-    searchVersions.current.set(input.searchHref, version);
-    void enqueueSavedMutation(`search:${sessionId}:${input.searchHref}`, async () => {
-      if (sessionIdRef.current !== sessionId) return;
-      try {
-        const { data: saved } = await postSavedSearch(input);
-        if (sessionIdRef.current !== sessionId) return;
-        serverSearchIds.current.set(input.searchHref, saved.id);
-        const latest = parse(read(key));
-        if (latest.searches.some((search) => search.searchHref === input.searchHref))
-          writeSafely({
-            ...latest,
-            searches: latest.searches.map((search) =>
-              search.searchHref === input.searchHref
-                ? {
-                    ...saved,
-                    notificationsEnabled: search.notificationsEnabled,
-                    savedAt: displayDate(saved.savedAt),
-                  }
-                : search,
-            ),
-          });
-      } catch {
-        if (
-          sessionIdRef.current === sessionId &&
-          searchVersions.current.get(input.searchHref) === version
-        ) {
-          const latest = parse(read(key));
-          writeSafely({
-            ...latest,
-            searches: latest.searches.filter((search) => search.searchHref !== input.searchHref),
-          });
-          notify({
-            id: 'saved-data',
-            tone: 'warning',
-            message: 'Không thể đồng bộ tìm kiếm đã lưu.',
-          });
-        }
-      }
-    });
-  }
-
-  function removeSearch(id: string) {
-    const current = parse(read(key));
-    const existing = current.searches.find((search) => search.id === id);
-    if (!existing) return;
-    writeSafely({ ...current, searches: current.searches.filter((search) => search.id !== id) });
-    notify({ id: 'saved-data', message: 'Đã xóa tìm kiếm đã lưu.' });
-    if (!isTenant) return;
-    const sessionId = session?.id;
-    if (!sessionId) return;
-    const version = (searchVersions.current.get(existing.searchHref) || 0) + 1;
-    searchVersions.current.set(existing.searchHref, version);
-    if (uuid.test(existing.id)) serverSearchIds.current.set(existing.searchHref, existing.id);
-    void enqueueSavedMutation(`search:${sessionId}:${existing.searchHref}`, async () => {
-      if (sessionIdRef.current !== sessionId) return;
-      const serverId = serverSearchIds.current.get(existing.searchHref);
-      if (!serverId) return;
-      try {
-        await deleteSavedSearch(serverId);
-        serverSearchIds.current.delete(existing.searchHref);
-      } catch {
-        if (
-          sessionIdRef.current === sessionId &&
-          searchVersions.current.get(existing.searchHref) === version
-        ) {
-          const latest = parse(read(key));
-          if (!latest.searches.some((search) => search.searchHref === existing.searchHref))
-            writeSafely({ ...latest, searches: [existing, ...latest.searches] });
-          notify({
-            id: 'saved-data',
-            tone: 'warning',
-            message: 'Không thể xóa tìm kiếm đã lưu.',
-          });
-        }
-      }
-    });
-  }
-
-  function toggleSearchNotification(id: string) {
-    const current = parse(read(key));
-    const target = current.searches.find((search) => search.id === id);
-    if (!target) return;
-    const enabled = !target.notificationsEnabled;
-    writeSafely({
-      ...current,
-      searches: current.searches.map((search) =>
-        search.id === id ? { ...search, notificationsEnabled: enabled } : search,
-      ),
-    });
-    if (!isTenant) return;
-    const sessionId = session?.id;
-    if (!sessionId) return;
-    if (uuid.test(target.id)) serverSearchIds.current.set(target.searchHref, target.id);
-    const version = (notificationVersions.current.get(target.searchHref) || 0) + 1;
-    notificationVersions.current.set(target.searchHref, version);
-    void enqueueSavedMutation(`search:${sessionId}:${target.searchHref}`, async () => {
-      if (sessionIdRef.current !== sessionId) return;
-      const serverId = serverSearchIds.current.get(target.searchHref);
-      if (!serverId) return;
-      try {
-        await patchSavedSearch(serverId, enabled);
-      } catch {
-        if (
-          sessionIdRef.current === sessionId &&
-          notificationVersions.current.get(target.searchHref) === version
-        ) {
-          const latest = parse(read(key));
-          writeSafely({
-            ...latest,
-            searches: latest.searches.map((search) =>
-              search.searchHref === target.searchHref
-                ? { ...search, notificationsEnabled: target.notificationsEnabled }
-                : search,
-            ),
-          });
-          notify({
-            id: 'saved-data',
-            tone: 'warning',
-            message: 'Không thể cập nhật thông báo tìm kiếm.',
-          });
-        }
+      } finally {
+        if (roomVersions.current.get(id) === version) pendingRoomIds.current.delete(id);
       }
     });
   }
 
   const items = data.rooms.flatMap((record) => {
-    const item = catalog.find((candidate) => candidate.id === record.id);
-    if (item) return [{ ...item, savedAt: record.savedAt }];
-    return record.listing
-      ? [
-          {
-            id: record.id,
-            listing: record.listing,
-            imageUrl: record.listing.image.src,
-            savedAt: record.savedAt,
-            fixedCostMonthly: fixedMonthlyCost(record.listing),
-            costNote: record.listing.costNote,
-          },
-        ]
-      : [];
+    const item = toItem(record, catalog);
+    return item ? [item] : [];
+  });
+  const byId = new Map(items.map((item) => [item.id, item]));
+  const pageItems = pageIds.flatMap((id) => {
+    const item = byId.get(id);
+    return item ? [item] : [];
   });
 
   return (
@@ -478,11 +419,13 @@ export function SavedDataProvider({
       value={{
         catalog,
         items,
-        searches: data.searches,
+        pageItems,
+        savedTotal: pageState.total,
+        savedPage: pageState.page,
+        savedPageCount: pageState.totalPages,
+        savedLoading,
+        loadSavedPage: (page) => void loadPage(page),
         saveRoom,
-        saveSearch,
-        removeSearch,
-        toggleSearchNotification,
       }}
     >
       {children}
@@ -495,7 +438,15 @@ export function useSavedRentals() {
   const value = useContext(Context);
   if (!value) throw new Error('SavedDataProvider is required');
   const serverSnapshot = useMemo<SavedContext>(
-    () => ({ ...value, items: [], searches: [] }),
+    () => ({
+      ...value,
+      items: [],
+      pageItems: [],
+      savedTotal: 0,
+      savedPage: 1,
+      savedPageCount: 0,
+      savedLoading: false,
+    }),
     [value],
   );
   return useSyncExternalStore(
@@ -504,6 +455,7 @@ export function useSavedRentals() {
     () => serverSnapshot,
   );
 }
+
 export function SavedRoomCount() {
-  return useSavedRentals().items.length;
+  return useSavedRentals().savedTotal;
 }

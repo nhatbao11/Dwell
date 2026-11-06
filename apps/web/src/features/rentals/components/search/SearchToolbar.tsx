@@ -21,6 +21,9 @@ export function SearchToolbar({
   query: RentalSearchQuery;
   areas?: { district: string; province: string }[];
 }) {
+  const priceIsRepresented =
+    (!query.minPrice && [5000000, 10000000, 20000000].includes(query.maxPrice || 0)) ||
+    (query.minPrice === 20000000 && !query.maxPrice);
   return (
     <SearchFormFields
       province={query.province}
@@ -40,8 +43,7 @@ export function SearchToolbar({
           'propertyType',
           'typeLabel',
           'types',
-          'maxPrice',
-          'minPrice',
+          ...(priceIsRepresented ? (['maxPrice', 'minPrice'] as const) : []),
           'page',
         ]}
       />

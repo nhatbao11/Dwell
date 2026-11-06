@@ -1,9 +1,12 @@
-import type {
-  ApiResponse,
-  CreateTenantSavedSearch,
-  TenantSavedListing,
-  TenantSavedSearch,
-} from '@dwell/types';
+import type { ApiResponse, TenantSavedListing } from '@dwell/types';
+
+export interface TenantSavedPage {
+  listings: TenantSavedListing[];
+  page: number;
+  limit: number;
+  total: number;
+  totalPages: number;
+}
 
 export class TenantSavedRequestError extends Error {
   constructor(
@@ -18,7 +21,10 @@ export class TenantSavedRequestError extends Error {
 async function request<T>(
   path: string,
   options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown } = {},
-): Promise<{ data: T; total: number }> {
+): Promise<{
+  data: T;
+  meta?: { page: number; limit: number; total: number; totalPages: number };
+}> {
   let response: Response;
   try {
     response = await fetch(`/api/auth/access/tenant/saved/${path}`, {
@@ -54,18 +60,18 @@ async function request<T>(
       envelope.error?.message || 'Không thể cập nhật mục đã lưu.',
       response.status,
     );
-  return { data: envelope.data, total: envelope.meta?.total || 0 };
+  return { data: envelope.data, meta: envelope.meta };
 }
 
-export async function loadTenantSaved(): Promise<{
-  listings: TenantSavedListing[];
-  searches: TenantSavedSearch[];
-}> {
-  const [listings, searches] = await Promise.all([
-    request<TenantSavedListing[]>('listings?limit=50'),
-    request<TenantSavedSearch[]>('searches?limit=50'),
-  ]);
-  return { listings: listings.data, searches: searches.data };
+export async function loadTenantSaved(page = 1, limit = 12): Promise<TenantSavedPage> {
+  const response = await request<TenantSavedListing[]>(`listings?page=${page}&limit=${limit}`);
+  return {
+    listings: response.data,
+    page: response.meta?.page || page,
+    limit: response.meta?.limit || limit,
+    total: response.meta?.total || 0,
+    totalPages: response.meta?.totalPages || 0,
+  };
 }
 
 export function putSavedListing(id: string) {
@@ -74,19 +80,4 @@ export function putSavedListing(id: string) {
 
 export function deleteSavedListing(id: string) {
   return request<{ listingId: string; saved: false }>(`listings/${id}`, { method: 'DELETE' });
-}
-
-export function postSavedSearch(input: CreateTenantSavedSearch) {
-  return request<TenantSavedSearch>('searches', { method: 'POST', body: input });
-}
-
-export function patchSavedSearch(id: string, notificationsEnabled: boolean) {
-  return request<{ id: string; notificationsEnabled: boolean }>(`searches/${id}`, {
-    method: 'PATCH',
-    body: { notificationsEnabled },
-  });
-}
-
-export function deleteSavedSearch(id: string) {
-  return request<{ id: string; saved: false }>(`searches/${id}`, { method: 'DELETE' });
 }

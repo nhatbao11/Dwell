@@ -69,9 +69,9 @@ Health trả `{ success: true, data: { status: "ok" } }` để công cụ giám 
 | `/landlord/media`            | Cấp URL upload và trạng thái xử lý media thuộc chủ nhà           |
 | `/admin/listings`            | Hàng đợi, chi tiết snapshot và quyết định kiểm duyệt             |
 | `/rentals`                   | Danh sách phân trang, facets, khu vực và chi tiết tin công khai  |
-| `/tenant/saved`              | Lưu tin, lưu tìm kiếm và cờ thông báo; yêu cầu TENANT            |
+| `/tenant/saved`              | Lưu tin cho thuê; yêu cầu TENANT                                 |
 
-Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`; module listings bổ sung `listings`, `listing_revisions`, `listing_publications`, `listing_grants`, `listing_usages`, `media_assets`, `properties`, `rooms` và PostGIS; module người thuê bổ sung `saved_listings`, `saved_searches`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
+Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`; module listings bổ sung `listings`, `listing_revisions`, `listing_publications`, `listing_grants`, `listing_usages`, `media_assets`, `properties`, `rooms` và PostGIS; module người thuê bổ sung `saved_listings`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
 
 Access token hạn 15 phút; phiên có hạn cố định 7 ngày. Refresh không kéo dài hạn phiên. Dùng lại refresh token cũ sẽ thu hồi phiên đó; client phải tuần tự hóa refresh. Guard kiểm tra phiên, tài khoản và vai trò trong DB.
 

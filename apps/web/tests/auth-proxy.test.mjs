@@ -308,7 +308,7 @@ test('batch submission proxy allows exactly prepare and complete, preserving acc
   }
 });
 
-test('tenant saved proxy allows only the saved listing and search API surface', async () => {
+test('tenant saved proxy allows only the saved listing API surface', async () => {
   const calls = [];
   const server = createServer((req, res) => {
     let body = '';
@@ -340,35 +340,12 @@ test('tenant saved proxy allows only the saved listing and search API surface', 
       200,
     );
     assert.equal(
-      (
-        await handleAccess(
-          access('searches', 'POST', {
-            title: 'Quận 1',
-            searchHref: '/search?district=Quận+1',
-            filters: ['Quận 1'],
-          }),
-          ['searches'],
-          'tenant/saved',
-        )
-      ).status,
-      200,
-    );
-    assert.equal(
-      (
-        await handleAccess(
-          access('searches/id/export', 'POST', {}),
-          ['searches', 'id', 'export'],
-          'tenant/saved',
-        )
-      ).status,
+      (await handleAccess(access('searches', 'POST', {}), ['searches'], 'tenant/saved')).status,
       404,
     );
     assert.deepEqual(
       calls.map(({ method, url }) => [method, url]),
-      [
-        ['GET', '/api/v1/tenant/saved/listings?limit=20'],
-        ['POST', '/api/v1/tenant/saved/searches'],
-      ],
+      [['GET', '/api/v1/tenant/saved/listings?limit=20']],
     );
   } finally {
     if (previous === undefined) delete process.env.API_BASE_URL;

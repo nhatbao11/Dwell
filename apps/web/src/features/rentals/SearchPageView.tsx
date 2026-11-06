@@ -13,10 +13,7 @@ import {
 } from './data/rentals.server';
 import { RentalUnavailable } from './components/RentalUnavailable';
 import type { RentalSearchParams, RentalSearchQuery } from './types';
-import {
-  parseRentalSearchParams,
-  rentalSearchHref,
-} from './utils/search-params';
+import { parseRentalSearchParams, rentalSearchHref } from './utils/search-params';
 import { RENTAL_PAGE_SIZE } from './config/search-options';
 import { RoomCard } from './components/RoomCard';
 import { RentalFilters } from './components/search/RentalFilters';
@@ -80,7 +77,11 @@ export async function SearchPageView({
                   {title}
                 </h1>
                 <p className="mt-1.5 text-sm text-muted">
-                  <Suspense fallback={<strong className="font-semibold text-navy">Đang kiểm tra tin...</strong>}>
+                  <Suspense
+                    fallback={
+                      <strong className="font-semibold text-navy">Đang kiểm tra tin...</strong>
+                    }
+                  >
                     <ListingCountHeader query={query} />
                   </Suspense>
                   <span className="mx-2" aria-hidden="true">
@@ -145,12 +146,17 @@ export async function SearchPageView({
 }
 
 async function ListingCountHeader({ query }: { query: RentalSearchQuery }) {
+  let total: number | undefined;
   try {
-    const result = await searchRentals(query);
-    return <strong className="font-semibold text-navy">{result.total} tin phù hợp</strong>;
+    total = (await searchRentals(query)).total;
   } catch {
-    return <strong className="font-semibold text-navy">Tin cho thuê</strong>;
+    total = undefined;
   }
+  return (
+    <strong className="font-semibold text-navy">
+      {total === undefined ? 'Tin cho thuê' : `${total} tin phù hợp`}
+    </strong>
+  );
 }
 
 async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
@@ -188,12 +194,7 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
       {result.listings.length ? (
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
           {result.listings.map((listing, index) => (
-            <RoomCard
-              key={listing.id}
-              listing={listing}
-              priority={index < 2}
-              showAvailability
-            />
+            <RoomCard key={listing.id} listing={listing} priority={index < 2} showAvailability />
           ))}
         </div>
       ) : (
@@ -208,22 +209,12 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
         />
       )}
       {result.pageCount > 1 && (
-        <nav
-          aria-label="Phân trang kết quả"
-          className="mt-6 flex flex-wrap justify-center gap-2"
-        >
+        <nav aria-label="Phân trang kết quả" className="mt-6 flex flex-wrap justify-center gap-2">
           {Array.from({ length: result.pageCount }, (_, index) => index + 1).map((page) => (
             <Link
               key={page}
               href={rentalSearchHref(query, { page })}
               scroll={false}
-              onClick={() => {
-                if (typeof window !== 'undefined') {
-                  window.dispatchEvent(
-                    new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
-                  );
-                }
-              }}
               aria-current={page === result.page ? 'page' : undefined}
               className={`flex size-11 items-center justify-center rounded-lg border ${page === result.page ? 'border-navy bg-navy text-white' : 'border-border bg-white text-navy'}`}
             >

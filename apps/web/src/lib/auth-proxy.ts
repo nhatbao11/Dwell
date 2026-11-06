@@ -290,16 +290,10 @@ export async function handleAccess(
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
     (resource === 'tenant/saved' &&
-      ((request.method === 'GET' &&
-        segments.length === 1 &&
-        ['listings', 'searches'].includes(segments[0])) ||
+      ((request.method === 'GET' && segments.length === 1 && segments[0] === 'listings') ||
         (['PUT', 'DELETE'].includes(request.method) &&
           segments.length === 2 &&
-          segments[0] === 'listings') ||
-        (request.method === 'POST' && segments.length === 1 && segments[0] === 'searches') ||
-        (['PATCH', 'DELETE'].includes(request.method) &&
-          segments.length === 2 &&
-          segments[0] === 'searches'))) ||
+          segments[0] === 'listings'))) ||
     (resource === 'landlord/listings' &&
       request.method === 'POST' &&
       ((segments.length === 1 && segments[0] === 'submissions') ||

@@ -8,8 +8,7 @@ import { SavedPageView } from '@/features/rentals/SavedPageView';
 export function generateMetadata(): Metadata {
   return {
     title: 'Dwell',
-    description:
-      'Tin và tìm kiếm bạn giữ lại để xem sau. Giá và phí có thể đã thay đổi kể từ lần bạn lưu.',
+    description: 'Tin bạn giữ lại để xem sau. Giá và phí có thể đã thay đổi kể từ lần bạn lưu.',
   };
 }
 

@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { TenantSavedService } from "../dist/modules/tenant-saved/tenant-saved.service.js";
 
-test("tenant saved service scopes every mutation and keeps saves idempotent", async () => {
+test("tenant saved service scopes listing mutations and keeps saves idempotent", async () => {
   const calls = [];
   const db = {
     listing: {
@@ -25,33 +25,10 @@ test("tenant saved service scopes every mutation and keeps saves idempotent", as
         return { count: 1 };
       },
     },
-    savedSearch: {
-      upsert: async (input) => {
-        calls.push(["save-search", input]);
-        return { id: "search-1", ...input.create };
-      },
-      updateMany: async (input) => {
-        calls.push(["update-search", input]);
-        return { count: 1 };
-      },
-      deleteMany: async (input) => {
-        calls.push(["delete-search", input]);
-        return { count: 1 };
-      },
-    },
   };
   const service = new TenantSavedService(db, {});
   await service.saveListing("tenant-a", "listing-1");
   await service.removeListing("tenant-a", "listing-1");
-  await service.saveSearch("tenant-a", {
-    title: "Quận 1",
-    searchHref: "/search?district=Qu%E1%BA%ADn+1",
-    filters: ["Quận 1"],
-  });
-  await service.updateSearch("tenant-a", "search-1", {
-    notificationsEnabled: true,
-  });
-  await service.removeSearch("tenant-a", "search-1");
 
   assert.deepEqual(calls.find(([name]) => name === "save-listing")[1].where, {
     tenantId_listingId: { tenantId: "tenant-a", listingId: "listing-1" },
@@ -60,28 +37,13 @@ test("tenant saved service scopes every mutation and keeps saves idempotent", as
     tenantId: "tenant-a",
     listingId: "listing-1",
   });
-  assert.deepEqual(calls.find(([name]) => name === "save-search")[1].where, {
-    tenantId_searchHref: {
-      tenantId: "tenant-a",
-      searchHref: "/search?district=Qu%E1%BA%ADn+1",
-    },
-  });
-  assert.deepEqual(calls.find(([name]) => name === "update-search")[1].where, {
-    id: "search-1",
-    tenantId: "tenant-a",
-  });
-  assert.deepEqual(calls.find(([name]) => name === "delete-search")[1].where, {
-    id: "search-1",
-    tenantId: "tenant-a",
-  });
 });
 
-test("tenant cannot save an unavailable listing or update another tenant's search", async () => {
+test("tenant cannot save an unavailable listing", async () => {
   const service = new TenantSavedService(
     {
       listing: { findFirst: async () => null },
       savedListing: { upsert: async () => assert.fail("must not save") },
-      savedSearch: { updateMany: async () => ({ count: 0 }) },
     },
     {},
   );
@@ -89,13 +51,6 @@ test("tenant cannot save an unavailable listing or update another tenant's searc
     () => service.saveListing("tenant-a", "hidden-listing"),
     (error) =>
       error.status === 404 && error.response.code === "LISTING_NOT_AVAILABLE",
-  );
-  await assert.rejects(
-    () =>
-      service.updateSearch("tenant-a", "search-of-tenant-b", {
-        notificationsEnabled: true,
-      }),
-    (error) => error.status === 404,
   );
 });
 

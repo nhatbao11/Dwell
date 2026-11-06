@@ -8,11 +8,7 @@ import {
   FURNISHING_OPTIONS,
   RENTAL_TYPE_LABELS,
 } from '../../config/search-options';
-import {
-  findProvince,
-  VIETNAM_PROVINCES,
-  type WardOption,
-} from '../../data/administrative-units';
+import { findProvince, VIETNAM_PROVINCES, type WardOption } from '../../data/administrative-units';
 import type { RentalSearchQuery } from '../../types';
 import { getSelectedRentalTypes } from '../../utils/search-params';
 import { FilterForm } from './FilterForm';
@@ -92,10 +88,12 @@ export function RentalFilterFields({
   // Sync state if query changes externally
   useEffect(() => {
     const prov = query.province || (findProvince(query.district)?.name ?? '');
-    setSelectedProvince(prov);
-    setSelectedWard(
-      query.ward || (query.district && query.district !== prov ? query.district : ''),
-    );
+    queueMicrotask(() => {
+      setSelectedProvince(prov);
+      setSelectedWard(
+        query.ward || (query.district && query.district !== prov ? query.district : ''),
+      );
+    });
   }, [query.province, query.ward, query.district]);
 
   // Bi-directional event synchronization with the top search bar
@@ -118,23 +116,21 @@ export function RentalFilterFields({
   // Load wards whenever selectedProvince changes
   useEffect(() => {
     if (!selectedProvince) {
-      setWards([]);
+      queueMicrotask(() => setWards([]));
       return;
     }
 
     // Check if initialWards already match the selected province
     const provObj = findProvince(selectedProvince);
-    if (
-      initialWards.length > 0 &&
-      provObj &&
-      initialWards[0]?.provinceCode === provObj.code
-    ) {
-      setWards(initialWards);
+    if (initialWards.length > 0 && provObj && initialWards[0]?.provinceCode === provObj.code) {
+      queueMicrotask(() => setWards(initialWards));
       return;
     }
 
     let isSubscribed = true;
-    setLoadingWards(true);
+    queueMicrotask(() => {
+      if (isSubscribed) setLoadingWards(true);
+    });
     fetch(`/api/administrative-units?province=${encodeURIComponent(selectedProvince)}`)
       .then((res) => res.json())
       .then((resData) => {
@@ -256,9 +252,7 @@ export function RentalFilterFields({
             searchable={true}
             searchPlaceholder="Tìm xã / phường..."
             placeholder={
-              selectedProvince
-                ? `Tất cả xã/phường tại ${selectedProvince}`
-                : 'Tất cả xã/phường'
+              selectedProvince ? `Tất cả xã/phường tại ${selectedProvince}` : 'Tất cả xã/phường'
             }
             variant="filter"
             disabled={!selectedProvince}

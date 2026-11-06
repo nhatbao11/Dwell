@@ -10,7 +10,7 @@ export function ListingResultsContainer({ children }: { children: ReactNode }) {
 
   // Reset loading when searchParams change (server content updated)
   useEffect(() => {
-    setIsLoading(false);
+    queueMicrotask(() => setIsLoading(false));
   }, [searchParams]);
 
   // Listen to search loading events triggered by any filter/search submit or pagination
@@ -64,4 +64,3 @@ export function ListingResultsContainer({ children }: { children: ReactNode }) {
     </div>
   );
 }
-

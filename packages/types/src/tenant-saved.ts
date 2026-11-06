@@ -5,18 +5,3 @@ export interface TenantSavedListing {
   savedAt: string;
   listing: RentalListing;
 }
-
-export interface TenantSavedSearch {
-  id: string;
-  title: string;
-  savedAt: string;
-  filters: string[];
-  searchHref: string;
-  notificationsEnabled: boolean;
-}
-
-export interface CreateTenantSavedSearch {
-  title: string;
-  filters: string[];
-  searchHref: string;
-}

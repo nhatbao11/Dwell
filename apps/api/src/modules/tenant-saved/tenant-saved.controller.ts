@@ -1,5 +1,4 @@
 import {
-  Body,
   Controller,
   Delete,
   Get,
@@ -7,8 +6,6 @@ import {
   HttpCode,
   Param,
   ParseUUIDPipe,
-  Patch,
-  Post,
   Put,
   Query,
   UseGuards,
@@ -24,11 +21,7 @@ import { Roles } from "../auth/decorators/roles.decorator.js";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard.js";
 import { RolesGuard } from "../auth/guards/roles.guard.js";
 import type { AuthPrincipal } from "../auth/auth.interface.js";
-import {
-  CreateSavedSearchDto,
-  TenantSavedPageDto,
-  UpdateSavedSearchDto,
-} from "./tenant-saved.dto.js";
+import { TenantSavedPageDto } from "./tenant-saved.dto.js";
 import { TenantSavedService } from "./tenant-saved.service.js";
 
 @ApiTags("Tenant saved items")
@@ -68,44 +61,5 @@ export class TenantSavedController {
     @Param("listingId", new ParseUUIDPipe()) listingId: string,
   ) {
     return this.saved.removeListing(actor.user.id, listingId);
-  }
-
-  @Get("searches")
-  @Header("Cache-Control", "private, no-store")
-  @ApiOperation({ summary: "Danh sách bộ lọc tìm kiếm đã lưu" })
-  searches(
-    @CurrentUser() actor: AuthPrincipal,
-    @Query() page: TenantSavedPageDto,
-  ) {
-    return this.saved.searches(actor.user.id, page);
-  }
-
-  @Post("searches")
-  @ApiOperation({ summary: "Lưu bộ lọc tìm kiếm; URL trùng được cập nhật" })
-  saveSearch(
-    @CurrentUser() actor: AuthPrincipal,
-    @Body() input: CreateSavedSearchDto,
-  ) {
-    return this.saved.saveSearch(actor.user.id, input);
-  }
-
-  @Patch("searches/:id")
-  @ApiOperation({ summary: "Bật hoặc tắt thông báo cho tìm kiếm đã lưu" })
-  updateSearch(
-    @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
-    @Body() input: UpdateSavedSearchDto,
-  ) {
-    return this.saved.updateSearch(actor.user.id, id, input);
-  }
-
-  @Delete("searches/:id")
-  @HttpCode(200)
-  @ApiOperation({ summary: "Xóa tìm kiếm đã lưu" })
-  removeSearch(
-    @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
-  ) {
-    return this.saved.removeSearch(actor.user.id, id);
   }
 }

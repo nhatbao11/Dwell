@@ -4,10 +4,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { MapPin, Search } from '@/components/ui/icons';
 import { PROPERTY_TYPE_OPTIONS } from '@/features/rentals/config/search-options';
-import {
-  findProvince,
-  VIETNAM_PROVINCES,
-} from '@/features/rentals/data/administrative-units';
+import { findProvince, VIETNAM_PROVINCES } from '@/features/rentals/data/administrative-units';
 import { SearchableSelect, type SelectOption } from './SearchableSelect';
 
 const BASE_PRICE_OPTIONS: SelectOption[] = [
@@ -22,7 +19,8 @@ function resolvePriceValue(priceRange?: string, maxPrice?: string, minPrice?: st
   if (priceRange === 'max-5000000' || maxPrice === '5000000') return 'max-5000000';
   if (priceRange === 'max-10000000' || maxPrice === '10000000') return 'max-10000000';
   if (priceRange === 'max-20000000' || maxPrice === '20000000') return 'max-20000000';
-  if (priceRange === 'min-20000000' || (minPrice === '20000000' && !maxPrice)) return 'min-20000000';
+  if (priceRange === 'min-20000000' || (minPrice === '20000000' && !maxPrice))
+    return 'min-20000000';
   return '';
 }
 
@@ -55,13 +53,18 @@ export function SearchFormFields({
   const matchedProv = findProvince(province || district);
   const initialProv = province || (matchedProv ? matchedProv.name : '');
   const [currentProvince, setCurrentProvince] = useState(initialProv);
+  const [currentWard, setCurrentWard] = useState(ward);
+  const [priceChanged, setPriceChanged] = useState(false);
 
   // Synchronize when prop changes
   useEffect(() => {
     const matched = findProvince(province || district);
     const p = province || (matched ? matched.name : '');
-    setCurrentProvince(p);
-  }, [province, district]);
+    queueMicrotask(() => {
+      setCurrentProvince(p);
+      setCurrentWard(ward);
+    });
+  }, [province, district, ward]);
 
   // Bi-directional event synchronization with the sidebar filter
   useEffect(() => {
@@ -69,7 +72,11 @@ export function SearchFormFields({
       const customEvent = e as CustomEvent<{ province: string }>;
       if (customEvent.detail && typeof customEvent.detail.province === 'string') {
         const next = customEvent.detail.province;
-        setCurrentProvince((prev) => (prev !== next ? next : prev));
+        setCurrentProvince((prev) => {
+          if (prev === next) return prev;
+          setCurrentWard('');
+          return next;
+        });
       }
     };
     window.addEventListener('dwell:province-change', handleProvinceChange);
@@ -78,9 +85,8 @@ export function SearchFormFields({
 
   function onProvinceChange(val: string) {
     setCurrentProvince(val);
-    window.dispatchEvent(
-      new CustomEvent('dwell:province-change', { detail: { province: val } }),
-    );
+    setCurrentWard('');
+    window.dispatchEvent(new CustomEvent('dwell:province-change', { detail: { province: val } }));
   }
 
   const provinceOptions: SelectOption[] = [
@@ -107,17 +113,18 @@ export function SearchFormFields({
     // Trigger instant loading on the rooms listing container
     window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
 
+    const selectedPriceRange = String(formData.get('priceRange') || '').trim();
     for (const [key, value] of formData.entries()) {
-      if (key === 'priceRange') {
-        const val = String(value).trim();
-        if (val.startsWith('max-')) {
-          params.set('maxPrice', val.slice(4));
-        } else if (val.startsWith('min-')) {
-          params.set('minPrice', val.slice(4));
-        }
-      } else if (typeof value === 'string' && value.trim()) {
-        params.set(key, value.trim());
-      }
+      if (key !== 'priceRange' && typeof value === 'string' && value.trim())
+        params.append(key, value.trim());
+    }
+    if (selectedPriceRange || priceChanged) {
+      params.delete('minPrice');
+      params.delete('maxPrice');
+      if (selectedPriceRange.startsWith('max-'))
+        params.set('maxPrice', selectedPriceRange.slice(4));
+      else if (selectedPriceRange.startsWith('min-'))
+        params.set('minPrice', selectedPriceRange.slice(4));
     }
     const targetUrl = `/search${params.toString() ? `?${params.toString()}` : ''}`;
     startTransition(() => {
@@ -134,7 +141,7 @@ export function SearchFormFields({
       className="search-plate grid gap-2.5 rounded-2xl border border-border bg-white p-2.5 sm:grid-cols-2 sm:p-3 xl:grid-cols-[1.15fr_1fr_1.12fr_auto]"
     >
       {children}
-      {ward && <input type="hidden" name="ward" value={ward} />}
+      {currentWard && <input type="hidden" name="ward" value={currentWard} />}
       <SearchableSelect
         name="province"
         label="Tỉnh / Thành phố"
@@ -165,6 +172,7 @@ export function SearchFormFields({
         value={currentPriceValue}
         options={priceOptions()}
         searchable={false}
+        onChange={() => setPriceChanged(true)}
         placeholder="Mọi mức giá"
         variant="plate"
       />

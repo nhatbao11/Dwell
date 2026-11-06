@@ -5,4 +5,4 @@ async function handle(request: NextRequest, context: { params: Promise<{ path?: 
   return handleAccess(request, (await context.params).path || [], 'tenant/saved');
 }
 
-export { handle as GET, handle as POST, handle as PUT, handle as PATCH, handle as DELETE };
+export { handle as GET, handle as PUT, handle as DELETE };

@@ -40,9 +40,7 @@ export function FilterForm({ children }: { children: ReactNode }) {
       }
     }
     for (const [key, list] of multiMap.entries()) {
-      if (list.length > 0) {
-        params.set(key, list.join(','));
-      }
+      list.forEach((value) => params.append(key, value));
     }
 
     const targetUrl = `/search${params.toString() ? `?${params.toString()}` : ''}`;

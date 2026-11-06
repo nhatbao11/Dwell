@@ -52,7 +52,7 @@ src/
 │   ├── admin/                     # Không gian quản trị
 │   ├── collaborator/              # Không gian cộng tác viên
 │   ├── dashboard/                 # Điểm vào theo vai trò đã được cấp
-│   └── saved/                     # Tin và tìm kiếm đã lưu
+│   └── saved/                     # Tin đã lưu
 ├── components/                    # Layout, UI, thông báo và phiên dùng chung
 ├── features/                      # Mã theo chức năng: home, rentals, account, ...
 ├── config/                        # Cấu hình dùng chung, không phụ thuộc feature
@@ -106,7 +106,6 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - Sidebar trên desktop; hộp thoại có focus trap, Escape và nút áp dụng trên mobile/tablet. Chỉnh điều kiện rồi bấm **Áp dụng bộ lọc** để cập nhật kết quả.
 - Điều kiện và cách sắp xếp được giữ trên URL, hỗ trợ tải lại, chia sẻ, bỏ từng chip và xóa tất cả. Sắp xếp giữ các điều kiện lọc, đổi bộ lọc đưa về trang đầu.
 - Khoảng nhập ngược được chặn ở form và chuẩn hóa khi truy cập URL trực tiếp. Giá trị không hợp lệ bị bỏ qua. Tiêu chí chưa có thông tin không được xem là đáp ứng bộ lọc.
-- Khách lưu tìm kiếm tạm trên localStorage. Tài khoản TENANT đồng bộ URL bộ lọc và cờ thông báo qua REST API; việc gửi thông báo thật chưa được triển khai.
 - Chế độ API lấy số lượng và phân trang từ REST, 12 tin/trang. Chế độ preview dùng fixtures riêng; không tự fallback sang fixtures khi API lỗi.
 
 ## Giao diện tài khoản
@@ -181,10 +180,9 @@ Bản xem trước tính riêng các khoản cố định hằng tháng theo cơ
 
 Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo vai trò đã được cấp; trang cần đăng nhập giữ `next` để quay lại sau khi xác thực. Đăng xuất thu hồi phiên trong Nest và xóa cookie Web. Admin/CTV cần được cấp vai trò, không có nút đăng nhập nhân sự mẫu.
 
-Danh tính tài khoản lấy từ Nest. Tin/tìm kiếm đã lưu và bản nháp chủ nhà đã có nguồn dữ liệu thật; hội thoại vẫn là preview:
+Danh tính tài khoản lấy từ Nest. Tin đã lưu và bản nháp chủ nhà đã có nguồn dữ liệu thật; hội thoại vẫn là preview:
 
-- Tin và tìm kiếm đã lưu: một `SavedDataProvider` dùng chung ở root. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu tạm trên thiết bị; tài khoản TENANT đọc/ghi PostgreSQL qua REST API và nhận lại dữ liệu trên thiết bị khác. Sau đăng nhập, các mục khách hợp lệ được nhập vào tài khoản rồi xóa khỏi vùng khách.
-- Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt cờ thông báo qua API. Chưa có worker gửi email/push khi có tin mới.
+- Tin đã lưu: một `SavedDataProvider` dùng chung ở root. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu tạm trên thiết bị; tài khoản TENANT đọc/ghi PostgreSQL qua REST API và nhận lại dữ liệu trên thiết bị khác. Sau đăng nhập, các mục khách hợp lệ được nhập vào tài khoản rồi xóa khỏi vùng khách. API tải 12 tin mỗi trang khi người dùng chuyển trang.
 - Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang provider khi mở ứng dụng. API chỉ trả public summary của tin còn công khai và phòng `AVAILABLE`; không lưu contact, gallery hoặc địa chỉ chi tiết. Xem [tài liệu module người thuê](../../docs/backend/11-tenant-saved.md).
 - Hội thoại mẫu: dữ liệu minh họa trên sessionStorage được tách theo tài khoản, tin nhắn vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà dùng REST API riêng, không lấy trạng thái công khai từ bộ nhớ mẫu.
 - Bản nháp chủ nhà: nút Lưu nháp lưu localStorage, tách theo tài khoản/tin. Chỉ xác nhận gửi ở bước cuối mới ghi server.

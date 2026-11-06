@@ -8,7 +8,7 @@ import { AttentionSection } from './components/AttentionSection';
 import { OverviewListingCard } from './components/OverviewListingCard';
 
 export function AccountOverviewView({ activity }: { activity: AccountActivityData }) {
-  const { items: saved } = useSavedRentals();
+  const { items: saved, savedTotal } = useSavedRentals();
   const recent = saved.slice(0, 3);
   return (
     <>
@@ -37,7 +37,7 @@ export function AccountOverviewView({ activity }: { activity: AccountActivityDat
         ))}
       </nav>
       <OverviewStats
-        savedCount={saved.length}
+        savedCount={savedTotal}
         changedPriceCount={
           saved.filter((item) => item.changeAlert?.type === 'price_increased').length
         }
