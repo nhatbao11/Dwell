@@ -18,6 +18,8 @@ import { ReadCache } from "./read-cache.js";
 interface PublicRow {
   thumbnailKey?: string | null;
   videoSeconds?: number | null;
+  ownerCreatedAt?: Date;
+  activeListingsCount?: number;
   id: string;
   revision: number;
   draft: Prisma.JsonValue;
@@ -42,7 +44,7 @@ export class PublicListingsService {
           ? row.thumbnailKey
           : `media/${m.assetId}.webp`,
       ),
-      alt: d.title,
+      alt: `${d.title} · ${m.slot === "photo-2" ? "Nhà vệ sinh" : m.slot === "photo-3" ? "Khu vực bếp" : m.slot === "photo-4" ? "Lối vào" : "Phòng ở"}`,
       credit: "Chủ nhà cung cấp",
       category:
         m.slot === "photo-2"
@@ -54,6 +56,8 @@ export class PublicListingsService {
               : "LIVING",
     });
     const photos = refs.filter((m) => m.slot !== "video");
+    const coverPhoto =
+      photos.find((m) => m.slot === `photo-${row.cover}`) || photos[0];
     return {
       id: row.id,
       title: d.title,
@@ -74,10 +78,13 @@ export class PublicListingsService {
         ward: d.ward,
       },
       typeLabel: d.type,
-      image: image(photos.find((m) => m.slot === `photo-${row.cover}`)!),
+      image: image(coverPhoto!),
       ...(detailed
         ? {
-            gallery: photos.map(image),
+            gallery: [
+              coverPhoto!,
+              ...photos.filter((photo) => photo !== coverPhoto),
+            ].map(image),
             video: refs.find((m) => m.slot === "video")
               ? {
                   url: this.storage.publicUrl(
@@ -107,12 +114,27 @@ export class PublicListingsService {
       updatedAt: row.submittedAt,
       ...(detailed
         ? {
-            bedroomDescription: null,
+            bedroomDescription:
+              d.loft === "Có"
+                ? `Gác lửng${d.loftArea ? ` ${d.loftArea} m²` : ""}`
+                : null,
             furnishingDescription: d.furnishing,
             description: [d.description],
             paymentTerms: null,
             foreignTenantsAllowed: null,
-            houseRules: [d.otherRules, d.pets, d.curfew].filter(Boolean),
+            houseRules: [
+              d.otherRules && `Quy định khác: ${d.otherRules}`,
+              d.pets &&
+                `Thú cưng: ${d.pets}${d.petsNote ? ` (${d.petsNote})` : ""}`,
+              d.curfew &&
+                `Giờ giấc: ${d.curfew}${d.curfew === "Có quy định giờ giấc" ? ` (${d.openTime}–${d.closeTime}${d.curfewNote ? `; ${d.curfewNote}` : ""})` : ""}`,
+              d.smoking && `Hút thuốc: ${d.smoking}`,
+              d.noise === "Có khung giờ hạn chế"
+                ? `Giờ yên tĩnh: ${d.quietStart}–${d.quietEnd}`
+                : d.noise && `Tiếng ồn: ${d.noise}`,
+              d.visitors && `Khách đến thăm: ${d.visitors}`,
+              d.cooking && `Nấu ăn: ${d.cooking}`,
+            ].filter(Boolean),
             depositReturnPolicy: d.depositPolicy || null,
             additionalAmenities: d.equipment,
             unavailableAmenities: [],
@@ -120,9 +142,12 @@ export class PublicListingsService {
             advertiser: {
               displayName: d.contactName,
               roleLabel: d.poster,
-              maskedPhone: null,
-              memberSince: null,
-              activeListingsCount: null,
+              maskedPhone: d.phone
+                ? `${d.phone.replace(/[^\d+]/g, "").slice(0, 3)} xxx ${d.phone.replace(/\D/g, "").slice(-3)}`
+                : null,
+              memberSince:
+                row.ownerCreatedAt?.toISOString().slice(0, 7) || null,
+              activeListingsCount: row.activeListingsCount ?? null,
             },
           }
         : {}),
@@ -141,8 +166,20 @@ export class PublicListingsService {
   async detail(id: string) {
     // Always authorize visibility against live DB state, even with a warm payload cache.
     const [visible] = await this.cache.read(`visibility:${id}`, 0, () =>
-      this.db.$queryRaw<{ revisionId: string }[]>(
-        Prisma.sql`SELECT r.id AS "revisionId" ${this.from([Prisma.sql`l.id=${id}::uuid`])}`,
+      this.db.$queryRaw<
+        {
+          revisionId: string;
+          ownerCreatedAt: Date;
+          activeListingsCount: number;
+        }[]
+      >(
+        Prisma.sql`SELECT r.id AS "revisionId", u.created_at AS "ownerCreatedAt",
+          (SELECT count(DISTINCT sibling.id)::int FROM dwell.listings sibling
+           JOIN dwell.listing_publications sp ON sp.listing_id=sibling.id
+           JOIN dwell.rooms sr ON sr.id=sibling.room_id
+           WHERE sibling.owner_id=l.owner_id AND sibling.archived_at IS NULL
+             AND sp.status='ACTIVE' AND sp.expires_at>now() AND sr.status='AVAILABLE') AS "activeListingsCount"
+          ${this.from([Prisma.sql`l.id=${id}::uuid`])}`,
       ),
     );
     if (!visible) throw new NotFoundException();
@@ -158,7 +195,11 @@ export class PublicListingsService {
         return snapshot;
       },
     );
-    return this.record(row);
+    return this.record({
+      ...row,
+      ownerCreatedAt: visible.ownerCreatedAt,
+      activeListingsCount: visible.activeListingsCount,
+    });
   }
   private conditions(q: PublicQueryDto) {
     const conditions: Prisma.Sql[] = [];

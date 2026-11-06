@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import AdminLoading from '../../loading';
 import { notFound } from 'next/navigation';
 import { AdminListingReviewView } from '@/features/admin/AdminListingReviewView';
+// RequireSession withholds this page until the client session is ready.
+export const instant = false;
 export const metadata = {
   title: 'Dwell',
   description: 'Kiểm tra nội dung và lịch sử kiểm duyệt tin đăng.',

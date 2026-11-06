@@ -5,7 +5,11 @@
   "compilerOptions": {
     "deleteOutDir": true,
     "builder": "tsc",
-    "assets": ["**/assets/*.png"],
+    "assets": [
+      "**/assets/*.png",
+      "**/assets/*.json",
+      "**/assets/*.geojson"
+    ],
     "watchAssets": true
   }
 }

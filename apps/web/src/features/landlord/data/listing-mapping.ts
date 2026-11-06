@@ -79,7 +79,7 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     room,
     state: entry.state,
     views: 0,
-    ...(entry.moderationStatus === 'changes_requested' || entry.moderationStatus === 'rejected'
+    ...(['media_failed', 'changes_requested', 'rejected'].includes(entry.moderationStatus)
       ? { issue: 'moderation' as const }
       : {}),
   };

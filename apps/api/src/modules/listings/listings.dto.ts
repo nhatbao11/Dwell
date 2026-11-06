@@ -28,6 +28,25 @@ export class FeeDto {
   mode!: "FIXED" | "USAGE" | "NEGOTIATED" | "UNKNOWN";
 }
 export class ListingDraftDto {
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(-90)
+  @Max(90)
+  latitude?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsNumber()
+  @Min(-180)
+  @Max(180)
+  longitude?: number;
+  @ApiPropertyOptional({
+    description:
+      "Người đăng đã xác nhận ghim thủ công. Bắt buộc true cùng tọa độ hợp lệ khi gửi tin; bản nháp có thể chưa chọn vị trí.",
+  })
+  @IsOptional()
+  @IsBoolean()
+  locationConfirmed?: boolean;
   @ApiProperty() @IsString() @MaxLength(1000) type!: string;
   @ApiProperty() @IsString() @MaxLength(1000) province!: string;
   @ApiProperty() @IsString() @MaxLength(1000) district!: string;
@@ -45,6 +64,7 @@ export class ListingDraftDto {
   @ApiProperty() @IsString() @MaxLength(1000) furnishing!: string;
   @ApiProperty() @IsString() @MaxLength(1000) entrance!: string;
   @ApiProperty() @IsString() @MaxLength(1000) curfew!: string;
+  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) curfewNote?: string;
   @ApiProperty() @IsString() @MaxLength(1000) closeTime!: string;
   @ApiProperty() @IsString() @MaxLength(1000) openTime!: string;
   @ApiProperty() @IsString() @MaxLength(1000) pets!: string;
@@ -318,4 +338,71 @@ export class MediaBatchDto {
     /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(,[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}){0,9}$/i,
   )
   ids!: string;
+}
+
+export class SubmissionFileDto extends UploadDto {
+  @ApiProperty()
+  @Matches(/^(photo-[0-4]|extra-(?:[0-9]|1[0-9])|video)$/)
+  slot!: string;
+}
+export class PrepareSubmissionDto extends ListingWriteDto {
+  @ApiProperty() @IsUUID() requestId!: string;
+  @ApiPropertyOptional() @IsOptional() @IsUUID() listingId?: string;
+  @ApiProperty({ type: [SubmissionFileDto] })
+  @IsArray()
+  @ArrayMaxSize(26)
+  @ArrayUnique((v: SubmissionFileDto) => v.slot)
+  @ValidateNested({ each: true })
+  @Type(() => SubmissionFileDto)
+  files!: SubmissionFileDto[];
+}
+
+export class LocationQueryDto {
+  @ApiProperty({ enum: ["forward", "reverse", "verify"] })
+  @IsIn(["forward", "reverse", "verify"])
+  mode!: "forward" | "reverse" | "verify";
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(7)
+  @Max(24)
+  latitude?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber()
+  @Min(100)
+  @Max(118)
+  longitude?: number;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  address?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  ward?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  district?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(200)
+  province?: string;
+}
+
+export class AdministrativeUnitsQueryDto {
+  @ApiPropertyOptional({
+    description: "Mã tỉnh mới (2 chữ số); bỏ trống để lấy 34 tỉnh/thành",
+  })
+  @IsOptional()
+  @IsString()
+  @Matches(/^\d{2}$/)
+  provinceCode?: string;
 }

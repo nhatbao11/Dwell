@@ -4,6 +4,10 @@ import { createDraft } from '../src/features/landlord/wizard/model.ts';
 import {
   readLocalListingDraft,
   saveLocalListingDraft,
+  saveNamedLocalDraft,
+  listLocalDrafts,
+  removeNamedLocalDraft,
+  localDraftKey,
 } from '../src/features/landlord/local-listing-draft.ts';
 import { submitListing } from '../src/features/landlord/submit-listing.ts';
 import { validateVideoMetadata } from '../src/features/landlord/video-validation.ts';
@@ -164,6 +168,7 @@ test('file selection immediately creates a local preview without reading metadat
     await import('../src/features/landlord/video-validation.ts');
   for (const type of ['', 'application/octet-stream', 'video/quicktime', 'video/x-quicktime'])
     assert.equal(videoMime({ name: 'PHONE.MOV', type }), 'video/quicktime');
+  assert.equal(videoMime({ name: 'PHONE.MP4', type: '' }), 'video/mp4');
   assert.equal(videoMime({ name: 'clip.avi', type: 'video/x-msvideo' }), null);
   t.mock.method(globalThis, 'fetch', () => {
     throw new Error('No upload before final confirmation');
@@ -192,4 +197,64 @@ test('file selection immediately creates a local preview without reading metadat
     if (previous === undefined) delete globalThis.document;
     else globalThis.document = previous;
   }
+});
+
+test('named drafts keep separate text/steps per account and deleting one never deletes another', () => {
+  const storage = memoryStorage();
+  const base = createDraft();
+  const a = 'a0000000-0000-4000-8000-000000000001';
+  const b = 'b0000000-0000-4000-8000-000000000002';
+  const snapshot = {
+    draft: { ...base, title: 'Nháp A', rent: '3000000' },
+    step: 4,
+    cover: 2,
+    serverId: null,
+    serverVersion: 0,
+    hasLocalFiles: true,
+  };
+  saveNamedLocalDraft(storage, 'owner-a', a, snapshot);
+  saveNamedLocalDraft(storage, 'owner-a', b, {
+    ...snapshot,
+    draft: { ...base, title: 'Nháp B' },
+    step: 2,
+  });
+  assert.equal(listLocalDrafts(storage, 'owner-a').length, 2);
+  assert.equal(listLocalDrafts(storage, 'owner-b').length, 0);
+  const restored = readLocalListingDraft(storage, localDraftKey('owner-a', a), base);
+  assert.equal(restored.draft.title, 'Nháp A');
+  assert.equal(restored.step, 4);
+  assert.equal(restored.hasLocalFiles, true);
+  assert.equal(restored.serverId, null);
+  removeNamedLocalDraft(storage, 'owner-a', a);
+  assert.equal(listLocalDrafts(storage, 'owner-a').length, 1);
+  assert.equal(readLocalListingDraft(storage, localDraftKey('owner-a', a), base).restored, false);
+  assert.equal(
+    readLocalListingDraft(storage, localDraftKey('owner-a', b), base).draft.title,
+    'Nháp B',
+  );
+});
+
+test('drafts restore visited steps independently of the current step and reject invalid progress entries', () => {
+  const storage = memoryStorage();
+  saveLocalListingDraft(storage, 'wizard-progress', {
+    draft: { ...createDraft(), latitude: 10.7735, longitude: 106.6915, locationConfirmed: true },
+    cover: 0,
+    serverId: null,
+    serverVersion: 0,
+    hasLocalFiles: false,
+    step: 1,
+    visitedSteps: [1, 2, 3],
+  });
+  const restored = readLocalListingDraft(storage, 'wizard-progress', createDraft());
+  assert.deepEqual(restored.visitedSteps, [1, 2, 3]);
+  assert.equal(restored.step, 1);
+  assert.equal(restored.draft.locationConfirmed, true);
+  assert.equal(restored.draft.latitude, 10.7735);
+  const raw = JSON.parse(storage.getItem('wizard-progress'));
+  raw.visitedSteps = [1, 2, 2, 0, 8, '3', null];
+  storage.setItem('wizard-progress', JSON.stringify(raw));
+  assert.deepEqual(
+    readLocalListingDraft(storage, 'wizard-progress', createDraft()).visitedSteps,
+    [1, 2],
+  );
 });

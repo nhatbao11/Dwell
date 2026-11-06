@@ -61,7 +61,19 @@ export function LandlordProvider({
       : 1;
   const [listingMeta, setListingMeta] = useState<PaginationMeta | null>(null);
   const [revision, setRevision] = useState(0);
+  const [pollRevision, setPollRevision] = useState(0);
   const refreshListings = useCallback(() => setRevision((value) => value + 1), []);
+  useEffect(() => {
+    if (
+      pathname !== '/landlord/listings' ||
+      !listings.some((l) => l.server?.moderationStatus === 'processing')
+    )
+      return;
+    const timer = setInterval(() => {
+      if (document.visibilityState === 'visible') setPollRevision((v) => v + 1);
+    }, 15000);
+    return () => clearInterval(timer);
+  }, [listings, pathname, refreshListings]);
   useEffect(() => {
     if (!sessionId) return;
     let active = true;
@@ -93,7 +105,7 @@ export function LandlordProvider({
       active = false;
       controller.abort();
     };
-  }, [sessionId, page, state, revision]);
+  }, [sessionId, page, state, revision, pollRevision]);
   useEffect(() => {
     if (!sessionId) return;
     let active = true;

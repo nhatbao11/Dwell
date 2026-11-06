@@ -1,0 +1,29 @@
+{
+  "fixture": "5 synthetic 1920x1080 JPEG photos + 30s H264 video",
+  "database": "disposable local PostGIS",
+  "redis": "disposable local Redis",
+  "storage": "real R2",
+  "browser": "Chrome Ubuntu",
+  "published": false,
+  "inputBytes": 25991043,
+  "acceptedMs": 4446,
+  "posts": [
+    {
+      "path": "/landlord/listings/submissions",
+      "status": 200,
+      "ms": 145,
+      "elapsedMs": 272
+    },
+    {
+      "path": "/landlord/listings/submissions/8da3a791-e985-4174-a076-b143622585c0/complete",
+      "status": 202,
+      "ms": 789,
+      "elapsedMs": 4217
+    }
+  ],
+  "r2Puts": 6,
+  "pageErrors": [],
+  "statusAtReceipt": "processing",
+  "readyMs": 22489,
+  "finalStatus": "pending"
+}

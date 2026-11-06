@@ -1,4 +1,4 @@
-import { Minus } from '@/components/ui/icons';
+import { Package } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { getAmenity } from '@/features/rentals/config/amenities';
 
@@ -7,22 +7,34 @@ export function RoomAmenities({ room }: { room: RentalListingDetail }) {
   return (
     <section className="detail-section">
       <h2 className="detail-title">Tiện ích</h2>
-      <ul className="mt-5 grid gap-x-6 gap-y-4 sm:grid-cols-2 xl:grid-cols-3">
+      {!present.length && !room.unavailableAmenities.length && (
+        <p className="mt-4 text-label text-muted">Người đăng chưa cung cấp tiện ích.</p>
+      )}
+      <ul className="mt-4 grid gap-x-6 gap-y-2.5 sm:grid-cols-2 xl:grid-cols-[repeat(3,max-content)] xl:justify-between">
         {present.map((key) => {
-          const item = getAmenity(key);
-          return item ? (
-            <li key={key} className="flex items-center gap-2.5 text-body text-ink/85">
-              <item.icon size={19} className="shrink-0 text-muted" />
+          const item = getAmenity(key) || { icon: Package, label: key };
+          return (
+            <li
+              key={key}
+              className="flex items-center gap-2.5 whitespace-nowrap text-body text-ink"
+            >
+              <item.icon size={19} className="shrink-0 text-navy" />
               {item.label}
             </li>
-          ) : null;
+          );
         })}
-        {room.unavailableAmenities.map((key) => (
-          <li key={key} className="flex items-center gap-2.5 text-body text-muted">
-            <Minus size={19} className="shrink-0" />
-            Không {getAmenity(key)?.label.toLocaleLowerCase('vi-VN') ?? key}
-          </li>
-        ))}
+        {room.unavailableAmenities.map((key) => {
+          const item = getAmenity(key) || { icon: Package, label: key };
+          return (
+            <li
+              key={key}
+              className="flex items-center gap-2.5 whitespace-nowrap text-body text-muted"
+            >
+              <item.icon size={19} className="shrink-0" />
+              Không {item.label.toLocaleLowerCase('vi-VN')}
+            </li>
+          );
+        })}
       </ul>
     </section>
   );

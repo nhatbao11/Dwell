@@ -6,7 +6,7 @@ export function ownerListQuery(ownerId: string, page: PageDto) {
     !page.state || page.state === "all"
       ? Prisma.empty
       : page.state === "pending"
-        ? Prisma.sql`WHERE moderation_status='pending'`
+        ? Prisma.sql`WHERE moderation_status IN ('pending','processing','uploading')`
         : Prisma.sql`WHERE state=${page.state}`;
   return Prisma.sql`WITH owned AS MATERIALIZED (
     SELECT l.id,l.updated_at,revision.value AS revision,publication.value AS publication,
@@ -14,7 +14,7 @@ export function ownerListQuery(ownerId: string, page: PageDto) {
       CASE WHEN publication.expires_at IS NOT NULL THEN
         CASE WHEN publication.expires_at<=now() THEN 'expired'
           WHEN publication.status='PAUSED' THEN 'hidden' ELSE 'published' END
-        WHEN revision.status='pending' THEN 'pending' ELSE 'draft' END AS state
+        WHEN revision.status IN ('pending','processing','uploading') THEN revision.status ELSE 'draft' END AS state
     FROM dwell.listings l
     LEFT JOIN LATERAL (
       SELECT r.status,json_build_object('id',r.id,'status',r.status,'reason',r.reason) AS value
@@ -31,7 +31,7 @@ export function ownerListQuery(ownerId: string, page: PageDto) {
   ) SELECT (SELECT count(*)::int FROM filtered) AS total,
     (SELECT json_build_object('all',count(*)::int,
       'draft',count(*) FILTER (WHERE state='draft')::int,
-      'pending',count(*) FILTER (WHERE moderation_status='pending')::int,
+      'pending',count(*) FILTER (WHERE moderation_status IN ('pending','processing','uploading'))::int,
       'published',count(*) FILTER (WHERE state='published')::int,
       'hidden',count(*) FILTER (WHERE state='hidden')::int,
       'expired',count(*) FILTER (WHERE state='expired')::int) FROM owned) AS counts,

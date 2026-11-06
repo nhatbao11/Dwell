@@ -18,9 +18,16 @@ export function RoomCard({
   priority?: boolean;
   showAvailability?: boolean;
 }) {
+  const amenities = listing.amenities.flatMap((key) => {
+    const amenity = getAmenity(key);
+    return amenity ? [{ key, ...amenity }] : [];
+  });
+  const visibleAmenities = amenities.slice(0, 3);
+  const remainingAmenities = amenities.slice(3);
+
   return (
-    <article className="group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5">
-      <div className="relative aspect-[3/2] overflow-hidden bg-surface md:aspect-[4/3]">
+    <article className="@container group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5">
+      <div className="relative aspect-[4/3] max-h-60 shrink-0 overflow-hidden bg-surface">
         <Link
           href={roomDetailsHref(listing.id)}
           aria-label={`Xem phòng: ${listing.title}`}
@@ -32,72 +39,94 @@ export function RoomCard({
             alt={listing.image.alt}
             fill
             priority={priority}
-            sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) calc((100vw - 72px) / 2), 370px"
+            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 50vw, 33vw"
             className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
           />
         </Link>
-        <span className="pointer-events-none absolute bottom-3 left-3 rounded-md border border-white/30 bg-navy/80 px-2 py-1 text-caption font-medium text-white">
-          Tin đăng mẫu
+        <span className="pointer-events-none absolute bottom-2 left-2 rounded border border-white/30 bg-navy/80 px-1.5 py-0.5 text-[0.625rem] font-medium text-white">
+          Người đăng cung cấp
         </span>
-        <SaveListingButton id={listing.id} title={listing.title} />
+        <SaveListingButton id={listing.id} title={listing.title} listing={listing} />
       </div>
-      <div className="flex flex-1 flex-col p-4 sm:p-[18px]">
-        <p className="text-price font-semibold tabular-nums text-navy">
+      <div className="flex flex-1 flex-col p-3 sm:p-3.5">
+        <p className="flex items-baseline gap-1 whitespace-nowrap text-[clamp(0.875rem,5.5cqw,1.25rem)] leading-tight font-semibold tabular-nums text-navy">
           {formatMoney(listing.basePriceMonthly)}
-          <span className="ml-1 text-label font-normal text-muted">/tháng</span>
+          <span className="text-[0.6875rem] font-normal text-muted">/tháng</span>
         </p>
-        <h3 className="mt-2.5 text-card-title font-medium">
+        <h3 className="mt-1.5 min-w-0 text-sm leading-5 font-medium" title={listing.title}>
           <RoomDetailsLink
             listing={listing}
-            className="text-left transition-colors hover:text-navy hover:underline hover:underline-offset-4"
+            className="block truncate text-left transition-colors hover:text-navy hover:underline hover:underline-offset-4"
           />
         </h3>
-        <p className="mt-2 flex items-start gap-1.5 text-label text-muted">
-          <MapPin size={15} className="mt-1 shrink-0" />
-          <span>
+        <p className="mt-1.5 flex items-center gap-1 text-xs leading-5 text-muted">
+          <MapPin size={12} className="shrink-0" />
+          <span
+            className="truncate"
+            title={`${listing.property.ward}, ${listing.property.district}`}
+          >
             {listing.property.ward}, {listing.property.district}
           </span>
         </p>
-        <div className="mt-3 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-label text-ink/85">
+        <div className="mt-1.5 flex items-center gap-1.5 whitespace-nowrap text-[0.6875rem] leading-5 text-ink/85">
           <span>{listing.areaSqm} m²</span>
           <span aria-hidden="true" className="h-3 border-l border-border" />
-          <span>{listing.typeLabel}</span>
+          <span className="min-w-0 truncate" title={listing.typeLabel}>
+            {listing.typeLabel}
+          </span>
           <span aria-hidden="true" className="h-3 border-l border-border" />
-          <span className="inline-flex items-center gap-1">
-            <Users size={14} className="text-muted" />
+          <span className="inline-flex shrink-0 items-center gap-1">
+            <Users size={12} className="text-muted" />
             Tối đa {listing.maxTenants} người
           </span>
         </div>
-        <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-2 text-label text-muted">
-          {listing.amenities.map((key) => {
-            const amenity = getAmenity(key);
-            return amenity ? (
-              <span key={key} className="inline-flex items-center gap-1.5">
-                <amenity.icon size={15} />
-                {amenity.shortLabel}
-              </span>
-            ) : null;
-          })}
+        <div className="mt-1.5 flex min-h-5 items-center gap-2 text-[0.6875rem] leading-5 text-muted">
+          {visibleAmenities.map((amenity) => (
+            <span
+              key={amenity.key}
+              title={amenity.label}
+              className="inline-flex min-w-0 items-center gap-1"
+            >
+              <amenity.icon size={12} className="shrink-0" />
+              <span className="truncate">{amenity.shortLabel}</span>
+            </span>
+          ))}
+          {remainingAmenities.length > 0 && (
+            <span
+              className="shrink-0 font-medium"
+              title={remainingAmenities.map((amenity) => amenity.label).join(', ')}
+              aria-label={`Thêm ${remainingAmenities.length} tiện ích: ${remainingAmenities.map((amenity) => amenity.label).join(', ')}`}
+            >
+              +{remainingAmenities.length}
+            </span>
+          )}
         </div>
         {showAvailability && (
-          <p className="mt-3 flex items-center gap-1.5 text-label text-muted">
-            <CalendarDays size={15} className="shrink-0" />
+          <p className="mt-1.5 flex items-center gap-1 text-xs leading-5 text-muted">
+            <CalendarDays size={12} className="shrink-0" />
             {listing.availableFrom
               ? `Vào ở từ ${formatDate(listing.availableFrom)}`
               : 'Chưa có ngày vào ở'}
           </p>
         )}
-        <div className="mt-auto pt-4">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 border-t border-border pt-3">
-            <span className="text-label text-muted">Chi phí cố định đã biết</span>
-            <span className="text-body font-semibold tabular-nums text-navy">
+        <div className="mt-auto pt-3">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-t border-border pt-2">
+            <span className="text-[0.6875rem] leading-5 text-muted">Chi phí cố định đã biết</span>
+            <span className="text-xs font-semibold tabular-nums text-navy">
               {formatMoney(fixedMonthlyCost(listing))}
             </span>
           </div>
-          <p className="mt-1 text-caption text-muted">
+          <p
+            className="mt-0.5 truncate text-[0.6875rem] leading-5 text-muted"
+            title={listing.costNote}
+          >
             {listing.costNote}
-            {showAvailability ? ` · Cập nhật ${formatDate(listing.updatedAt)}` : ''}
           </p>
+          {showAvailability && (
+            <p className="text-[0.6875rem] leading-5 text-muted">
+              Cập nhật {formatDate(listing.updatedAt)}
+            </p>
+          )}
         </div>
       </div>
     </article>

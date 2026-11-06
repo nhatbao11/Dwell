@@ -1,0 +1,379 @@
+import { useEffect, useRef, useState } from 'react';
+import dynamic from 'next/dynamic';
+import type { AdministrativeUnit, ListingLocation } from '@dwell/types';
+import { MapPin, LockKeyhole, CheckCircle, RefreshCw } from '@/components/ui/icons';
+import { FieldError } from '@/components/ui/FieldError';
+import { ownerRequest } from '../data/listings.client';
+import { AddressSelect } from './AddressSelect';
+import { Field } from './Fields';
+import type { StepProps } from './PropertySteps';
+import styles from './StepOne.module.css';
+const LocationPicker = dynamic(() => import('./LocationPicker'), {
+  ssr: false,
+  loading: () => <p>Đang mở bản đồ…</p>,
+});
+const key = (province: string, ward: string, address: string) =>
+  JSON.stringify([province, ward, address.trim()]);
+const regionKey = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/đ/g, 'd')
+    .replace(/^(thanh pho|tinh|tp\.?)\s*/, '')
+    .replace(/[^a-z0-9]/g, '');
+export function LocationFields({ draft: d, update, errors }: StepProps) {
+  const [provinces, setProvinces] = useState<AdministrativeUnit[]>([]);
+  const [wards, setWards] = useState<{ provinceCode: string; items: AdministrativeUnit[] }>({
+    provinceCode: '',
+    items: [],
+  });
+  const [catalogError, setCatalogError] = useState('');
+  const [retry, setRetry] = useState(0);
+  const [status, setStatus] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [locationError, setLocationError] = useState('');
+  const hasInitialPin = Number.isFinite(d.latitude) && Number.isFinite(d.longitude);
+  const [resolved, setResolved] = useState(() =>
+    hasInitialPin
+      ? JSON.stringify([key(d.province, d.ward, d.address), d.latitude, d.longitude])
+      : '',
+  );
+  const [center, setCenter] = useState<{ latitude: number; longitude: number; zoom: number }>();
+  const request = useRef<AbortController | null>(null);
+  const revision = useRef(0);
+  const pendingTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const synced = useRef(hasInitialPin ? key(d.province, d.ward, d.address) : '');
+  const current = useRef({ d, update });
+  useEffect(() => {
+    current.current = { d, update };
+  });
+  const province = provinces.find((p) => regionKey(p.name) === regionKey(d.province));
+  const wardOptions = wards.provinceCode === province?.code ? wards.items : [];
+  const selectedWard = wardOptions.find((w) => w.name === d.ward);
+  const addressKey = key(d.province, d.ward, d.address);
+  const signature = JSON.stringify([addressKey, d.latitude, d.longitude]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    ownerRequest<AdministrativeUnit[]>('/administrative-units', 'GET', undefined, controller.signal)
+      .then((r) => {
+        setProvinces(r.data || []);
+        setCatalogError('');
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setCatalogError(
+            error instanceof Error ? error.message : 'Không tải được danh mục tỉnh/thành.',
+          );
+      });
+    return () => controller.abort();
+  }, [retry]);
+  useEffect(() => {
+    if (!province) return;
+    const controller = new AbortController();
+    ownerRequest<AdministrativeUnit[]>(
+      `/administrative-units?provinceCode=${province.code}`,
+      'GET',
+      undefined,
+      controller.signal,
+    )
+      .then((r) => {
+        setWards({ provinceCode: province.code, items: r.data || [] });
+        setCatalogError('');
+      })
+      .catch((error) => {
+        if (!controller.signal.aborted)
+          setCatalogError(
+            error instanceof Error ? error.message : 'Không tải được danh mục phường/xã.',
+          );
+      });
+    return () => controller.abort();
+  }, [province, retry]);
+  useEffect(() => {
+    if (
+      d.locationConfirmed ||
+      !province ||
+      !selectedWard ||
+      d.address.trim().length < 5 ||
+      synced.current === addressKey
+    )
+      return;
+    const controller = new AbortController();
+    request.current?.abort();
+    request.current = controller;
+    const version = ++revision.current;
+    const timer = setTimeout(async () => {
+      setBusy(true);
+      setLocationError('');
+      setStatus('Đang tìm địa chỉ trên bản đồ…');
+      current.current.update('locationConfirmed', false);
+      try {
+        const params = new URLSearchParams({
+          mode: 'forward',
+          province: province.name,
+          ward: selectedWard.name,
+          address: d.address.trim(),
+        });
+        const response = await ownerRequest<ListingLocation>(
+          `/location?${params}`,
+          'GET',
+          undefined,
+          controller.signal,
+        );
+        if (controller.signal.aborted || version !== revision.current) return;
+        const result = response.data!;
+        current.current.update('latitude', result.latitude);
+        current.current.update('longitude', result.longitude);
+        setResolved(JSON.stringify([addressKey, result.latitude, result.longitude]));
+        setStatus(
+          result.precision === 'street'
+            ? 'Chỉ tìm thấy tên đường, chưa xác định được số nhà. Chỉnh ghim đúng căn trọ rồi xác nhận.'
+            : 'Đã tìm thấy vị trí gợi ý theo địa chỉ. Kiểm tra ghim đúng căn trọ rồi xác nhận.',
+        );
+      } catch (error) {
+        if (!controller.signal.aborted && version === revision.current) {
+          const latest = current.current.d;
+          const hasPin = Number.isFinite(latest.latitude) && Number.isFinite(latest.longitude);
+          setResolved(
+            hasPin ? JSON.stringify([addressKey, latest.latitude, latest.longitude]) : '',
+          );
+          setLocationError(
+            error instanceof Error ? error.message : 'Chưa tìm được địa chỉ trên bản đồ.',
+          );
+          setStatus(
+            hasPin
+              ? 'Chưa tìm được vị trí mới. Ghim vẫn ở vị trí cũ; kiểm tra và chỉnh ghim đúng căn trọ trước khi xác nhận.'
+              : 'Bạn có thể chạm bản đồ để chọn vị trí căn trọ. Địa chỉ chi tiết đã nhập được giữ nguyên.',
+          );
+        }
+      } finally {
+        if (!controller.signal.aborted && version === revision.current) setBusy(false);
+      }
+    }, 700);
+    pendingTimer.current = timer;
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [addressKey, province, selectedWard, d.address, d.locationConfirmed]);
+  useEffect(() => () => request.current?.abort(), []);
+  function invalidate() {
+    if (pendingTimer.current) clearTimeout(pendingTimer.current);
+    ++revision.current;
+    request.current?.abort();
+    synced.current = '';
+    setResolved('');
+    setBusy(false);
+    setLocationError('');
+    setStatus('');
+    update('locationConfirmed', false);
+  }
+  function choose(unit: AdministrativeUnit, level: 'province' | 'ward') {
+    if (
+      (level === 'province' && province?.code === unit.code) ||
+      (level === 'ward' && selectedWard?.code === unit.code)
+    )
+      return;
+    invalidate();
+    update('district', '');
+    update('latitude', undefined);
+    update('longitude', undefined);
+    if (level === 'province') {
+      update('province', unit.name);
+      update('ward', '');
+    } else update('ward', unit.name);
+    if (unit.latitude != null && unit.longitude != null)
+      setCenter({
+        latitude: unit.latitude,
+        longitude: unit.longitude,
+        zoom: level === 'province' ? 10 : 15,
+      });
+  }
+  async function pick(latitude: number, longitude: number) {
+    invalidate();
+    update('latitude', latitude);
+    update('longitude', longitude);
+    const version = revision.current;
+    const controller = new AbortController();
+    request.current = controller;
+    setBusy(true);
+    setStatus('Đang xác định tỉnh/thành và phường/xã tại ghim…');
+    try {
+      const response = await ownerRequest<ListingLocation>(
+        `/location?${new URLSearchParams({ mode: 'reverse', latitude: String(latitude), longitude: String(longitude) })}`,
+        'GET',
+        undefined,
+        controller.signal,
+      );
+      if (controller.signal.aborted || revision.current !== version) return;
+      const result = response.data!;
+      const nextKey = key(result.province, result.ward, current.current.d.address);
+      synced.current = nextKey;
+      update('province', result.province);
+      update('ward', result.ward);
+      update('district', '');
+      setResolved(JSON.stringify([nextKey, latitude, longitude]));
+      setStatus(
+        'Đã cập nhật tỉnh/thành và phường/xã theo ghim. Địa chỉ chi tiết được giữ nguyên; kiểm tra rồi xác nhận vị trí căn trọ.',
+      );
+    } catch (error) {
+      if (!controller.signal.aborted && version === revision.current) {
+        setLocationError(error instanceof Error ? error.message : 'Chưa xác minh được vị trí.');
+        setStatus('');
+      }
+    } finally {
+      if (!controller.signal.aborted && version === revision.current) setBusy(false);
+    }
+  }
+  async function confirm() {
+    if (busy || !selectedWard || !province || d.address.trim().length < 5 || resolved !== signature)
+      return;
+    const controller = new AbortController();
+    request.current?.abort();
+    request.current = controller;
+    const version = ++revision.current;
+    setBusy(true);
+    setLocationError('');
+    setStatus('Đang kiểm tra ghim thuộc tỉnh/thành và phường/xã đã chọn…');
+    try {
+      await ownerRequest<ListingLocation>(
+        `/location?${new URLSearchParams({ mode: 'verify', province: province.name, ward: selectedWard.name, address: d.address.trim(), latitude: String(d.latitude), longitude: String(d.longitude) })}`,
+        'GET',
+        undefined,
+        controller.signal,
+      );
+      if (controller.signal.aborted || version !== revision.current) return;
+      update('locationConfirmed', true);
+      setStatus('');
+    } catch (error) {
+      if (!controller.signal.aborted && version === revision.current) {
+        update('locationConfirmed', false);
+        setLocationError(
+          error instanceof Error
+            ? error.message
+            : 'Ghim chưa thuộc tỉnh/thành và phường/xã đã chọn.',
+        );
+        setStatus('');
+      }
+    } finally {
+      if (!controller.signal.aborted && version === revision.current) setBusy(false);
+    }
+  }
+  return (
+    <fieldset>
+      <legend>
+        Địa điểm <span className="text-error">*</span>
+      </legend>
+      <p className={styles.hint}>
+        Chọn địa chỉ hành chính mới. Tin công khai chỉ hiển thị phường/xã và tỉnh/thành.
+      </p>
+      <div className="mt-4 space-y-4">
+        <AddressSelect
+          label="Tỉnh/Thành phố"
+          value={province?.name || ''}
+          options={provinces}
+          onChange={(unit) => choose(unit, 'province')}
+          loading={!provinces.length && !catalogError}
+          error={
+            errors.province ||
+            (d.province && provinces.length && !province
+              ? 'Vui lòng chọn lại tỉnh/thành theo danh mục mới.'
+              : undefined)
+          }
+        />
+        <AddressSelect
+          label="Phường/Xã/Đặc khu"
+          value={selectedWard?.name || ''}
+          options={wardOptions}
+          onChange={(unit) => choose(unit, 'ward')}
+          disabled={!province}
+          loading={Boolean(province && wards.provinceCode !== province.code && !catalogError)}
+          error={
+            errors.ward ||
+            (d.ward && wardOptions.length && !selectedWard
+              ? 'Chọn lại phường/xã theo địa chỉ mới.'
+              : undefined)
+          }
+        />
+        {catalogError && (
+          <div>
+            <FieldError message={catalogError} />
+            <button
+              type="button"
+              className="text-link text-sm"
+              onClick={() => setRetry((v) => v + 1)}
+            >
+              Tải lại danh mục
+            </button>
+          </div>
+        )}
+        <p className="text-[12px] leading-[19px] text-muted">
+          Địa chỉ mới gồm tỉnh/thành và phường/xã/đặc khu, không còn cấp quận/huyện.
+        </p>
+        <div className={styles.addressField}>
+          <Field
+            label="Địa chỉ chi tiết"
+            required
+            error={errors.address}
+            leadingIcon={<MapPin size={15} />}
+            hintIcon={<LockKeyhole size={13} />}
+            hint="Số nhà, tên đường, hẻm hoặc thôn/ấp. Không hiển thị trong bản xem trước công khai."
+          >
+            <input
+              aria-label="Địa chỉ chi tiết"
+              autoComplete="street-address"
+              required
+              maxLength={250}
+              className={styles.locationInput}
+              value={d.address}
+              placeholder="Ví dụ: 96/12 Nguyễn Trãi"
+              onChange={(event) => {
+                invalidate();
+                update('address', event.target.value);
+              }}
+            />
+          </Field>
+        </div>
+      </div>
+      <div className="mt-5 space-y-3 rounded-xl border border-border p-4" aria-busy={busy}>
+        <p className="text-[14px] font-medium text-navy">
+          Vị trí căn nhà trên bản đồ <span className="text-error">*</span>
+        </p>
+        <p className="text-[12.5px] leading-[19px] text-muted">
+          Nhập hoặc sửa địa chỉ chi tiết để tìm vị trí gợi ý. Chạm bản đồ để chỉnh ghim đúng căn
+          trọ; tỉnh/thành và phường/xã sẽ cập nhật theo ghim, địa chỉ chi tiết được giữ nguyên.
+        </p>
+        <LocationPicker
+          latitude={d.latitude}
+          longitude={d.longitude}
+          center={center}
+          onPick={pick}
+        />
+        <button
+          type="button"
+          className="button-outline text-sm"
+          disabled={busy || !selectedWard || resolved !== signature || d.address.trim().length < 5}
+          onClick={() => void confirm()}
+        >
+          {busy && <RefreshCw size={15} className="animate-spin" />}Tôi xác nhận ghim đúng vị trí
+          căn trọ
+        </button>
+        <p className="text-[12.5px] leading-[19px] text-muted">
+          Xác nhận vị trí giúp tin đăng hiển thị đúng khu vực và người thuê dễ dàng tìm thấy căn trọ
+          của bạn.
+        </p>
+        {d.locationConfirmed && (
+          <p className="flex items-start gap-2 text-sm text-success">
+            <CheckCircle size={16} className="mt-0.5 shrink-0" />
+            Đã xác nhận vị trí: {d.latitude?.toFixed(6)}, {d.longitude?.toFixed(6)}
+          </p>
+        )}
+        <p role="status" aria-live="polite" className="text-[12.5px] leading-[19px] text-muted">
+          {status}
+        </p>
+        <FieldError message={locationError || errors.location} />
+      </div>
+    </fieldset>
+  );
+}

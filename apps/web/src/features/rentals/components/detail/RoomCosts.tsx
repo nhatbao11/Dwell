@@ -20,8 +20,8 @@ export function RoomCosts({ room }: { room: RentalListingDetail }) {
         </div>
         <CostBreakdown listing={room} includeDeposit />
       </div>
-      <div className="mt-4 grid gap-4 rounded-xl border border-border p-4 sm:grid-cols-[1fr_2fr] sm:gap-6 sm:p-5">
-        <div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-[5fr_7fr]">
+        <div className="rounded-xl border border-border p-4">
           <p className="text-label text-muted">Tiền cọc</p>
           <p className="mt-1 text-xl font-semibold tabular-nums text-navy">
             {formatMoney(room.depositAmount)}
@@ -30,9 +30,9 @@ export function RoomCosts({ room }: { room: RentalListingDetail }) {
             Khoản trả một lần, không cộng vào chi phí hằng tháng.
           </p>
         </div>
-        <div>
-          <h3 className="text-body font-medium text-ink">Điều kiện hoàn cọc</h3>
-          <p className="mt-2 text-label text-muted">
+        <div className="rounded-xl border border-border p-4">
+          <h3 className="text-label text-muted">Điều kiện hoàn cọc</h3>
+          <p className="mt-2 text-label text-ink">
             {room.depositReturnPolicy ?? 'Người đăng chưa cung cấp điều kiện hoàn cọc.'}
           </p>
           <p className="mt-2 text-caption text-muted">

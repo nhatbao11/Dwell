@@ -16,6 +16,10 @@ const compiled = transpileModule(source, {
   compilerOptions: { module: ModuleKind.ESNext, jsx: JsxEmit.ReactJSX },
 })
   .outputText.replace(
+    /from ['"]\.\.\/local-video-transcode['"]/g,
+    `from ${JSON.stringify(new URL('../src/features/landlord/local-video-transcode.ts', import.meta.url).href)}`,
+  )
+  .replace(
     /from ['"]\.\.\/video-validation['"]/g,
     `from ${JSON.stringify(new URL('../src/features/landlord/video-validation.ts', import.meta.url).href)}`,
   )

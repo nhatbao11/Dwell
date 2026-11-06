@@ -225,7 +225,14 @@ test("owner pages reuse shared media descriptions within one request and do not 
 test("reused media bypasses global budget work; new grants still check and reserve under the global lock", async () => {
   const previous = process.env.REDIS_URL;
   process.env.REDIS_URL = "redis://127.0.0.1:1";
-  let existing = { id: "asset", status: "PROCESSING" };
+  let existing = {
+    id: "asset",
+    status: "PROCESSING",
+    fingerprint: "a".repeat(64),
+    mime: "image/jpeg",
+    size: 1024,
+  };
+  let inserted = [];
   const calls = [];
   const tx = {
     async $queryRaw(query) {
@@ -240,16 +247,17 @@ test("reused media bypasses global budget work; new grants still check and reser
       calls.push("budget-lock");
     },
     mediaAsset: {
-      async findFirst() {
-        return existing;
+      async findMany({ where }) {
+        return where.id ? inserted : existing ? [existing] : [];
       },
       async aggregate() {
         calls.push("daily-quota");
         return { _count: { _all: 0 }, _sum: { size: 0 } };
       },
-      async create({ data }) {
+      async createMany({ data }) {
         calls.push("reserve");
-        return { ...data, id: "new", status: "PENDING" };
+        inserted = data.map((v) => ({ ...v, status: "PENDING" }));
+        return { count: data.length };
       },
     },
   };
@@ -337,7 +345,7 @@ test("MOV upload DTO accepts QuickTime and media grants classify it as video", a
   });
   assert.deepEqual(await validate(input), []);
   const service = new MediaService(
-    { $transaction: async () => ({ id: "mov", status: "PROCESSING" }) },
+    { $transaction: async () => [{ id: "mov", status: "PROCESSING" }] },
     { assertReady() {} },
     {},
   );

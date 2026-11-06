@@ -1,0 +1,85 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { test } from 'node:test';
+import {
+  createSourceFile,
+  ScriptTarget,
+  ScriptKind,
+  isJsxSelfClosingElement,
+  isJsxAttribute,
+  isStringLiteral,
+  isJsxExpression,
+  isArrayLiteralExpression,
+  forEachChild,
+  transpileModule,
+  ModuleKind,
+} from 'typescript';
+import { Check, CheckCircle, Package } from '../src/components/ui/icons.ts';
+
+const source = await readFile(
+  new URL('../src/features/rentals/config/amenities.ts', import.meta.url),
+  'utf8',
+);
+const compiled = transpileModule(source, {
+  compilerOptions: { module: ModuleKind.ESNext },
+}).outputText.replace(
+  /from ['"]@\/components\/ui\/icons['"]/g,
+  `from ${JSON.stringify(new URL('../src/components/ui/icons.ts', import.meta.url).href)}`,
+);
+const { getAmenity } = await import(
+  'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64')
+);
+
+test('every amenity and equipment option offered by the listing wizard has a specific icon', async () => {
+  const wizard = await readFile(
+    new URL('../src/features/landlord/wizard/PropertySteps.tsx', import.meta.url),
+    'utf8',
+  );
+  const tree = createSourceFile(
+    'PropertySteps.tsx',
+    wizard,
+    ScriptTarget.Latest,
+    true,
+    ScriptKind.TSX,
+  );
+  const options = [];
+  function visit(node) {
+    if (isJsxSelfClosingElement(node) && node.tagName.getText(tree) === 'Checks') {
+      const attributes = node.attributes.properties;
+      const label = attributes.find((a) => isJsxAttribute(a) && a.name.getText(tree) === 'label');
+      if (
+        label?.initializer &&
+        isStringLiteral(label.initializer) &&
+        ['Trang thiết bị hiện có', 'Tiện ích tại khu nhà'].includes(label.initializer.text)
+      ) {
+        const values = attributes.find(
+          (a) => isJsxAttribute(a) && a.name.getText(tree) === 'options',
+        );
+        assert.ok(
+          values?.initializer &&
+            isJsxExpression(values.initializer) &&
+            isArrayLiteralExpression(values.initializer.expression),
+        );
+        options.push(...values.initializer.expression.elements.map((element) => element.text));
+      }
+    }
+    forEachChild(node, visit);
+  }
+  visit(tree);
+  assert.ok(options.length >= 22, 'both wizard option groups are covered');
+  for (const name of options) {
+    const amenity = getAmenity(name);
+    assert.ok(amenity, `${name} is registered`);
+    assert.ok(amenity.icon, `${name} has an icon`);
+    assert.notEqual(amenity.icon, Check);
+    assert.notEqual(amenity.icon, CheckCircle);
+    assert.notEqual(amenity.icon, Package, `${name} must not use the generic fallback`);
+    assert.equal(amenity.label, name, 'preserves the posted label');
+  }
+});
+test('legacy amenity codes resolve to labels and inherited keys are never treated as icons', () => {
+  assert.equal(getAmenity('kitchen').label, 'Bếp nấu ăn riêng');
+  assert.equal(getAmenity('camera').label, 'Camera an ninh');
+  assert.equal(getAmenity('__proto__'), undefined);
+  assert.equal(getAmenity('constructor'), undefined);
+});

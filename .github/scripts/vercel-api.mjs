@@ -118,7 +118,7 @@ try {
           : process.env.API_REDIS_URL
             ? { MAIL_ENABLED: "true" }
             : {}),
-        ...Object.fromEntries(["MEDIA_ENABLED","MEDIA_STORAGE_BUDGET_BYTES","R2_ACCOUNT_ID","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY","R2_BUCKET","R2_PUBLIC_ORIGIN","MAPBOX_GEOCODING_TOKEN","MAPBOX_PERMANENT_GEOCODING"].filter(key=>process.env[`API_${key}`]).map(key=>[key,process.env[`API_${key}`]])),
+        ...Object.fromEntries(["MEDIA_ENABLED","MEDIA_STORAGE_BUDGET_BYTES","R2_ACCOUNT_ID","R2_ACCESS_KEY_ID","R2_SECRET_ACCESS_KEY","R2_BUCKET","R2_PUBLIC_ORIGIN","PHOTON_BASE_URL"].filter(key=>process.env[`API_${key}`]).map(key=>[key,process.env[`API_${key}`]])),
         PASSWORD_RESET_WEB_ORIGIN: webOrigin,
         ...(process.env.API_REDIS_URL
           ? { REDIS_URL: process.env.API_REDIS_URL }

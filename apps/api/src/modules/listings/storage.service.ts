@@ -3,6 +3,7 @@ import {
   S3Client,
   PutObjectCommand,
   GetObjectCommand,
+  HeadObjectCommand,
   DeleteObjectCommand,
   DeleteObjectsCommand,
 } from "@aws-sdk/client-s3";
@@ -54,6 +55,16 @@ export class StorageService {
   }
   publicUrl(key: string) {
     return this.config.publicUrl(key);
+  }
+  async verifyUpload(key: string, size: number, mime: string) {
+    const result = await this.connection().send(
+      new HeadObjectCommand({ Bucket: this.config.bucket, Key: key }),
+      { abortSignal: AbortSignal.timeout(10000) },
+    );
+    return (
+      result.ContentLength === size &&
+      result.ContentType?.split(";")[0] === mime
+    );
   }
   async download(key: string, expectedSize: number) {
     const result = await this.connection().send(

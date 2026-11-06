@@ -53,3 +53,7 @@ apps/api/src/generated/
 
 # Local PostgreSQL CA certificate path used by .env
 apps/api/.certs/
+
+# Generated, version-pinned browser video decoder assets
+apps/web/public/media-preview/
+apps/web/public/media-preview-worker.js

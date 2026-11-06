@@ -148,7 +148,7 @@ export async function SearchPageView({
               </SearchSort>
             </div>
             {result.listings.length ? (
-              <div className="grid gap-5 md:grid-cols-2">
+              <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
                 {result.listings.map((listing, index) => (
                   <RoomCard
                     key={listing.id}

@@ -10,8 +10,12 @@ import {
 } from 'react';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useSession } from '@/lib/auth-session';
+import type { RentalListing } from '@dwell/types';
+import { savedListingSnapshot } from '../../utils/saved-listing-snapshot';
+import { fixedMonthlyCost } from '../../utils/costs';
 import type { SavedListingItem, SavedSearchItem } from '../../types';
 interface SavedRoomRecord {
+  listing?: RentalListing;
   id: string;
   savedAt: string;
 }
@@ -23,7 +27,7 @@ interface SavedContext {
   catalog: SavedListingItem[];
   items: SavedListingItem[];
   searches: SavedSearchItem[];
-  saveRoom: (id: string, saved: boolean) => void;
+  saveRoom: (id: string, saved: boolean, listing?: RentalListing) => void;
   saveSearch: (href: string) => void;
   removeSearch: (id: string) => void;
   toggleSearchNotification: (id: string) => void;
@@ -52,9 +56,15 @@ function parse(raw: string, fallback: SavedData): SavedData {
     const d = JSON.parse(raw);
     if (!d || !Array.isArray(d.rooms) || !Array.isArray(d.searches)) return fallback;
     return {
-      rooms: d.rooms.filter(
-        (r: SavedRoomRecord) => r && typeof r.id === 'string' && typeof r.savedAt === 'string',
-      ),
+      rooms: d.rooms
+        .filter(
+          (r: SavedRoomRecord) => r && typeof r.id === 'string' && typeof r.savedAt === 'string',
+        )
+        .map((r: SavedRoomRecord) => ({
+          id: r.id,
+          savedAt: r.savedAt,
+          listing: savedListingSnapshot(r.listing),
+        })),
       searches: d.searches.filter(
         (s: SavedSearchItem) =>
           s &&
@@ -170,12 +180,22 @@ export function SavedDataProvider({
       });
     }
   }
-  function saveRoom(id: string, saved: boolean) {
+  function saveRoom(id: string, saved: boolean, listing?: RentalListing) {
     const current = parse(read(key), fallback);
     const rooms = current.rooms.filter((r) => r.id !== id);
-    if (saved && catalog.some((c) => c.id === id))
+    const snapshot = savedListingSnapshot(listing);
+    if (saved && !snapshot && !catalog.some((c) => c.id === id)) {
+      notify({
+        id: 'saved-data',
+        tone: 'warning',
+        message: 'Chưa tải đủ thông tin để lưu tin này.',
+      });
+      return;
+    }
+    if (saved)
       rooms.unshift({
         id,
+        ...(snapshot ? { listing: snapshot } : {}),
         savedAt: new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }).format(
           new Date(),
         ),
@@ -220,7 +240,19 @@ export function SavedDataProvider({
   }
   const items = data.rooms.flatMap((record) => {
     const item = catalog.find((c) => c.id === record.id);
-    return item ? [{ ...item, savedAt: record.savedAt }] : [];
+    if (item) return [{ ...item, savedAt: record.savedAt }];
+    return record.listing
+      ? [
+          {
+            id: record.id,
+            listing: record.listing,
+            imageUrl: record.listing.image.src,
+            savedAt: record.savedAt,
+            fixedCostMonthly: fixedMonthlyCost(record.listing),
+            costNote: record.listing.costNote,
+          },
+        ]
+      : [];
   });
   return (
     <Context.Provider

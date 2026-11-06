@@ -22,7 +22,7 @@ Cập nhật ngày 05/11/2026 theo phương án đã được chủ dự án duy
 | Media worker        | Đọc hàng đợi media, kiểm tra hash/nội dung, dùng sharp cho ảnh và ffmpeg/ffprobe cho video, ghi output lên R2 |
 | Mail worker         | Consumer riêng cho email; chạy mail worker không thay cho media worker                                        |
 | R2_BUCKET           | Một bucket public lưu nguồn tạm và bản tối ưu; duyệt tin không di chuyển file                                 |
-| Mapbox              | Geocoding địa chỉ thành tọa độ khi gửi duyệt, phục vụ PostGIS/tìm theo bán kính; phần này giữ nguyên          |
+| Photon              | Gợi ý tọa độ từ địa chỉ; xác nhận vị trí bằng ranh giới hành chính mới, không bắt số nhà/tên đường khớp Photon |
 
 Redis online không có nghĩa worker đã online. API và worker có thể chạy ở hai nơi nếu dùng cùng DB, REDIS_URL và cấu hình R2. Khi worker chạy local, dừng terminal hoặc tắt máy sẽ ngừng xử lý job mới. R2 chỉ lưu object, không chạy ffmpeg thay worker.
 
@@ -30,21 +30,25 @@ Redis online không có nghĩa worker đã online. API và worker có thể ch�
 
 ### 3.1. Chọn ảnh/video
 
-Chủ nhà đăng nhập LANDLORD, mở wizard và chọn file để xem trước trên thiết bị. Chọn ảnh/video, chuyển bước và bấm Lưu nháp không upload hoặc POST dữ liệu lên server. Nội dung form tự lưu vào localStorage sau một giây ngừng nhập; nút Lưu nháp lưu ngay trên thiết bị. Khóa nháp tách theo tài khoản và ID tin. File/blob không được nhét vào localStorage: ảnh/video chưa gửi chỉ tồn tại trong tab, cần chọn lại sau reload/đóng tab. Giao diện thông báo rõ giới hạn này; quota/storage lỗi không được báo lưu thành công. Không lưu token/password trong nháp.
+Chủ nhà đăng nhập LANDLORD, mở wizard và chọn file để xem trước trên thiết bị. Chọn ảnh/video, chuyển bước và bấm Lưu nháp không upload hoặc POST dữ liệu lên server. Không tự lưu hoặc tự khôi phục khi mở Đăng tin mới. Nút Lưu nháp hoặc Lưu nháp và thoát lưu nội dung vào localStorage với ID nháp riêng, tách theo tài khoản, kèm bước hiện tại. Nháp được liệt kê trong Tin đăng của bạn và chỉ khôi phục khi chọn Mở nháp. Thoát/chuyển trang có thay đổi hỏi Lưu nháp, Không lưu và thoát hoặc Ở lại; không lưu xóa riêng nháp đang mở. Đóng tab/reload dùng cảnh báo gốc của trình duyệt, không tự ghi nháp. Gửi thành công xóa nháp tương ứng và reset cả bảy bước, media, cover, ID/version và requestId; Đăng tin khác bắt đầu ở bước 1. Nháp sửa tin server lấy version mới từ API, không dùng version cũ trong localStorage. File/blob không được nhét vào localStorage: ảnh/video chưa gửi chỉ tồn tại trong tab, cần chọn lại sau reload/đóng tab. Giao diện thông báo rõ giới hạn này; quota/storage lỗi không được báo lưu thành công. Không lưu token/password trong nháp.
 
 ### 3.2. Chỉ upload và ghi server khi xác nhận gửi ở bước cuối
 
-Chỉ sau khi bấm Gửi tin ở bước cuối, Web gọi POST /api/v1/landlord/media với tên, MIME, kích thước và hash. API kiểm tra owner, giới hạn ảnh 10 MB/video 150 MB, quota ngày và ngân sách chung. Nếu tài khoản đã có cùng file đang xử lý hoặc READY trong luồng hiện tại, tái sử dụng asset thay vì upload lại; không tự dedup giữa tài khoản.
+Web mới dùng hai API ở bước cuối:
 
-Với file mới, API tạo media_assets PENDING, stagingKey ảnh mới dạng staging/v2/images/{ownerId}/{randomId}; video và grant cũ vẫn ở staging/v2/{ownerId}/{randomId}, grant sống một giờ và URL PUT sống năm phút. Ký URL là thao tác local của SDK, không gọi R2. URL ký khóa MIME/kích thước; browser upload trực tiếp vào R2, tối đa hai file đồng thời. File không đi qua API/Vercel.
+1. `POST /api/v1/landlord/listings/submissions`: gửi requestId ổn định, toàn bộ form, metadata các file (tên/MIME/size/SHA-256/slot) và tham chiếu READY tái sử dụng. API kiểm tra form, vị trí trước khi cấp link. Một transaction lưu Listing, snapshot ListingRevision `uploading` và đăng ký media theo lô; khóa quota/ngân sách một lần. Retry cùng requestId/nội dung trả đúng lần gửi cũ; key khác nội dung hoặc khác owner bị từ chối. Bản sửa không thay snapshot đã gửi.
+2. Browser PUT file trực tiếp R2, tối đa ba file cùng lúc, video bắt đầu sớm. Mỗi file là một PUT; nội dung không đi qua API/Vercel. URL khóa MIME/Content-Length, sống năm phút; cấp lại URL khi retry. File đã upload thành công trong editor không bị upload lại khi thử hoàn tất lần nữa.
+3. `POST /api/v1/landlord/listings/submissions/:requestId/complete`: server HEAD nguồn theo nhóm tối đa ba để xác nhận size/MIME; không tin riêng lời báo của client. Ghi trạng thái `processing` và ý định dispatch trong DB trước khi enqueue Redis. Trả 202 mà không chờ READY/FFmpeg. Nguồn đang xử lý được gia hạn tới 24 giờ.
 
-Upload xong, Web gọi POST /landlord/media/:id/complete. API kiểm tra owner/thời hạn và enqueue job theo asset ID vào Redis. Producer có timeout; worker chưa chạy thì API không tự xử lý ảnh/video thay worker. Ảnh mới vào dwell-media-images (hai job đồng thời); video và grant cũ vào dwell-media-validation (một job đồng thời). Đường dẫn staging quyết định queue ổn định, tránh chuyển cùng grant cũ sang hai queue. Một tiến trình worker chạy cả hai consumer; khi tăng số replica, mỗi replica thêm tối đa hai job ảnh và một job video. Giữ số replica phù hợp CPU/RAM và ngân sách.
+Với năm ảnh và một video mới: hai POST nghiệp vụ và sáu PUT; chưa tính OPTIONS CORS, xác thực, GET khi mở trang quản lý hoặc retry. Không còn polling media chặn thao tác gửi. Lưu nháp/chọn file vẫn chỉ local; phải giữ tab mở tới khi upload xong và nhận xác nhận. Sau đó có thể rời trang.
 
-Upload xong một file nhường slot cho file tiếp theo, không đợi READY; tối đa hai upload cùng lúc. Web theo dõi trạng thái theo lô tối đa 10 file/request, giãn nhịp 1,5–7,5 giây, tối đa năm phút và hủy chờ khi rời editor. Chờ tất cả READY rồi mới tạo/cập nhật listing trên server và POST submit để gửi duyệt. Backend vẫn kiểm tra owner/READY/ảnh trùng trước geocoding và trong transaction. Các REST endpoint lưu nháp server vẫn tồn tại cho client khác; nút Lưu nháp của Web chỉ dùng localStorage.
+Worker chạy hai queue ảnh/video như cũ. Sau mỗi job, coordinator chỉ chuyển đúng snapshot `processing` sang `pending` khi tất cả asset READY có output. Tệp không xử lý được chuyển `media_failed`, chủ nhà thấy lý do; admin không thấy các snapshot đang upload/xử lý/lỗi kỹ thuật. Update có điều kiện chống ghi đè quyết định admin. Cứ 15 giây worker khôi phục các intent đến hạn trong DB nếu enqueue/Redis từng lỗi; `media_check_at` chống một nhóm tin cũ chiếm hết lượt retry. Upload bỏ dở quá một giờ bị đánh dấu lỗi; xử lý quá 24 giờ cần gửi lại. Worker phải chạy để có dispatch phục hồi/finalization.
 
-Nếu submit thất bại sau khi listing đã tạo (ví dụ Mapbox lỗi), Web giữ ID/version server trong bộ nhớ và nháp local để lần thử lại cập nhật đúng tin, không chủ động tạo thêm tin mới. Khi thành công xóa nháp local. Worker chưa chạy thì bước gửi chờ xử lý; Lưu nháp local vẫn dùng được. Giữ tab mở khi gửi để tránh mất file đang chọn.
+Chọn ghim trên bản đồ là xác nhận chủ nhà, không phải xác minh thực địa. Tọa độ mặc định không tự lưu; đổi địa chỉ bỏ xác nhận ghim. Web dùng Leaflet/OpenStreetMap: người đăng tự nhập địa chỉ, chọn ghim và bấm xác nhận. Đổi ghim không xóa địa chỉ; sửa địa chỉ giữ ghim để kiểm tra nhưng bỏ xác nhận. Backend bắt buộc tọa độ hợp lệ đã xác nhận, thiếu thì trả LOCATION_REQUIRED trước mọi upload; không gọi Photon khi xác nhận hoặc gửi tin. Không lấy tâm quận/phường thay vị trí căn trọ. DB vẫn lưu latitude/longitude và geometry PostGIS.
 
-MOV dùng MIME chuẩn video/quicktime; Web chuẩn hóa cả trường hợp trình duyệt để MIME trống cho file .mov. Khi chọn MP4/MOV, Web giữ File trong tab, tạo URL.createObjectURL(file) và gắn ngay vào trình phát local có controls/playsInline; chỉ phát khi người dùng bấm Play, không cần upload. Không chờ một trình phát ẩn đọc metadata trước: chính trình phát hiển thị nhận loadedmetadata để kiểm tra thời lượng/kích thước. URL tạm được thu hồi khi dọn phiên chỉnh sửa. Nếu chưa đọc được metadata vẫn hiện nút phát; lỗi đọc thông tin không đồng nghĩa lỗi phát. Lỗi phát thật được thông báo cạnh trình phát. Metadata đọc được vẫn phải đạt thời lượng/HD; thiếu metadata thì worker kiểm tra khi gửi. Worker kiểm tra magic bytes/MIME, codec và kích thước thật; đầu ra luôn MP4 H.264/AAC.
+Dashboard chủ nhà chỉ làm mới danh sách mỗi 15 giây khi đang mở trang Tin đăng, có tin processing và tab hiển thị; không hỏi từng media. Các endpoint legacy tạo media/lưu/submit đồng bộ vẫn có cho client cũ, Web mới không dùng chúng trong thao tác gửi.
+
+MOV dùng MIME chuẩn video/quicktime; Web chuẩn hóa cả trường hợp trình duyệt để MIME trống cho file .mov. Khi chọn MP4/MOV, Web giữ File trong tab, tạo URL.createObjectURL(file) và gắn ngay vào trình phát local có controls/playsInline; chỉ phát khi người dùng bấm Play, không cần upload. Không chờ một trình phát ẩn đọc metadata trước: chính trình phát hiển thị nhận loadedmetadata để kiểm tra thời lượng/kích thước. URL tạm được thu hồi khi dọn phiên chỉnh sửa. Nếu trình duyệt báo lỗi hoặc chỉ đọc được âm thanh/thời lượng nhưng videoWidth/videoHeight bằng 0 (HEVC trên Chrome Ubuntu), Web tự tạo bản preview MP4 H.264/AAC trong Web Worker trên thiết bị, không yêu cầu thao tác chuyển đổi. Có trạng thái chờ/tiến độ; không tự phát khi hoàn thành. Preview cạnh tối đa 640 px/24fps, tối đa 61 giây; file gốc không bị thay và chỉ upload ở bước cuối. Kiểm tra HD/thời lượng dựa trên metadata file gốc từ ffprobe, không dựa trên preview thu nhỏ. Core FFmpeg đơn luồng 0.12.10 (~31 MiB WASM) phục vụ cùng origin, chỉ tải khi cần và cache theo phiên bản; không yêu cầu SharedArrayBuffer hoặc gọi CDN bên thứ ba. WORKERFS đọc lát File thay vì chép toàn bộ nguồn vào RAM của WASM. Preview đã xong được tái sử dụng theo File trong tab; thay/xóa video, rời bước hoặc hết 180 giây thì hủy worker, thu hồi URL tạm. Tệp hỏng hoặc thiết bị thiếu tài nguyên có thông báo rõ, vẫn giữ file gốc. Metadata đọc được vẫn phải đạt thời lượng/HD; worker server kiểm tra lại khi gửi. Worker kiểm tra magic bytes/MIME, codec và kích thước thật; đầu ra luôn MP4 H.264/AAC.
 
 ### 3.3. Worker xử lý một lần
 
@@ -56,11 +60,11 @@ Mỗi video hợp lệ trong luồng thành công thông thường có một sou
 
 ### 3.4. Lưu bản nháp
 
-Web poll trạng thái từ DB qua API, tăng dần khoảng chờ đến năm giây; không poll R2 HEAD/LIST. Khi các file đã chọn READY, Web gửi draft, media refs và ảnh bìa tới API tạo/cập nhật listing. Backend kiểm tra owner và version để tránh hai tab ghi đè nhau. Nháp được phép thiếu trường; reload đọc lại dữ liệu/media từ API.
+Lưu nháp trên Web chỉ lưu nội dung localStorage, không upload hoặc gọi API ghi DB. Khi xác nhận gửi bước cuối, prepare mới lưu Listing và snapshot đang upload. Server có endpoint lưu nháp cho client legacy; sửa draft không thay snapshot bất biến hoặc nội dung public.
 
 ### 3.5. Gửi duyệt
 
-Backend kiểm tra đủ dữ liệu bắt buộc, năm góc ảnh khác nhau và video READY. Mapbox xác định tọa độ từ địa chỉ. API tạo revision snapshot bất biến có status pending, tăng version bản nháp; chưa trừ lượt. Sửa nháp không sửa snapshot đã gửi hoặc nội dung đang công khai.
+Luồng batch tạo snapshot bất biến ở bước prepare, trạng thái uploading rồi processing. Coordinator xác nhận tất cả media READY mới chuyển pending; vị trí được xác định trước upload. Chưa trừ lượt. Endpoint submit legacy vẫn kiểm tra READY đồng bộ. Sửa nháp không sửa snapshot đã gửi hoặc nội dung đang công khai.
 
 ### 3.6. Admin quyết định
 
@@ -99,8 +103,8 @@ WEB_ORIGINS=http://localhost:3100
 REDIS_URL=<URL-Redis-dang-dung>
 FFMPEG_PATH=ffmpeg
 FFPROBE_PATH=ffprobe
-MAPBOX_GEOCODING_TOKEN=<geocoding-token>
-MAPBOX_PERMANENT_GEOCODING=true
+# Photon không cần API key; dùng instance riêng khi tăng tải.
+PHOTON_BASE_URL=https://photon.komoot.io
 ```
 
 Nếu đã tạo hai bucket, có thể đặt R2_BUCKET bằng tên bucket public hiện có và giữ origin tương ứng; không cần tạo thêm bucket chỉ để đổi tên. Không tự xóa bucket private hoặc chuyển dữ liệu cũ.
@@ -150,7 +154,7 @@ Kiểm tra API health tại localhost:4000/api/v1/health, Swagger tại /api/doc
 
 Test theo thứ tự: điền form, chọn năm góc ảnh khác nhau và video HD 720p trở lên dài 30–60 giây; kiểm tra Network chưa có POST upload/listing khi chọn file hoặc Lưu nháp; nháp chỉ ở localStorage; bấm Gửi tin ở bước cuối để upload, xử lý và gửi duyệt; admin duyệt đủ sáu nhóm; chủ nhà công khai; kiểm tra tin public; sửa/duyệt/áp dụng lại; ẩn/hiện. Quan sát key media không đổi, không có COPY/DELETE output khi duyệt/publish và lượt không giảm khi sửa trong kỳ.
 
-Mapbox là provider geocoding hiện tại. submit kiểm tra sơ bộ pending/media READY/ảnh trùng trước khi gọi dịch vụ, rồi kiểm tra lại dưới khóa transaction; không giữ khóa DB trong lúc chờ Mapbox. Cần tài khoản/token được dùng kết quả Permanent để lưu tọa độ. Chưa cấu hình thì vẫn lưu nháp/upload nhưng gửi duyệt báo chưa cấu hình vị trí. Xem [Mapbox Geocoding](https://docs.mapbox.com/api/search/geocoding/).
+Luồng batch yêu cầu địa chỉ chi tiết do chủ nhà cung cấp, tọa độ và xác nhận ghim trước upload; backend kiểm tra ghim thuộc tỉnh/phường đã chọn bằng ranh giới hành chính mới, không xác minh số nhà/tên đường với Photon. Endpoint `/location` hỗ trợ `forward`, `reverse` và `verify`; `/administrative-units` cung cấp danh mục tỉnh/thành và phường/xã. Sửa địa chỉ chi tiết tự tìm lại ghim gợi ý; chọn ghim chỉ cập nhật tỉnh/phường, không ghi đè địa chỉ chi tiết. Chọn ghim và xác nhận không gọi Photon: reverse chỉ xác định khu vực, trả address rỗng và precision `area`. Verify cũng trả precision `area` để chỉ rõ kiểm tra ranh giới, không chứng thực địa chỉ. Không cần API key. Cache/gộp request và giãn cách 1 giây trong mỗi API process để hạn chế tải lên server Photon demo; triển khai lớn dùng instance riêng.
 
 ## 7. Dữ liệu cũ và giới hạn
 
@@ -178,6 +182,6 @@ Nháp, submit, admin, publish là REST API độc lập dùng chung Web/Mobile. 
 
 HTTP/PostGIS test dùng DB riêng cho ownership, whitelist DTO, version, snapshot, checklist, publish/retry/concurrency, quota, ẩn/hiện và hết hạn. Test mới xác nhận publish/update/renew không COPY/PUT/DELETE media, lỗi PUT output giữ nguồn để retry, lỗi xóa nguồn được cleanup thử lại, file READY có URL trực tiếp trước duyệt và legacy upload không bị động tới. Storage mock dùng cùng một bucket cho GET/PUT/DELETE và kiểm tra Cache-Control.
 
-Test ảnh decode/nén thật bằng sharp. RUN_MEDIA_VIDEO_TESTS=1 node --test tests/media-video.test.mjs chạy ffmpeg thật cho video ngang/dọc/HEVC/rotation; kiểm tra key output cuối cùng và retry READY không đọc/ghi lại. Storage/network R2 được mock: các test này không chứng minh credentials, CORS, CDN hoặc upload Cloudflare thực tế. Chưa deploy hoặc tự migrate DB chính từ lần sửa này.
+Test ảnh decode/nén thật bằng sharp. RUN_MEDIA_VIDEO_TESTS=1 node --test tests/media-video.test.mjs chạy ffmpeg thật cho video ngang/dọc/HEVC/rotation; kiểm tra key output cuối cùng và retry READY không đọc/ghi lại. Storage/network R2 được mock: các test này không chứng minh credentials, CORS, CDN hoặc upload Cloudflare thực tế. Chưa push/deploy. Migration cộng thêm submission_hash/media_check_at và index đã được áp dụng trên DB cấu hình local sau khi kiểm thử bằng DB tạm; không xóa dữ liệu.
 
 Bản Word cùng nội dung: [08-landlord-listings.docx](08-landlord-listings.docx). Sinh lại bằng docs/scripts/build-landlord-docx.py trong môi trường Python có python-docx. Markdown là nguồn nội dung để hai bản không lệch nhau.

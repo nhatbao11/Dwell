@@ -1,12 +1,23 @@
 'use client';
 
-import { Alert } from '@/components/ui/Alert';
+import { DialogSurface } from '@/components/ui/DialogSurface';
+import styles from './MediaStep.module.css';
 
 import { FieldError } from '@/components/ui/FieldError';
-import { useId, useState } from 'react';
-import { Upload, ImagePlus, Trash2 } from '@/components/ui/icons';
+import { useId, useState, type Dispatch, type SetStateAction } from 'react';
+import {
+  Upload,
+  ImagePlus,
+  Trash2,
+  Plus,
+  Check,
+  Maximize2,
+  RefreshCw,
+  GripVertical,
+  ChevronDown,
+  X,
+} from '@/components/ui/icons';
 import { LocalVideoPreview } from './LocalVideoPreview';
-import { FormSection } from './Fields';
 import { PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
 import type { StepProps } from './PropertySteps';
 import { createLocalVideo } from '../video-validation';
@@ -49,9 +60,11 @@ export function MediaStep({
   cover,
   setCover,
   trackUrl,
+  active = true,
 }: StepProps & {
+  active?: boolean;
   photos: (LocalPhoto | null)[];
-  setPhotos: (p: (LocalPhoto | null)[]) => void;
+  setPhotos: Dispatch<SetStateAction<(LocalPhoto | null)[]>>;
   extras: LocalPhoto[];
   setExtras: (p: LocalPhoto[]) => void;
   video: LocalVideo | null;
@@ -61,11 +74,15 @@ export function MediaStep({
   trackUrl: (url: string) => void;
 }) {
   const [feedback, setFeedback] = useState('');
+  const [feedbackError, setFeedbackError] = useState(false);
   const [busy, setBusy] = useState(false);
   const id = useId();
+  const [dragging, setDragging] = useState<number | null>(null);
+  const [expanded, setExpanded] = useState<{ src: string; name: string } | null>(null);
   async function photo(file: File | undefined, index: number) {
     if (!file) return;
     setBusy(true);
+    setFeedbackError(false);
     try {
       const p = await readPhoto(file);
       if (photos.some((old, i) => i !== index && old?.fingerprint === p.fingerprint)) {
@@ -73,9 +90,11 @@ export function MediaStep({
         throw new Error('Ảnh này đã dùng cho góc chụp khác. Chọn ảnh riêng cho từng góc.');
       }
       trackUrl(p.src);
-      setPhotos(photos.map((old, i) => (i === index ? p : old)));
+      if (!photos[cover]) setCover(index);
+      setPhotos((current) => current.map((old, i) => (i === index ? p : old)));
       setFeedback('Đã chọn ảnh trên thiết bị. Chưa tải lên máy chủ.');
     } catch (error) {
+      setFeedbackError(true);
       setFeedback((error as Error).message);
     } finally {
       setBusy(false);
@@ -84,6 +103,7 @@ export function MediaStep({
   async function addExtras(files: FileList | null) {
     if (!files) return;
     setBusy(true);
+    setFeedbackError(false);
     const next = [...extras];
     try {
       for (const file of Array.from(files)) {
@@ -94,6 +114,7 @@ export function MediaStep({
       }
       setFeedback('Ảnh bổ sung đã sẵn sàng trong bản xem trước.');
     } catch (error) {
+      setFeedbackError(true);
       setFeedback((error as Error).message);
     } finally {
       setExtras(next);
@@ -103,6 +124,7 @@ export function MediaStep({
   function addVideo(file: File | undefined) {
     if (!file) return;
     setBusy(true);
+    setFeedbackError(false);
     try {
       const v = createLocalVideo(file);
       trackUrl(v.src);
@@ -113,228 +135,465 @@ export function MediaStep({
           : 'Đã chọn video trên thiết bị. Bấm nút phát để xem; hệ thống sẽ kiểm tra khi gửi tin.',
       );
     } catch (error) {
+      setFeedbackError(true);
       setFeedback((error as Error).message);
     } finally {
       setBusy(false);
     }
   }
+  const selectedCount = photos.filter(Boolean).length;
+  const mediaHasInput =
+    selectedCount > 0 || extras.length > 0 || Boolean(video) || draft.mediaConsent;
+  const duration = video?.seconds
+    ? `${Math.floor(video.seconds / 60)
+        .toString()
+        .padStart(2, '0')}:${Math.round(video.seconds % 60)
+        .toString()
+        .padStart(2, '0')}`
+    : '';
+  function moveExtra(from: number, to: number) {
+    if (from === to || from < 0 || to < 0 || from >= extras.length || to >= extras.length) return;
+    const list = [...extras];
+    const [item] = list.splice(from, 1);
+    list.splice(to, 0, item);
+    setExtras(list);
+  }
+  const extraInput = (label: string) => (
+    <label className={styles.addExtras}>
+      <Plus size={20} />
+      <strong>{label}</strong>
+      <span>Tối đa 20 ảnh mỗi tin</span>
+      <input
+        type="file"
+        multiple
+        accept="image/jpeg,image/png,image/webp"
+        disabled={busy || extras.length >= 20}
+        aria-label={label}
+        className="sr-only"
+        onChange={(event) => {
+          void addExtras(event.target.files);
+          event.target.value = '';
+        }}
+      />
+    </label>
+  );
   return (
-    <div className="space-y-8">
-      <p className="rounded-lg bg-surface p-3 text-sm text-muted">
-        Ảnh/video chỉ tải lên khi bấm Gửi tin ở bước cuối. Lưu nháp giữ nội dung trên thiết bị; tải
-        lại trang cần chọn lại ảnh/video chưa gửi.
-      </p>
+    <div className={styles.media}>
       {feedback && (
-        <Alert tone="warning" className="mt-3">
+        <p
+          role={feedbackError ? 'alert' : 'status'}
+          className={feedbackError ? styles.feedback : 'sr-only'}
+        >
           {feedback}
-        </Alert>
-      )}
-      <FormSection
-        title="Hình ảnh thực tế của căn nhà"
-        hint={`${photos.filter(Boolean).length}/5 góc chụp`}
-      >
-        <p className="text-sm text-muted">
-          Mỗi góc cần một ảnh riêng, chụp trực tiếp tại căn nhà. JPG, PNG, WebP; tối thiểu 1280 ×
-          720 px, tối đa 10 MB/ảnh.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {PHOTO_LABELS.map((label, i) => (
-            <div key={label} className="overflow-hidden rounded-xl border border-border bg-white">
-              {photos[i] ? (
-                <div className="relative aspect-video bg-surface">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={photos[i]!.src} alt={label} className="h-full w-full object-cover" />
-                </div>
-              ) : (
-                <div className="flex aspect-video items-center justify-center bg-surface/50 text-muted">
-                  <ImagePlus size={28} />
-                </div>
-              )}
-              <div className="space-y-2 p-3">
-                <h3 className="text-sm font-medium text-navy">
-                  {i + 1} · {label}
-                </h3>
-                {photos[i] && (
-                  <p className="text-caption text-muted">
-                    {photos[i]!.width
-                      ? `${photos[i]!.width} × ${photos[i]!.height} · ${(photos[i]!.size / 1024 / 1024).toFixed(1)} MB`
-                      : 'Ảnh đã lưu trong tin đăng'}
-                  </p>
-                )}
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="button-outline cursor-pointer text-sm">
-                    <Upload size={14} />
-                    {photos[i] ? 'Thay ảnh' : 'Chọn ảnh'}
-                    <input
-                      aria-label={`Ảnh ${label}`}
-                      disabled={busy}
-                      type="file"
-                      accept="image/jpeg,image/png,image/webp"
-                      className="sr-only"
-                      onChange={(e) => {
-                        void photo(e.target.files?.[0], i);
-                        e.target.value = '';
-                      }}
-                    />
-                  </label>
-                  {photos[i] && (
-                    <>
-                      <button
-                        type="button"
-                        aria-label={`Xóa ảnh ${label}`}
-                        className="icon-button text-error"
-                        onClick={() => {
-                          setPhotos(photos.map((p, n) => (n === i ? null : p)));
-                          if (cover === i) setCover(0);
-                        }}
-                      >
-                        <Trash2 size={15} />
-                      </button>
-                      <label className="flex min-h-11 cursor-pointer items-center gap-2 text-caption text-navy">
+      )}
+      <section className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <h2>
+            Hình ảnh thực tế của căn nhà <span className="text-error">*</span>
+          </h2>
+          <span>
+            Đã chọn <strong>{selectedCount}/5</strong> ảnh bắt buộc
+          </span>
+        </div>
+        <p className={styles.hint}>
+          Mỗi góc chụp cần một ảnh riêng, chụp trực tiếp tại căn nhà. Ảnh bổ sung không thay thế
+          được năm góc bắt buộc.
+        </p>
+        <div className={styles.photoGrid}>
+          {PHOTO_LABELS.map((label, index) => {
+            const item = photos[index];
+            const upload = (
+              <label className={styles.smallButton}>
+                <Upload size={13} />
+                {item ? 'Thay ảnh' : 'Tải ảnh lên'}
+                <input
+                  aria-label={`Ảnh ${label}`}
+                  disabled={busy}
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  className="sr-only"
+                  onChange={(event) => {
+                    void photo(event.target.files?.[0], index);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+            );
+            return (
+              <div key={label} className={`${styles.photoSlot} ${!item ? styles.emptySlot : ''}`}>
+                {item ? (
+                  <>
+                    <div className={styles.imageArea}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={item.src} alt={label} />
+                      {cover === index && <span className={styles.coverBadge}>Ảnh đại diện</span>}
+                      <div className={styles.photoActions}>
+                        <button
+                          type="button"
+                          aria-label={`Xem ảnh ${label}`}
+                          onClick={() => setExpanded({ src: item.src, name: label })}
+                        >
+                          <Maximize2 size={14} />
+                        </button>
+                        {upload}
+                        <button
+                          type="button"
+                          aria-label={`Xóa ảnh ${label}`}
+                          onClick={() => {
+                            const next = photos.map((p, i) => (i === index ? null : p));
+                            setPhotos(next);
+                            if (cover === index) setCover(Math.max(0, next.findIndex(Boolean)));
+                          }}
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    </div>
+                    <div className={styles.photoFooter}>
+                      <div>
+                        <h3>
+                          {index + 1} · {label}
+                        </h3>
+                        <p>
+                          {item.width
+                            ? `${item.width} × ${item.height} · ${(item.size / 1024 / 1024).toFixed(1)} MB`
+                            : 'Ảnh đã lưu trong tin đăng'}
+                        </p>
+                      </div>
+                      <Check size={15} />
+                    </div>
+                    <label className={styles.coverChoice}>
+                      <input
+                        type="radio"
+                        name={`${id}-cover`}
+                        checked={cover === index}
+                        onChange={() => setCover(index)}
+                      />
+                      Đặt làm ảnh đại diện
+                    </label>
+                  </>
+                ) : (
+                  <div className={styles.emptyContent}>
+                    <div>
+                      <ImagePlus size={22} />
+                      <span>
+                        <h3>
+                          {index + 1} · {label}
+                        </h3>
+                        <p>
+                          {index === 3
+                            ? 'Chụp bếp, giặt phơi hoặc tiện ích sinh hoạt thực tế.'
+                            : 'Chụp trực tiếp, rõ nét và đủ sáng.'}
+                        </p>
+                      </span>
+                    </div>
+                    {index === 3 && (
+                      <label className={styles.noKitchen}>
                         <input
-                          type="radio"
-                          name={`${id}-cover`}
-                          checked={cover === i}
-                          onChange={() => setCover(i)}
-                          className="accent-navy"
+                          type="checkbox"
+                          checked={draft.kitchen === 'Không có'}
+                          onChange={(event) =>
+                            update('kitchen', event.target.checked ? 'Không có' : 'Riêng')
+                          }
                         />
-                        Ảnh bìa
+                        Căn nhà không có bếp
                       </label>
-                    </>
-                  )}
+                    )}
+                    <div>
+                      {upload}
+                      <span>Chưa có ảnh</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
+          {extraInput('Thêm ảnh bổ sung')}
+        </div>
+        {(errors.photos || (mediaHasInput && selectedCount < 5)) && (
+          <FieldError
+            message={
+              errors.photos ||
+              `Vui lòng bổ sung đủ 5 góc chụp bắt buộc. Còn thiếu ${5 - selectedCount} ảnh.`
+            }
+          />
+        )}
+        <div className={styles.extrasSection}>
+          <div className={styles.extrasHeading}>
+            <h3>Hình ảnh bổ sung (không bắt buộc)</h3>
+            <span>{extras.length}/20 ảnh</span>
+          </div>
+          <p className={styles.hint}>
+            Ban công, cửa sổ, nội thất, bãi xe hoặc khu vực khác. Kéo để sắp xếp thứ tự hiển thị.
+          </p>
+          <div className={styles.extrasGrid}>
+            {extras.map((item, index) => (
+              <div
+                key={item.src}
+                draggable
+                onDragStart={() => setDragging(index)}
+                onDragEnd={() => setDragging(null)}
+                onDragOver={(event) => event.preventDefault()}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  if (dragging !== null) moveExtra(dragging, index);
+                  setDragging(null);
+                }}
+              >
+                <button
+                  type="button"
+                  className={styles.extraImage}
+                  aria-label={`Xem ảnh bổ sung ${index + 1}`}
+                  onClick={() => setExpanded({ src: item.src, name: item.name })}
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={item.src} alt={`Ảnh bổ sung ${index + 1}`} />
+                  <GripVertical size={15} />
+                </button>
+                <div className={styles.extraCaption}>
+                  <span title={item.name}>{item.name}</span>
+                  <button
+                    type="button"
+                    aria-label={`Xóa ảnh bổ sung ${index + 1}`}
+                    onClick={() => setExtras(extras.filter((_, i) => i !== index))}
+                  >
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+                <div className={styles.reorder}>
+                  <button
+                    type="button"
+                    disabled={index === 0}
+                    aria-label={`Đưa ảnh ${index + 1} lên trước`}
+                    onClick={() => moveExtra(index, index - 1)}
+                  >
+                    ←
+                  </button>
+                  <button
+                    type="button"
+                    disabled={index === extras.length - 1}
+                    aria-label={`Đưa ảnh ${index + 1} ra sau`}
+                    onClick={() => moveExtra(index, index + 1)}
+                  >
+                    →
+                  </button>
                 </div>
               </div>
-            </div>
-          ))}
+            ))}
+            {extraInput('Thêm ảnh')}
+          </div>
         </div>
-        {errors.photos && <FieldError message={errors.photos} />}
-      </FormSection>
-      <FormSection title="Hình ảnh bổ sung (không bắt buộc)" hint={`${extras.length}/20 ảnh`}>
-        <div className="flex flex-wrap gap-3">
-          {extras.map((p, i) => (
-            <div key={p.src} className="w-28">
+      </section>
+      <section className={styles.section}>
+        <div className={styles.sectionHeading}>
+          <h2>
+            Video tổng quan căn nhà <span className="text-error">*</span>
+          </h2>
+          <span>
+            {video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc · 30–60 giây'}
+          </span>
+        </div>
+        <p className={styles.hint}>
+          Một video quay thực tế, liên tục, từ 30 đến 60 giây. Video là yêu cầu riêng, không thay
+          thế bằng ảnh.
+        </p>
+        <div className={video ? styles.videoRow : styles.videoEmpty}>
+          {video && (
+            <div>
+              <LocalVideoPreview
+                key={video.src}
+                active={active}
+                src={video.src}
+                file={video.file}
+                onMetadata={(metadata) => {
+                  if (
+                    metadata.seconds !== video.seconds ||
+                    metadata.width !== video.width ||
+                    metadata.height !== video.height ||
+                    metadata.validationError !== video.validationError
+                  )
+                    setVideo({ ...video, ...metadata });
+                }}
+              />
+            </div>
+          )}
+          <div className={styles.videoDetails}>
+            {video && (
+              <>
+                <h3>{video.name}</h3>
+                <dl>
+                  <div>
+                    <dt>Định dạng</dt>
+                    <dd>{video.name.split('.').pop()?.toUpperCase() || 'Video'}</dd>
+                  </div>
+                  <div>
+                    <dt>Độ phân giải</dt>
+                    <dd>{video.width ? `${video.width} × ${video.height}` : 'Đang kiểm tra'}</dd>
+                  </div>
+                  <div>
+                    <dt>Dung lượng</dt>
+                    <dd>{(video.size / 1024 / 1024).toFixed(1)} MB / 150 MB</dd>
+                  </div>
+                  <div>
+                    <dt>Thời lượng</dt>
+                    <dd>
+                      {duration
+                        ? `${duration} · ${Math.round(video!.seconds)} giây`
+                        : 'Kiểm tra khi gửi tin'}
+                    </dd>
+                  </div>
+                </dl>
+              </>
+            )}
+            <div className={styles.videoActions}>
+              <label className={styles.smallButton}>
+                <RefreshCw size={14} />
+                {video ? 'Thay video' : 'Chọn video'}
+                <input
+                  type="file"
+                  aria-label="Video tổng quan"
+                  disabled={busy}
+                  accept="video/mp4,video/quicktime,.mp4,.mov"
+                  className="sr-only"
+                  onChange={(event) => {
+                    addVideo(event.target.files?.[0]);
+                    event.target.value = '';
+                  }}
+                />
+              </label>
+              {video && (
+                <button
+                  type="button"
+                  className={`${styles.smallButton} ${styles.deleteButton}`}
+                  onClick={() => setVideo(null)}
+                >
+                  <Trash2 size={14} />
+                  Xóa video
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+        <FieldError message={errors.video} />
+        <details className={styles.details} open>
+          <summary>
+            Hướng dẫn quay video 30 giây
+            <ChevronDown size={14} />
+          </summary>
+          <div className={styles.guide}>
+            <dl>
+              {[
+                ['0–5s', 'Từ cửa ra vào, thể hiện toàn cảnh'],
+                ['5–12s', 'Di chuyển chậm qua không gian chính'],
+                ['12–20s', 'Bếp, cửa sổ hoặc tiện ích'],
+                ['20–26s', 'Nhà vệ sinh'],
+                ['26–30s', 'Quay lại không gian chính'],
+              ].map(([time, text]) => (
+                <div key={time}>
+                  <dt>{time}</dt>
+                  <dd>{text}</dd>
+                </div>
+              ))}
+            </dl>
+            <ul>
+              <li>Quay liên tục, không cắt ghép</li>
+              <li>Không dùng bộ lọc làm sai hiện trạng</li>
+              <li>Không chèn logo, số điện thoại, đường dẫn</li>
+              <li>Đủ sáng để quan sát rõ</li>
+              <li>Không quay người khác khi chưa được phép</li>
+            </ul>
+          </div>
+          <p className={styles.detailFooter}>
+            Bố cục căn nhà khác hướng dẫn thì được đổi thứ tự quay, miễn thể hiện đủ các khu vực
+            thực tế.
+          </p>
+        </details>
+      </section>
+      <section className={styles.section}>
+        <details className={styles.details} open>
+          <summary>
+            Tiêu chuẩn hình ảnh và video
+            <ChevronDown size={14} />
+          </summary>
+          <div className={styles.guide}>
+            <div>
+              <h3>Hình ảnh</h3>
+              <ul>
+                <li>JPG, JPEG, PNG hoặc WebP</li>
+                <li>Tối thiểu 1280 × 720 px, tối đa 10 MB/ảnh</li>
+                <li>Chấp nhận ảnh ngang hoặc dọc đủ độ phân giải</li>
+                <li>Rõ nét, đủ sáng, đúng hiện trạng</li>
+              </ul>
+            </div>
+            <div>
+              <h3>Không được dùng</h3>
+              <ul>
+                <li>Ảnh minh họa hoặc ảnh của bất động sản khác</li>
+                <li>Số điện thoại, watermark quảng cáo, đường dẫn</li>
+                <li>Ảnh do AI tạo hoặc chỉnh sửa làm sai lệch căn nhà</li>
+                <li>Video quảng cáo, video không quay tại căn nhà</li>
+              </ul>
+            </div>
+          </div>
+          <p className={styles.detailFooter}>
+            Chỉnh sáng, cân bằng màu và cắt ảnh hợp lý được phép nếu không làm sai lệch hiện trạng.
+            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), 30–60 giây, tối đa 150 MB.
+          </p>
+        </details>
+      </section>
+      <div className={styles.consent}>
+        <label>
+          <input
+            type="checkbox"
+            checked={draft.mediaConsent}
+            onChange={(event) => update('mediaConsent', event.target.checked)}
+          />
+          <span>
+            Tôi xác nhận hình ảnh và video được ghi lại tại căn nhà đang cho thuê, phản ánh trung
+            thực hiện trạng và tôi có quyền sử dụng nội dung này.
+          </span>
+        </label>
+        <p>
+          DWELL có quyền yêu cầu bổ sung hoặc thay thế hình ảnh, video nếu nội dung không đáp ứng
+          tiêu chuẩn đăng tin.
+        </p>
+        <p>
+          Xác nhận này không phải nhãn “Đã xác minh thực tế”. DWELL chỉ gắn nhãn xác minh sau khi
+          kiểm duyệt.
+        </p>
+        <FieldError message={errors.mediaConsent} />
+        <p>
+          Ảnh/video mới chọn chỉ tải lên khi bấm Gửi tin ở bước cuối. Lưu nháp giữ nội dung trên
+          trình duyệt; tải lại trang cần chọn lại tệp chưa gửi.
+        </p>
+      </div>
+      <DialogSurface
+        open={active && Boolean(expanded)}
+        onClose={() => setExpanded(null)}
+        labelledBy={`${id}-expanded`}
+      >
+        <div className="p-4">
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <h2 id={`${id}-expanded`} className="font-medium text-navy">
+              {expanded?.name}
+            </h2>
+            <button type="button" aria-label="Đóng xem ảnh" onClick={() => setExpanded(null)}>
+              <X size={20} />
+            </button>
+          </div>
+          {expanded && (
+            <>
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={p.src}
-                alt={`Ảnh bổ sung ${i + 1}`}
-                className="aspect-video w-full rounded-lg object-cover"
+                src={expanded.src}
+                alt={expanded.name}
+                className="max-h-[80vh] w-full object-contain"
               />
-              <div className="flex flex-wrap">
-                <button
-                  type="button"
-                  disabled={i === 0}
-                  className="min-h-11 px-1 text-sm disabled:opacity-40"
-                  aria-label={`Đưa ảnh ${i + 1} lên trước`}
-                  onClick={() => {
-                    const list = [...extras];
-                    [list[i - 1], list[i]] = [list[i], list[i - 1]];
-                    setExtras(list);
-                  }}
-                >
-                  ←
-                </button>
-                <button
-                  type="button"
-                  className="min-h-11 px-2 text-caption text-error"
-                  onClick={() => setExtras(extras.filter((_, n) => i !== n))}
-                >
-                  Xóa
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-        <label className="button-outline w-fit cursor-pointer">
-          <ImagePlus size={17} />
-          Thêm ảnh bổ sung
-          <input
-            type="file"
-            multiple
-            accept="image/jpeg,image/png,image/webp"
-            disabled={busy || extras.length >= 20}
-            aria-label="Thêm ảnh bổ sung"
-            className="sr-only"
-            onChange={(e) => {
-              void addExtras(e.target.files);
-              e.target.value = '';
-            }}
-          />
-        </label>
-      </FormSection>
-      <FormSection title="Video tổng quan căn nhà" hint="Bắt buộc · 30–60 giây">
-        {video && (
-          <>
-            <LocalVideoPreview
-              key={video.src}
-              src={video.src}
-              onMetadata={(metadata) => setVideo({ ...video, ...metadata })}
-            />
-            <p className="break-words text-sm text-navy">
-              {video.name} ·{' '}
-              {video.seconds ? `${Math.round(video.seconds)} giây` : 'Kiểm tra thời lượng khi gửi'}{' '}
-              · {(video.size / 1024 / 1024).toFixed(1)} MB
-            </p>
-          </>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <label className="button-outline cursor-pointer">
-            <Upload size={16} />
-            {video ? 'Thay video' : 'Chọn video'}
-            <input
-              type="file"
-              aria-label="Video tổng quan"
-              disabled={busy}
-              accept="video/mp4,video/quicktime,.mp4,.mov"
-              className="sr-only"
-              onChange={(e) => {
-                void addVideo(e.target.files?.[0]);
-                e.target.value = '';
-              }}
-            />
-          </label>
-          {video && (
-            <button
-              type="button"
-              className="button-outline text-error"
-              onClick={() => setVideo(null)}
-            >
-              Xóa video
-            </button>
+            </>
           )}
         </div>
-        <p className="text-caption text-muted">
-          MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), tối đa 150 MB. Trình duyệt kiểm
-          tra định dạng, kích thước và thời lượng; chưa kiểm tra nội dung thực tế.
-        </p>
-        {errors.video && <FieldError message={errors.video} />}
-        <details className="rounded-xl border border-border p-4">
-          <summary className="min-h-11 text-sm font-medium text-navy">
-            Hướng dẫn quay video và tiêu chuẩn hình ảnh
-          </summary>
-          <ul className="list-disc space-y-2 pl-5 pt-3 text-sm text-muted">
-            <li>Quay liên tục từ cửa vào, không gian chính, bếp/tiện ích và nhà vệ sinh.</li>
-            <li>Rõ nét, đủ sáng; không dùng ảnh căn khác hoặc chỉnh sửa làm sai hiện trạng.</li>
-            <li>Không chèn số điện thoại, quảng cáo hoặc quay người khác khi chưa được phép.</li>
-            <li>
-              Chỉ kiểm duyệt thực tế mới có thể xác nhận nội dung; chọn tệp không có nghĩa đã được
-              xác minh.
-            </li>
-          </ul>
-        </details>
-      </FormSection>
-      <label className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 text-sm">
-        <input
-          type="checkbox"
-          className="mt-1 size-4 shrink-0 accent-navy"
-          checked={draft.mediaConsent}
-          onChange={(e) => update('mediaConsent', e.target.checked)}
-        />
-        <span>
-          Tôi xác nhận ảnh và video ghi lại tại đúng căn nhà, phản ánh trung thực hiện trạng và tôi
-          có quyền sử dụng nội dung này.
-        </span>
-      </label>
-      {errors.mediaConsent && <FieldError message={errors.mediaConsent} />}
+      </DialogSurface>
     </div>
   );
 }

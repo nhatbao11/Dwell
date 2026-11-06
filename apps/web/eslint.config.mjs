@@ -67,7 +67,14 @@ const eslintConfig = defineConfig([
       ],
     },
   },
-  globalIgnores(['.next/**', 'out/**', 'build/**', 'next-env.d.ts']),
+  globalIgnores([
+    '.next/**',
+    'out/**',
+    'build/**',
+    'next-env.d.ts',
+    'public/media-preview/**',
+    'public/media-preview-worker.js',
+  ]),
 ]);
 
 export default eslintConfig;

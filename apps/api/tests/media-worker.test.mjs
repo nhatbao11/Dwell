@@ -44,6 +44,7 @@ test(
       { assertReady() {} },
       config,
       jobs,
+      { reconcile: async () => {}, assetFinished: async () => {} },
     );
     service.validate = async (id) => {
       started.add(id);

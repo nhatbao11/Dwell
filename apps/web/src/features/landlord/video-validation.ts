@@ -22,7 +22,7 @@ export function videoMime(file: {
   // Some browsers omit MOV's MIME or report an alias. The worker verifies the actual bytes.
   if (/\.mov$/i.test(file.name) || ['video/quicktime', 'video/x-quicktime'].includes(file.type))
     return 'video/quicktime';
-  return file.type === 'video/mp4' ? 'video/mp4' : null;
+  return /\.mp4$/i.test(file.name) || file.type === 'video/mp4' ? 'video/mp4' : null;
 }
 
 /** Selection is synchronous: no metadata probe, detached player, fetch or upload. */

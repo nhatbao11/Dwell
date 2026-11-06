@@ -6,7 +6,8 @@ export type ManagedRentalPreview = Omit<RentalListingDetail, 'depositAmount'> & 
   depositAmount: number | null;
 };
 /** Web preview status; deliberately separate from physical RoomStatus. */
-export type ListingState = 'published' | 'pending' | 'draft' | 'hidden' | 'expired';
+export type ListingState =
+  'published' | 'uploading' | 'processing' | 'pending' | 'draft' | 'hidden' | 'expired';
 export interface ManagedListing {
   version?: number;
   server?: OwnerListing;

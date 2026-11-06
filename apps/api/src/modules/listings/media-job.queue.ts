@@ -37,23 +37,30 @@ export class MediaJobQueue implements OnModuleDestroy {
     void instance.queue.close().catch(() => undefined);
   }
   async enqueue(id: string, timeoutMs = 3500, queue = MEDIA_QUEUE) {
+    return this.enqueueMany([id], timeoutMs, queue);
+  }
+  async enqueueMany(ids: string[], timeoutMs = 3500, queue = MEDIA_QUEUE) {
+    if (!ids.length) return;
     const instance = this.producers.get(queue) ?? this.createProducer(queue);
     this.producers.set(queue, instance);
     instance.active++;
     let timer: NodeJS.Timeout | undefined;
     try {
+      const tasks = ids.map((id) => ({
+        name: "validate",
+        data: { id },
+        opts: {
+          jobId: id,
+          attempts: 3,
+          backoff: { type: "exponential", delay: 3000 },
+          removeOnComplete: { age: 86400, count: 1000 },
+          removeOnFail: { age: 86400, count: 1000 },
+        },
+      }));
       await Promise.race([
-        instance.queue.add(
-          "validate",
-          { id },
-          {
-            jobId: id,
-            attempts: 3,
-            backoff: { type: "exponential", delay: 3000 },
-            removeOnComplete: { age: 86400, count: 1000 },
-            removeOnFail: { age: 86400, count: 1000 },
-          },
-        ),
+        tasks.length === 1
+          ? instance.queue.add(tasks[0].name, tasks[0].data, tasks[0].opts)
+          : instance.queue.addBulk(tasks),
         new Promise<never>((_, reject) => {
           timer = setTimeout(
             () => reject(new Error("Media enqueue timeout")),

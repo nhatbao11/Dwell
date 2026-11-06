@@ -1,5 +1,11 @@
 'use client';
-import type { ListingAsset, ListingMediaRef, ListingWrite, OwnerListing } from '@dwell/types';
+import type {
+  ListingAsset,
+  ListingMediaRef,
+  ListingWrite,
+  OwnerListing,
+  SubmissionGrant,
+} from '@dwell/types';
 import { accessRequest } from '@/lib/auth-session';
 import type { LocalPhoto, LocalVideo } from '../wizard/model';
 import { videoMime } from '../video-validation';
@@ -16,6 +22,40 @@ export function ownerRequest<T>(
 export async function saveListing(id: string | null, input: ListingWrite) {
   const result = await ownerRequest<OwnerListing>(id ? `/${id}` : '', id ? 'PATCH' : 'POST', input);
   return result.data!;
+}
+export function putSubmissionFile(
+  file: File,
+  grant: SubmissionGrant,
+  signal: AbortSignal,
+  report: (message: string) => void,
+): Promise<void> {
+  signal.throwIfAborted();
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    const abort = () => xhr.abort();
+    const finish = (error?: Error) => {
+      signal.removeEventListener('abort', abort);
+      if (error) reject(error);
+      else resolve();
+    };
+    xhr.open('PUT', grant.uploadUrl!);
+    xhr.timeout = 300000;
+    for (const [key, value] of Object.entries(grant.headers || {}))
+      xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = (event) => {
+      if (event.lengthComputable)
+        report(`Đang tải ${Math.round((event.loaded / event.total) * 100)}%`);
+    };
+    xhr.onerror = xhr.ontimeout = () =>
+      finish(new Error('Upload chưa thành công. Bấm Gửi tin để thử lại; tệp đã tải được giữ.'));
+    xhr.onabort = () => finish(new DOMException('Upload cancelled', 'AbortError'));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300
+        ? finish()
+        : finish(new Error('Upload chưa thành công. Bấm Gửi tin để thử lại.'));
+    signal.addEventListener('abort', abort, { once: true });
+    xhr.send(file);
+  });
 }
 export async function uploadMedia(
   file: File,

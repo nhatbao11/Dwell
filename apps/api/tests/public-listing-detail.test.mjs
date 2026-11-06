@@ -1,0 +1,77 @@
+import "reflect-metadata";
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { PublicListingsService } from "../dist/modules/listings/public-listings.service.js";
+import { validDraft } from "./listing-fixture.mjs";
+
+test("public detail uses the published cover and current advertiser metadata without exposing private contact or address", async () => {
+  const draft = {
+    ...(await validDraft()),
+    phone: "0912345678",
+    address: "Địa chỉ riêng tư",
+    loft: "Có",
+    loftArea: "8",
+    curfew: "Có quy định giờ giấc",
+    openTime: "05:00",
+    closeTime: "23:00",
+    curfewNote: "Báo trước nếu về muộn.",
+    smoking: "Không hút thuốc trong căn nhà",
+  };
+  const row = {
+    id: "e7ee9530-e101-4596-8a82-9426b5ebeda9",
+    revision: 1,
+    draft,
+    media: Array.from({ length: 5 }, (_, i) => ({
+      assetId: `photo-${i}`,
+      slot: `photo-${i}`,
+    })),
+    cover: 2,
+    submittedAt: new Date("2026-11-05T09:00:00Z"),
+  };
+  let visible = true;
+  let calls = 0;
+  const db = {
+    $queryRaw: async () => {
+      calls++;
+      return calls === 1 || !visible
+        ? visible
+          ? [
+              {
+                revisionId: "revision",
+                ownerCreatedAt: new Date("2026-03-01T00:00:00Z"),
+                activeListingsCount: 2,
+              },
+            ]
+          : []
+        : [row];
+    },
+  };
+  const service = new PublicListingsService(db, {
+    publicUrl: (key) => `https://media.example.test/${key}`,
+  });
+  const result = await service.detail(row.id);
+  assert.equal(result.gallery[0].id, "photo-2");
+  assert.equal(result.image.src, result.gallery[0].src);
+  assert.equal(result.gallery.length, 5);
+  assert.equal(result.advertiser.maskedPhone, "091 xxx 678");
+  assert.equal(result.advertiser.memberSince, "2026-03");
+  assert.equal(result.advertiser.activeListingsCount, 2);
+  assert.equal(result.bedroomDescription, "Gác lửng 8 m²");
+  assert.ok(
+    result.houseRules.includes("Hút thuốc: Không hút thuốc trong căn nhà"),
+  );
+  assert.ok(
+    result.houseRules.some((rule) => rule.includes("Báo trước nếu về muộn.")),
+  );
+  assert.equal(result.paymentTerms, null, "never invents a payment period");
+  assert.equal(result.foreignTenantsAllowed, null);
+  assert.equal(result.areaImage, null);
+  assert.equal(JSON.stringify(result).includes(draft.phone), false);
+  assert.equal(JSON.stringify(result).includes(draft.address), false);
+  visible = false;
+  await assert.rejects(
+    service.detail(row.id),
+    (error) => error.getStatus() === 404,
+    "cached media must not bypass publication visibility",
+  );
+});

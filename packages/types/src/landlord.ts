@@ -7,6 +7,9 @@ export interface DraftFee {
   mode: FeeMode;
 }
 export interface ListingDraft {
+  latitude?: number;
+  longitude?: number;
+  locationConfirmed?: boolean;
   type: string;
   province: string;
   district: string;
@@ -26,6 +29,7 @@ export interface ListingDraft {
   amenities: string[];
   entrance: string;
   curfew: string;
+  curfewNote?: string;
   closeTime: string;
   openTime: string;
   pets: string;
@@ -82,12 +86,47 @@ export interface ListingAsset {
 }
 export interface OwnerListing extends ListingWrite {
   id: string;
-  state: "draft" | "pending" | "published" | "hidden" | "expired";
+  state:
+    | "draft"
+    | "uploading"
+    | "processing"
+    | "pending"
+    | "published"
+    | "hidden"
+    | "expired";
   moderationStatus: string;
   canPublish: boolean;
   reason: string | null;
   updatedAt: string;
   assets: ListingAsset[];
+}
+
+export interface SubmissionFile {
+  slot: string;
+  name: string;
+  mime: string;
+  size: number;
+  fingerprint: string;
+}
+export interface SubmissionPrepare {
+  requestId: string;
+  listingId?: string;
+  version: number;
+  draft: ListingDraft;
+  cover: number;
+  files: SubmissionFile[];
+  media: ListingMediaRef[];
+}
+export interface SubmissionGrant {
+  slot: string;
+  id: string;
+  uploadUrl?: string;
+  headers?: Record<string, string>;
+}
+export interface PreparedSubmission {
+  requestId: string;
+  listing: OwnerListing;
+  grants: SubmissionGrant[];
 }
 export interface ListingAccountSummary {
   totalCredits: number;
@@ -106,4 +145,26 @@ export interface ModerationListing {
   owner: { id: string; fullName: string; email: string; phone: string };
   checks: string[];
   reason: string | null;
+}
+
+export interface ListingLocation {
+  latitude: number;
+  longitude: number;
+  address: string;
+  ward: string;
+  district: string;
+  province: string;
+  label: string;
+  /** Geocoder suggestion accuracy; area means only administrative boundaries were resolved.
+   * Confirmation does not certify the owner-provided street or house number. */
+  precision: "address" | "street" | "area";
+}
+
+/** Current two-level Vietnamese administrative hierarchy. */
+export interface AdministrativeUnit {
+  code: string;
+  name: string;
+  provinceCode?: string;
+  latitude: number | null;
+  longitude: number | null;
 }

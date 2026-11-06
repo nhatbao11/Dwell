@@ -1,3 +1,4 @@
+import { readDraft, storedDraft } from "./listing-draft.js";
 import {
   BadRequestException,
   ConflictException,
@@ -167,13 +168,13 @@ export class ListingsService {
         : publication.status === "PAUSED"
           ? "hidden"
           : "published"
-      : revision?.status === "pending"
-        ? "pending"
+      : ["pending", "processing", "uploading"].includes(revision?.status || "")
+        ? revision!.status
         : "draft";
     return {
       id: row.id,
       version: row.version,
-      draft: row.draft,
+      draft: readDraft(row.draft),
       media: row.media,
       cover: row.cover,
       updatedAt: row.updatedAt,
@@ -198,7 +199,7 @@ export class ListingsService {
     const row = await this.db.listing.create({
       data: {
         ownerId,
-        draft: json(input.draft),
+        draft: json(storedDraft(input.draft)),
         media: json(input.media),
         cover: input.cover,
       },
@@ -216,7 +217,7 @@ export class ListingsService {
       const result = await tx.listing.updateMany({
         where: { id, ownerId, version: input.version, archivedAt: null },
         data: {
-          draft: json(input.draft),
+          draft: json(storedDraft(input.draft)),
           media: json(input.media),
           cover: input.cover,
           version: { increment: 1 },
@@ -278,7 +279,7 @@ export class ListingsService {
   async submit(ownerId: string, id: string, version: number) {
     const row = await this.own(ownerId, id);
     if (row.version !== version) throw stale();
-    const draft = row.draft as unknown as ListingDraftDto;
+    const draft = readDraft(row.draft);
     validateSubmission(draft);
     const refs = row.media as unknown as MediaRefDto[];
     for (const slot of [
@@ -295,7 +296,10 @@ export class ListingsService {
       throw new BadRequestException("Chọn ảnh bìa hợp lệ.");
     if (
       await this.db.listingRevision.findFirst({
-        where: { listingId: id, status: "pending" },
+        where: {
+          listingId: id,
+          status: { in: ["pending", "processing", "uploading"] },
+        },
       })
     )
       throw new ConflictException("Tin đang chờ duyệt.");
@@ -312,7 +316,10 @@ export class ListingsService {
       if (current.version !== version) throw stale();
       if (
         await tx.listingRevision.findFirst({
-          where: { listingId: id, status: "pending" },
+          where: {
+            listingId: id,
+            status: { in: ["pending", "processing", "uploading"] },
+          },
         })
       )
         throw new ConflictException("Tin đang chờ duyệt.");
@@ -327,7 +334,7 @@ export class ListingsService {
         data: {
           listingId: id,
           revision: version,
-          draft: json(row.draft),
+          draft: json(storedDraft(draft)),
           media: json(row.media),
           cover: row.cover,
           ...location,
@@ -494,7 +501,7 @@ export class ListingsService {
       revision: row.revision,
       submittedAt: row.submittedAt,
       status: row.status,
-      draft: row.draft,
+      draft: readDraft(row.draft),
       media: row.media,
       cover: row.cover,
       assets: await Promise.all(

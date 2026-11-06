@@ -288,7 +288,11 @@ export async function handleAccess(
   if (request.method !== 'GET' && request.headers.get('origin') !== request.nextUrl.origin)
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
-    resource === 'users'
+    (resource === 'landlord/listings' &&
+      request.method === 'POST' &&
+      ((segments.length === 1 && segments[0] === 'submissions') ||
+        (segments.length === 3 && segments[0] === 'submissions' && segments[2] === 'complete'))) ||
+    (resource === 'users'
       ? (request.method === 'GET' &&
           (segments.length === 0 ||
             segments.length === 1 ||
@@ -308,7 +312,7 @@ export async function handleAccess(
             ? ['submit', 'publish', 'archive', 'hide', 'resume', 'copy'].includes(segments[1])
             : resource === 'landlord/media'
               ? segments[1] === 'complete'
-              : segments[1] === 'decision'));
+              : segments[1] === 'decision')));
   if (!valid || segments.some((part) => !/^[a-zA-Z0-9-]+$/.test(part)))
     return fail(404, 'NOT_FOUND', 'Không tìm thấy API.');
   const deferRefresh = request.method === 'GET' && request.headers.get('x-dwell-refresh') === '0';
@@ -342,7 +346,15 @@ export async function handleAccess(
       access = tokens.accessToken;
       result = await forward();
     }
-    const res = response(result);
+    const res = response(
+      result,
+      resource === 'landlord/listings' &&
+        request.method === 'POST' &&
+        segments[0] === 'submissions' &&
+        segments[2] === 'complete'
+        ? 202
+        : 200,
+    );
     if (tokens) setTokens(res, tokens);
     return res;
   } catch (error) {

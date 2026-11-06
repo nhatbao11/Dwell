@@ -139,6 +139,8 @@ model Listing {
 // Latest-revision covering and JSON numeric-price indexes are maintained in
 // 202611050001_listing_read_indexes (Prisma cannot express INCLUDE/JSON indexes).
 model ListingRevision {
+  submissionHash String? @map("submission_hash") @db.VarChar(64)
+  mediaCheckAt DateTime? @map("media_check_at") @db.Timestamptz(3)
   id String @id @default(uuid()) @db.Uuid
   listingId String @map("listing_id") @db.Uuid
   revision Int
@@ -158,6 +160,7 @@ model ListingRevision {
   @@unique([listingId, revision])
   @@unique([id, listingId])
   @@index([status, submittedAt])
+  @@index([status, mediaCheckAt])
   @@map("listing_revisions")
   @@schema("dwell")
 }

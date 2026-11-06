@@ -118,3 +118,14 @@ Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` l
 `npm run perf:listings --workspace=@dwell/api -- --seed` tạo fixture benchmark trên database local riêng được chỉ định bằng `TEST_DATABASE_URL`; bỏ `--seed` để đo lại. Lệnh này tự build trước, không dùng DATABASE_URL ứng dụng và không chấp nhận URL cloud. Không dùng chung DB fixture với integration tests. Xem bài 09 để đọc cách đo và giới hạn.
 
 Bản Word mô tả luồng hiện tại: [08-landlord-listings.docx](../../docs/backend/08-landlord-listings.docx).
+
+Luồng gửi mới dùng `POST /api/v1/landlord/listings/submissions` và `POST /api/v1/landlord/listings/submissions/:requestId/complete`. Prepare kiểm tra vị trí trước upload, lưu snapshot uploading và cấp grant theo lô; complete xác nhận nguồn trên R2, ghi intent xử lý và trả 202. Worker/coordinator tự đưa tin hợp lệ vào pending; Redis lỗi có reconciliation từ DB. Cần migration `202611050004_async_submission` và restart worker từ source mới. Đăng tin dùng Photon để đồng bộ hai chiều giữa địa chỉ và ghim, bắt buộc địa chỉ chi tiết và xác nhận vị trí. Web hiển thị Leaflet/OpenStreetMap; tỉnh/phường được kiểm tra theo ranh giới hành chính mới. Sửa địa chỉ hoặc ghim sẽ hủy xác nhận cũ. PostGIS vẫn cần để publish/tìm bán kính. Xem [cấu hình/test và kiểm tra PostGIS](../../docs/backend/10-test-deployed-listings.md).
+
+
+### Tra địa chỉ bằng Photon
+
+`PHOTON_BASE_URL=https://photon.komoot.io` là mặc định, không cần API key. Backend gọi `/api/` để tìm địa chỉ trong bounding box phường/xã đã chọn và `/reverse/` để lấy địa chỉ gần ghim (tối đa 150 m). Xác nhận và gửi tin đối chiếu lại địa chỉ với kết quả reverse; không dùng tâm tỉnh/phường làm ghim đã xác nhận. Các nhãn hành chính của Photon có thể cũ: API xác định tỉnh/phường mới bằng polygon, không tin nhãn cũ từ geocoder. Endpoint dùng chung Web/Mobile: `GET /api/v1/landlord/listings/administrative-units?provinceCode=79` và `GET /api/v1/landlord/listings/location?mode=forward|reverse|verify&...` (Swagger có DTO).
+
+Cache kết quả 5 phút, tối đa 500 khóa, gộp yêu cầu trùng, tối đa 10 yêu cầu chờ, giãn cách tối thiểu 1 giây giữa hai lần gọi trong mỗi API process. Giới hạn `/location` vẫn là 30 request/phút mỗi client. Server demo Photon chỉ dành cho lưu lượng vừa phải và không bảo đảm tính sẵn sàng; khi tăng tải/nhiều API replicas, trỏ `PHOTON_BASE_URL` sang instance riêng. Xem [Photon API](https://github.com/komoot/photon/blob/master/docs/api-v1.md) và [điều kiện server demo](https://github.com/komoot/photon#demo-server).
+
+Không còn sử dụng `MAPBOX_GEOCODING_TOKEN` hay `MAPBOX_PERMANENT_GEOCODING`. Dữ liệu số nhà/đường có thể thiếu; địa chỉ không xác minh được hoặc dịch vụ lỗi sẽ bị chặn xác nhận, không tự bỏ qua kiểm tra. Nguồn và giấy phép danh mục/ranh giới xem [assets/README.md](src/modules/listings/assets/README.md).

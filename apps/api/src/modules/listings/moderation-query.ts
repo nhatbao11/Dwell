@@ -8,7 +8,9 @@ export function moderationQuery(page: ModerationQueryDto) {
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[đĐ]/g, "d")
     .toLowerCase();
-  const conditions: Prisma.Sql[] = [];
+  const conditions: Prisma.Sql[] = [
+    Prisma.sql`v.status IN ('pending','approved','changes_requested','rejected')`,
+  ];
   if (search)
     conditions.push(
       Prisma.sql`strpos(translate(regexp_replace(normalize(lower(l.id::text || ' ' || (r.draft->>'title') || ' ' || u.full_name), NFD), ${"[\u0300-\u036f]"}, '', 'g'), 'đ', 'd'), ${search}) > 0`,

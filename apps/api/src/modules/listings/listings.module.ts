@@ -1,3 +1,4 @@
+import { AdministrativeUnitsService } from "./administrative-units.service.js";
 import { PublicListingsService } from "./public-listings.service.js";
 import { Module } from "@nestjs/common";
 import { DatabaseModule } from "../../database/database.module.js";
@@ -15,6 +16,8 @@ import { MediaJobQueue } from "./media-job.queue.js";
 import { StorageConfig } from "./storage.config.js";
 import { StorageService } from "./storage.service.js";
 import { GeocodingService } from "./geocoding.service.js";
+import { SubmissionsService } from "./submissions.service.js";
+import { SubmissionCoordinator } from "./submission-coordinator.service.js";
 @Module({
   imports: [DatabaseModule, AuthModule],
   controllers: [
@@ -32,6 +35,9 @@ import { GeocodingService } from "./geocoding.service.js";
     StorageConfig,
     StorageService,
     GeocodingService,
+    AdministrativeUnitsService,
+    SubmissionsService,
+    SubmissionCoordinator,
   ],
   exports: [MediaService, StorageService],
 })

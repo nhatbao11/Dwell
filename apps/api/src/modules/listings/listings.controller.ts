@@ -1,3 +1,5 @@
+import { AdministrativeUnitsService } from "./administrative-units.service.js";
+import { GeocodingService } from "./geocoding.service.js";
 import { PublicListingsService } from "./public-listings.service.js";
 import {
   BadRequestException,
@@ -27,7 +29,10 @@ import { RolesGuard } from "../auth/guards/roles.guard.js";
 import type { AuthPrincipal } from "../auth/auth.interface.js";
 import { ListingsService } from "./listings.service.js";
 import { MediaService } from "./media.service.js";
+import { SubmissionsService } from "./submissions.service.js";
 import {
+  LocationQueryDto,
+  AdministrativeUnitsQueryDto,
   MediaBatchDto,
   DecisionDto,
   ModerationQueryDto,
@@ -37,6 +42,7 @@ import {
   PublicationDto,
   UploadDto,
   VersionDto,
+  PrepareSubmissionDto,
 } from "./listings.dto.js";
 
 @ApiTags("Landlord listings")
@@ -45,7 +51,72 @@ import {
 @Roles("LANDLORD")
 @Controller("landlord/listings")
 export class ListingsController {
-  constructor(private readonly listings: ListingsService) {}
+  constructor(
+    private readonly listings: ListingsService,
+    private readonly submissions: SubmissionsService,
+    private readonly geocoding: GeocodingService,
+    private readonly administrativeUnits: AdministrativeUnitsService,
+  ) {}
+  @Get("administrative-units")
+  @ApiOperation({
+    summary: "34 tỉnh/thành mới hoặc phường/xã trực thuộc tỉnh; tối đa 168 mục",
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      "Danh mục hành chính hai cấp, mã và tâm bản đồ (không phải ghim đã chọn)",
+  })
+  administrative(@Query() query: AdministrativeUnitsQueryDto) {
+    return this.administrativeUnits.list(query.provinceCode);
+  }
+  @Get("location")
+  @Header("Cache-Control", "private, no-store")
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Gợi ý địa chỉ/tọa độ và kiểm tra ghim thuộc khu vực đã chọn",
+  })
+  @ApiResponse({
+    status: 200,
+    description:
+      "Tọa độ, khu vực và gợi ý địa chỉ (address/street/area); area không xác minh số nhà/tên đường",
+  })
+  location(@Query() query: LocationQueryDto) {
+    return this.geocoding.resolve(query);
+  }
+  @Post("submissions")
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @ApiOperation({
+    summary:
+      "Kiểm tra vị trí, lưu snapshot và cấp URL upload theo lô; requestId chống gửi trùng",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Bài đã lưu ở trạng thái đang upload; chưa gửi admin",
+  })
+  prepare(
+    @CurrentUser() actor: AuthPrincipal,
+    @Body() input: PrepareSubmissionDto,
+  ) {
+    return this.submissions.prepare(actor.user.id, input);
+  }
+  @Post("submissions/:id/complete")
+  @HttpCode(202)
+  @ApiOperation({
+    summary:
+      "Xác nhận đủ nguồn trên R2, ghi ý định xử lý bền vững và trả ngay, không chờ FFmpeg",
+  })
+  @ApiResponse({
+    status: 202,
+    description:
+      "Đã nhận tin; worker chuyển sang chờ duyệt khi tất cả media hợp lệ",
+  })
+  completeSubmission(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("id", new ParseUUIDPipe()) id: string,
+  ) {
+    return this.submissions.complete(actor.user.id, id);
+  }
   @Get("summary")
   @Header("Cache-Control", "no-store")
   @ApiOperation({ summary: "Số lượt miễn phí thực tế của tài khoản" })

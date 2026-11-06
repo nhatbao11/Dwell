@@ -49,7 +49,10 @@ const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe
 export function createDraft(room?: ManagedRentalPreview): ListingDraft {
   return {
     type: room?.typeLabel || '',
-    province: 'TP. Hồ Chí Minh',
+    province: 'Thành phố Hồ Chí Minh',
+    latitude: undefined,
+    longitude: undefined,
+    locationConfirmed: false,
     district: room?.property.district || '',
     ward: room?.property.ward || '',
     address: '',
@@ -78,6 +81,7 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
     ),
     entrance: 'Riêng',
     curfew: 'Tự do giờ giấc',
+    curfewNote: '',
     closeTime: '23:00',
     openTime: '06:00',
     pets: 'Cần trao đổi trước',
@@ -137,7 +141,7 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
     quietStart: '22:00',
     quietEnd: '06:00',
     otherRules: '',
-    contactName: 'Nguyễn Văn H.',
+    contactName: '',
     phone: '',
     email: '',
     mediaConsent: false,
@@ -164,8 +168,21 @@ export function validateStep(
   };
   if (step === 1) {
     need('type', 'Chọn loại hình.');
-    need('district', 'Chọn quận/huyện.');
+    need('province', 'Chọn tỉnh/thành phố.');
+    if (d.address.trim().length < 5)
+      errors.address = 'Nhập địa chỉ chi tiết (số nhà, tên đường hoặc thôn/ấp).';
     need('ward', 'Chọn phường/xã.');
+    if (
+      d.locationConfirmed !== true ||
+      !Number.isFinite(d.latitude) ||
+      !Number.isFinite(d.longitude) ||
+      d.latitude! < 7 ||
+      d.latitude! > 24 ||
+      d.longitude! < 100 ||
+      d.longitude! > 118
+    )
+      errors.location = 'Chọn và xác nhận vị trí căn trọ trên bản đồ trong khu vực Việt Nam.';
+
     need('poster', 'Chọn tư cách người đăng tin.');
   }
   if (step === 2) {
@@ -207,6 +224,27 @@ export function validateStep(
       errors.availableDate = 'Chọn ngày có thể nhận phòng.';
   }
   if (step === 5) {
+    const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
+    if (d.curfew === 'Có quy định giờ giấc') {
+      if (!validTime.test(d.closeTime))
+        errors.closeTime = 'Nhập giờ đóng cửa theo định dạng HH:mm (00:00–23:59).';
+      if (!validTime.test(d.openTime))
+        errors.openTime = 'Nhập giờ mở cửa theo định dạng HH:mm (00:00–23:59).';
+    }
+    if (d.noise === 'Có khung giờ hạn chế') {
+      if (!validTime.test(d.quietStart))
+        errors.quietStart = 'Nhập giờ bắt đầu theo định dạng HH:mm (00:00–23:59).';
+      if (!validTime.test(d.quietEnd))
+        errors.quietEnd = 'Nhập giờ kết thúc theo định dạng HH:mm (00:00–23:59).';
+    }
+    if (!Number.isInteger(Number(d.minLease)) || Number(d.minLease) < 1 || Number(d.minLease) > 120)
+      errors.minLease = 'Nhập thời hạn thuê từ 1 đến 120 tháng.';
+    if (
+      !Number.isInteger(Number(d.contractMonths)) ||
+      Number(d.contractMonths) < 1 ||
+      Number(d.contractMonths) > 120
+    )
+      errors.contractMonths = 'Nhập thời hạn hợp đồng từ 1 đến 120 tháng.';
     if (Number(d.contractMonths) < Number(d.minLease))
       errors.contractMonths = 'Hợp đồng không ngắn hơn thời hạn thuê tối thiểu.';
     if (!Number.isInteger(Number(d.maxTenants)) || Number(d.maxTenants) < 1)

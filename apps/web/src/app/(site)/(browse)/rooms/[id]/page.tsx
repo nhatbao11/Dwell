@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
   if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
   const description = `${room.typeLabel} ${room.areaSqm} m² tại ${room.property.ward}, ${room.property.district}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell.`;
   return {
-    title: 'Dwell',
+    title: `${room.title} | Dwell`,
     description,
     openGraph: {
       title: `${room.title} | Dwell`,
@@ -32,6 +32,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
       locale: 'vi_VN',
       type: 'website',
       siteName: 'Dwell',
+      images: [{ url: room.image.src, alt: room.title }],
     },
   };
 }

@@ -119,8 +119,29 @@ export function DraftPreview({
               ['Thuê tối thiểu', `${d.minLease} tháng`],
               ['Hợp đồng', `${d.contractMonths} tháng`],
               ['Số người tối đa', `${d.maxTenants} người`],
-              ['Giờ giấc', d.curfew],
-              ['Thú cưng', d.pets],
+              [
+                'Giờ giấc',
+                d.curfew === 'Có quy định giờ giấc'
+                  ? `${d.curfew} (${d.closeTime}–${d.openTime})${d.curfewNote ? ` · ${d.curfewNote}` : ''}`
+                  : d.curfew,
+              ],
+              [
+                'Thú cưng',
+                `${d.pets}${d.pets === 'Cần trao đổi trước' && d.petsNote ? ` · ${d.petsNote}` : ''}`,
+              ],
+              ['Nấu ăn', d.cooking],
+              [
+                'Báo trước khi trả phòng',
+                /^\d+$/.test(d.noticeDays) ? `${d.noticeDays} ngày` : d.noticeDays,
+              ],
+              ['Khách đến thăm', d.visitors || 'Chưa cung cấp'],
+              ['Gia hạn hợp đồng', d.renewal],
+              ['Hút thuốc', d.smoking],
+              [
+                'Tiếng ồn',
+                d.noise === 'Có khung giờ hạn chế' ? `${d.quietStart}–${d.quietEnd}` : d.noise,
+              ],
+              ['Quy định khác', d.otherRules || 'Chưa cung cấp'],
             ].map(([label, value]) => (
               <div key={label} className="flex justify-between gap-3 py-3 text-sm">
                 <dt className="text-muted">{label}</dt>

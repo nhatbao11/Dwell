@@ -5,6 +5,8 @@ import type { ListingState } from '../types';
 export const STATE_LABELS: Record<ListingState, string> = {
   published: 'Đang hiển thị',
   pending: 'Chờ duyệt',
+  uploading: 'Chưa tải đủ tệp',
+  processing: 'Đang xử lý ảnh/video',
   draft: 'Bản nháp',
   hidden: 'Đã ẩn',
   expired: 'Hết hạn',

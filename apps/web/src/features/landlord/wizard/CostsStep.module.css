@@ -1,0 +1,393 @@
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+  font-size: var(--wizard-body);
+}
+.label {
+  display: block;
+  font-size: var(--wizard-label);
+  font-weight: 500;
+  margin-bottom: 6px;
+}
+.label > span {
+  color: #b42318;
+}
+.rent {
+  max-width: 300px;
+}
+.amount {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 40px;
+  border: 1px solid #d4dae3;
+  border-radius: 8px;
+  padding: 0 8px;
+  min-width: 0;
+  background: white;
+}
+.amount:focus-within {
+  border-color: #193158;
+  box-shadow: 0 0 0 2px #19315815;
+}
+.amount[data-disabled] {
+  background: #f7f8fa;
+  border-style: dashed;
+}
+.amount[data-invalid] {
+  border-color: #b42318;
+}
+.amount input {
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  font-size: var(--wizard-control);
+  font-variant-numeric: tabular-nums;
+}
+.amount input::placeholder {
+  color: #667085;
+  font-size: var(--wizard-small);
+}
+.amount > span,
+.amount select {
+  flex-shrink: 0;
+  color: #667085;
+  font-size: var(--wizard-help);
+}
+.amount select {
+  max-width: 100px;
+  outline: none;
+  background: transparent;
+  cursor: pointer;
+}
+.rentAmount {
+  height: 46px;
+  padding: 0 12px;
+}
+.rentAmount input {
+  font-size: 18px;
+  font-weight: 600;
+}
+.rentAmount > span {
+  font-size: var(--wizard-body);
+}
+.hint {
+  color: #667085;
+  font-size: var(--wizard-body);
+  line-height: 22px;
+  margin-top: 8px;
+}
+.sectionHeading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  border-bottom: 1px solid #e5e7eb;
+  padding-bottom: 10px;
+}
+.sectionHeading h2 {
+  font-size: var(--wizard-section);
+  font-weight: 600;
+}
+.sectionHeading > span {
+  font-size: var(--wizard-small);
+  color: #667085;
+}
+.feeRow {
+  display: grid;
+  grid-template-columns: 124px minmax(130px, 162px) minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 18px 0;
+  border-bottom: 1px solid #edf0f4;
+}
+.feeLabel {
+  min-width: 0;
+}
+.feeLabel .label {
+  margin: 0;
+}
+.feeLabel p {
+  font-size: var(--wizard-help);
+  color: #667085;
+  line-height: 20px;
+  margin-top: 3px;
+}
+.modes {
+  display: flex;
+  border: 1px solid #d4dae3;
+  border-radius: 8px;
+  padding: 2px;
+  min-width: 0;
+}
+.modes button {
+  flex: 1;
+  white-space: nowrap;
+  padding: 7px 3px;
+  font-size: var(--wizard-meta);
+  color: #475467;
+  border-radius: 5px;
+}
+.modes button[aria-pressed='true'] {
+  background: #193158;
+  color: white;
+  font-weight: 500;
+}
+.modes button:focus-visible,
+.add:focus-visible {
+  outline: 2px solid #193158;
+  outline-offset: 2px;
+}
+.add {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: #193158;
+  font-weight: 500;
+  font-size: var(--wizard-body);
+  margin-top: 12px;
+}
+.customName {
+  display: flex;
+  gap: 4px;
+}
+.customName input {
+  min-width: 0;
+  width: 100%;
+  border-bottom: 1px solid #d4dae3;
+  outline: none;
+}
+.customName button {
+  color: #b42318;
+}
+.completeness {
+  display: flex;
+  align-items: start;
+  gap: 12px;
+  padding: 16px;
+  background: #f7f8fa;
+  border-radius: 10px;
+  margin-top: 24px;
+}
+.completeness > svg {
+  flex-shrink: 0;
+  color: #193158;
+  margin-top: 2px;
+}
+.completeness strong {
+  font-size: var(--wizard-body);
+  font-weight: 500;
+}
+.completeness p {
+  color: #667085;
+  line-height: 22px;
+  font-size: var(--wizard-body);
+  margin-top: 4px;
+}
+.completeness button {
+  flex-shrink: 0;
+  margin-left: auto;
+  font-size: var(--wizard-small);
+  color: #193158;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.depositRow {
+  display: grid;
+  grid-template-columns: minmax(0, 177px) minmax(0, 161px) minmax(0, 1fr);
+  align-items: end;
+  gap: 12px;
+  margin: 18px 0;
+}
+.depositRow .amount {
+  height: 44px;
+}
+.select {
+  height: 44px;
+  border: 1px solid #d4dae3;
+  border-radius: 8px;
+  background: white;
+  width: 100%;
+  padding: 0 10px;
+  font-size: var(--wizard-body);
+}
+.depositRow > p {
+  font-size: var(--wizard-small);
+  line-height: 22px;
+  color: #667085;
+  padding-bottom: 8px;
+}
+.form textarea {
+  width: 100%;
+  resize: vertical;
+  border: 1px solid #d4dae3;
+  border-radius: 8px;
+  padding: 10px 12px;
+  font-size: var(--wizard-label);
+  line-height: 24px;
+  outline: none;
+}
+.form textarea:focus,
+.select:focus {
+  border-color: #193158;
+}
+.disclaimer {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+  border-top: 1px solid #edf0f4;
+  padding-top: 20px;
+  color: #667085;
+  font-size: var(--wizard-body);
+  line-height: 22px;
+}
+.disclaimer svg {
+  flex-shrink: 0;
+  margin-top: 3px;
+}
+@media (max-width: 1279px) {
+  .feeRow {
+    grid-template-columns: 110px minmax(0, 1fr);
+  }
+  .modes {
+    grid-column: 2;
+  }
+  .depositRow {
+    grid-template-columns: 1fr 1fr;
+  }
+  .depositRow > p {
+    grid-column: 1/-1;
+    padding: 0;
+  }
+}
+@media (max-width: 639px) {
+  .feeRow {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .modes {
+    grid-column: auto;
+  }
+  .modes button {
+    font-size: var(--wizard-help);
+  }
+  .completeness {
+    flex-wrap: wrap;
+  }
+  .completeness > div {
+    flex: 1;
+  }
+  .completeness button {
+    margin-left: 29px;
+  }
+  .depositRow {
+    grid-template-columns: 1fr;
+  }
+  .sectionHeading > span {
+    font-size: var(--wizard-help);
+  }
+}
+
+.amount select {
+  appearance: none;
+  width: 64px;
+  max-width: 90px;
+  text-align: right;
+}
+.amount select[data-unit='đ/người/tháng'] {
+  width: 90px;
+  font-size: var(--wizard-meta);
+}
+.amount select[data-unit='đ/xe/tháng'] {
+  width: 76px;
+}
+
+.form {
+  container-name: rental-costs;
+  container-type: inline-size;
+}
+.feeRow {
+  grid-template-columns: 156px minmax(0, 1fr);
+  gap: 12px 16px;
+}
+.modes {
+  grid-column: 2;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+}
+.modes button {
+  font-size: var(--wizard-small);
+  min-height: 40px;
+  line-height: 20px;
+  white-space: normal;
+  padding: 8px;
+}
+.amount {
+  min-height: 48px;
+}
+.amount input {
+  font-size: var(--wizard-control);
+}
+.amount input::placeholder {
+  font-size: var(--wizard-small);
+}
+.amount select {
+  width: 82px;
+  max-width: 120px;
+  font-size: var(--wizard-help);
+  min-height: 44px;
+}
+.amount select[data-unit='đ/người/tháng'] {
+  width: 112px;
+  font-size: var(--wizard-help);
+}
+.amount select[data-unit='đ/xe/tháng'] {
+  width: 96px;
+}
+.depositRow {
+  grid-template-columns: 1fr 1fr;
+}
+.depositRow > p {
+  grid-column: 1/-1;
+  padding-bottom: 0;
+}
+.select,
+.depositRow .amount {
+  height: 48px;
+  font-size: var(--wizard-control);
+}
+.rentAmount input {
+  font-size: 20px;
+}
+.form textarea {
+  font-size: var(--wizard-control);
+}
+@container rental-costs (max-width:580px) {
+  .feeRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modes {
+    grid-column: auto;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .completeness {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    gap: 8px 12px;
+  }
+  .completeness button {
+    grid-column: 2;
+    justify-self: start;
+    margin-left: 0;
+  }
+}
+@media (max-width: 639px) {
+  .depositRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .modes button {
+    min-height: 44px;
+  }
+}

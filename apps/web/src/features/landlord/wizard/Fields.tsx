@@ -5,12 +5,16 @@ export function Field({
   required,
   hint,
   error,
+  leadingIcon,
+  hintIcon,
   children,
 }: {
   label: string;
   required?: boolean;
   hint?: string;
   error?: string;
+  leadingIcon?: ReactNode;
+  hintIcon?: ReactNode;
   children: ReactNode;
 }) {
   const id = useId();
@@ -37,10 +41,27 @@ export function Field({
         {label}
         {required && <span className="ml-1 text-error">*</span>}
       </label>
-      {control}
+      {leadingIcon ? (
+        <div className="relative">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+          >
+            {leadingIcon}
+          </span>
+          {control}
+        </div>
+      ) : (
+        control
+      )}
       {hint && (
-        <p id={`${id}-hint`} className="mt-1.5 text-caption text-muted">
-          {hint}
+        <p id={`${id}-hint`} className="mt-1.5 flex items-start gap-1.5 text-caption text-muted">
+          {hintIcon && (
+            <span aria-hidden="true" className="mt-[0.3em] shrink-0">
+              {hintIcon}
+            </span>
+          )}
+          <span>{hint}</span>
         </p>
       )}
       <FieldError id={`${id}-error`} message={error} />

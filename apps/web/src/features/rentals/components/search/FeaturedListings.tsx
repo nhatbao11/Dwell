@@ -50,7 +50,7 @@ export function FeaturedListings({
         {total} tin đăng mẫu{active ? ' phù hợp' : ''}
       </p>
       {listings.length ? (
-        <div className="mt-7 grid grid-cols-1 gap-6 xl:gap-7 md:grid-cols-2 xl:grid-cols-3">
+        <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
           {listings.map((listing, i) => (
             <RoomCard key={listing.id} listing={listing} priority={i < 3} />
           ))}
@@ -83,9 +83,9 @@ export function FeaturedListingsSkeleton() {
   return (
     <section className="page-container pt-10 sm:pt-14" aria-label="Đang tải tin đăng">
       <SectionHeading title="Tin đăng nổi bật" />
-      <div className="mt-7 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-7 grid gap-5 sm:grid-cols-2 md:grid-cols-3">
         {[1, 2, 3].map((n) => (
-          <div key={n} className="h-[490px] animate-pulse rounded-xl bg-surface" />
+          <div key={n} className="h-[420px] animate-pulse rounded-xl bg-surface" />
         ))}
       </div>
     </section>

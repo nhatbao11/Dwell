@@ -6,6 +6,8 @@ export interface LocalListingDraft {
   serverId: string | null;
   serverVersion: number;
   hasLocalFiles: boolean;
+  step?: number;
+  visitedSteps?: number[];
 }
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
@@ -15,6 +17,7 @@ export function saveLocalListingDraft(
   key: string,
   value: LocalListingDraft,
 ) {
+  const savedAt = new Date().toISOString();
   storage.setItem(
     key,
     JSON.stringify({
@@ -23,15 +26,18 @@ export function saveLocalListingDraft(
       serverId: value.serverId,
       serverVersion: value.serverVersion,
       hasLocalFiles: value.hasLocalFiles,
-      at: new Date().toISOString(),
+      step: value.step || 1,
+      visitedSteps: value.visitedSteps,
+      at: savedAt,
     }),
   );
+  return savedAt;
 }
 export function readLocalListingDraft(
   storage: DraftStorage,
   key: string,
   base: ListingDraft,
-): LocalListingDraft & { restored: boolean } {
+): LocalListingDraft & { restored: boolean; savedAt?: string } {
   const fallback = {
     draft: base,
     cover: 0,
@@ -49,6 +55,11 @@ export function readLocalListingDraft(
         Object.assign(draft, { [field]: raw.draft[field] });
       if (typeof base[field] === 'boolean' && typeof raw.draft[field] === 'boolean')
         Object.assign(draft, { [field]: raw.draft[field] });
+    }
+    if (Number.isFinite(raw.draft.latitude) && Number.isFinite(raw.draft.longitude)) {
+      draft.latitude = raw.draft.latitude;
+      draft.longitude = raw.draft.longitude;
+      draft.locationConfirmed = raw.draft.locationConfirmed === true;
     }
     for (const field of ['equipment', 'amenities'] as const)
       if (
@@ -70,6 +81,18 @@ export function readLocalListingDraft(
       draft.fees = raw.draft.fees;
     return {
       restored: true,
+      visitedSteps: Array.isArray(raw.visitedSteps)
+        ? [
+            ...new Set<number>(
+              raw.visitedSteps.filter(
+                (value: unknown): value is number =>
+                  Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 7,
+              ),
+            ),
+          ]
+        : [],
+      savedAt:
+        typeof raw.at === 'string' && Number.isFinite(Date.parse(raw.at)) ? raw.at : undefined,
       draft,
       cover: Number.isInteger(raw.cover) && raw.cover >= 0 && raw.cover < 5 ? raw.cover : 0,
       serverId:
@@ -80,8 +103,80 @@ export function readLocalListingDraft(
       serverVersion:
         Number.isInteger(raw.serverVersion) && raw.serverVersion >= 0 ? raw.serverVersion : 0,
       hasLocalFiles: raw.hasLocalFiles === true,
+      step: Number.isInteger(raw.step) && raw.step >= 1 && raw.step <= 7 ? raw.step : 1,
     };
   } catch {
     return fallback;
   }
+}
+
+export interface LocalDraftSummary {
+  id: string;
+  title: string;
+  at: string;
+  step: number;
+}
+export function localDraftKey(ownerId: string, id: string) {
+  return `dwell:landlord:draft:${ownerId}:${id === 'legacy-new' ? 'new' : `local:${id}`}`;
+}
+function indexKey(ownerId: string) {
+  return `dwell:landlord:drafts:${ownerId}:index`;
+}
+export function listLocalDrafts(storage: DraftStorage, ownerId: string): LocalDraftSummary[] {
+  let entries: LocalDraftSummary[] = [];
+  try {
+    const raw = JSON.parse(storage.getItem(indexKey(ownerId)) || '[]');
+    if (Array.isArray(raw))
+      entries = raw.filter(
+        (entry) =>
+          entry &&
+          typeof entry.id === 'string' &&
+          /^[0-9a-f-]{36}$/i.test(entry.id) &&
+          typeof entry.title === 'string' &&
+          typeof entry.at === 'string' &&
+          storage.getItem(localDraftKey(ownerId, entry.id)) !== null,
+      );
+  } catch {
+    /* Ignore corrupt indices; never import another account's data. */
+  }
+  try {
+    const legacy = JSON.parse(storage.getItem(localDraftKey(ownerId, 'legacy-new')) || 'null');
+    if (legacy?.draft)
+      entries.push({
+        id: 'legacy-new',
+        title: legacy.draft.title || 'Bản nháp cũ',
+        at: legacy.at || '',
+        step: 1,
+      });
+  } catch {
+    /* Corrupt legacy drafts are not selectable. */
+  }
+  return entries.sort((a, b) => b.at.localeCompare(a.at));
+}
+export function saveNamedLocalDraft(
+  storage: DraftStorage,
+  ownerId: string,
+  id: string,
+  value: LocalListingDraft,
+) {
+  const entries = listLocalDrafts(storage, ownerId).filter(
+    (entry) => entry.id !== id && entry.id !== 'legacy-new',
+  );
+  const savedAt = saveLocalListingDraft(storage, localDraftKey(ownerId, id), value);
+  entries.unshift({
+    id,
+    title: value.draft.title.trim() || 'Tin chưa có tiêu đề',
+    at: savedAt,
+    step: value.step || 1,
+  });
+  storage.setItem(indexKey(ownerId), JSON.stringify(entries));
+  return savedAt;
+}
+export function removeNamedLocalDraft(storage: DraftStorage, ownerId: string, id: string) {
+  const entries = listLocalDrafts(storage, ownerId).filter(
+    (entry) => entry.id !== id && entry.id !== 'legacy-new',
+  );
+  storage.removeItem(localDraftKey(ownerId, id));
+  if (entries.length) storage.setItem(indexKey(ownerId), JSON.stringify(entries));
+  else storage.removeItem(indexKey(ownerId));
 }

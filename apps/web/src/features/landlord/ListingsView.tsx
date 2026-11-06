@@ -20,6 +20,7 @@ import { DialogSurface } from '@/components/ui/DialogSurface';
 import { formatMoney, formatDate } from '@/lib/format';
 import { useLandlord } from './components/LandlordProvider';
 import { STATE_LABELS, StateBadge, PageHeading } from './components/DashboardUI';
+import { LocalDraftsPanel } from './components/LocalDraftsPanel';
 import { RecentContacts } from './components/RecentContacts';
 import { ownerRequest } from './data/listings.client';
 import { managedListing } from './data/listing-mapping';
@@ -79,6 +80,7 @@ export function ListingsView() {
         description="Quản lý tin, bổ sung chi phí còn thiếu và trả lời người thuê."
         action
       />
+      <LocalDraftsPanel />
       <div className="my-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-border py-4 text-sm text-muted">
         <p>
           <strong className="block text-lg text-navy">{listingMeta?.counts?.published ?? 0}</strong>
@@ -138,7 +140,9 @@ export function ListingsView() {
             (l) =>
               status === 'all' ||
               (status === 'pending'
-                ? l.server?.moderationStatus === 'pending' || l.state === 'pending'
+                ? ['pending', 'processing', 'uploading'].includes(
+                    l.server?.moderationStatus || '',
+                  ) || ['pending', 'processing', 'uploading'].includes(l.state)
                 : l.state === status),
           )
           .map((l) => (
@@ -175,6 +179,9 @@ export function ListingsView() {
               </div>
               <div>
                 <StateBadge state={l.state} />
+                {l.server?.moderationStatus === 'processing' && l.state !== 'processing' && (
+                  <p className="mt-1 text-caption text-muted">Bản sửa đang xử lý ảnh/video</p>
+                )}
                 {l.server?.moderationStatus === 'pending' && l.state !== 'pending' && (
                   <p className="mt-1 text-caption text-muted">Bản sửa đang chờ duyệt</p>
                 )}
@@ -291,7 +298,8 @@ export function ListingsView() {
           (l) =>
             status === 'all' ||
             (status === 'pending'
-              ? l.server?.moderationStatus === 'pending' || l.state === 'pending'
+              ? ['pending', 'processing', 'uploading'].includes(l.server?.moderationStatus || '') ||
+                ['pending', 'processing', 'uploading'].includes(l.state)
               : l.state === status),
         ) && (
           <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">

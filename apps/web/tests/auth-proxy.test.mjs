@@ -249,3 +249,61 @@ test('parallel GETs with X-Dwell-Refresh: 0 defer rotation without clearing cook
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('batch submission proxy allows exactly prepare and complete, preserving accepted status', async () => {
+  const paths = [];
+  const server = createServer((req, res) => {
+    paths.push(req.url);
+    res.setHeader('Content-Type', 'application/json');
+    res.statusCode = req.url.endsWith('/complete') ? 202 : 200;
+    res.end(JSON.stringify({ success: true, data: { state: 'processing' } }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const request = (path) =>
+    new NextRequest(`http://localhost/api/auth/access/landlord/listings/${path}`, {
+      method: 'POST',
+      headers: {
+        'X-Dwell-Auth': '1',
+        Origin: 'http://localhost',
+        'Content-Type': 'application/json',
+        Cookie: 'dwell_access=valid',
+      },
+      body: '{}',
+    });
+  try {
+    assert.equal(
+      (await handleAccess(request('submissions'), ['submissions'], 'landlord/listings')).status,
+      200,
+    );
+    assert.equal(
+      (
+        await handleAccess(
+          request('submissions/id/complete'),
+          ['submissions', 'id', 'complete'],
+          'landlord/listings',
+        )
+      ).status,
+      202,
+    );
+    assert.equal(
+      (
+        await handleAccess(
+          request('submissions/id/delete'),
+          ['submissions', 'id', 'delete'],
+          'landlord/listings',
+        )
+      ).status,
+      404,
+    );
+    assert.deepEqual(paths, [
+      '/api/v1/landlord/listings/submissions',
+      '/api/v1/landlord/listings/submissions/id/complete',
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

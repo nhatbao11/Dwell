@@ -24,10 +24,12 @@ import {
 } from "./storage.config.js";
 import { MediaQueueConfig } from "./media-queue.config.js";
 import { StorageService } from "./storage.service.js";
+import type { Prisma } from "../../generated/prisma/client.js";
 import type { UploadDto } from "./listings.dto.js";
 
 const exec = promisify(execFile);
 import { MediaJobQueue, MEDIA_QUEUE, IMAGE_QUEUE } from "./media-job.queue.js";
+import { SubmissionCoordinator } from "./submission-coordinator.service.js";
 @Injectable()
 export class MediaService implements OnModuleDestroy {
   private readonly logger = new Logger(MediaService.name);
@@ -35,83 +37,19 @@ export class MediaService implements OnModuleDestroy {
   private cleanupRunning = false;
   private consumer?: Redis;
   private cleanupTimer?: NodeJS.Timeout;
+  private submissionTimer?: NodeJS.Timeout;
   constructor(
     private readonly db: PrismaService,
     private readonly storage: StorageService,
     private readonly redis: MediaQueueConfig,
     private readonly jobs: MediaJobQueue,
+    private readonly submissions: SubmissionCoordinator,
   ) {}
   async create(ownerId: string, input: UploadDto) {
     this.storage.assertReady();
-    const kind = ["video/mp4", "video/quicktime"].includes(input.mime)
-      ? "VIDEO"
-      : "IMAGE";
-    if (kind === "IMAGE" && input.size > 10 * 1024 * 1024)
-      throw new BadRequestException("Ảnh tối đa 10 MB.");
-    // One account cannot obtain unlimited upload grants in parallel.
-    const asset = await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM dwell.users WHERE id = ${ownerId}::uuid FOR UPDATE`;
-      const existing = await tx.mediaAsset.findFirst({
-        where: {
-          ownerId,
-          fingerprint: input.fingerprint,
-          mime: input.mime,
-          size: input.size,
-          status: { in: ["PENDING", "PROCESSING", "READY"] },
-          OR: [
-            { status: "READY", mediaKey: { not: null } },
-            {
-              status: { in: ["PENDING", "PROCESSING"] },
-              stagingKey: { startsWith: MEDIA_STAGING_PREFIX },
-              expiresAt: { gt: new Date() },
-            },
-          ],
-        },
-        orderBy: { createdAt: "desc" },
-      });
-      if (existing) return existing;
-      if (!process.env.REDIS_URL)
-        throw new ServiceUnavailableException(
-          "Worker media chưa được cấu hình.",
-        );
-      const volume = await tx.mediaAsset.aggregate({
-        where: { ownerId, createdAt: { gt: new Date(Date.now() - 86400000) } },
-        _count: { _all: true },
-        _sum: { size: true },
-      });
-      if ((volume._sum.size || 0) + input.size > 1024 * 1024 * 1024)
-        throw new BadRequestException("Đã đạt giới hạn upload 1 GB/ngày.");
-      if (volume._count._all >= 100)
-        throw new BadRequestException("Đã đạt giới hạn 100 tệp/ngày.");
-      // Reused files and exhausted daily quotas never enter the global budget lock.
-      // All new reservations still serialize the budget sum and insert atomically.
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(437705943)`;
-      const [budget] = await tx.$queryRaw<
-        { bytes: bigint }[]
-      >`SELECT COALESCE(sum(stored_bytes * CASE WHEN storage_key IS NOT NULL AND public_key IS NOT NULL THEN 2 ELSE 1 END + CASE WHEN staging_deleted_at IS NULL THEN size ELSE 0 END + CASE WHEN status IN ('PENDING','PROCESSING') THEN CASE WHEN kind='VIDEO' THEN 26214400 ELSE 4456448 END ELSE 0 END),0)::bigint AS bytes FROM dwell.media_assets`;
-      const cap = Number(process.env.MEDIA_STORAGE_BUDGET_BYTES || 8000000000);
-      const reserve = input.size + (kind === "VIDEO" ? 25 : 4.25) * 1024 * 1024;
-      if (
-        !Number.isFinite(cap) ||
-        cap < 1 ||
-        Number(budget.bytes) + reserve > cap
-      )
-        throw new BadRequestException(
-          "Đã đạt ngân sách media của môi trường này. Dọn media hoặc điều chỉnh hạn mức trước khi upload thêm.",
-        );
-      return tx.mediaAsset.create({
-        data: {
-          ownerId,
-          kind,
-          fingerprint: input.fingerprint,
-          mime: input.mime,
-          size: input.size,
-          name: input.name,
-          stagingKey: `${kind === "IMAGE" ? IMAGE_STAGING_PREFIX : MEDIA_STAGING_PREFIX}${ownerId}/${randomUUID()}`,
-          expiresAt: new Date(Date.now() + 3600000),
-        },
-      });
-    });
+    const [asset] = await this.db.$transaction((tx) =>
+      this.reserveBatch(ownerId, [input], tx),
+    );
     if (asset.status === "READY")
       return {
         id: asset.id,
@@ -129,6 +67,97 @@ export class MediaService implements OnModuleDestroy {
       headers: { "Content-Type": asset.mime, "Cache-Control": "no-store" },
       expiresIn: 300,
     };
+  }
+  /** One owner lock, quota check, global budget reservation and bulk insert per submission. */
+  async reserveBatch(
+    ownerId: string,
+    inputs: UploadDto[],
+    tx: Prisma.TransactionClient,
+  ) {
+    if (!inputs.length) return [];
+    this.storage.assertReady();
+    for (const input of inputs)
+      if (
+        !["video/mp4", "video/quicktime"].includes(input.mime) &&
+        input.size > 10 * 1024 * 1024
+      )
+        throw new BadRequestException("Ảnh tối đa 10 MB.");
+    await tx.$queryRaw`SELECT id FROM dwell.users WHERE id=${ownerId}::uuid FOR UPDATE`;
+    const existing = await tx.mediaAsset.findMany({
+      where: {
+        ownerId,
+        fingerprint: { in: inputs.map((v) => v.fingerprint) },
+        OR: [
+          { status: "READY", mediaKey: { not: null } },
+          {
+            status: { in: ["PENDING", "PROCESSING"] },
+            stagingKey: { startsWith: MEDIA_STAGING_PREFIX },
+            expiresAt: { gt: new Date() },
+          },
+        ],
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    const matches = (
+      a: { fingerprint: string | null; mime: string; size: number },
+      b: UploadDto,
+    ) =>
+      a.fingerprint === b.fingerprint && a.mime === b.mime && a.size === b.size;
+    const fresh = inputs.filter((v) => !existing.some((a) => matches(a, v)));
+    if (fresh.length) {
+      if (!process.env.REDIS_URL)
+        throw new ServiceUnavailableException(
+          "Worker media chưa được cấu hình.",
+        );
+      const volume = await tx.mediaAsset.aggregate({
+        where: { ownerId, createdAt: { gt: new Date(Date.now() - 86400000) } },
+        _count: { _all: true },
+        _sum: { size: true },
+      });
+      if (
+        (volume._sum.size || 0) + fresh.reduce((n, v) => n + v.size, 0) >
+        1024 * 1024 * 1024
+      )
+        throw new BadRequestException("Đã đạt giới hạn upload 1 GB/ngày.");
+      if (volume._count._all + fresh.length > 100)
+        throw new BadRequestException("Đã đạt giới hạn 100 tệp/ngày.");
+      await tx.$executeRaw`SELECT pg_advisory_xact_lock(437705943)`;
+      const [budget] = await tx.$queryRaw<
+        { bytes: bigint }[]
+      >`SELECT COALESCE(sum(stored_bytes * CASE WHEN storage_key IS NOT NULL AND public_key IS NOT NULL THEN 2 ELSE 1 END + CASE WHEN staging_deleted_at IS NULL THEN size ELSE 0 END + CASE WHEN status IN ('PENDING','PROCESSING') THEN CASE WHEN kind='VIDEO' THEN 26214400 ELSE 4456448 END ELSE 0 END),0)::bigint AS bytes FROM dwell.media_assets`;
+      const cap = Number(process.env.MEDIA_STORAGE_BUDGET_BYTES || 8000000000);
+      const reserve = fresh.reduce(
+        (n, v) =>
+          n + v.size + (v.mime.startsWith("video/") ? 25 : 4.25) * 1024 * 1024,
+        0,
+      );
+      if (
+        !Number.isFinite(cap) ||
+        cap < 1 ||
+        Number(budget.bytes) + reserve > cap
+      )
+        throw new BadRequestException(
+          "Đã đạt ngân sách media của môi trường này.",
+        );
+      const data = fresh.map((v) => {
+        const kind = v.mime.startsWith("video/") ? "VIDEO" : "IMAGE";
+        return {
+          ...v,
+          id: randomUUID(),
+          ownerId,
+          kind,
+          stagingKey: `${kind === "IMAGE" ? IMAGE_STAGING_PREFIX : MEDIA_STAGING_PREFIX}${ownerId}/${randomUUID()}`,
+          expiresAt: new Date(Date.now() + 3600000),
+        };
+      });
+      await tx.mediaAsset.createMany({ data });
+      existing.push(
+        ...(await tx.mediaAsset.findMany({
+          where: { id: { in: data.map((v) => v.id) } },
+        })),
+      );
+    }
+    return inputs.map((v) => existing.find((a) => matches(a, v))!);
   }
   async complete(ownerId: string, id: string) {
     const asset = await this.db.mediaAsset.findFirst({
@@ -493,6 +522,9 @@ export class MediaService implements OnModuleDestroy {
         queue,
         async (job) => {
           await this.validate(String(job.data.id));
+          await this.submissions
+            .assetFinished(String(job.data.id))
+            .catch((error: unknown) => this.logger.error(error));
         },
         {
           connection: this.consumer,
@@ -527,6 +559,15 @@ export class MediaService implements OnModuleDestroy {
       }
     };
     await clean();
+    await this.submissions
+      .reconcile()
+      .catch((error: unknown) => this.logger.error(error));
+    this.submissionTimer = setInterval(() => {
+      void this.submissions
+        .reconcile()
+        .catch((error: unknown) => this.logger.error(error));
+    }, 15000);
+    this.submissionTimer.unref();
     this.cleanupTimer = setInterval(
       () => {
         void clean();
@@ -536,8 +577,12 @@ export class MediaService implements OnModuleDestroy {
     this.cleanupTimer.unref();
   }
   async onModuleDestroy() {
+    if (this.submissionTimer) clearInterval(this.submissionTimer);
     if (this.cleanupTimer) clearInterval(this.cleanupTimer);
-    await Promise.all(this.workers.map((worker) => worker.close()));
-    this.consumer?.disconnect();
+    const workers = this.workers.splice(0);
+    const consumer = this.consumer;
+    this.consumer = undefined;
+    await Promise.all(workers.map((worker) => worker.close()));
+    consumer?.disconnect();
   }
 }

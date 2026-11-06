@@ -18,20 +18,22 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
   return (
     <aside aria-label="Giá thuê và người đăng" className="min-w-0">
       <div className="space-y-4 lg:sticky lg:top-6">
-        <div className="hidden rounded-2xl border border-border p-5 lg:block">
+        <div className="rounded-xl border border-border p-5">
           <p className="text-label text-muted">Tiền thuê mỗi tháng</p>
           <p className="mt-2 text-[28px] leading-snug font-semibold tabular-nums text-navy">
             {formatMoney(room.basePriceMonthly)}
           </p>
           <p className="mt-1 text-caption text-muted">Chưa gồm phí định kỳ và tiền cọc</p>
-          <dl className="mt-5 space-y-3 border-y border-border py-4 text-label">
+          <dl className="mt-5 space-y-3 border-t border-border pt-4 text-label">
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Chi phí cố định đã biết</dt>
-              <dd className="font-semibold text-navy">{formatMoney(fixedMonthlyCost(room))}</dd>
+              <dd className="min-w-0 break-words text-right font-semibold text-navy">
+                {formatMoney(fixedMonthlyCost(room))}
+              </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Lưu ý</dt>
-              <dd className="max-w-[200px] text-right text-ink">{room.costNote}</dd>
+              <dd className="max-w-[200px] break-words text-right text-ink">{room.costNote}</dd>
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Tiền cọc</dt>
@@ -50,13 +52,15 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
           <div className="mt-3">
             <ContactLandlord room={room} />
           </div>
-          <p className="mt-2 text-caption text-muted">Hội thoại mẫu, chưa gửi tin nhắn thật.</p>
+          <p className="mt-2 text-caption text-muted">
+            Chức năng nhắn tin trực tiếp đang được hoàn thiện.
+          </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
-            <SaveListingButton id={room.id} title={room.title} variant="outline" />
+            <SaveListingButton id={room.id} title={room.title} listing={room} variant="outline" />
             <ShareListingButton id={room.id} title={room.title} />
           </div>
         </div>
-        <section id="nguoi-dang" className="rounded-2xl border border-border p-5">
+        <section id="nguoi-dang" className="rounded-xl border border-border p-5">
           <div className="flex items-start gap-3">
             <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-navy">
               <UserRound size={21} />
@@ -80,10 +84,14 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
                 'Tin đang hiển thị',
                 room.advertiser?.activeListingsCount !== null &&
                 room.advertiser?.activeListingsCount !== undefined
-                  ? `${room.advertiser.activeListingsCount} tin mẫu`
+                  ? `${room.advertiser.activeListingsCount} tin`
                   : 'Chưa cung cấp',
               ],
-              ['Tham gia DWELL', room.advertiser?.memberSince ?? 'Chưa cung cấp'],
+              [
+                'Tham gia DWELL',
+                room.advertiser?.memberSince?.replace(/^(\d{4})-(\d{2})$/, '$2/$1') ??
+                  'Chưa cung cấp',
+              ],
             ].map(([label, value]) => (
               <div key={label} className="flex flex-wrap items-baseline justify-between gap-2">
                 <dt className="text-muted">{label}</dt>
@@ -93,14 +101,11 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
           </dl>
           <p className="mt-4 flex items-start gap-1.5 text-caption text-muted">
             <LockKeyhole size={14} className="mt-1 shrink-0" />
-            Thông tin người đăng và số liên hệ trong bản dựng là dữ liệu mẫu, chưa xác minh.
+            Số liên hệ được che một phần. Thông tin liên hệ do người đăng cung cấp.
           </p>
-          <div className="mt-4 lg:hidden">
-            <ContactLandlord room={room} />
-          </div>
         </section>
         {questions.length > 0 && (
-          <section className="rounded-2xl border border-border p-5">
+          <section className="rounded-xl border border-border p-5">
             <h2 className="text-body font-semibold text-ink">
               Còn {questions.length} điều nên hỏi trước
             </h2>

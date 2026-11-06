@@ -21,7 +21,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: room.title,
-    description: `Tin đăng mẫu: ${room.typeLabel} ${room.areaSqm} m² tại ${room.property.district}.`,
+    description: `Tin cho thuê: ${room.typeLabel} ${room.areaSqm} m² tại ${room.property.district}.`,
     inLanguage: 'vi-VN',
     isPartOf: { '@type': 'WebSite', name: 'Dwell' },
   };
@@ -35,9 +35,11 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
           title={room.title}
           video={room.video}
         />
-        <div className="mt-7 grid gap-8 sm:mt-8 lg:grid-cols-[minmax(0,2fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
-          <div className="min-w-0">
-            <RoomFacts room={room} />
+        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,2.1fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
+          <div className="room-detail-sections min-w-0">
+            <div data-testid="room-detail-facts">
+              <RoomFacts room={room} />
+            </div>
             <RoomCosts room={room} />
             <RoomConditions room={room} />
             <RoomDescription room={room} />
@@ -47,7 +49,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
           </div>
           <RoomSidebar key={`sidebar-${room.id}`} room={room} />
         </div>
-        <RelatedRooms listings={relatedRooms} />
+        <RelatedRooms listings={relatedRooms} district={room.property.district} />
       </main>
       <script
         type="application/ld+json"
