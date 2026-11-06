@@ -7,6 +7,7 @@ import {
   RentalDataError,
 } from '@/features/rentals/data/rentals.server';
 import { RentalUnavailable } from '@/features/rentals/components/RentalUnavailable';
+import { publicAreaLabel } from '@/lib/location-label';
 
 interface RoomPageProps {
   params: Promise<{ id: string }>;
@@ -22,7 +23,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
     return { title: 'Dwell', robots: { index: false, follow: false } };
   }
   if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
-  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${room.property.ward}, ${room.property.district}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell.`;
+  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${publicAreaLabel(room.property)}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell.`;
   return {
     title: `${room.title} | Dwell`,
     description,

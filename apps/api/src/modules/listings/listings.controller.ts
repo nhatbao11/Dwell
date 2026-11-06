@@ -312,7 +312,22 @@ export class ModerationController {
 @ApiTags("Public rentals")
 @Controller("rentals")
 export class PublicListingsController {
-  constructor(private readonly rentals: PublicListingsService) {}
+  constructor(
+    private readonly rentals: PublicListingsService,
+    private readonly administrativeUnits: AdministrativeUnitsService,
+  ) {}
+  @Get("administrative-units")
+  @Header("Cache-Control", "public, max-age=3600")
+  @ApiOperation({
+    summary: "34 tỉnh/thành mới hoặc phường/xã trực thuộc tỉnh",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Danh mục hành chính hai cấp",
+  })
+  administrative(@Query() query: AdministrativeUnitsQueryDto) {
+    return this.administrativeUnits.list(query.provinceCode);
+  }
   @Get()
   @Header("Cache-Control", "no-store")
   @ApiOperation({

@@ -4,6 +4,7 @@ import type { RentalListing } from '@dwell/types';
 import { formatDate, formatMoney } from '@/lib/format';
 import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { publicAreaLabel } from '@/lib/location-label';
 
 export function RecentListings({ listings: recent }: { listings: RentalListing[] }) {
   return (
@@ -41,7 +42,7 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
                 />
               </h3>
               <p className="mt-1.5 text-label text-muted">
-                {listing.property.ward}, {listing.property.district}
+                {publicAreaLabel(listing.property)}
                 <span className="mx-2 text-border">|</span>
                 {listing.areaSqm} m²
               </p>

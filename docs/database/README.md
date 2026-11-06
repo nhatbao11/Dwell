@@ -84,7 +84,7 @@ cho cả Web và Mobile.
 | Tài khoản, quyền | `users`, `roles`, `permissions`, `user_roles`, `role_permissions` | Một tài khoản nhiều vai trò; bổ sung vai trò bằng dữ liệu      |
 | Vị trí           | `industrial_zones`, `properties`                                  | KCN và khu trọ có tọa độ/PostGIS, hỗ trợ tìm theo bán kính     |
 | Phòng, tin đăng  | `rooms`, `room_media`, `listings`                                 | Tách phòng thực tế với nội dung/vòng đời tin đăng              |
-| Lưu tin          | `saved_rooms`, `saved_searches`                                   | Lưu phòng và bộ lọc theo tài khoản                             |
+| Lưu tin          | `saved_listings`, `saved_searches`                                | Lưu tin công khai và bộ lọc theo tài khoản                     |
 | Thuê trọ         | `viewing_appointments`, `bookings`, `rental_contracts`            | Hẹn xem → giữ chỗ → hợp đồng                                   |
 | Thu tiền         | `monthly_invoices`, `invoice_items`, `payments`                   | Hóa đơn chi tiết, ghi nhận cọc/thanh toán                      |
 | Nhắn tin         | `conversations`, `conversation_members`, `messages`               | Hội thoại theo phòng, thành viên, lịch sử và trạng thái đã đọc |

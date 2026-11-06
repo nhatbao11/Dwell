@@ -47,12 +47,12 @@ export function FeaturedListings({
         </div>
       )}
       <p role="status" className={active ? 'mt-4 text-label text-muted' : 'sr-only'}>
-        {total} tin đăng mẫu{active ? ' phù hợp' : ''}
+        {total} tin đăng{active ? ' phù hợp' : ''}
       </p>
       {listings.length ? (
-        <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 md:grid-cols-3">
+        <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {listings.map((listing, i) => (
-            <RoomCard key={listing.id} listing={listing} priority={i < 3} />
+            <RoomCard key={listing.id} listing={listing} priority={i < 3} showAvailability />
           ))}
         </div>
       ) : (
@@ -60,11 +60,11 @@ export function FeaturedListings({
           <SearchX size={32} className="mx-auto text-navy" />
           <h3 className="mt-4 font-medium text-navy">Chưa tìm thấy không gian phù hợp</h3>
           <p className="mx-auto mt-2 max-w-sm px-4 text-body leading-6 text-muted">
-            Thử mở rộng ngân sách hoặc chọn khu vực khác. Hiện trang chỉ có {totalAvailable} tin
-            mẫu.
+            Thử mở rộng ngân sách hoặc chọn khu vực khác. Hiện có {totalAvailable} tin đang công
+            khai.
           </p>
           <Link href="/#tin-noi-bat" className="button-outline mt-6 inline-flex">
-            Xem tất cả tin mẫu <ArrowRight size={15} />
+            Xem tất cả tin đăng <ArrowRight size={15} />
           </Link>
         </div>
       )}

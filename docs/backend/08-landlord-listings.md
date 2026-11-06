@@ -13,16 +13,16 @@ Cập nhật ngày 05/11/2026 theo phương án đã được chủ dự án duy
 
 ## 2. Vai trò của từng thành phần
 
-| Thành phần          | Công việc                                                                                                     |
-| ------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Web                 | Hiển thị form, đọc hash, upload thẳng R2 bằng URL ký, theo dõi xử lý và gửi dữ liệu tới REST API              |
-| Nest REST API       | Xác thực JWT/RBAC, kiểm tra owner, cấp upload grant, lưu nháp/snapshot, kiểm duyệt và điều khiển kỳ đăng      |
-| PostgreSQL/Supabase | Nguồn sự thật cho trạng thái media, bản nháp, revision, quyết định duyệt, publication và số lượt              |
-| Redis/BullMQ        | Giữ hàng đợi công việc; không tự nén video hoặc gửi email                                                     |
-| Media worker        | Đọc hàng đợi media, kiểm tra hash/nội dung, dùng sharp cho ảnh và ffmpeg/ffprobe cho video, ghi output lên R2 |
-| Mail worker         | Consumer riêng cho email; chạy mail worker không thay cho media worker                                        |
-| R2_BUCKET           | Một bucket public lưu nguồn tạm và bản tối ưu; duyệt tin không di chuyển file                                 |
-| Photon              | Gợi ý tọa độ từ địa chỉ; xác nhận vị trí bằng ranh giới hành chính mới, không bắt số nhà/tên đường khớp Photon |
+| Thành phần          | Công việc                                                                                                                 |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| Web                 | Hiển thị form, đọc hash, upload thẳng R2 bằng URL ký, theo dõi xử lý và gửi dữ liệu tới REST API                          |
+| Nest REST API       | Xác thực JWT/RBAC, kiểm tra owner, cấp upload grant, lưu nháp/snapshot, kiểm duyệt và điều khiển kỳ đăng                  |
+| PostgreSQL/Supabase | Nguồn sự thật cho trạng thái media, bản nháp, revision, quyết định duyệt, publication và số lượt                          |
+| Redis/BullMQ        | Giữ hàng đợi công việc; không tự nén video hoặc gửi email                                                                 |
+| Media worker        | Đọc hàng đợi media, kiểm tra hash/nội dung, dùng sharp cho ảnh và ffmpeg/ffprobe cho video, ghi output lên R2             |
+| Mail worker         | Consumer riêng cho email; chạy mail worker không thay cho media worker                                                    |
+| R2_BUCKET           | Một bucket public lưu nguồn tạm và bản tối ưu; duyệt tin không di chuyển file                                             |
+| Photon              | Chỉ gợi ý tọa độ từ địa chỉ; xác nhận dùng ranh giới hành chính đóng gói cùng API, không bắt số nhà/tên đường khớp Photon |
 
 Redis online không có nghĩa worker đã online. API và worker có thể chạy ở hai nơi nếu dùng cùng DB, REDIS_URL và cấu hình R2. Khi worker chạy local, dừng terminal hoặc tắt máy sẽ ngừng xử lý job mới. R2 chỉ lưu object, không chạy ffmpeg thay worker.
 
@@ -44,7 +44,7 @@ Với năm ảnh và một video mới: hai POST nghiệp vụ và sáu PUT; ch�
 
 Worker chạy hai queue ảnh/video như cũ. Sau mỗi job, coordinator chỉ chuyển đúng snapshot `processing` sang `pending` khi tất cả asset READY có output. Tệp không xử lý được chuyển `media_failed`, chủ nhà thấy lý do; admin không thấy các snapshot đang upload/xử lý/lỗi kỹ thuật. Update có điều kiện chống ghi đè quyết định admin. Cứ 15 giây worker khôi phục các intent đến hạn trong DB nếu enqueue/Redis từng lỗi; `media_check_at` chống một nhóm tin cũ chiếm hết lượt retry. Upload bỏ dở quá một giờ bị đánh dấu lỗi; xử lý quá 24 giờ cần gửi lại. Worker phải chạy để có dispatch phục hồi/finalization.
 
-Chọn ghim trên bản đồ là xác nhận chủ nhà, không phải xác minh thực địa. Tọa độ mặc định không tự lưu; đổi địa chỉ bỏ xác nhận ghim. Web dùng Leaflet/OpenStreetMap: người đăng tự nhập địa chỉ, chọn ghim và bấm xác nhận. Đổi ghim không xóa địa chỉ; sửa địa chỉ giữ ghim để kiểm tra nhưng bỏ xác nhận. Backend bắt buộc tọa độ hợp lệ đã xác nhận, thiếu thì trả LOCATION_REQUIRED trước mọi upload; không gọi Photon khi xác nhận hoặc gửi tin. Không lấy tâm quận/phường thay vị trí căn trọ. DB vẫn lưu latitude/longitude và geometry PostGIS.
+Chọn ghim trên bản đồ là xác nhận chủ nhà, không phải xác minh thực địa. Tọa độ mặc định không tự lưu; đổi địa chỉ bỏ xác nhận ghim. Web dùng Leaflet/OpenStreetMap: người đăng tự nhập địa chỉ, chọn ghim và bấm xác nhận. Đổi ghim không xóa địa chỉ; sửa địa chỉ giữ ghim để kiểm tra nhưng bỏ xác nhận. Backend bắt buộc tọa độ hợp lệ đã xác nhận, thiếu thì trả LOCATION_REQUIRED trước mọi upload; không gọi Photon khi xác nhận hoặc gửi tin. Ranh giới của 34 tỉnh được đóng gói theo từng tệp nén trong artifact API và cache sau lần đọc đầu, nên bước xác nhận không phụ thuộc website dữ liệu hành chính lúc chạy. Không lấy tâm tỉnh/phường thay vị trí căn trọ. DB vẫn lưu latitude/longitude và geometry PostGIS.
 
 Dashboard chủ nhà chỉ làm mới danh sách mỗi 15 giây khi đang mở trang Tin đăng, có tin processing và tab hiển thị; không hỏi từng media. Các endpoint legacy tạo media/lưu/submit đồng bộ vẫn có cho client cũ, Web mới không dùng chúng trong thao tác gửi.
 
@@ -64,7 +64,7 @@ Lưu nháp trên Web chỉ lưu nội dung localStorage, không upload hoặc g�
 
 ### 3.5. Gửi duyệt
 
-Luồng batch tạo snapshot bất biến ở bước prepare, trạng thái uploading rồi processing. Coordinator xác nhận tất cả media READY mới chuyển pending; vị trí được xác định trước upload. Chưa trừ lượt. Endpoint submit legacy vẫn kiểm tra READY đồng bộ. Sửa nháp không sửa snapshot đã gửi hoặc nội dung đang công khai.
+Luồng batch tạo snapshot bất biến ở bước prepare, trạng thái uploading rồi processing. Coordinator xác nhận tất cả media READY mới chuyển pending; vị trí được xác định trước upload. Chưa trừ lượt. Endpoint submit legacy vẫn kiểm tra READY đồng bộ. Sửa nháp không sửa snapshot đã gửi hoặc nội dung đang công khai. Lưu trữ listing chuyển mọi revision `uploading`, `processing` hoặc `pending` sang `withdrawn` trong cùng transaction để worker và hàng kiểm duyệt không giữ một lần gửi mồ côi.
 
 ### 3.6. Admin quyết định
 
@@ -174,6 +174,7 @@ Nháp, submit, admin, publish là REST API độc lập dùng chung Web/Mobile. 
 - API công khai gộp request danh sách/facets/kiểm tra visibility trùng đang chạy trong cùng instance (single-flight), không giữ kết quả danh sách qua TTL. Vì vậy ẩn tin/khóa owner/phòng không còn AVAILABLE/hết hạn vẫn được đọc từ DB; không dùng Redis làm nguồn quyết định quyền hiển thị.
 - Payload revision bất biến của chi tiết cache tối đa 60 giây, tối đa 128 entries; mỗi lượt đọc vẫn kiểm tra visibility trực tiếp hoặc dùng chung truy vấn đang chạy. Bản sửa được duyệt/công khai mới có revision ID khác nên không nhận nội dung cũ. Cache danh sách Promise tối đa 128 keys; lỗi không được cache. Đây là cache từng instance, không phải distributed cache.
 - Số đếm khu vực cache 15 giây nên có thể chậm cập nhật trong khoảng đó; không chứa nội dung tin. API/SSR vẫn no-store cho trình duyệt, không có lớp CDN cache JSON làm kéo dài stale listing.
+- `/rentals/areas` gom tin theo quận/huyện với dữ liệu cũ và theo phường/xã với địa chỉ hành chính 2 cấp; response vẫn giữ tên trường `district` để tương thích client. Bộ lọc `district` của API chấp nhận tên tỉnh/thành, quận/huyện hoặc phường/xã. Trang chủ dùng tỉnh/thành trong ô tìm chính và dùng facet khu vực cho hàng Tìm nhanh.
 - Summary list lấy thumbnail_key cùng SQL hiện có và fallback ảnh lớn cho dữ liệu cũ. Detail trả duration video từ media_assets trong truy vấn payload; không thêm request theo từng ảnh.
 - Bộ lọc số phòng ngủ chưa có dữ liệu nghiệp vụ: UI giữ nhóm lọc nhưng vô hiệu lựa chọn cụ thể và báo chưa có dữ liệu; API nhận bedrooms trả 400 UNSUPPORTED_BEDROOM_FILTER thay vì giả vờ không có kết quả. Chưa tự thêm trường mới vào form.
 - Cleanup chạy ngay khi worker sẵn sàng, sau đó mỗi 15 phút, mỗi lần tối đa 100 grant, không chạy chồng; lỗi cleanup/worker có log. Khi worker dừng, lifecycle R2 không tự đồng bộ quota DB; cần worker hoạt động để đối soát/xả giữ chỗ.

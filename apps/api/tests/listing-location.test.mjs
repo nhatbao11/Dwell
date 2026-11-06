@@ -10,6 +10,7 @@ import {
   storedDraft,
   readDraft,
 } from "../dist/modules/listings/listing-draft.js";
+import { validateSubmission } from "../dist/modules/listings/listing-validation.js";
 import { validDraft } from "./listing-fixture.mjs";
 
 const province = "Thành phố Hồ Chí Minh",
@@ -83,6 +84,14 @@ test("catalog covers all 34 provinces and 3321 current wards, rejects cross-prov
   assert.throws(() => admin.pair(province, "Phường 25"));
   assert.throws(() => admin.pair("Thành phố Hà Nội", ward));
   assert.throws(() => admin.list("999"));
+});
+test("submission requires the two-level province and ward but accepts an empty legacy district", async () => {
+  const draft = await validDraft();
+  assert.doesNotThrow(() => validateSubmission(draft));
+  assert.throws(
+    () => validateSubmission({ ...draft, province: "" }),
+    (error) => error.response.code === "LISTING_INCOMPLETE",
+  );
 });
 test("polygon checks support holes and multiple islands", () => {
   const feature = square("1", 0, 0, 10, 10);
@@ -204,22 +213,16 @@ test("forward suggestions reject a wrong road, house number, missing results and
     /gián đoạn/,
   );
 });
-test("boundary lookup failure blocks confirmation and can recover on retry", async (t) => {
-  const { admin, code } = setup(t);
-  globalThis.fetch.mock.mockImplementation(
-    async () => new Response("unavailable", { status: 503 }),
-  );
-  await assert.rejects(
-    admin.check(10.7735, 106.6915, province, ward),
-    /ranh giới/,
-  );
-  globalThis.fetch.mock.mockImplementation(async () =>
-    Response.json({ features: [square(code)] }),
-  );
+test("bundled ward boundaries work without a runtime network dependency", async (t) => {
+  const admin = new AdministrativeUnitsService();
+  const fetch = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("network must not be used");
+  });
   assert.equal(
     (await admin.check(10.7735, 106.6915, province, ward)).ward.name,
     ward,
   );
+  assert.equal(fetch.mock.callCount(), 0);
 });
 
 test("storage drops optional placeholders and inactive fields without inventing zero fees or losing explicit free fees", async () => {
@@ -239,6 +242,15 @@ test("storage drops optional placeholders and inactive fields without inventing 
     false,
   );
   assert.equal(stored.fees.find((f) => f.id === "free").amount, "0");
+  assert.deepEqual(
+    draft,
+    original,
+    "does not mutate browser input used for retry hashes",
+  );
+  draft.amenities.push("Khác", "Khác: Sân chơi");
+  draft.equipment.push("Khác");
+  assert.deepEqual(storedDraft(draft).amenities.slice(-1), ["Khác: Sân chơi"]);
+  assert.equal(storedDraft(draft).equipment.includes("Khác"), false);
   for (const key of [
     "closeTime",
     "openTime",
@@ -250,11 +262,6 @@ test("storage drops optional placeholders and inactive fields without inventing 
     "availableDate",
   ])
     assert.equal(Object.hasOwn(stored, key), false, key);
-  assert.deepEqual(
-    draft,
-    original,
-    "does not mutate browser input used for retry hashes",
-  );
   assert.equal(readDraft(stored).closeTime, "");
   draft.curfew = "Có quy định giờ giấc";
   draft.noise = "Có khung giờ hạn chế";
@@ -284,10 +291,10 @@ test("Photon forward search is bounded to the selected ward and coalesces simult
   assert.equal(provider.length, 1);
   assert.equal(provider[0].searchParams.get("q"), query.address);
   assert.equal(provider[0].searchParams.get("countrycode"), "VN");
-  assert.equal(
-    provider[0].searchParams.get("bbox"),
-    "106.68,10.76,106.71,10.79",
-  );
+  const bounds = provider[0].searchParams.get("bbox").split(",").map(Number);
+  assert.equal(bounds.length, 4);
+  assert.ok(bounds[0] < 106.6915 && 106.6915 < bounds[2]);
+  assert.ok(bounds[1] < 10.7735 && 10.7735 < bounds[3]);
   assert.deepEqual(provider[0].searchParams.getAll("layer"), [
     "house",
     "street",

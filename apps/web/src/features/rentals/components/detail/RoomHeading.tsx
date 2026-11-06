@@ -3,6 +3,7 @@ import { ChevronRight, CircleDashed, MapPin } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { listingSearchHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';
+import { fullPublicLocationLabel, searchableArea } from '@/lib/location-label';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
 import { ShareListingButton } from '@/features/rentals/components/detail/ShareListingButton';
 import { ReportListingButton } from '@/features/rentals/components/detail/ReportListingButton';
@@ -32,8 +33,8 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
             <ChevronRight size={14} />
           </li>
           <li>
-            <Link href={listingSearchHref(room.property.district)} className="text-link">
-              {room.property.district}
+            <Link href={listingSearchHref(searchableArea(room.property))} className="text-link">
+              {searchableArea(room.property)}
             </Link>
           </li>
           <li aria-hidden="true" className="hidden sm:list-item">
@@ -65,9 +66,7 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
           </h1>
           <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted">
             <MapPin size={16} className="mt-1 shrink-0" />
-            <span>
-              {room.property.ward}, {room.property.district}, {room.property.province}
-            </span>
+            <span>{fullPublicLocationLabel(room.property)}</span>
             <span className="hidden h-3.5 border-l border-border xl:block" aria-hidden="true" />
             <span className="text-label">
               Địa chỉ chính xác do chủ nhà cung cấp khi bạn liên hệ.

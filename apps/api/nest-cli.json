@@ -8,7 +8,8 @@
     "assets": [
       "**/assets/*.png",
       "**/assets/*.json",
-      "**/assets/*.geojson"
+      "**/assets/*.geojson",
+      "**/assets/**/*.geojson.gz"
     ],
     "watchAssets": true
   }

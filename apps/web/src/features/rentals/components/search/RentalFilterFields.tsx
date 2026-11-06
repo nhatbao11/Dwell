@@ -1,14 +1,22 @@
+'use client';
+
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { ChevronDown, RotateCcw, Search } from '@/components/ui/icons';
+import { ChevronDown, MapPin, RotateCcw, Search, SlidersHorizontal } from '@/components/ui/icons';
 import {
   FILTER_AMENITIES,
   FURNISHING_OPTIONS,
-  RENTAL_DISTRICTS,
   RENTAL_TYPE_LABELS,
 } from '../../config/search-options';
+import {
+  findProvince,
+  VIETNAM_PROVINCES,
+  type WardOption,
+} from '../../data/administrative-units';
 import type { RentalSearchQuery } from '../../types';
 import { getSelectedRentalTypes } from '../../utils/search-params';
 import { FilterForm } from './FilterForm';
+import { SearchableSelect, type SelectOption } from './SearchableSelect';
 
 function NumberRange({
   name,
@@ -63,46 +71,204 @@ export function RentalFilterFields({
   query,
   prefix,
   typeCounts,
+  initialWards = [],
 }: {
   query: RentalSearchQuery;
   prefix: string;
   typeCounts: Record<string, number>;
+  areas?: { district: string; province: string }[];
+  initialWards?: WardOption[];
 }) {
+  const matchedProv = findProvince(query.province || query.district);
+  const initialProvince = query.province || (matchedProv ? matchedProv.name : '');
+  const initialWard =
+    query.ward || (query.district && query.district !== initialProvince ? query.district : '');
+
+  const [selectedProvince, setSelectedProvince] = useState(initialProvince);
+  const [selectedWard, setSelectedWard] = useState(initialWard);
+  const [wards, setWards] = useState<WardOption[]>(initialWards);
+  const [loadingWards, setLoadingWards] = useState(false);
+
+  // Sync state if query changes externally
+  useEffect(() => {
+    const prov = query.province || (findProvince(query.district)?.name ?? '');
+    setSelectedProvince(prov);
+    setSelectedWard(
+      query.ward || (query.district && query.district !== prov ? query.district : ''),
+    );
+  }, [query.province, query.ward, query.district]);
+
+  // Bi-directional event synchronization with the top search bar
+  useEffect(() => {
+    const handleProvinceChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ province: string }>;
+      if (customEvent.detail && typeof customEvent.detail.province === 'string') {
+        const next = customEvent.detail.province;
+        setSelectedProvince((prev) => {
+          if (prev === next) return prev;
+          setSelectedWard('');
+          return next;
+        });
+      }
+    };
+    window.addEventListener('dwell:province-change', handleProvinceChange);
+    return () => window.removeEventListener('dwell:province-change', handleProvinceChange);
+  }, []);
+
+  // Load wards whenever selectedProvince changes
+  useEffect(() => {
+    if (!selectedProvince) {
+      setWards([]);
+      return;
+    }
+
+    // Check if initialWards already match the selected province
+    const provObj = findProvince(selectedProvince);
+    if (
+      initialWards.length > 0 &&
+      provObj &&
+      initialWards[0]?.provinceCode === provObj.code
+    ) {
+      setWards(initialWards);
+      return;
+    }
+
+    let isSubscribed = true;
+    setLoadingWards(true);
+    fetch(`/api/administrative-units?province=${encodeURIComponent(selectedProvince)}`)
+      .then((res) => res.json())
+      .then((resData) => {
+        if (isSubscribed && resData.success && Array.isArray(resData.data)) {
+          setWards(resData.data);
+        }
+      })
+      .catch(() => {
+        // keep current wards or empty
+      })
+      .finally(() => {
+        if (isSubscribed) setLoadingWards(false);
+      });
+
+    return () => {
+      isSubscribed = false;
+    };
+  }, [selectedProvince, initialWards]);
+
+  function handleProvinceSelect(newProvince: string) {
+    setSelectedProvince(newProvince);
+    setSelectedWard(''); // reset ward when province changes
+    window.dispatchEvent(
+      new CustomEvent('dwell:province-change', { detail: { province: newProvince } }),
+    );
+  }
+
+  const provinceOptions: SelectOption[] = [
+    { value: '', label: 'Tất cả tỉnh/thành' },
+    ...VIETNAM_PROVINCES.map((prov) => ({
+      value: prov.name,
+      label: prov.name,
+    })),
+  ];
+
+  const wardOptions: SelectOption[] = [
+    {
+      value: '',
+      label: selectedProvince ? `Tất cả xã/phường tại ${selectedProvince}` : 'Tất cả xã/phường',
+    },
+    ...wards.map((w) => ({
+      value: w.name,
+      label: w.name,
+    })),
+  ];
+
   const advancedCount =
     query.amenities.length +
     Number(Boolean(query.furnishing)) +
     Number(Boolean(query.bedrooms)) +
     Number(Boolean(query.availableBy));
   const selectedTypes = getSelectedRentalTypes(query);
+
   return (
     <FilterForm key={JSON.stringify(query)}>
       <input type="hidden" name="sort" value={query.sort} />
-      <div className="flex items-center justify-between gap-2 border-b border-border pb-4">
-        <h2 className="text-lg font-semibold text-navy">Bộ lọc</h2>
-        <Link href="/search" className="text-link text-label text-muted">
+      {selectedWard && <input type="hidden" name="district" value={selectedWard} />}
+      <div
+        className={`flex items-center justify-between gap-2 ${prefix === 'desktop' ? '' : 'border-b border-border pb-4'}`}
+      >
+        <h2
+          className={`flex items-center gap-2 font-semibold text-navy ${prefix === 'desktop' ? 'text-sm' : 'text-lg'}`}
+        >
+          {prefix === 'desktop' && <SlidersHorizontal size={15} />}
+          Bộ lọc
+        </h2>
+        <Link
+          href="/search"
+          scroll={false}
+          onClick={() => {
+            window.dispatchEvent(
+              new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
+            );
+          }}
+          className="text-link text-label text-muted"
+        >
           <RotateCcw size={14} />
           Đặt lại
         </Link>
       </div>
+
+      {prefix === 'desktop' && (
+        <p className="filter-main-label mt-3 text-[11px] tracking-[0.06em] text-muted uppercase">
+          Bộ lọc chính
+        </p>
+      )}
+
+      {/* Tỉnh / Thành phố */}
       <div className="filter-group">
-        <label htmlFor={`${prefix}-district`} className="filter-legend">
-          Khu vực
+        <label htmlFor={`${prefix}-province`} className="filter-legend">
+          Tỉnh / Thành phố
         </label>
-        <select
-          id={`${prefix}-district`}
-          name="district"
-          defaultValue={query.district}
-          className="filter-input"
-        >
-          <option value="">TP. Hồ Chí Minh</option>
-          {query.district && !RENTAL_DISTRICTS.some((d) => d === query.district) && (
-            <option value={query.district}>Khu vực không có dữ liệu</option>
-          )}
-          {RENTAL_DISTRICTS.map((d) => (
-            <option key={d}>{d}</option>
-          ))}
-        </select>
+        <div className="mt-1">
+          <SearchableSelect
+            name="province"
+            value={selectedProvince}
+            options={provinceOptions}
+            onChange={handleProvinceSelect}
+            searchable={true}
+            searchPlaceholder="Tìm tỉnh / thành phố..."
+            placeholder="Tất cả tỉnh/thành"
+            variant="filter"
+            icon={<MapPin size={15} />}
+          />
+        </div>
       </div>
+
+      {/* Khu vực (Xã / Phường theo Tỉnh / Thành đã chọn) */}
+      <div className="filter-group">
+        <label htmlFor={`${prefix}-ward`} className="filter-legend">
+          Khu vực (Xã / Phường)
+        </label>
+        <div className="mt-1">
+          <SearchableSelect
+            name="ward"
+            value={selectedWard}
+            options={wardOptions}
+            onChange={(val) => setSelectedWard(val)}
+            searchable={true}
+            searchPlaceholder="Tìm xã / phường..."
+            placeholder={
+              selectedProvince
+                ? `Tất cả xã/phường tại ${selectedProvince}`
+                : 'Tất cả xã/phường'
+            }
+            variant="filter"
+            disabled={!selectedProvince}
+            disabledPlaceholder="-- Vui lòng chọn tỉnh/thành trước --"
+            loading={loadingWards}
+            loadingMessage="Đang tải danh sách xã/phường..."
+          />
+        </div>
+      </div>
+
       <NumberRange
         name="Price"
         title="Giá thuê mỗi tháng"
@@ -111,6 +277,7 @@ export function RentalFilterFields({
         maxValue={query.maxPrice}
         prefix={prefix}
       />
+
       <fieldset className="filter-group">
         <legend className="filter-legend">Loại hình</legend>
         {RENTAL_TYPE_LABELS.map((type) => (
@@ -128,6 +295,7 @@ export function RentalFilterFields({
           </label>
         ))}
       </fieldset>
+
       <NumberRange
         name="Area"
         title="Diện tích"
@@ -136,6 +304,7 @@ export function RentalFilterFields({
         maxValue={query.maxArea}
         prefix={prefix}
       />
+
       <details open className="border-t border-border pt-4">
         <summary className="flex min-h-11 list-none items-center justify-between gap-2 font-semibold text-navy">
           <span>
@@ -148,6 +317,7 @@ export function RentalFilterFields({
           </span>
           <ChevronDown size={17} className="shrink-0" />
         </summary>
+
         <fieldset className="filter-group">
           <legend className="filter-legend">Nội thất</legend>
           {[{ value: '', label: 'Tất cả' }, ...FURNISHING_OPTIONS].map((option) => (
@@ -162,21 +332,25 @@ export function RentalFilterFields({
             </label>
           ))}
         </fieldset>
+
         <fieldset className="filter-group">
           <legend className="filter-legend">Tiện ích</legend>
           <p className="mb-2 text-caption text-muted">Có tất cả tiện ích bạn chọn.</p>
-          {FILTER_AMENITIES.map((option) => (
-            <label key={option.value} className="filter-choice">
-              <input
-                type="checkbox"
-                name="amenities"
-                value={option.value}
-                defaultChecked={query.amenities.includes(option.value)}
-              />
-              {option.label}
-            </label>
-          ))}
+          <div className="grid grid-cols-2 gap-x-2">
+            {FILTER_AMENITIES.map((option) => (
+              <label key={option.value} className="filter-choice">
+                <input
+                  type="checkbox"
+                  name="amenities"
+                  value={option.value}
+                  defaultChecked={query.amenities.includes(option.value)}
+                />
+                <span className="truncate">{option.label}</span>
+              </label>
+            ))}
+          </div>
         </fieldset>
+
         <fieldset className="filter-group">
           <legend className="filter-legend">
             Số phòng ngủ <span className="text-caption text-muted">(chưa có dữ liệu)</span>
@@ -196,6 +370,7 @@ export function RentalFilterFields({
             ))}
           </div>
         </fieldset>
+
         <div className="filter-group">
           <label htmlFor={`${prefix}-availableBy`} className="filter-legend">
             Có thể vào ở chậm nhất
@@ -213,7 +388,10 @@ export function RentalFilterFields({
           </p>
         </div>
       </details>
-      <div className="sticky bottom-0 border-t border-border bg-white py-4">
+
+      <div
+        className={`${prefix === 'mobile' ? 'sticky bottom-0 bg-white' : ''} mt-4 border-t border-border pt-4`}
+      >
         <button type="submit" className="button-primary w-full">
           <Search size={17} />
           Áp dụng bộ lọc

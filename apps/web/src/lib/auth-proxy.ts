@@ -278,7 +278,8 @@ export async function handleAuth(
 export async function handleAccess(
   request: NextRequest,
   segments: string[],
-  resource: 'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' = 'users',
+  resource:
+    'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' | 'tenant/saved' = 'users',
 ) {
   if (
     request.headers.get('x-dwell-auth') !== '1' ||
@@ -288,6 +289,17 @@ export async function handleAccess(
   if (request.method !== 'GET' && request.headers.get('origin') !== request.nextUrl.origin)
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
+    (resource === 'tenant/saved' &&
+      ((request.method === 'GET' &&
+        segments.length === 1 &&
+        ['listings', 'searches'].includes(segments[0])) ||
+        (['PUT', 'DELETE'].includes(request.method) &&
+          segments.length === 2 &&
+          segments[0] === 'listings') ||
+        (request.method === 'POST' && segments.length === 1 && segments[0] === 'searches') ||
+        (['PATCH', 'DELETE'].includes(request.method) &&
+          segments.length === 2 &&
+          segments[0] === 'searches'))) ||
     (resource === 'landlord/listings' &&
       request.method === 'POST' &&
       ((segments.length === 1 && segments[0] === 'submissions') ||
@@ -303,16 +315,21 @@ export async function handleAccess(
           ['ADMIN', 'COLLABORATOR'].includes(segments[2])) ||
         (request.method === 'PATCH' && segments.length === 2 && segments[1] === 'status') ||
         (request.method === 'POST' && segments.length === 2 && segments[1] === 'revoke-sessions')
-      : (request.method === 'GET' && segments.length <= 1) ||
-        (request.method === 'POST' && segments.length === 0 && resource.startsWith('landlord/')) ||
-        (request.method === 'PATCH' && segments.length === 1 && resource === 'landlord/listings') ||
-        (request.method === 'POST' &&
-          segments.length === 2 &&
-          (resource === 'landlord/listings'
-            ? ['submit', 'publish', 'archive', 'hide', 'resume', 'copy'].includes(segments[1])
-            : resource === 'landlord/media'
-              ? segments[1] === 'complete'
-              : segments[1] === 'decision')));
+      : resource !== 'tenant/saved' &&
+        ((request.method === 'GET' && segments.length <= 1) ||
+          (request.method === 'POST' &&
+            segments.length === 0 &&
+            resource.startsWith('landlord/')) ||
+          (request.method === 'PATCH' &&
+            segments.length === 1 &&
+            resource === 'landlord/listings') ||
+          (request.method === 'POST' &&
+            segments.length === 2 &&
+            (resource === 'landlord/listings'
+              ? ['submit', 'publish', 'archive', 'hide', 'resume', 'copy'].includes(segments[1])
+              : resource === 'landlord/media'
+                ? segments[1] === 'complete'
+                : segments[1] === 'decision'))));
   if (!valid || segments.some((part) => !/^[a-zA-Z0-9-]+$/.test(part)))
     return fail(404, 'NOT_FOUND', 'Không tìm thấy API.');
   const deferRefresh = request.method === 'GET' && request.headers.get('x-dwell-refresh') === '0';

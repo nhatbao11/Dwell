@@ -7,7 +7,6 @@ export function validateSubmission(d: ListingDraftDto) {
   for (const key of [
     "type",
     "province",
-    "district",
     "ward",
     "address",
     "poster",

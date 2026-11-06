@@ -14,13 +14,24 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
     // Only explicit fixture facts are available; a loft is not a separate bedroom.
     const bedrooms = getMockBedroomCount(listing.id);
     const furnishing =
-      detail?.furnishingDescription === 'Cơ bản'
+      detail?.furnishingDescription === 'Cơ bản' || detail?.furnishingDescription === 'Nội thất cơ bản'
         ? 'basic'
-        : detail?.furnishingDescription === 'Đầy đủ nội thất'
+        : detail?.furnishingDescription === 'Đầy đủ nội thất' || detail?.furnishingDescription === 'Đầy đủ'
           ? 'full'
-          : null;
+          : detail?.furnishingDescription === 'Không nội thất'
+            ? 'none'
+            : null;
     return (
-      (!query.district || listing.property.district === query.district) &&
+      (!query.province ||
+        listing.property.province === query.province ||
+        listing.property.province.toLowerCase().includes(query.province.toLowerCase())) &&
+      (!query.ward ||
+        listing.property.ward === query.ward ||
+        listing.property.ward.toLowerCase().includes(query.ward.toLowerCase())) &&
+      (!query.district ||
+        listing.property.district === query.district ||
+        listing.property.province === query.district ||
+        listing.property.ward === query.district) &&
       (!query.propertyType || listing.property.propertyType === query.propertyType) &&
       (!query.typeLabel || listing.typeLabel === query.typeLabel) &&
       (!query.types.length || query.types.includes(listing.typeLabel)) &&

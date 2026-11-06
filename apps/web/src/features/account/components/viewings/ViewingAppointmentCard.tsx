@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ArrowUpRight, MessageSquare } from '@/components/ui/icons';
 import { formatDate, formatMoney } from '@/lib/format';
 import { contactMessagesHref, roomDetailsHref } from '@/lib/routes';
+import { publicAreaLabel } from '@/lib/location-label';
 import { getViewingStatus } from '../../config/viewing-status';
 import type { ViewingAppointmentItem } from '../../types';
 
@@ -51,7 +52,7 @@ export function ViewingAppointmentCard({
         <p className="mt-1 text-sm leading-6 text-muted">
           {item.proposedChange
             ? `Bạn đề xuất ${item.proposedChange.originalTimeLabel} · người đăng đề xuất ${item.proposedChange.proposedTimeLabel}`
-            : `${formatMoney(item.room.basePriceMonthly)}/tháng · ${item.room.property.ward}, ${item.room.property.district}`}
+            : `${formatMoney(item.room.basePriceMonthly)}/tháng · ${publicAreaLabel(item.room.property)}`}
         </p>
       </div>
       {item.note && (

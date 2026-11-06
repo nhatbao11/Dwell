@@ -1,34 +1,69 @@
 'use client';
 
-import type { ReactNode, FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
+import { useTransition, type ReactNode, type FormEvent } from 'react';
 
 export function FilterForm({ children }: { children: ReactNode }) {
-  function validate(event: FormEvent<HTMLFormElement>) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
     const form = event.currentTarget;
     for (const [min, max] of [
       ['minPrice', 'maxPrice'],
       ['minArea', 'maxArea'],
     ]) {
-      const from = form.elements.namedItem(min) as HTMLInputElement;
-      const to = form.elements.namedItem(max) as HTMLInputElement;
-      if (from.value && to.value && Number(from.value) > Number(to.value)) {
-        event.preventDefault();
+      const from = form.elements.namedItem(min) as HTMLInputElement | null;
+      const to = form.elements.namedItem(max) as HTMLInputElement | null;
+      if (from?.value && to?.value && Number(from.value) > Number(to.value)) {
         to.setCustomValidity('Giá trị tối đa phải lớn hơn hoặc bằng giá trị tối thiểu.');
         to.reportValidity();
         return;
       }
     }
+
+    const formData = new FormData(form);
+    const params = new URLSearchParams();
+    const multiMap = new Map<string, string[]>();
+
+    for (const [key, value] of formData.entries()) {
+      if (typeof value === 'string' && value.trim()) {
+        const val = value.trim();
+        if (key === 'types' || key === 'amenities') {
+          const list = multiMap.get(key) || [];
+          list.push(val);
+          multiMap.set(key, list);
+        } else {
+          params.set(key, val);
+        }
+      }
+    }
+    for (const [key, list] of multiMap.entries()) {
+      if (list.length > 0) {
+        params.set(key, list.join(','));
+      }
+    }
+
+    const targetUrl = `/search${params.toString() ? `?${params.toString()}` : ''}`;
+    window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
+    startTransition(() => {
+      router.push(targetUrl, { scroll: false });
+    });
   }
+
   return (
     <form
       action="/search"
       method="get"
       aria-label="Điều kiện tìm phòng"
-      onSubmit={validate}
+      onSubmit={handleSubmit}
       onInput={(event) => {
         const form = event.currentTarget;
-        for (const name of ['maxPrice', 'maxArea'])
-          (form.elements.namedItem(name) as HTMLInputElement).setCustomValidity('');
+        for (const name of ['maxPrice', 'maxArea']) {
+          const item = form.elements.namedItem(name) as HTMLInputElement | null;
+          if (item) item.setCustomValidity('');
+        }
       }}
     >
       {children}

@@ -71,7 +71,10 @@ Xem [giải thích layout, nguồn dữ liệu, những gì đã dọn và việ
 
 ## Các luồng hiện có
 
-- Form trang chủ chuyển sang `/search` với khu vực, loại hình và ngân sách qua query string. URL lọc trực tiếp trên trang chủ vẫn được hỗ trợ; `HomeRentalSections` tải dữ liệu phía server và truyền kết quả cho `FeaturedListings`.
+- Form trang chủ chuyển sang `/search` với tỉnh/thành, loại hình và mức giá thuê tối đa theo tháng qua query string. Ô địa điểm lấy danh sách tỉnh/thành từ facet `/rentals/areas`; hàng **Tìm nhanh** dùng quận/huyện của dữ liệu cũ hoặc phường/xã của mô hình hành chính 2 cấp. Dropdown hỗ trợ click ngoài, Escape và phím mũi tên, với chuyển động tôn trọng `prefers-reduced-motion`. URL lọc trực tiếp trên trang chủ vẫn được hỗ trợ; các section tải dữ liệu phía server và truyền kết quả cho component hiển thị.
+- Thanh tìm nhanh trên `/search` dùng chung `SearchFormFields` với trang chủ. Khi tìm lại, các điều kiện nâng cao ngoài địa điểm, loại hình và mức giá vẫn được giữ bằng hidden query inputs; chọn loại hình ở thanh này chuẩn hóa về nhóm `PropertyType` dùng chung cho Web và API.
+- Mức giá thuê nhanh dùng các trần phổ biến từ 2 đến 30 triệu/tháng và hiển thị theo dạng **Dưới …/tháng**. Một trần giá tùy chỉnh từ sidebar hoặc URL được chèn vào đúng thứ tự để thanh tìm kiếm luôn phản ánh điều kiện hiện tại.
+- Trang `/search` dùng cùng vùng nội dung tối đa 1216 px của website. Kết quả luôn hiển thị hai card mỗi hàng trên tablet/desktop và một card trên điện thoại; sidebar desktop rộng 280 px. Card kết quả giữ ảnh 4:3, phần chi phí nằm sát đáy và ghi chú chi phí đi cùng ngày cập nhật. **Tin đăng nổi bật** dùng cùng mẫu card này; mỗi card ưu tiên ba tiện ích phổ biến nhất mà tin có rồi gom phần còn lại vào huy hiệu `+N`.
 - Bấm ảnh hoặc tên phòng mở `/rooms/[id]` theo ID tin đang công khai. Chế độ preview tường minh có trang mẫu `/rooms/studio-ben-thanh`. Các trường chưa khai báo hiển thị “Chưa cung cấp”.
 - Gallery lọc khu vực ảnh, xem lớn, dùng phím mũi tên và Escape. Video đã xuất bản mở trong cùng hộp thoại, có controls, preload="none", không autoplay; đóng hộp thoại sẽ dừng phát.
 - `useSavedRoom` đồng bộ lưu/bỏ lưu qua `localStorage` giữa trang chủ và chi tiết. Chia sẻ dùng Web Share, clipboard hoặc liên kết sao chép thủ công.
@@ -103,7 +106,7 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - Sidebar trên desktop; hộp thoại có focus trap, Escape và nút áp dụng trên mobile/tablet. Chỉnh điều kiện rồi bấm **Áp dụng bộ lọc** để cập nhật kết quả.
 - Điều kiện và cách sắp xếp được giữ trên URL, hỗ trợ tải lại, chia sẻ, bỏ từng chip và xóa tất cả. Sắp xếp giữ các điều kiện lọc, đổi bộ lọc đưa về trang đầu.
 - Khoảng nhập ngược được chặn ở form và chuẩn hóa khi truy cập URL trực tiếp. Giá trị không hợp lệ bị bỏ qua. Tiêu chí chưa có thông tin không được xem là đáp ứng bộ lọc.
-- Lưu tìm kiếm chỉ lưu trên trình duyệt qua localStorage, chưa đồng bộ tài khoản hoặc gửi thông báo.
+- Khách lưu tìm kiếm tạm trên localStorage. Tài khoản TENANT đồng bộ URL bộ lọc và cờ thông báo qua REST API; việc gửi thông báo thật chưa được triển khai.
 - Chế độ API lấy số lượng và phân trang từ REST, 12 tin/trang. Chế độ preview dùng fixtures riêng; không tự fallback sang fixtures khi API lỗi.
 
 ## Giao diện tài khoản
@@ -178,11 +181,11 @@ Bản xem trước tính riêng các khoản cố định hằng tháng theo cơ
 
 Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo vai trò đã được cấp; trang cần đăng nhập giữ `next` để quay lại sau khi xác thực. Đăng xuất thu hồi phiên trong Nest và xóa cookie Web. Admin/CTV cần được cấp vai trò, không có nút đăng nhập nhân sự mẫu.
 
-Danh tính tài khoản lấy từ Nest. Tin đã lưu, tìm kiếm và hội thoại vẫn là preview; bản nháp chủ nhà đã dùng DB như mô tả dưới đây:
+Danh tính tài khoản lấy từ Nest. Tin/tìm kiếm đã lưu và bản nháp chủ nhà đã có nguồn dữ liệu thật; hội thoại vẫn là preview:
 
-- Tin và tìm kiếm đã lưu: một `SavedDataProvider` dùng chung ở root, dữ liệu localStorage theo tài khoản. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu trên thiết bị; sau đăng nhập các mục khách lưu được chuyển vào tài khoản và xóa khỏi vùng khách. Hai tài khoản mẫu có dữ liệu sẵn, tài khoản đăng ký mới bắt đầu trống.
-- Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt thông báo giữ sau tải lại, chưa gửi thông báo thật.
-- Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang nguồn mới khi mở ứng dụng. Ảnh trên trang Đã lưu dùng asset local của chính tin, không dùng URL ảnh ngoài hoặc mượn ảnh căn khác. Tổng chi phí lấy từ dữ liệu tin hiện tại.
+- Tin và tìm kiếm đã lưu: một `SavedDataProvider` dùng chung ở root. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu tạm trên thiết bị; tài khoản TENANT đọc/ghi PostgreSQL qua REST API và nhận lại dữ liệu trên thiết bị khác. Sau đăng nhập, các mục khách hợp lệ được nhập vào tài khoản rồi xóa khỏi vùng khách.
+- Tìm kiếm: lưu đúng URL bộ lọc, hiển thị trong tab Tìm kiếm đã lưu; chạy lại, xóa và bật/tắt cờ thông báo qua API. Chưa có worker gửi email/push khi có tin mới.
+- Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang provider khi mở ứng dụng. API chỉ trả public summary của tin còn công khai và phòng `AVAILABLE`; không lưu contact, gallery hoặc địa chỉ chi tiết. Xem [tài liệu module người thuê](../../docs/backend/11-tenant-saved.md).
 - Hội thoại mẫu: dữ liệu minh họa trên sessionStorage được tách theo tài khoản, tin nhắn vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà dùng REST API riêng, không lấy trạng thái công khai từ bộ nhớ mẫu.
 - Bản nháp chủ nhà: nút Lưu nháp lưu localStorage, tách theo tài khoản/tin. Chỉ xác nhận gửi ở bước cuối mới ghi server.
 
@@ -235,11 +238,10 @@ Menu tài khoản mở khi rê chuột trên máy tính; chạm/click hoặc Ent
 
 Hàng đợi `/admin/moderation` phân trang/lọc/tìm kiếm/sắp xếp qua API, không giới hạn ở 50 tin đầu. Mặc định ưu tiên pending chờ lâu nhất. Trạng thái bản sửa chờ duyệt tách khỏi trạng thái hiển thị; lý do yêu cầu sửa hiển thị đúng nội dung admin và liên kết đến bước 6.
 
-Vị trí khi đăng tin hiển thị bằng Leaflet/OpenStreetMap và tra địa chỉ bằng Photon qua REST API backend. Dropdown có tìm kiếm hỗ trợ 34 tỉnh/thành và 3.321 phường/xã/đặc khu theo địa chỉ mới (không còn cấp huyện); chỉ chọn trong danh mục. Nhập địa chỉ chi tiết tự tìm ghim sau 700 ms; chọn ghim cập nhật ngược địa chỉ và đơn vị hành chính. Địa chỉ chi tiết và xác nhận vị trí là bắt buộc. Mọi thay đổi địa chỉ/ghim hủy xác nhận cũ; request cũ không được ghi đè lựa chọn mới. Backend kiểm tra ranh giới phường/xã và địa chỉ gần ghim trước khi xác nhận/gửi tin. Dịch vụ Photon cấu hình qua `PHOTON_BASE_URL` ở backend, không cần khóa Mapbox.
+Vị trí khi đăng tin hiển thị bằng Leaflet/OpenStreetMap và tra địa chỉ bằng Photon qua REST API backend. Dropdown có tìm kiếm hỗ trợ 34 tỉnh/thành và 3.321 phường/xã/đặc khu theo địa chỉ mới (không còn cấp huyện); chỉ chọn trong danh mục. Nhập địa chỉ chi tiết tự tìm ghim sau 700 ms; chọn ghim cập nhật ngược địa chỉ và đơn vị hành chính. Địa chỉ chi tiết và xác nhận vị trí là bắt buộc. Mọi thay đổi địa chỉ/ghim hủy xác nhận cũ; request cũ không được ghi đè lựa chọn mới. Backend kiểm tra ghim bằng bộ ranh giới phường/xã đóng gói offline; xác nhận và gửi tin không phụ thuộc Photon hoặc website dữ liệu hành chính. Photon cấu hình qua `PHOTON_BASE_URL` và chỉ hỗ trợ gợi ý địa chỉ, không cần khóa Mapbox.
 
 Bản xem trước MOV/HEVC tiếp tục chuyển đổi khi chuyển giữa các bước trong form đăng tin. Bước media được giữ mounted và ẩn khi sang bước khác; video đang phát được tạm dừng, worker chuyển đổi vẫn chạy. Đóng/rời trang đăng tin hoặc thay/xóa video sẽ hủy tác vụ xem trước cục bộ; xử lý server sau khi gửi tin vẫn do media worker đảm nhiệm. Kiểm tra bằng `node tests/video-preview-background.browser.mjs` khi Web chạy ở cổng 3001.
 
 Thoát trình đăng tin có thay đổi hiển thị Lưu nháp và thoát / Không lưu và thoát / Ở lại. Không lưu xóa nháp đang mở, không tác động nháp khác. Gửi thành công reset toàn bộ form và xóa nháp tương ứng; tin mới không dùng lại ID/version cũ. Khi đóng tab hoặc reload, trình duyệt chỉ hỗ trợ cảnh báo thoát mặc định, không thể hiển thị ba nút tùy chỉnh. Kiểm tra vòng đời nháp bằng `node tests/listing-draft-lifecycle.browser.mjs` khi Web chạy ở cổng 3001.
-
 
 Khi chuyển qua lại các bước trong cùng trình đăng tin, form, tệp đang chọn, ảnh đại diện và vị trí đã xác nhận được giữ trong bộ nhớ, không cần bấm Lưu nháp trước mỗi lần chuyển. Quay về bước 1 không tự tra địa chỉ hoặc hủy xác nhận; chỉ sửa địa chỉ/ghim mới cần xác nhận lại. Dấu tích tiến độ thể hiện bước đã đủ thông tin, độc lập với vị trí đang xem và trạng thái lưu nháp. Danh sách bước đã xem được lưu cùng nháp; tệp chưa gửi vẫn cần chọn lại khi tải lại trang. Kiểm thử bằng `node tests/wizard-navigation.browser.mjs` (Web tại cổng 3001, cần ffmpeg để tạo video mẫu; các API được mô phỏng và không gửi tin).

@@ -1,6 +1,7 @@
 'use client';
 
 import { Alert } from '@/components/ui/Alert';
+import { useToast } from '@/components/providers/ToastProvider';
 import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
@@ -35,6 +36,7 @@ import {
   createDraft,
   fixedPreview,
   validateStep,
+  summarizeStepErrors,
   STEPS,
   type ListingDraft,
   type LocalPhoto,
@@ -65,6 +67,7 @@ export function ListingWizard() {
   const params = useSearchParams();
   const { listings } = useLandlord();
   const { session } = useSession();
+  const { notify } = useToast();
   const localId = params.get('draft');
   const accountId = session?.id || 'guest';
   const selectedLocal = useMemo(() => {
@@ -89,13 +92,19 @@ export function ListingWizard() {
         }
       })
       .catch((error) => {
-        if (active)
+        if (active) {
           setDetailError(error instanceof Error ? error.message : 'Không tải được bản nháp.');
+          notify({
+            id: 'wizard-error',
+            tone: 'error',
+            message: 'Không tải được bản nháp tin đăng.',
+          });
+        }
       });
     return () => {
       active = false;
     };
-  }, [edit]);
+  }, [edit, notify]);
   const entry =
     edit && detail?.id === edit ? managedListing(detail) : listings.find((l) => l.id === edit);
   if (!ready || (edit && detail?.id !== edit && !detailError))
@@ -131,6 +140,7 @@ function WizardEditor({
   initialServer?: OwnerListing;
 }) {
   const { setListings, refreshListings } = useLandlord();
+  const { notify } = useToast();
   const localUrls = useRef<string[]>([]);
   const trackMediaUrl = useCallback((url: string) => {
     localUrls.current.push(url);
@@ -343,11 +353,17 @@ function WizardEditor({
         });
       })
       .catch((error: unknown) => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setFeedback(error instanceof Error ? error.message : 'Không đọc được trạng thái media.');
+          notify({
+            id: 'wizard-error',
+            tone: 'error',
+            message: 'Không tải được trạng thái ảnh/video.',
+          });
+        }
       });
     return () => controller.abort();
-  }, [initialServer]);
+  }, [initialServer, notify]);
   const [submitted, setSubmitted] = useState(initialServer?.moderationStatus === 'processing');
   const [preview, setPreview] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
@@ -404,6 +420,11 @@ function WizardEditor({
       return true;
     } catch {
       setSaveStatus('Không lưu được bản nháp trên thiết bị. Vui lòng giữ trang mở.');
+      notify({
+        id: 'wizard-error',
+        tone: 'error',
+        message: 'Không lưu được bản nháp trên thiết bị.',
+      });
       return false;
     }
   }
@@ -515,6 +536,11 @@ function WizardEditor({
         removeNamedLocalDraft(localStorage, ownerId, draftId.current);
       } catch {
         setSaveStatus('Không xóa được nháp trên thiết bị. Vui lòng thử lại.');
+        notify({
+          id: 'wizard-error',
+          tone: 'error',
+          message: 'Không xóa được bản nháp trên thiết bị.',
+        });
         return;
       }
     }
@@ -543,6 +569,11 @@ function WizardEditor({
     setErrors(next);
     if (Object.keys(next).length) {
       setFeedback(`Có ${Object.keys(next).length} mục cần kiểm tra ở bước ${current}.`);
+      notify({
+        id: 'wizard-error',
+        tone: 'error',
+        message: summarizeStepErrors(current, next),
+      });
       setTimeout(() => {
         formRef.current
           ?.querySelector<HTMLElement>('[role="alert"]')
@@ -584,8 +615,17 @@ function WizardEditor({
     for (let current = 1; current <= 6; current++) {
       const next = validateStep(current, draft, photos, video);
       if (Object.keys(next).length) {
+        setAttemptedSteps((previous) =>
+          previous.includes(current) ? previous : [...previous, current],
+        );
         go(current);
         setErrors(next);
+        setFeedback(`Có ${Object.keys(next).length} mục cần kiểm tra ở bước ${current}.`);
+        notify({
+          id: 'wizard-error',
+          tone: 'error',
+          message: summarizeStepErrors(current, next),
+        });
         return;
       }
     }
@@ -626,7 +666,7 @@ function WizardEditor({
       setSubmitted(true);
       go(7);
     } catch (cause) {
-      setFeedback(cause instanceof Error ? cause.message : 'Không gửi được tin.');
+      const message = cause instanceof Error ? cause.message : 'Không gửi được tin.';
       setSaveStatus('Nội dung được giữ. Sửa mục báo lỗi rồi bấm Gửi tin để thử lại.');
       if (
         cause &&
@@ -635,8 +675,21 @@ function WizardEditor({
         cause.code === 'LOCATION_REQUIRED'
       ) {
         go(1);
+        setFeedback(message);
         setErrors({
-          location: cause instanceof Error ? cause.message : 'Xác nhận vị trí căn trọ trên bản đồ.',
+          location: message || 'Xác nhận vị trí căn trọ trên bản đồ.',
+        });
+        notify({
+          id: 'wizard-error',
+          tone: 'error',
+          message: 'Bước 1: Vui lòng xác nhận lại vị trí căn trọ trên bản đồ.',
+        });
+      } else {
+        setFeedback(message);
+        notify({
+          id: 'wizard-error',
+          tone: 'error',
+          message: 'Không gửi được tin. Vui lòng kiểm tra mục báo lỗi rồi thử lại.',
         });
       }
     } finally {
@@ -668,6 +721,18 @@ function WizardEditor({
         ['title', 'description'].includes(field) && message.includes('Không nhập'),
     ),
   );
+  const hasContactError = Object.keys(contactErrors).length > 0;
+  const prevContactError = useRef(false);
+  useEffect(() => {
+    if (hasContactError && !prevContactError.current) {
+      notify({
+        id: 'wizard-error',
+        tone: 'warning',
+        message: 'Bước 2: Không nhập SĐT, email hoặc liên kết trong tiêu đề/mô tả.',
+      });
+    }
+    prevContactError.current = hasContactError;
+  }, [hasContactError, notify]);
   const currentValidation = validateStep(step, draft, photos, video);
   const visibleErrors = {
     ...(attemptedSteps.includes(step) ? currentValidation : {}),

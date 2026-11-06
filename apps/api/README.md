@@ -41,6 +41,7 @@ src/
     ├── auth/               # Đăng ký, đăng nhập, phiên, DTO, guard, decorator
     ├── access/             # Quản trị người dùng và vai trò
     ├── listings/           # Tin chủ nhà, media, kiểm duyệt và tìm phòng
+    ├── tenant-saved/       # Tin và bộ lọc tìm kiếm người thuê đã lưu
     └── health/             # Controller, module và DTO tài liệu liveness
 prisma/
 ├── schema.prisma           # Mô hình DB
@@ -68,8 +69,9 @@ Health trả `{ success: true, data: { status: "ok" } }` để công cụ giám 
 | `/landlord/media`            | Cấp URL upload và trạng thái xử lý media thuộc chủ nhà           |
 | `/admin/listings`            | Hàng đợi, chi tiết snapshot và quyết định kiểm duyệt             |
 | `/rentals`                   | Danh sách phân trang, facets, khu vực và chi tiết tin công khai  |
+| `/tenant/saved`              | Lưu tin, lưu tìm kiếm và cờ thông báo; yêu cầu TENANT            |
 
-Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`; module listings bổ sung `listings`, `listing_revisions`, `listing_publications`, `listing_grants`, `listing_usages`, `media_assets`, `properties`, `rooms` và PostGIS. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
+Schema `dwell` có `users`, `roles`, `user_roles`, `auth_sessions`, `refresh_tokens`, `password_resets`, `user_audits`; module listings bổ sung `listings`, `listing_revisions`, `listing_publications`, `listing_grants`, `listing_usages`, `media_assets`, `properties`, `rooms` và PostGIS; module người thuê bổ sung `saved_listings`, `saved_searches`. Schema `dwell_draft` là bản nháp riêng. Không sửa migration đã áp dụng hoặc file trong `src/generated/`.
 
 Access token hạn 15 phút; phiên có hạn cố định 7 ngày. Refresh không kéo dài hạn phiên. Dùng lại refresh token cũ sẽ thu hồi phiên đó; client phải tuần tự hóa refresh. Guard kiểm tra phiên, tài khoản và vai trò trong DB.
 
@@ -115,12 +117,15 @@ Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` l
 
 9. [Tối ưu truy vấn tin đăng và benchmark trên DB test](../../docs/backend/09-listing-performance.md).
 
+10. [Kiểm tra luồng đăng tin với API đã deploy](../../docs/backend/10-test-deployed-listings.md).
+
+11. [Lưu tin và tìm kiếm của người thuê](../../docs/backend/11-tenant-saved.md).
+
 `npm run perf:listings --workspace=@dwell/api -- --seed` tạo fixture benchmark trên database local riêng được chỉ định bằng `TEST_DATABASE_URL`; bỏ `--seed` để đo lại. Lệnh này tự build trước, không dùng DATABASE_URL ứng dụng và không chấp nhận URL cloud. Không dùng chung DB fixture với integration tests. Xem bài 09 để đọc cách đo và giới hạn.
 
 Bản Word mô tả luồng hiện tại: [08-landlord-listings.docx](../../docs/backend/08-landlord-listings.docx).
 
 Luồng gửi mới dùng `POST /api/v1/landlord/listings/submissions` và `POST /api/v1/landlord/listings/submissions/:requestId/complete`. Prepare kiểm tra vị trí trước upload, lưu snapshot uploading và cấp grant theo lô; complete xác nhận nguồn trên R2, ghi intent xử lý và trả 202. Worker/coordinator tự đưa tin hợp lệ vào pending; Redis lỗi có reconciliation từ DB. Cần migration `202611050004_async_submission` và restart worker từ source mới. Đăng tin dùng Photon để đồng bộ hai chiều giữa địa chỉ và ghim, bắt buộc địa chỉ chi tiết và xác nhận vị trí. Web hiển thị Leaflet/OpenStreetMap; tỉnh/phường được kiểm tra theo ranh giới hành chính mới. Sửa địa chỉ hoặc ghim sẽ hủy xác nhận cũ. PostGIS vẫn cần để publish/tìm bán kính. Xem [cấu hình/test và kiểm tra PostGIS](../../docs/backend/10-test-deployed-listings.md).
-
 
 ### Tra địa chỉ bằng Photon
 

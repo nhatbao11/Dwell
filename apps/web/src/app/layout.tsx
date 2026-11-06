@@ -5,11 +5,7 @@ import './globals.css';
 import { SessionLifecycle } from '@/components/session/SessionLifecycle';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
-import {
-  getSavedRentalCatalog,
-  getSavedRentals,
-  getSavedSearches,
-} from '@/features/rentals/data/rentals.server';
+import { getSavedRentalCatalog } from '@/features/rentals/data/rentals.server';
 
 const beVietnam = localFont({
   src: [
@@ -37,11 +33,7 @@ export const metadata: Metadata = {
   },
 };
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const [catalog, defaults, searches] = await Promise.all([
-    getSavedRentalCatalog(),
-    getSavedRentals(),
-    getSavedSearches(),
-  ]);
+  const catalog = await getSavedRentalCatalog();
   return (
     <html lang="vi" data-scroll-behavior="smooth" className={beVietnam.variable}>
       <body>
@@ -52,11 +44,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Chuyển đến nội dung chính
         </a>
         <ToastProvider>
-          <SavedDataProvider
-            catalog={catalog}
-            defaultIds={defaults.map((d) => d.id)}
-            defaultSearches={searches}
-          >
+          <SavedDataProvider catalog={catalog}>
             <Suspense fallback={null}>
               <SessionLifecycle />
             </Suspense>

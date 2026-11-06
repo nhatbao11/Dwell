@@ -11,6 +11,7 @@ import {
   RefreshCw,
 } from '@/components/ui/icons';
 import { ownerRequest } from '../data/listings.client';
+import { useToast } from '@/components/providers/ToastProvider';
 import { StateBadge } from '../components/DashboardUI';
 import { STEPS, fixedPreview, type LocalPhoto } from './model';
 import { formatAmount } from './CostsStep';
@@ -30,6 +31,7 @@ export function SubmissionResult({
   photoCount: number;
   onNew: () => void;
 }) {
+  const { notify } = useToast();
   const [listing, setListing] = useState(initialListing);
   const [refreshing, setRefreshing] = useState(false);
   const refreshLock = useRef(false);
@@ -73,7 +75,13 @@ export function SubmissionResult({
       const response = await ownerRequest<OwnerListing>(`/${listing.id}`);
       if (response.data) setListing(response.data);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không cập nhật được trạng thái.');
+      const message = cause instanceof Error ? cause.message : 'Không cập nhật được trạng thái.';
+      setError(message);
+      notify({
+        id: 'wizard-status-error',
+        tone: 'error',
+        message: 'Không cập nhật được trạng thái tin đăng. Vui lòng thử lại.',
+      });
     } finally {
       refreshLock.current = false;
       setRefreshing(false);

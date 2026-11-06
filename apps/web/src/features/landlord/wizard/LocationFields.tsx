@@ -3,6 +3,7 @@ import dynamic from 'next/dynamic';
 import type { AdministrativeUnit, ListingLocation } from '@dwell/types';
 import { MapPin, LockKeyhole, CheckCircle, RefreshCw } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
+import { useToast } from '@/components/providers/ToastProvider';
 import { ownerRequest } from '../data/listings.client';
 import { AddressSelect } from './AddressSelect';
 import { Field } from './Fields';
@@ -23,6 +24,7 @@ const regionKey = (value: string) =>
     .replace(/^(thanh pho|tinh|tp\.?)\s*/, '')
     .replace(/[^a-z0-9]/g, '');
 export function LocationFields({ draft: d, update, errors }: StepProps) {
+  const { notify } = useToast();
   const [provinces, setProvinces] = useState<AdministrativeUnit[]>([]);
   const [wards, setWards] = useState<{ provinceCode: string; items: AdministrativeUnit[] }>({
     provinceCode: '',
@@ -62,13 +64,19 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         setCatalogError('');
       })
       .catch((error) => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setCatalogError(
             error instanceof Error ? error.message : 'Không tải được danh mục tỉnh/thành.',
           );
+          notify({
+            id: 'wizard-location',
+            tone: 'error',
+            message: 'Không tải được danh mục tỉnh/thành. Vui lòng thử lại.',
+          });
+        }
       });
     return () => controller.abort();
-  }, [retry]);
+  }, [retry, notify]);
   useEffect(() => {
     if (!province) return;
     const controller = new AbortController();
@@ -83,13 +91,19 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         setCatalogError('');
       })
       .catch((error) => {
-        if (!controller.signal.aborted)
+        if (!controller.signal.aborted) {
           setCatalogError(
             error instanceof Error ? error.message : 'Không tải được danh mục phường/xã.',
           );
+          notify({
+            id: 'wizard-location',
+            tone: 'error',
+            message: 'Không tải được danh mục phường/xã. Vui lòng thử lại.',
+          });
+        }
       });
     return () => controller.abort();
-  }, [province, retry]);
+  }, [province, retry, notify]);
   useEffect(() => {
     if (
       d.locationConfirmed ||
@@ -141,6 +155,11 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           setLocationError(
             error instanceof Error ? error.message : 'Chưa tìm được địa chỉ trên bản đồ.',
           );
+          notify({
+            id: 'wizard-location',
+            tone: 'warning',
+            message: 'Chưa định vị được địa chỉ. Hãy chạm bản đồ để chọn vị trí.',
+          });
           setStatus(
             hasPin
               ? 'Chưa tìm được vị trí mới. Ghim vẫn ở vị trí cũ; kiểm tra và chỉnh ghim đúng căn trọ trước khi xác nhận.'
@@ -156,7 +175,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [addressKey, province, selectedWard, d.address, d.locationConfirmed]);
+  }, [addressKey, province, selectedWard, d.address, d.locationConfirmed, notify]);
   useEffect(() => () => request.current?.abort(), []);
   function invalidate() {
     if (pendingTimer.current) clearTimeout(pendingTimer.current);
@@ -221,6 +240,11 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
       if (!controller.signal.aborted && version === revision.current) {
         setLocationError(error instanceof Error ? error.message : 'Chưa xác minh được vị trí.');
         setStatus('');
+        notify({
+          id: 'wizard-location',
+          tone: 'error',
+          message: 'Chưa xác định được khu vực tại vị trí ghim.',
+        });
       }
     } finally {
       if (!controller.signal.aborted && version === revision.current) setBusy(false);
@@ -255,6 +279,11 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
             : 'Ghim chưa thuộc tỉnh/thành và phường/xã đã chọn.',
         );
         setStatus('');
+        notify({
+          id: 'wizard-location',
+          tone: 'error',
+          message: 'Ghim chưa nằm trong phường/xã đã chọn. Hãy chỉnh lại ghim.',
+        });
       }
     } finally {
       if (!controller.signal.aborted && version === revision.current) setBusy(false);

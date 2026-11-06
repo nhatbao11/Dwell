@@ -18,7 +18,7 @@ export function Header({ activeNav }: { activeNav?: string }) {
   const ActionIcon = actionRole === UserRole.LANDLORD ? Plus : ArrowRight;
 
   return (
-    <header className="relative z-30 bg-navy text-white">
+    <header className="sticky top-0 z-30 bg-navy text-white">
       <div className="page-container flex h-[68px] items-center justify-between gap-2">
         <div className="flex items-center gap-9">
           <Link href="/" aria-label="Dwell — Trang chủ">

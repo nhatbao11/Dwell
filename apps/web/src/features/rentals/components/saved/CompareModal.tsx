@@ -6,6 +6,8 @@ import { Check, Minus, X } from '@/components/ui/icons';
 import type { SavedListingItem } from '../../types';
 import { formatDate, formatMoney } from '@/lib/format';
 import { DialogSurface } from '@/components/ui/DialogSurface';
+import { hasAmenity } from '../../config/amenities';
+import { publicAreaLabel } from '@/lib/location-label';
 
 interface CompareModalProps {
   isOpen: boolean;
@@ -183,7 +185,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {items.map(({ listing }) => (
                   <td key={listing.id} className="py-3 pl-3 pr-4 text-[#475467]">
-                    {listing.property.ward}, {listing.property.district}
+                    {publicAreaLabel(listing.property)}
                   </td>
                 ))}
               </tr>
@@ -198,7 +200,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {items.map(({ listing }) => (
                   <td key={listing.id} className="py-3 pl-3 pr-4">
-                    {listing.amenities.includes('wifi') ? (
+                    {hasAmenity(listing.amenities, 'wifi') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
                       </span>
@@ -219,7 +221,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {items.map(({ listing }) => (
                   <td key={listing.id} className="py-3 pl-3 pr-4">
-                    {listing.amenities.includes('air_conditioner') ? (
+                    {hasAmenity(listing.amenities, 'air_conditioner') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
                       </span>
@@ -240,7 +242,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {items.map(({ listing }) => (
                   <td key={listing.id} className="py-3 pl-3 pr-4">
-                    {listing.amenities.includes('washing_machine') ? (
+                    {hasAmenity(listing.amenities, 'washing_machine') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
                       </span>
@@ -261,7 +263,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {items.map(({ listing }) => (
                   <td key={listing.id} className="py-3 pl-3 pr-4">
-                    {listing.amenities.includes('elevator') ? (
+                    {hasAmenity(listing.amenities, 'elevator') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
                       </span>

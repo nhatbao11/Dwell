@@ -28,6 +28,8 @@ model User {
   roles           UserRole[]
   userAuditActions UserAudit[] @relation("UserAuditActor")
   userAuditTargets UserAudit[] @relation("UserAuditTarget")
+  savedListings SavedListing[]
+  savedSearches SavedSearch[]
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("users")
@@ -132,8 +134,39 @@ model Listing {
   owner User @relation(fields: [ownerId], references: [id], onDelete: Restrict)
   revisions ListingRevision[]
   publications ListingPublication[]
+  savedBy SavedListing[]
   @@index([ownerId, updatedAt(sort: Desc), id(sort: Desc)])
   @@map("listings")
+  @@schema("dwell")
+}
+
+model SavedListing {
+  tenantId String @map("tenant_id") @db.Uuid
+  listingId String @map("listing_id") @db.Uuid
+  savedAt DateTime @default(now()) @map("saved_at") @db.Timestamptz(3)
+  tenant User @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
+
+  @@id([tenantId, listingId])
+  @@index([tenantId, savedAt(sort: Desc), listingId])
+  @@map("saved_listings")
+  @@schema("dwell")
+}
+
+model SavedSearch {
+  id String @id @default(uuid()) @db.Uuid
+  tenantId String @map("tenant_id") @db.Uuid
+  title String @db.VarChar(160)
+  searchHref String @map("search_href") @db.VarChar(2048)
+  filters Json @default("[]")
+  notificationsEnabled Boolean @default(false) @map("notifications_enabled")
+  savedAt DateTime @default(now()) @map("saved_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+  tenant User @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, searchHref])
+  @@index([tenantId, savedAt(sort: Desc), id])
+  @@map("saved_searches")
   @@schema("dwell")
 }
 // Latest-revision covering and JSON numeric-price indexes are maintained in

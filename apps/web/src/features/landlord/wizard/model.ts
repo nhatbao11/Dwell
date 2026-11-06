@@ -6,7 +6,7 @@ export const STEPS = [
   'Tiền thuê và các khoản phí',
   'Điều kiện thuê',
   'Liên hệ và xem lại',
-  'Gửi tin để duyệt',
+  'Đã gửi tin',
 ];
 export const DISTRICTS: Record<string, string[]> = {
   'Quận 1': ['Phường Bến Thành', 'Phường Đa Kao', 'Phường Tân Định'],
@@ -259,4 +259,49 @@ export function validateStep(
     if (!d.consent) errors.consent = 'Xác nhận thông tin và quyền cho thuê trước khi tiếp tục.';
   }
   return errors;
+}
+
+const STEP_ERROR_SUMMARY: Record<string, string> = {
+  type: 'chọn loại hình căn nhà',
+  province: 'chọn tỉnh/thành phố',
+  ward: 'chọn phường/xã',
+  address: 'điền địa chỉ số nhà, tên đường',
+  location: 'xác nhận ghim vị trí trên bản đồ',
+  poster: 'chọn tư cách người đăng',
+  title: 'nhập tiêu đề 15–100 ký tự hợp lệ',
+  area: 'nhập diện tích sử dụng',
+  loftArea: 'kiểm tra diện tích gác',
+  description: 'nhập mô tả ít nhất 50 ký tự hợp lệ',
+  availableDate: 'chọn ngày có thể nhận phòng',
+  photos: 'tải đủ 5 góc ảnh bắt buộc',
+  video: 'thêm video thực tế đạt chuẩn',
+  mediaConsent: 'xác nhận ảnh và video thực tế',
+  rent: 'nhập tiền thuê hàng tháng',
+  deposit: 'kiểm tra tiền đặt cọc',
+  closeTime: 'nhập đúng giờ đóng cửa (HH:mm)',
+  openTime: 'nhập đúng giờ mở cửa (HH:mm)',
+  quietStart: 'nhập đúng giờ bắt đầu hạn chế tiếng ồn',
+  quietEnd: 'nhập đúng giờ kết thúc hạn chế tiếng ồn',
+  minLease: 'kiểm tra thời hạn thuê tối thiểu',
+  contractMonths: 'kiểm tra thời hạn hợp đồng',
+  maxTenants: 'nhập số người ở tối đa',
+  contactName: 'nhập họ tên liên hệ',
+  phone: 'kiểm tra số điện thoại liên hệ',
+  email: 'kiểm tra định dạng email',
+  consent: 'tích xác nhận thông tin trước khi gửi',
+};
+
+export function summarizeStepErrors(step: number, errors: Record<string, string>): string {
+  const keys = Object.keys(errors);
+  if (!keys.length) return '';
+  const firstKey = keys[0];
+  const firstMessage = errors[firstKey] || '';
+  const action =
+    (firstKey === 'title' || firstKey === 'description') && firstMessage.includes('Không nhập')
+      ? 'bỏ SĐT, email hoặc liên kết khỏi nội dung'
+      : STEP_ERROR_SUMMARY[firstKey] || 'hoàn thiện thông tin khoản phí';
+  if (keys.length === 1) {
+    return `Bước ${step}: Vui lòng ${action}.`;
+  }
+  return `Bước ${step} còn ${keys.length} mục: Cần ${action}…`;
 }

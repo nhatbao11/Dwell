@@ -39,6 +39,6 @@ import { SubmissionCoordinator } from "./submission-coordinator.service.js";
     SubmissionsService,
     SubmissionCoordinator,
   ],
-  exports: [MediaService, StorageService],
+  exports: [MediaService, StorageService, PublicListingsService],
 })
 export class ListingsModule {}

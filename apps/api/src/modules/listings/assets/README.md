@@ -7,9 +7,10 @@ Nguồn: [tinhthanhpho.com Open Data](https://www.tinhthanhpho.com/en/api-docs#o
 - https://www.tinhthanhpho.com/data/provinces.json
 - https://www.tinhthanhpho.com/data/wards.json
 - https://www.tinhthanhpho.com/data/provinces.geojson
+- https://www.tinhthanhpho.com/data/wards-{code}.geojson cho từng mã tỉnh
 
 Giấy phép: [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Danh mục được rút gọn từ các trường nguồn; hình học tỉnh giữ nguyên. Metadata nguồn ranh giới được giữ trong GeoJSON, bao gồm NXB Tài nguyên Môi trường và Bản đồ Việt Nam, Cục Thống kê và `thanglequoc/vietnamese-provinces-database` (MIT).
 
-Ranh giới phường/xã được backend tải theo tỉnh từ `https://www.tinhthanhpho.com/data/wards-{code}.geojson` khi cần, gộp request đang chạy và cache tối đa 24 giờ. Không tải toàn bộ hình học xuống trình duyệt. Nếu nguồn lỗi hoặc mã hành chính không khớp danh mục, hệ thống chặn xác nhận vị trí để thử lại.
+Ranh giới phường/xã được lưu trong `wards/{code}.geojson.gz`, đóng gói cùng artifact API và giải nén từng tỉnh khi dùng. Dữ liệu đã đọc được giữ trong cache tiến trình; trình duyệt không tải polygon. Vì vậy xác nhận ghim và gửi tin không phụ thuộc tình trạng của website nguồn lúc chạy. Khi cập nhật phiên bản dữ liệu, phải thay đồng thời danh mục, ranh giới tỉnh và đủ 34 tệp ranh giới phường rồi chạy test đối chiếu mã.
 
 Kiểm tra tên và quan hệ cha/con dựa trên danh mục; kiểm tra tọa độ dựa trên polygon/multipolygon, loại trừ các lỗ. Không dùng nhãn quận/phường từ dịch vụ geocoding để suy ra đơn vị mới. Ranh giới số và dữ liệu đường/số nhà có thể chưa đầy đủ; không có bảo đảm xác minh sự tồn tại của mọi số nhà thực tế.

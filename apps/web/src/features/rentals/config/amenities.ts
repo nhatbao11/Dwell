@@ -25,7 +25,7 @@ import {
 } from '@/components/ui/icons';
 
 export const amenityDetails = {
-  wifi: { icon: Wifi, label: 'Internet trong phòng', shortLabel: 'Internet' },
+  wifi: { icon: Wifi, label: 'Internet trong phòng', shortLabel: 'Wifi' },
   air_conditioner: { icon: Snowflake, label: 'Máy lạnh', shortLabel: 'Máy lạnh' },
   washing_machine: { icon: WashingMachine, label: 'Máy giặt chung', shortLabel: 'Máy giặt' },
   parking: { icon: Bike, label: 'Chỗ để xe máy', shortLabel: 'Chỗ để xe' },
@@ -88,10 +88,21 @@ export function getAmenity(key: string) {
   if (Object.hasOwn(amenityDetails, key)) return amenityDetails[key as keyof typeof amenityDetails];
   if (Object.hasOwn(amenityAliases, key)) {
     const item = amenityDetails[amenityAliases[key]];
-    return /^[a-z_]+$/.test(key) ? item : { ...item, label: key, shortLabel: key };
+    return /^[a-z_]+$/.test(key) ? item : { ...item, label: key };
   }
   // Preserve display labels used by older published listings.
   return Object.values(amenityDetails).find(
     (item) => item.label === key || item.shortLabel === key,
   );
+}
+
+export type AmenityKey = keyof typeof amenityDetails;
+
+export function hasAmenity(values: readonly string[], key: AmenityKey): boolean {
+  const expected = amenityDetails[key];
+  return values.some((value) => {
+    if (value === key || amenityAliases[value] === key) return true;
+    const resolved = getAmenity(value);
+    return resolved?.shortLabel === expected.shortLabel;
+  });
 }

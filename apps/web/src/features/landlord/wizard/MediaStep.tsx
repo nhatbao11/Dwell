@@ -4,6 +4,7 @@ import { DialogSurface } from '@/components/ui/DialogSurface';
 import styles from './MediaStep.module.css';
 
 import { FieldError } from '@/components/ui/FieldError';
+import { useToast } from '@/components/providers/ToastProvider';
 import { useId, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   Upload,
@@ -73,6 +74,7 @@ export function MediaStep({
   setCover: (v: number) => void;
   trackUrl: (url: string) => void;
 }) {
+  const { notify } = useToast();
   const [feedback, setFeedback] = useState('');
   const [feedbackError, setFeedbackError] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -94,8 +96,10 @@ export function MediaStep({
       setPhotos((current) => current.map((old, i) => (i === index ? p : old)));
       setFeedback('Đã chọn ảnh trên thiết bị. Chưa tải lên máy chủ.');
     } catch (error) {
+      const message = (error as Error).message;
       setFeedbackError(true);
-      setFeedback((error as Error).message);
+      setFeedback(message);
+      notify({ id: 'wizard-media-error', tone: 'error', message });
     } finally {
       setBusy(false);
     }
@@ -114,8 +118,10 @@ export function MediaStep({
       }
       setFeedback('Ảnh bổ sung đã sẵn sàng trong bản xem trước.');
     } catch (error) {
+      const message = (error as Error).message;
       setFeedbackError(true);
-      setFeedback((error as Error).message);
+      setFeedback(message);
+      notify({ id: 'wizard-media-error', tone: 'error', message });
     } finally {
       setExtras(next);
       setBusy(false);
@@ -135,8 +141,10 @@ export function MediaStep({
           : 'Đã chọn video trên thiết bị. Bấm nút phát để xem; hệ thống sẽ kiểm tra khi gửi tin.',
       );
     } catch (error) {
+      const message = (error as Error).message;
       setFeedbackError(true);
-      setFeedback((error as Error).message);
+      setFeedback(message);
+      notify({ id: 'wizard-media-error', tone: 'error', message });
     } finally {
       setBusy(false);
     }
@@ -407,6 +415,16 @@ export function MediaStep({
                 src={video.src}
                 file={video.file}
                 onMetadata={(metadata) => {
+                  if (
+                    metadata.validationError &&
+                    metadata.validationError !== video.validationError
+                  ) {
+                    notify({
+                      id: 'wizard-media-error',
+                      tone: 'error',
+                      message: metadata.validationError,
+                    });
+                  }
                   if (
                     metadata.seconds !== video.seconds ||
                     metadata.width !== video.width ||

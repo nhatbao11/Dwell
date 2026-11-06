@@ -17,7 +17,7 @@ Khi chọn khu vực ảnh, gallery dùng một khung lớn chiếm toàn bộ c
 - Người đăng lấy tên/tư cách từ snapshot; số điện thoại chỉ trả dạng che một phần. Tháng tham gia và số tin công khai còn hiệu lực lấy từ database.
 - Không trả số điện thoại đầy đủ, địa chỉ chi tiết hay tọa độ chính xác trong response công khai hiện tại.
 - Tin khác cùng khu vực dùng API thật. Nếu không có tin, hiển thị trạng thái trống.
-- Lưu tin trên trình duyệt lưu bản tóm tắt công khai cùng thời điểm lưu; không lưu contact, gallery hay payload chi tiết. Giá/phí trong mục đã lưu có thể thay đổi, mở chi tiết để xem bản hiện tại. Chưa có đồng bộ lưu tin giữa thiết bị.
+- Khách chưa đăng nhập lưu tạm bản tóm tắt công khai trên trình duyệt. Tài khoản TENANT đồng bộ lựa chọn qua `/api/v1/tenant/saved/listings`; khi đăng nhập, các mục khách hợp lệ được nhập vào tài khoản. Không lưu contact, địa chỉ chi tiết, gallery hay payload chi tiết. Danh sách API chỉ trả tin còn công khai và phòng `AVAILABLE`; giá/phí lấy từ summary hiện tại. Xem [luồng lưu tin và tìm kiếm](backend/11-tenant-saved.md).
 
 ## Phần chưa có dữ liệu/chức năng
 

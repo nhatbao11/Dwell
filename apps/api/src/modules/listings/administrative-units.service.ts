@@ -4,6 +4,7 @@ import {
   ServiceUnavailableException,
 } from "@nestjs/common";
 import { readFileSync } from "node:fs";
+import { gunzipSync } from "node:zlib";
 import type { AdministrativeUnit } from "@dwell/types";
 
 type Polygon = number[][][];
@@ -71,10 +72,7 @@ export function containsPoint(
 
 @Injectable()
 export class AdministrativeUnitsService {
-  private readonly boundaries = new Map<
-    string,
-    { expires: number; value: Promise<Boundaries> }
-  >();
+  private readonly boundaries = new Map<string, Boundaries>();
   list(provinceCode?: string) {
     if (provinceCode && !catalog.provinces.some((p) => p.code === provinceCode))
       throw new BadRequestException("Tỉnh/thành không hợp lệ.");
@@ -106,41 +104,31 @@ export class AdministrativeUnitsService {
   }
   private async wards(provinceCode: string) {
     const hit = this.boundaries.get(provinceCode);
-    if (hit && hit.expires > Date.now()) return hit.value;
-    const value = (async () => {
-      try {
-        const response = await fetch(
-          `https://www.tinhthanhpho.com/data/wards-${provinceCode}.geojson`,
-          { signal: AbortSignal.timeout(12000) },
-        );
-        if (!response.ok) throw new Error("Boundary service unavailable");
-        const data = (await response.json()) as Boundaries;
-        if (
-          !Array.isArray(data.features) ||
-          !data.features.length ||
-          data.features.some(
-            (f) =>
-              !catalog.wards.some(
-                (w) =>
-                  w.code === f.properties.code &&
-                  w.provinceCode === provinceCode,
-              ),
-          )
-        )
-          throw new Error("Invalid boundaries");
-        return data;
-      } catch {
-        this.boundaries.delete(provinceCode);
-        throw new ServiceUnavailableException(
-          "Chưa kiểm tra được ranh giới phường/xã. Vui lòng thử lại, vị trí chưa được xác nhận.",
-        );
-      }
-    })();
-    this.boundaries.set(provinceCode, {
-      expires: Date.now() + 86400000,
-      value,
-    });
-    return value;
+    if (hit) return hit;
+    const data = JSON.parse(
+      gunzipSync(
+        readFileSync(
+          new URL(`./assets/wards/${provinceCode}.geojson.gz`, import.meta.url),
+        ),
+      ).toString("utf8"),
+    ) as Boundaries;
+    if (
+      !Array.isArray(data.features) ||
+      !data.features.length ||
+      data.features.some(
+        (feature) =>
+          !catalog.wards.some(
+            (ward) =>
+              ward.code === feature.properties.code &&
+              ward.provinceCode === provinceCode,
+          ),
+      )
+    )
+      throw new ServiceUnavailableException(
+        "Dữ liệu ranh giới phường/xã chưa hợp lệ.",
+      );
+    this.boundaries.set(provinceCode, data);
+    return data;
   }
   async at(latitude: number, longitude: number) {
     // Province names from map providers may still use pre-merger boundaries.

@@ -4,6 +4,8 @@ import type { Property, RentalListing } from '@dwell/types';
 export type RentalSearchParams = Record<string, string | string[] | undefined>;
 
 export interface RentalSearchQuery {
+  province?: string;
+  ward?: string;
   district: string;
   propertyType: string;
   typeLabel: string;

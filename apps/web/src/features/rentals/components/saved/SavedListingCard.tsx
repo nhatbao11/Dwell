@@ -19,6 +19,8 @@ import {
 } from '@/components/ui/icons';
 import type { SavedListingItem } from '../../types';
 import { formatMoney } from '@/lib/format';
+import { hasAmenity } from '../../config/amenities';
+import { publicAreaLabel } from '@/lib/location-label';
 
 interface SavedListingCardProps {
   item: SavedListingItem;
@@ -105,9 +107,7 @@ export function SavedListingCard({
         {/* Listing location line */}
         <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted">
           <MapPin size={14} className="shrink-0" />
-          <span>
-            {listing.property.ward}, {listing.property.district}
-          </span>
+          <span>{publicAreaLabel(listing.property)}</span>
         </p>
 
         {/* Listing specs row */}
@@ -121,25 +121,25 @@ export function SavedListingCard({
 
         {/* Listing amenities row */}
         <div className="mt-2.5 flex flex-wrap items-center gap-3.5 text-sm text-[#475467]">
-          {listing.amenities.includes('wifi') && (
+          {hasAmenity(listing.amenities, 'wifi') && (
             <span className="flex items-center gap-1.5">
               <Wifi size={14} className="text-muted" />
               Internet
             </span>
           )}
-          {listing.amenities.includes('air_conditioner') && (
+          {hasAmenity(listing.amenities, 'air_conditioner') && (
             <span className="flex items-center gap-1.5">
               <Snowflake size={14} className="text-muted" />
               Máy lạnh
             </span>
           )}
-          {listing.amenities.includes('washing_machine') && (
+          {hasAmenity(listing.amenities, 'washing_machine') && (
             <span className="flex items-center gap-1.5">
               <WashingMachine size={14} className="text-muted" />
               Máy giặt
             </span>
           )}
-          {listing.amenities.includes('elevator') && (
+          {hasAmenity(listing.amenities, 'elevator') && (
             <span className="flex items-center gap-1.5">
               <ArrowUpDown size={14} className="text-muted" />
               Thang máy

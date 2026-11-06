@@ -1,4 +1,4 @@
-import { cloneElement, useId, type ReactElement, type ReactNode } from 'react';
+import { cloneElement, useId, useState, type ReactElement, type ReactNode } from 'react';
 import { FieldError } from '@/components/ui/FieldError';
 import { Check, EyeOff, LockKeyhole, RefreshCw } from '@/components/ui/icons';
 import type { StepProps } from './PropertySteps';
@@ -138,6 +138,7 @@ function Checklist({
     .filter(Boolean)
     .join(', ');
   const knownValues = values.filter((value) => options.includes(value));
+  const [otherOpen, setOtherOpen] = useState(hasOther);
   const isEquipment = label === 'Trang thiết bị hiện có';
   return (
     <fieldset className={styles.checklist}>
@@ -148,18 +149,19 @@ function Checklist({
           <label key={option}>
             <input
               type="checkbox"
-              checked={option === 'Khác' ? hasOther : values.includes(option)}
-              onChange={() =>
+              checked={option === 'Khác' ? hasOther || otherOpen : values.includes(option)}
+              onChange={() => {
+                if (option === 'Khác') {
+                  setOtherOpen(!otherOpen);
+                  onChange(knownValues);
+                  return;
+                }
                 onChange(
-                  option === 'Khác'
-                    ? hasOther
-                      ? knownValues
-                      : [...values, 'Khác']
-                    : values.includes(option)
-                      ? values.filter((value) => value !== option)
-                      : [...values, option],
-                )
-              }
+                  values.includes(option)
+                    ? values.filter((value) => value !== option)
+                    : [...values, option],
+                );
+              }}
             />
             <span aria-hidden="true" className={styles.checkbox}>
               <Check size={14} />
@@ -168,7 +170,7 @@ function Checklist({
           </label>
         ))}
       </div>
-      {hasOther && (
+      {(hasOther || otherOpen) && (
         <Row label={isEquipment ? 'Thiết bị khác' : 'Tiện ích khác'}>
           <input
             aria-label={isEquipment ? 'Thiết bị khác' : 'Tiện ích khác'}
@@ -180,7 +182,7 @@ function Checklist({
             onChange={(event) =>
               onChange([
                 ...knownValues,
-                event.target.value ? `Khác: ${event.target.value}` : 'Khác',
+                ...(event.target.value ? [`Khác: ${event.target.value}`] : []),
               ])
             }
           />

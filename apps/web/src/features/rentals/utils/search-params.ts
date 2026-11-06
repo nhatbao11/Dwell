@@ -4,9 +4,9 @@ import {
   FILTER_AMENITIES,
   FURNISHING_OPTIONS,
   PROPERTY_TYPE_OPTIONS,
-  RENTAL_DISTRICTS,
   RENTAL_SORT_OPTIONS,
   RENTAL_TYPE_LABELS,
+  findProvince,
 } from '../config/search-options';
 import type { RentalSearchParams, RentalSearchQuery } from '../types';
 
@@ -35,13 +35,42 @@ export function parseRentalSearchParams(params: RentalSearchParams): RentalSearc
     new Date(date).toISOString().slice(0, 10) === date;
   let minPrice = positiveNumber(params.minPrice);
   let maxPrice = positiveNumber(params.maxPrice);
+  const priceRange = singleValue(params.priceRange);
+  if (priceRange === 'max-5000000') {
+    maxPrice = 5000000;
+    minPrice = undefined;
+  } else if (priceRange === 'max-10000000') {
+    maxPrice = 10000000;
+    minPrice = undefined;
+  } else if (priceRange === 'max-20000000') {
+    maxPrice = 20000000;
+    minPrice = undefined;
+  } else if (priceRange === 'min-20000000') {
+    minPrice = 20000000;
+    maxPrice = undefined;
+  }
   let minArea = positiveNumber(params.minArea);
   let maxArea = positiveNumber(params.maxArea);
   if (minPrice && maxPrice && minPrice > maxPrice) [minPrice, maxPrice] = [maxPrice, minPrice];
   if (minArea && maxArea && minArea > maxArea) [minArea, maxArea] = [maxArea, minArea];
   const bedrooms = positiveNumber(params.bedrooms);
+
+  let province = singleValue(params.province);
+  const ward = singleValue(params.ward);
+  const district = singleValue(params.district);
+
+  // If province is not set but district matches a known province, map it
+  if (!province && district) {
+    const matchedProv = findProvince(district);
+    if (matchedProv) {
+      province = matchedProv.name;
+    }
+  }
+
   return {
-    district: singleValue(params.district),
+    province,
+    ward,
+    district,
     propertyType: singleValue(params.propertyType),
     typeLabel: singleValue(params.typeLabel),
     minPrice,
@@ -84,13 +113,10 @@ export function getRentalFilterChips(query: RentalSearchQuery) {
   const chips: { label: string; href: string }[] = [];
   const add = (label: string, patch: Partial<RentalSearchQuery>) =>
     chips.push({ label, href: rentalSearchHref(query, { ...patch, page: 1 }) });
-  if (query.district)
-    add(
-      RENTAL_DISTRICTS.some((district) => district === query.district)
-        ? query.district
-        : 'Khu vực không có dữ liệu',
-      { district: '' },
-    );
+  if (query.province) add(`Tỉnh/TP: ${query.province}`, { province: '', ward: '' });
+  if (query.ward) add(`Khu vực: ${query.ward}`, { ward: '' });
+  if (query.district && query.district !== query.province && query.district !== query.ward)
+    add(query.district, { district: '' });
   if (query.propertyType)
     add(
       PROPERTY_TYPE_OPTIONS.find((o) => o.value === query.propertyType)?.label ||

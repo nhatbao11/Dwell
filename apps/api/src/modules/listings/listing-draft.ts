@@ -23,6 +23,12 @@ export function readDraft(value: unknown): ListingDraftDto {
 
 export function storedDraft(input: ListingDraftDto) {
   const draft: Partial<ListingDraftDto> = { ...input };
+  draft.amenities = input.amenities.filter(
+    (value) => value.trim() && value.trim() !== "Khác",
+  );
+  draft.equipment = input.equipment.filter(
+    (value) => value.trim() && value.trim() !== "Khác",
+  );
   if (draft.loft !== "Có") delete draft.loftArea;
   if (draft.curfew !== "Có quy định giờ giấc") {
     delete draft.curfewNote;

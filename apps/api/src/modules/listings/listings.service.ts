@@ -369,7 +369,10 @@ export class ListingsService {
       if (row.version !== version) throw stale();
       if (action === "archive") {
         await tx.listingRevision.updateMany({
-          where: { listingId: id, status: "pending" },
+          where: {
+            listingId: id,
+            status: { in: ["uploading", "processing", "pending"] },
+          },
           data: { status: "withdrawn" },
         });
         await tx.listingPublication.updateMany({

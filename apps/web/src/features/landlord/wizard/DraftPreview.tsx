@@ -34,7 +34,7 @@ export function DraftPreview({
           {d.title || `${d.type || 'Căn nhà'} · ${d.area || '—'} m²`}
         </p>
         <p className="mt-1 text-caption text-muted">
-          {[d.ward, d.district].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}
+          {[d.ward, d.district || d.province].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}
         </p>
         <p className="mt-4 border-t border-border pt-3 text-lg font-semibold text-navy">
           {d.rent ? `${formatMoney(Number(d.rent))}/tháng` : 'Chưa nhập tiền thuê'}

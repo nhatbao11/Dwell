@@ -2,6 +2,7 @@ import { ShieldQuestion } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { CostBreakdown } from '@/features/rentals/components/CostBreakdown';
 import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';
+import { publicAreaLabel } from '@/lib/location-label';
 
 const principles = [
   {
@@ -40,8 +41,7 @@ export function TransparencySection({ listing }: { listing: RentalListing }) {
           </div>
           <p className="mt-7 flex items-start gap-2 text-caption text-muted">
             <ShieldQuestion size={16} className="mt-1 shrink-0" />
-            DWELL chỉ gắn nhãn xác minh khi tin đăng được đối chiếu. Tin đăng trong bản dựng này
-            chưa qua bước đó.
+            DWELL chỉ gắn nhãn xác minh sau khi thông tin tin đăng đã được đối chiếu.
           </p>
         </div>
         <div className="self-start rounded-2xl border border-border bg-white p-4 sm:p-6 xl:p-7">
@@ -49,13 +49,9 @@ export function TransparencySection({ listing }: { listing: RentalListing }) {
             <div className="min-w-0">
               <p className="text-label text-muted">Ví dụ một bảng chi phí</p>
               <h3 className="mt-1.5 text-lg leading-relaxed font-semibold text-navy">
-                {listing.typeLabel} {listing.areaSqm} m² · {listing.property.ward},{' '}
-                {listing.property.district}
+                {listing.typeLabel} {listing.areaSqm} m² · {publicAreaLabel(listing.property)}
               </h3>
             </div>
-            <span className="shrink-0 rounded-md border border-dashed border-navy/25 px-2 py-1 text-caption text-muted">
-              Số liệu mẫu
-            </span>
           </div>
           <CostBreakdown listing={listing} />
           <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4">

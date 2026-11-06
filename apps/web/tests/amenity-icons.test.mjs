@@ -26,15 +26,18 @@ const compiled = transpileModule(source, {
   /from ['"]@\/components\/ui\/icons['"]/g,
   `from ${JSON.stringify(new URL('../src/components/ui/icons.ts', import.meta.url).href)}`,
 );
-const { getAmenity } = await import(
+const { getAmenity, hasAmenity } = await import(
   'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64')
 );
 
 test('every amenity and equipment option offered by the listing wizard has a specific icon', async () => {
-  const wizard = await readFile(
-    new URL('../src/features/landlord/wizard/PropertySteps.tsx', import.meta.url),
-    'utf8',
-  );
+  const wizard = (
+    await Promise.all(
+      ['PropertySteps.tsx', 'PropertyStep.tsx'].map((file) =>
+        readFile(new URL(`../src/features/landlord/wizard/${file}`, import.meta.url), 'utf8'),
+      ),
+    )
+  ).join('\n');
   const tree = createSourceFile(
     'PropertySteps.tsx',
     wizard,
@@ -44,7 +47,10 @@ test('every amenity and equipment option offered by the listing wizard has a spe
   );
   const options = [];
   function visit(node) {
-    if (isJsxSelfClosingElement(node) && node.tagName.getText(tree) === 'Checks') {
+    if (
+      isJsxSelfClosingElement(node) &&
+      ['Checks', 'Checklist'].includes(node.tagName.getText(tree))
+    ) {
       const attributes = node.attributes.properties;
       const label = attributes.find((a) => isJsxAttribute(a) && a.name.getText(tree) === 'label');
       if (
@@ -82,4 +88,12 @@ test('legacy amenity codes resolve to labels and inherited keys are never treate
   assert.equal(getAmenity('camera').label, 'Camera an ninh');
   assert.equal(getAmenity('__proto__'), undefined);
   assert.equal(getAmenity('constructor'), undefined);
+});
+
+test('saved cards recognize API labels and legacy amenity codes', () => {
+  assert.equal(hasAmenity(['Wifi/Internet', 'Máy lạnh'], 'wifi'), true);
+  assert.equal(hasAmenity(['Wifi/Internet', 'Máy lạnh'], 'air_conditioner'), true);
+  assert.equal(hasAmenity(['washing_machine'], 'washing_machine'), true);
+  assert.equal(hasAmenity(['Thang máy'], 'elevator'), true);
+  assert.equal(hasAmenity(['Bảo vệ'], 'wifi'), false);
 });

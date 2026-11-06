@@ -149,7 +149,7 @@ export const MOCK_RENTAL_LISTINGS: RentalListing[] = [
     fees: [
       { name: 'Gói điện nước và Internet', kind: 'FIXED', amount: 200000, unit: 'tháng / 1 người' },
     ],
-    costNote: 'Đã gồm điện nước theo gói mẫu cho 1 người',
+    costNote: 'Đã gồm điện nước theo gói cho 1 người',
     availableFrom: '2026-11-01',
     minimumLeaseMonths: 6,
     updatedAt: '2026-10-21',

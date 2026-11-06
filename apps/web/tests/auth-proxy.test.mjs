@@ -307,3 +307,72 @@ test('batch submission proxy allows exactly prepare and complete, preserving acc
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('tenant saved proxy allows only the saved listing and search API surface', async () => {
+  const calls = [];
+  const server = createServer((req, res) => {
+    let body = '';
+    req.on('data', (chunk) => (body += chunk));
+    req.on('end', () => {
+      calls.push({ method: req.method, url: req.url, body });
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ success: true, data: [] }));
+    });
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const access = (path, method = 'GET', body) =>
+    new NextRequest(`http://localhost/api/auth/access/tenant/saved/${path}`, {
+      method,
+      headers: {
+        'X-Dwell-Auth': '1',
+        Cookie: 'dwell_access=valid',
+        ...(method === 'GET'
+          ? {}
+          : { Origin: 'http://localhost', 'Content-Type': 'application/json' }),
+      },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+  try {
+    assert.equal(
+      (await handleAccess(access('listings?limit=20'), ['listings'], 'tenant/saved')).status,
+      200,
+    );
+    assert.equal(
+      (
+        await handleAccess(
+          access('searches', 'POST', {
+            title: 'Quận 1',
+            searchHref: '/search?district=Quận+1',
+            filters: ['Quận 1'],
+          }),
+          ['searches'],
+          'tenant/saved',
+        )
+      ).status,
+      200,
+    );
+    assert.equal(
+      (
+        await handleAccess(
+          access('searches/id/export', 'POST', {}),
+          ['searches', 'id', 'export'],
+          'tenant/saved',
+        )
+      ).status,
+      404,
+    );
+    assert.deepEqual(
+      calls.map(({ method, url }) => [method, url]),
+      [
+        ['GET', '/api/v1/tenant/saved/listings?limit=20'],
+        ['POST', '/api/v1/tenant/saved/searches'],
+      ],
+    );
+  } finally {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

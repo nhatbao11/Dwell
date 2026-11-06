@@ -106,7 +106,7 @@ export function AdminProvider({
               credit: 'Chủ nhà cung cấp',
             },
             basePriceMonthly: Number(r.draft.rent),
-            area: [r.draft.ward, r.draft.district, r.draft.province].join(', '),
+            area: [r.draft.ward, r.draft.district, r.draft.province].filter(Boolean).join(', '),
             areaSqm: Number(r.draft.area),
             typeLabel: r.draft.type,
             status: r.status as ModerationState,

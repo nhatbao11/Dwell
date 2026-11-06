@@ -37,6 +37,7 @@ async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalS
   return (
     <FeaturedListings
       {...result}
+      listings={result.listings.slice(0, 6)}
       active={isRentalSearchActive(query)}
       badges={getRentalSearchBadges(query)}
     />

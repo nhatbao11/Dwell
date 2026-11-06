@@ -5,6 +5,7 @@ import type { SavedListingItem } from '@/features/rentals/types';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
+import { publicAreaLabel } from '@/lib/location-label';
 
 export function OverviewListingCard({
   item,
@@ -43,9 +44,7 @@ export function OverviewListingCard({
         </h3>
         <p className="mt-2 flex items-start gap-1.5 text-label text-muted">
           <MapPin size={14} className="mt-1 shrink-0" />
-          <span>
-            {listing.property.ward}, {listing.property.district}
-          </span>
+          <span>{publicAreaLabel(listing.property)}</span>
         </p>
         <p className="mt-2 text-label text-muted">
           {listing.areaSqm} m²

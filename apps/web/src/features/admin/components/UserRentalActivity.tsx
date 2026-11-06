@@ -18,6 +18,7 @@ import {
   type AdminColumn,
 } from './AdminUI';
 import { adminDate, adminMoney } from '../config';
+import { publicAreaLabel } from '@/lib/location-label';
 import type { AdminSearch, AdminUser } from '../types';
 
 export function UserRentalActivity({ user }: { user: AdminUser }) {
@@ -68,11 +69,7 @@ export function UserRentalActivity({ user }: { user: AdminUser }) {
     {
       key: 'area',
       label: 'Khu vực',
-      render: (r) => (
-        <span>
-          {r.property.ward}, {r.property.district}
-        </span>
-      ),
+      render: (r) => <span>{publicAreaLabel(r.property)}</span>,
     },
     {
       key: 'price',

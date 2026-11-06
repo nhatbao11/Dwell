@@ -15,6 +15,7 @@ Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployme
 ## 🗺️ Lộ Trình Phát Triển (Implementation Roadmap)
 
 ### 📌 Giai đoạn 1: Core Marketplace & Rental Management (MVP B2C)
+
 - [x] Khởi tạo kiến trúc Monorepo & Quy chuẩn kỹ thuật bất biến ([`AGENTS.md`](file:///home/bao/Documents/Dwell/AGENTS.md)).
 - [x] Tạo Skill kiến trúc & Domain Data Model ([`dwell-architecture`](file:///home/bao/Documents/Dwell/.agents/skills/dwell-architecture/SKILL.md)).
 - [x] Tạo gói thư viện dùng chung [`@dwell/types`](file:///home/bao/Documents/Dwell/packages/types/README.md) cho toàn bộ các ứng dụng.
@@ -22,6 +23,7 @@ Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployme
   - Module Xác thực đa nền tảng (JWT Auth, Khôi phục mật khẩu qua Email Queue, Phân quyền RBAC; không dùng SIM SMS/OTP).
   - Module Khu trọ & Phòng trọ (`Property & Room Management`).
   - Module Bản đồ & Tìm kiếm địa lý PostGIS (`Geospatial Search by Radius & KCN`).
+  - [x] Module lưu tin và tìm kiếm theo tài khoản người thuê ([tài liệu](docs/backend/11-tenant-saved.md)).
   - Module Đặt lịch xem phòng & Đặt cọc giữ chỗ.
   - Module Quản lý Hợp đồng điện tử & Hóa đơn điện nước định kỳ.
 - [ ] Xây dựng **Web Portal ([`apps/web`](file:///home/bao/Documents/Dwell/apps/web/README.md) - Next.js)**:
@@ -31,11 +33,13 @@ Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployme
   - Cổng Dashboard cho Chủ trọ quản lý dãy phòng và tạo hóa đơn.
 
 ### 📌 Giai đoạn 2: Mobile App Ecosystem (iOS & Android)
+
 - [ ] Khởi tạo **Mobile App ([`apps/mobile`](file:///home/bao/Documents/Dwell/apps/mobile/README.md) - React Native/Expo)**:
   - Ứng dụng dành cho **Khách thuê**: Tìm kiếm nhanh, định vị phòng quanh mình, chat trực tiếp với chủ trọ, thanh toán tiền phòng qua VietQR, nhận thông báo đẩy hóa đơn.
   - Ứng dụng dành cho **Chủ trọ**: Chụp ảnh đăng phòng nhanh, ghi số điện nước bằng camera, quản lý danh sách người thuê và hợp đồng tức thì.
 
 ### 📌 Giai đoạn 3: B2B Expansion - Khu Công Nghiệp & Nguồn Nhân Lực
+
 - [ ] Phân hệ Doanh nghiệp / Ban Quản Lý KCN:
   - Tính năng đặt phòng theo lô (`Bulk / Corporate Housing`) cho đợt tuyển dụng công nhân.
   - Cổng kết nối tin tuyển dụng việc làm KCN đính kèm cam kết chỗ ở (`Job & Housing Package`).
@@ -45,12 +49,12 @@ Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployme
 
 ## 🛠️ Ngăn Xếp Công Nghệ Chuẩn Hóa (Standard Tech Stack)
 
-| Phân hệ | Công nghệ chủ chốt | Tài liệu quy tắc |
-|---|---|---|
-| **Backend API** | NestJS, PostgreSQL 16+ (PostGIS), Prisma ORM, Redis, BullMQ, Socket.io, JWT | [`apps/api/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/api/AGENTS.md) |
-| **Web Portal** | Next.js (App Router), React 19, TailwindCSS v4, Leaflet / Mapbox | [`apps/web/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/web/AGENTS.md) |
-| **Mobile App** | React Native, Expo (SDK 52+), Expo Router, Zustand, TanStack Query | [`apps/mobile/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/mobile/AGENTS.md) |
-| **Shared Types** | TypeScript Strict Mode, Zod schemas, Shared Enums & DTOs | [`packages/types/README.md`](file:///home/bao/Documents/Dwell/packages/types/README.md) |
+| Phân hệ          | Công nghệ chủ chốt                                                          | Tài liệu quy tắc                                                                        |
+| ---------------- | --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **Backend API**  | NestJS, PostgreSQL 16+ (PostGIS), Prisma ORM, Redis, BullMQ, Socket.io, JWT | [`apps/api/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/api/AGENTS.md)             |
+| **Web Portal**   | Next.js (App Router), React 19, TailwindCSS v4, Leaflet / Mapbox            | [`apps/web/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/web/AGENTS.md)             |
+| **Mobile App**   | React Native, Expo (SDK 52+), Expo Router, Zustand, TanStack Query          | [`apps/mobile/AGENTS.md`](file:///home/bao/Documents/Dwell/apps/mobile/AGENTS.md)       |
+| **Shared Types** | TypeScript Strict Mode, Zod schemas, Shared Enums & DTOs                    | [`packages/types/README.md`](file:///home/bao/Documents/Dwell/packages/types/README.md) |
 
 ---
 

@@ -16,8 +16,9 @@ export async function validDraft() {
   return {
     ...createDraft(),
     type: "Phòng trọ",
-    district: "Quận Bình Thạnh",
-    ward: "Phường 25",
+    province: "Thành phố Hồ Chí Minh",
+    district: "",
+    ward: "Phường Bến Thành",
     address: "Đường D",
     poster: "Chủ nhà",
     title: "Phòng trọ thoáng sáng gần trường đại học",

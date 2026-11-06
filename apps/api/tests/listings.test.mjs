@@ -17,6 +17,67 @@ import { StorageConfig } from "../dist/modules/listings/storage.config.js";
 import { MediaService } from "../dist/modules/listings/media.service.js";
 import { GeocodingService } from "../dist/modules/listings/geocoding.service.js";
 import { ListingsService } from "../dist/modules/listings/listings.service.js";
+import { PublicListingsService } from "../dist/modules/listings/public-listings.service.js";
+
+test("public location facets support province and two-level ward searches", async () => {
+  let areasQuery;
+  const service = new PublicListingsService(
+    {
+      $queryRaw: async (query) => {
+        areasQuery = query;
+        return [];
+      },
+    },
+    {},
+  );
+  const [condition] = service.conditions({ district: "Phường Bến Thành" });
+  const conditionSql = condition.strings.join(" ");
+  assert.match(conditionSql, /province/);
+  assert.match(conditionSql, /district/);
+  assert.match(conditionSql, /ward/);
+  assert.deepEqual(condition.values, [
+    "Phường Bến Thành",
+    "Phường Bến Thành",
+    "Phường Bến Thành",
+  ]);
+
+  await service.areas();
+  const areasSql = areasQuery.strings.join(" ");
+  assert.match(areasSql, /NULLIF\(r\.draft->>'district'/);
+  assert.match(areasSql, /NULLIF\(r\.draft->>'ward'/);
+});
+
+test("archiving withdraws every active submission state in the same transaction", async () => {
+  const calls = [];
+  const tx = {
+    $queryRaw: async () => [],
+    listing: {
+      findFirst: async () => ({ id: "listing-1", version: 3 }),
+      update: async (input) => calls.push(["listing", input]),
+    },
+    listingRevision: {
+      updateMany: async (input) => calls.push(["revision", input]),
+    },
+    listingPublication: {
+      updateMany: async (input) => calls.push(["publication", input]),
+    },
+  };
+  const db = { $transaction: async (run) => run(tx) };
+  const result = await new ListingsService(db, {}, {}).action(
+    "owner-1",
+    "listing-1",
+    3,
+    "archive",
+  );
+  assert.deepEqual(result, { archived: true });
+  assert.deepEqual(calls.find(([name]) => name === "revision")[1], {
+    where: {
+      listingId: "listing-1",
+      status: { in: ["uploading", "processing", "pending"] },
+    },
+    data: { status: "withdrawn" },
+  });
+});
 
 test("R2 PUT signing is local; ready media uses stable public URLs without GET signing", async () => {
   const config = {

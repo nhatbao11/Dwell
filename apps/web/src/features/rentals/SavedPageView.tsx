@@ -184,7 +184,7 @@ export function SavedPageView() {
               </h2>
               <p className="mt-1.5 max-w-[600px] text-sm leading-[21px] text-muted">
                 Bộ lọc được giữ nguyên như lúc bạn lưu. Thông báo chỉ gửi khi có tin mới khớp bộ
-                lọc; bản dựng này chưa gửi thông báo thật.
+                lọc. Bạn có thể bật hoặc tắt thông báo cho từng tìm kiếm.
               </p>
             </div>
             <Link

@@ -242,6 +242,16 @@ export class PublicQueryDto extends PageDto {
   @IsOptional()
   @IsString()
   @MaxLength(100)
+  province?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  ward?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
   district?: string;
   @ApiPropertyOptional()
   @IsOptional()

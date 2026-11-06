@@ -18,6 +18,7 @@ import {
 } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { formatMoney, formatDate } from '@/lib/format';
+import { publicAreaLabel } from '@/lib/location-label';
 import { useLandlord } from './components/LandlordProvider';
 import { STATE_LABELS, StateBadge, PageHeading } from './components/DashboardUI';
 import { LocalDraftsPanel } from './components/LocalDraftsPanel';
@@ -169,9 +170,7 @@ export function ListingsView() {
                 </div>
                 <div className="min-w-0">
                   <h2 className="text-body font-medium text-navy">{l.room.title}</h2>
-                  <p className="mt-1 text-sm text-muted">
-                    {l.room.property.ward}, {l.room.property.district}
-                  </p>
+                  <p className="mt-1 text-sm text-muted">{publicAreaLabel(l.room.property)}</p>
                   <p className="mt-1 text-sm font-medium tabular-nums">
                     {formatMoney(l.room.basePriceMonthly)}/tháng
                   </p>

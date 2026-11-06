@@ -65,7 +65,7 @@ export class PublicListingsService {
       basePriceMonthly: Number(d.rent),
       depositAmount: d.deposit === "" ? null : Number(d.deposit),
       maxTenants: Number(d.maxTenants),
-      amenities: d.amenities,
+      amenities: [...new Set([...(d.amenities || []), ...(d.equipment || [])])],
       property: {
         propertyType:
           d.type === "Phòng trọ"
@@ -203,8 +203,43 @@ export class PublicListingsService {
   }
   private conditions(q: PublicQueryDto) {
     const conditions: Prisma.Sql[] = [];
-    if (q.district)
-      conditions.push(Prisma.sql`r.draft->>'district'=${q.district}`);
+    if (q.province) {
+      const trimmed = q.province.trim();
+      const core = trimmed.replace(/^(thành phố|tỉnh|tp\.?)\s+/i, '').trim();
+      const variants = [
+        trimmed,
+        core,
+        `Thành phố ${core}`,
+        `Tỉnh ${core}`,
+        `TP. ${core}`,
+        `TP ${core}`,
+      ];
+      if (core.toLowerCase().includes('hồ chí minh') || core.toLowerCase().includes('ho chi minh')) {
+        variants.push('TP.HCM', 'TPHCM', 'TP. Hồ Chí Minh', 'Thành phố Hồ Chí Minh', 'Hồ Chí Minh');
+      }
+      if (core.toLowerCase().includes('hà nội') || core.toLowerCase().includes('ha noi')) {
+        variants.push('Hà Nội', 'TP. Hà Nội', 'Thành phố Hà Nội');
+      }
+      if (core.toLowerCase().includes('đà nẵng') || core.toLowerCase().includes('da nang')) {
+        variants.push('Đà Nẵng', 'TP. Đà Nẵng', 'Thành phố Đà Nẵng');
+      }
+      conditions.push(
+        Prisma.sql`(r.draft->>'province' IN (${Prisma.join(variants)}) OR r.draft->>'province' ILIKE ${'%' + core + '%'})`,
+      );
+    }
+    if (q.ward) {
+      const trimmed = q.ward.trim();
+      const core = trimmed.replace(/^(phường|xã|thị trấn)\s+/i, '').trim();
+      const variants = [trimmed, core, `Phường ${core}`, `Xã ${core}`, `Thị trấn ${core}`];
+      conditions.push(
+        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${'%' + core + '%'})`,
+      );
+    }
+    if (q.district) {
+      conditions.push(
+        Prisma.sql`(r.draft->>'province'=${q.district} OR r.draft->>'district'=${q.district} OR r.draft->>'ward'=${q.district})`,
+      );
+    }
     if (q.typeLabel)
       conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
     if (q.propertyType)
@@ -218,23 +253,52 @@ export class PublicListingsService {
       if (min !== undefined) conditions.push(Prisma.sql`${field}>=${min}`);
       if (max !== undefined) conditions.push(Prisma.sql`${field}<=${max}`);
     }
-    if (q.amenities)
-      conditions.push(
-        Prisma.sql`((r.draft->'amenities') || (r.draft->'equipment')) @> ${JSON.stringify(q.amenities.split(","))}::jsonb`,
-      );
-    if (q.types)
-      conditions.push(
-        Prisma.sql`r.draft->>'type' IN (${Prisma.join(q.types.split(","))})`,
-      );
-    if (q.furnishing)
-      conditions.push(
-        Prisma.sql`r.draft->>'furnishing'=${q.furnishing === "full" ? "Đầy đủ nội thất" : "Nội thất cơ bản"}`,
-      );
-    if (q.bedrooms)
-      throw new BadRequestException({
-        code: "UNSUPPORTED_BEDROOM_FILTER",
-        message: "Tin đăng hiện chưa có dữ liệu số phòng ngủ để lọc.",
-      });
+    if (q.amenities) {
+      const AMENITY_SYNONYMS: Record<string, string[]> = {
+        air_conditioner: ['Máy lạnh', 'Điều hòa', 'air_conditioner'],
+        wifi: ['Wifi/Internet', 'Internet', 'Wifi', 'wifi'],
+        washing_machine: ['Máy giặt', 'washing_machine'],
+        private_kitchen: ['Bếp nấu', 'Bếp riêng', 'Bếp', 'private_kitchen'],
+        parking: ['Chỗ để xe máy', 'Chỗ để xe', 'Gửi xe', 'Bãi đỗ xe', 'parking'],
+        elevator: ['Thang máy', 'elevator'],
+      };
+      const amenityList = Array.isArray(q.amenities)
+        ? q.amenities
+        : typeof q.amenities === 'string'
+        ? q.amenities.split(',')
+        : [];
+      for (const item of amenityList) {
+        const trimmed = String(item).trim();
+        if (!trimmed) continue;
+        const synonyms = AMENITY_SYNONYMS[trimmed] || [trimmed];
+        conditions.push(
+          Prisma.sql`(
+            (COALESCE(r.draft->'amenities', '[]'::jsonb) || COALESCE(r.draft->'equipment', '[]'::jsonb)) ?| array[${Prisma.join(synonyms)}]
+            ${trimmed === 'private_kitchen' ? Prisma.sql`OR r.draft->>'kitchen' = 'Riêng'` : Prisma.empty}
+          )`,
+        );
+      }
+    }
+    if (q.types) {
+      const typesList = q.types.split(',').map((t) => t.trim()).filter(Boolean);
+      if (typesList.length > 0) {
+        conditions.push(
+          Prisma.sql`r.draft->>'type' IN (${Prisma.join(typesList)})`,
+        );
+      }
+    }
+    if (q.furnishing) {
+      const furnishingMap: Record<string, string> = {
+        none: 'Không nội thất',
+        basic: 'Nội thất cơ bản',
+        full: 'Đầy đủ nội thất',
+      };
+      const label = furnishingMap[q.furnishing] || (q.furnishing === 'full' ? 'Đầy đủ nội thất' : 'Nội thất cơ bản');
+      conditions.push(Prisma.sql`r.draft->>'furnishing'=${label}`);
+    }
+    if (q.bedrooms) {
+      conditions.push(Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`);
+    }
     if (q.availableBy)
       conditions.push(
         Prisma.sql`r.draft->>'availability'='now' OR (r.draft->>'availability'='date' AND r.draft->>'availableDate'<=${q.availableBy})`,
@@ -253,6 +317,31 @@ export class PublicListingsService {
   list(q: PublicQueryDto) {
     return this.cache.read(`list:${JSON.stringify(q)}`, 0, () =>
       this.loadList(q),
+    );
+  }
+  async summariesByIds(ids: string[]) {
+    if (!ids.length) return [];
+    const rows = await this.db.$queryRaw<
+      (Omit<PublicRow, "submittedAt"> & { submittedAt: string })[]
+    >(Prisma.sql`WITH eligible AS (
+      SELECT DISTINCT ON (l.id) l.id, r.id AS revision_id
+      ${this.from([
+        Prisma.sql`l.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`,
+      ])}
+      ORDER BY l.id, p.starts_at DESC
+    )
+    SELECT eligible.id,r.revision,r.submitted_at AS "submittedAt",r.cover,
+      (SELECT a.thumbnail_key FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover LIMIT 1)) AS "thumbnailKey",
+      (SELECT jsonb_agg(m) FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover) AS media,
+      jsonb_build_object(
+        'title',r.draft->'title','area',r.draft->'area','rent',r.draft->'rent',
+        'deposit',r.draft->'deposit','maxTenants',r.draft->'maxTenants','amenities',r.draft->'amenities','equipment',r.draft->'equipment',
+        'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward',
+        'fees',r.draft->'fees','availability',r.draft->'availability','availableDate',r.draft->'availableDate','minLease',r.draft->'minLease'
+      ) AS draft
+    FROM eligible JOIN dwell.listing_revisions r ON r.id=eligible.revision_id`);
+    return rows.map((row) =>
+      this.record({ ...row, submittedAt: new Date(row.submittedAt) }, false),
     );
   }
   private async loadList(q: PublicQueryDto) {
@@ -286,7 +375,7 @@ export class PublicListingsService {
         'media',(SELECT jsonb_agg(m) FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover),
         'draft',jsonb_build_object(
           'title',r.draft->'title','area',r.draft->'area','rent',r.draft->'rent',
-          'deposit',r.draft->'deposit','maxTenants',r.draft->'maxTenants','amenities',r.draft->'amenities',
+          'deposit',r.draft->'deposit','maxTenants',r.draft->'maxTenants','amenities',r.draft->'amenities','equipment',r.draft->'equipment',
           'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward',
           'fees',r.draft->'fees','availability',r.draft->'availability','availableDate',r.draft->'availableDate','minLease',r.draft->'minLease'
         )
@@ -329,7 +418,7 @@ export class PublicListingsService {
       this.db.$queryRaw<
         { district: string; province: string; listingCount: number }[]
       >(
-        Prisma.sql`SELECT r.draft->>'district' AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY r.draft->>'district',r.draft->>'province' ORDER BY count(*) DESC`,
+        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC`,
       ),
     );
   }

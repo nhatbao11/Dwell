@@ -10,6 +10,7 @@ import { RoomLocation } from '@/features/rentals/components/detail/RoomLocation'
 import { RoomVerification } from '@/features/rentals/components/detail/RoomVerification';
 import { RoomSidebar, MobileRoomContact } from '@/features/rentals/components/detail/RoomSidebar';
 import { RelatedRooms } from '@/features/rentals/components/detail/RelatedRooms';
+import { searchableArea } from '@/lib/location-label';
 
 interface RoomDetailViewProps {
   room: RentalListingDetail;
@@ -21,7 +22,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
     '@context': 'https://schema.org',
     '@type': 'WebPage',
     name: room.title,
-    description: `Tin cho thuê: ${room.typeLabel} ${room.areaSqm} m² tại ${room.property.district}.`,
+    description: `Tin cho thuê: ${room.typeLabel} ${room.areaSqm} m² tại ${searchableArea(room.property)}.`,
     inLanguage: 'vi-VN',
     isPartOf: { '@type': 'WebSite', name: 'Dwell' },
   };
@@ -49,7 +50,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
           </div>
           <RoomSidebar key={`sidebar-${room.id}`} room={room} />
         </div>
-        <RelatedRooms listings={relatedRooms} district={room.property.district} />
+        <RelatedRooms listings={relatedRooms} area={searchableArea(room.property)} />
       </main>
       <script
         type="application/ld+json"

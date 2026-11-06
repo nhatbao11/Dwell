@@ -84,6 +84,7 @@ export {
   Layers,
   LayoutDashboard,
   List,
+  Loader2,
   LocateFixed,
   LockKeyhole,
   LogIn,
