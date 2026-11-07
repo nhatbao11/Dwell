@@ -197,7 +197,8 @@ export class PublicListingsService {
       60000,
       async () => {
         const [snapshot] = await this.db.$queryRaw<PublicRow[]>(Prisma.sql`
-        SELECT ${id}::uuid AS id,r.revision,r.draft,r.media,r.cover,r.submitted_at AS "submittedAt",
+        SELECT ${id}::uuid AS id,r.revision,r.draft,r.media,r.cover,r.latitude,r.longitude,
+          r.submitted_at AS "submittedAt",
           (SELECT a.seconds FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='video' LIMIT 1)) AS "videoSeconds"
         FROM dwell.listing_revisions r WHERE r.id=${visible.revisionId}::uuid`);
         if (!snapshot) throw new NotFoundException();
