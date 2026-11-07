@@ -118,9 +118,7 @@ export class PublicListingsService {
       ...(row.latitude !== undefined && row.longitude !== undefined
         ? { location: { latitude: row.latitude, longitude: row.longitude } }
         : {}),
-      ...(row.distanceKm !== undefined
-        ? { distanceKm: Number(row.distanceKm) }
-        : {}),
+      ...(row.distanceKm != null ? { distanceKm: Number(row.distanceKm) } : {}),
       ...(detailed
         ? {
             bedroomDescription:
