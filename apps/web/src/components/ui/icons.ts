@@ -1,6 +1,9 @@
 /** Shared Lucide icon set. Use this entry point throughout the Web app. */
 export {
   AirVent,
+  AppWindow,
+  Armchair,
+  Bath,
   BedDouble,
   BedSingle,
   Car,
@@ -56,6 +59,7 @@ export {
   CookingPot,
   Copy,
   CreditCard,
+  Crosshair,
   Download,
   Ellipsis,
   Equal,
@@ -65,6 +69,7 @@ export {
   FileCheck,
   FileText,
   Files,
+  FilterX,
   Flag,
   Gift,
   GripVertical,
@@ -92,6 +97,7 @@ export {
   Mail,
   Map,
   MapPin,
+  MapPinOff,
   Maximize2,
   Menu,
   MessageCircle,

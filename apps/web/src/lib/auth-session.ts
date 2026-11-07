@@ -307,7 +307,8 @@ export function accessRequest<T>(
   options?: {
     signal?: AbortSignal;
     cache?: boolean;
-    resource?: 'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings';
+    resource?:
+      'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' | 'communications';
   },
 ): Promise<ApiResponse<T>> {
   if (method !== 'GET') {

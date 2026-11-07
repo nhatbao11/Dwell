@@ -16,6 +16,10 @@ type Feature = {
     housenumber?: string;
     countrycode?: string;
     osm_key?: string;
+    city?: string;
+    district?: string;
+    state?: string;
+    postcode?: string;
   };
 };
 const validPoint = (lat: number, lng: number) =>
@@ -101,6 +105,58 @@ export class GeocodingService {
     } finally {
       this.inFlight.delete(key);
     }
+  }
+  async searchWorkplaces(query: string) {
+    let url: URL;
+    try {
+      const base = new URL(
+        process.env.PHOTON_BASE_URL || "https://photon.komoot.io",
+      );
+      if (
+        !["https:", "http:"].includes(base.protocol) ||
+        base.username ||
+        base.password ||
+        base.search ||
+        base.hash
+      )
+        throw new Error("Invalid Photon URL");
+      url = new URL(`${base.href.replace(/\/$/, "")}/api/`);
+    } catch {
+      throw new ServiceUnavailableException(
+        "Cấu hình dịch vụ địa chỉ chưa hợp lệ.",
+      );
+    }
+    url.search = new URLSearchParams({
+      q: query.trim(),
+      limit: "8",
+      countrycode: "VN",
+      lang: "vi",
+    }).toString();
+    const data = await this.photon(url);
+    return data.features.flatMap((feature) => {
+      const point = feature.geometry?.coordinates;
+      const p = feature.properties;
+      if (!p || !point || !validPoint(point[1], point[0])) return [];
+      const name =
+        p.name || [p.housenumber, p.street].filter(Boolean).join(" ");
+      if (!name) return [];
+      const address = [
+        [p.housenumber, p.street].filter(Boolean).join(" "),
+        p.district,
+        p.city,
+        p.state,
+      ]
+        .filter((part, index, values) => part && values.indexOf(part) === index)
+        .join(", ");
+      return [
+        {
+          name,
+          address: address || name,
+          latitude: point[1],
+          longitude: point[0],
+        },
+      ];
+    });
   }
   async resolve(query: LocationQueryDto): Promise<ListingLocation> {
     const verifying = query.mode === "verify";

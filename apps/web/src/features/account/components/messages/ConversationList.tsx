@@ -1,7 +1,8 @@
 import { Search, SearchX, X } from '@/components/ui/icons';
+import { LoadingState } from '@/components/ui/LoadingState';
 import type { ContactThread } from '../../types';
 
-export type MessageFilter = 'all' | 'unread' | 'waiting';
+export type MessageFilter = 'all' | 'unread';
 export function ConversationList({
   threads,
   activeId,
@@ -11,6 +12,8 @@ export function ConversationList({
   onQueryChange,
   onFilterChange,
   onSelect,
+  loading = false,
+  audience = 'tenant',
 }: {
   threads: ContactThread[];
   activeId: string;
@@ -20,6 +23,8 @@ export function ConversationList({
   onQueryChange: (value: string) => void;
   onFilterChange: (value: MessageFilter) => void;
   onSelect: (id: string) => void;
+  loading?: boolean;
+  audience?: 'tenant' | 'landlord';
 }) {
   const normalize = (value: string) =>
     value
@@ -29,23 +34,20 @@ export function ConversationList({
       .replace(/Đ/g, 'D')
       .toLowerCase();
   const unread = (thread: ContactThread) => thread.unread && !readIds.has(thread.id);
-  const waiting = (thread: ContactThread) =>
-    thread.messages.filter((message) => message.delivery !== 'preview').at(-1)?.sender === 'tenant';
   const options: { value: MessageFilter; label: string; count: number }[] = [
     { value: 'all', label: 'Tất cả', count: threads.length },
     { value: 'unread', label: 'Chưa đọc', count: threads.filter(unread).length },
-    { value: 'waiting', label: 'Chờ phản hồi', count: threads.filter(waiting).length },
   ];
   const visible = threads.filter(
     (thread) =>
-      (filter === 'all' || (filter === 'unread' ? unread(thread) : waiting(thread))) &&
+      (filter === 'all' || unread(thread)) &&
       normalize(`${thread.ownerName} ${thread.room.title}`).includes(normalize(query.trim())),
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="border-b border-border p-4">
+      <div className="shrink-0 border-b border-[#EDF0F4] px-4 pt-4 pb-3">
         <label htmlFor="conversation-search" className="sr-only">
-          Tìm người đăng hoặc tên tin
+          {audience === 'tenant' ? 'Tìm người đăng hoặc tên tin' : 'Tìm người thuê hoặc tên tin'}
         </label>
         <div className="relative">
           <Search size={17} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
@@ -53,8 +55,12 @@ export function ConversationList({
             id="conversation-search"
             value={query}
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="Tìm người đăng hoặc tên tin..."
-            className="auth-input pr-10 pl-10"
+            placeholder={
+              audience === 'tenant'
+                ? 'Tìm chủ nhà hoặc căn nhà...'
+                : 'Tìm người thuê hoặc tin đăng...'
+            }
+            className="h-10 w-full rounded-lg border border-[#D4DAE3] bg-white pr-10 pl-10 text-[13px] outline-none placeholder:text-[#98A2B3] focus:border-navy"
           />
           {query && (
             <button
@@ -74,19 +80,18 @@ export function ConversationList({
               type="button"
               aria-pressed={filter === option.value}
               onClick={() => onFilterChange(option.value)}
-              className={`flex min-h-11 items-center gap-1.5 rounded-lg px-2 py-2 text-[13px] font-medium ${filter === option.value ? 'bg-info-soft text-navy' : 'text-muted hover:bg-surface'}`}
+              className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-[11.5px] ${filter === option.value ? 'bg-info-soft font-medium text-navy' : 'text-muted hover:bg-surface'}`}
             >
               {option.label}
               <span className="rounded bg-white px-1.5 tabular-nums">{option.count}</span>
             </button>
           ))}
         </div>
-        <p className="mt-2 text-caption leading-relaxed text-muted">
-          Chờ phản hồi: tin cuối trong hội thoại do bạn gửi.
-        </p>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto" aria-label="Danh sách hội thoại">
-        {visible.length ? (
+        {loading ? (
+          <LoadingState label="Đang tải hội thoại…" className="h-full" />
+        ) : visible.length ? (
           <ul className="divide-y divide-border">
             {visible.map((thread) => {
               const isUnread = unread(thread);
@@ -97,9 +102,11 @@ export function ConversationList({
                     type="button"
                     onClick={() => onSelect(thread.id)}
                     aria-current={activeId === thread.id ? 'true' : undefined}
-                    className={`flex w-full gap-3 border-l-[3px] px-3 py-4 text-left transition-colors ${activeId === thread.id ? 'border-navy bg-info-soft' : 'border-transparent hover:bg-surface'}`}
+                    className={`flex w-full gap-3 border-l-2 px-4 py-3.5 text-left transition-colors ${activeId === thread.id ? 'border-navy bg-info-soft' : 'border-transparent hover:bg-surface/60'}`}
                   >
-                    <span className="mt-0.5 flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-semibold text-navy">
+                    <span
+                      className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold ${isUnread ? 'bg-navy text-white' : 'bg-info-soft text-[#254E8C]'}`}
+                    >
                       {thread.ownerInitials}
                     </span>
                     <span className="min-w-0 flex-1">
@@ -113,25 +120,24 @@ export function ConversationList({
                           {thread.listTimeLabel}
                         </span>
                       </span>
-                      <span className="mt-1 block line-clamp-2 text-sm leading-5 text-muted">
+                      <span className="mt-0.5 block truncate text-[12px] leading-[17px] text-[#475467]">
                         {thread.room.title}
                       </span>
-                      <span className="mt-2 flex items-center gap-2">
+                      <span className="mt-1 flex items-center gap-2">
                         <span
-                          className={`block min-w-0 flex-1 truncate text-sm ${isUnread ? 'font-medium text-navy' : 'text-muted'}`}
+                          className={`block min-w-0 flex-1 truncate text-[12px] ${isUnread ? 'font-medium text-ink' : 'text-muted'}`}
                         >
-                          {last?.delivery === 'preview'
-                            ? 'Bản dựng: '
-                            : last?.sender === 'tenant'
-                              ? 'Bạn: '
-                              : ''}
-                          {last?.text}
+                          {last
+                            ? `${last.sender === (audience === 'tenant' ? 'tenant' : 'owner') ? 'Bạn: ' : ''}${last.text}`
+                            : 'Chưa gửi tin nhắn'}
                         </span>
                         {isUnread && (
                           <span
                             aria-label="Chưa đọc"
-                            className="size-2 shrink-0 rounded-full bg-gold"
-                          />
+                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-semibold text-white"
+                          >
+                            1
+                          </span>
                         )}
                       </span>
                     </span>
@@ -144,18 +150,24 @@ export function ConversationList({
           <div className="px-5 py-12 text-center">
             <SearchX size={28} className="mx-auto text-muted" />
             <p role="status" className="mt-3 text-sm text-muted">
-              Không tìm thấy hội thoại phù hợp.
+              {query.trim() || filter !== 'all'
+                ? 'Không tìm thấy hội thoại phù hợp.'
+                : audience === 'tenant'
+                  ? 'Bạn chưa có hội thoại liên hệ nào.'
+                  : 'Chưa có người thuê nào nhắn về tin đăng.'}
             </p>
-            <button
-              type="button"
-              className="text-link mt-3 text-sm text-navy"
-              onClick={() => {
-                onQueryChange('');
-                onFilterChange('all');
-              }}
-            >
-              Xem tất cả hội thoại
-            </button>
+            {(query.trim() || filter !== 'all') && (
+              <button
+                type="button"
+                className="text-link mt-3 text-sm text-navy"
+                onClick={() => {
+                  onQueryChange('');
+                  onFilterChange('all');
+                }}
+              >
+                Xem tất cả hội thoại
+              </button>
+            )}
           </div>
         )}
       </div>

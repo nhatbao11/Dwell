@@ -39,6 +39,7 @@ import {
   ListingWriteDto,
   PageDto,
   PublicQueryDto,
+  WorkplaceLocationQueryDto,
   PublicationDto,
   UploadDto,
   VersionDto,
@@ -315,7 +316,21 @@ export class PublicListingsController {
   constructor(
     private readonly rentals: PublicListingsService,
     private readonly administrativeUnits: AdministrativeUnitsService,
+    private readonly geocoding: GeocodingService,
   ) {}
+  @Get("workplace-locations")
+  @Header("Cache-Control", "public, max-age=300")
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({
+    summary: "Tìm tọa độ công ty, tòa nhà hoặc địa chỉ tại Việt Nam",
+  })
+  @ApiResponse({
+    status: 200,
+    description: "Tối đa 8 vị trí để tìm phòng theo bán kính",
+  })
+  workplaceLocations(@Query() query: WorkplaceLocationQueryDto) {
+    return this.geocoding.searchWorkplaces(query.q);
+  }
   @Get("administrative-units")
   @Header("Cache-Control", "public, max-age=3600")
   @ApiOperation({

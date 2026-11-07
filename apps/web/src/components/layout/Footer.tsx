@@ -7,11 +7,19 @@ import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
 import { PreviewAction } from '@/components/ui/PreviewAction';
 
-export function Footer({ variant = 'full' }: { variant?: 'full' | 'compact' }) {
+export function Footer({
+  variant = 'full',
+  wide = false,
+}: {
+  variant?: 'full' | 'compact';
+  wide?: boolean;
+}) {
   if (variant === 'compact')
     return (
       <footer className="bg-surface">
-        <div className="page-container flex flex-col justify-between gap-5 py-8 lg:flex-row lg:items-center">
+        <div
+          className={`page-container flex flex-col justify-between gap-5 py-8 lg:flex-row lg:items-center ${wide ? 'max-w-[1352px]' : ''}`}
+        >
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link href="/" aria-label="Dwell — Trang chủ">
               <Image

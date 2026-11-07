@@ -14,7 +14,7 @@ export function ownerListQuery(ownerId: string, page: PageDto) {
       CASE WHEN publication.expires_at IS NOT NULL THEN
         CASE WHEN publication.expires_at<=now() THEN 'expired'
           WHEN publication.status='PAUSED' THEN 'hidden' ELSE 'published' END
-        WHEN revision.status IN ('pending','processing','uploading') THEN revision.status ELSE 'draft' END AS state
+        WHEN revision.status IN ('pending','processing','uploading','approved') THEN revision.status ELSE 'draft' END AS state
     FROM dwell.listings l
     LEFT JOIN LATERAL (
       SELECT r.status,json_build_object('id',r.id,'status',r.status,'reason',r.reason) AS value
@@ -32,6 +32,7 @@ export function ownerListQuery(ownerId: string, page: PageDto) {
     (SELECT json_build_object('all',count(*)::int,
       'draft',count(*) FILTER (WHERE state='draft')::int,
       'pending',count(*) FILTER (WHERE moderation_status IN ('pending','processing','uploading'))::int,
+      'approved',count(*) FILTER (WHERE state='approved')::int,
       'published',count(*) FILTER (WHERE state='published')::int,
       'hidden',count(*) FILTER (WHERE state='hidden')::int,
       'expired',count(*) FILTER (WHERE state='expired')::int) FROM owned) AS counts,

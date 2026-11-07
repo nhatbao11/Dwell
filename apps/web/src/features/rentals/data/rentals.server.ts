@@ -62,9 +62,7 @@ export const getAdministrativeWards = cache(
             name: w.name,
             provinceCode: w.provinceCode,
           }))
-          .sort((a: { name: string }, b: { name: string }) =>
-            a.name.localeCompare(b.name, 'vi'),
-          );
+          .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'vi'));
       }
     } catch {
       // fallback

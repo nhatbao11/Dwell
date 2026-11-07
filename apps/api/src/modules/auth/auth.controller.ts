@@ -161,6 +161,16 @@ export class AuthController {
     return principal.user;
   }
 
+  @Post("websocket-ticket")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @UseGuards(JwtAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: "Cấp vé kết nối WebSocket dùng một phút" })
+  websocketTicket(@CurrentUser() principal: AuthPrincipal) {
+    return this.sessions.issueWebSocketTicket(principal);
+  }
+
   @Post("logout")
   @HttpCode(200)
   @Header("Cache-Control", "no-store")

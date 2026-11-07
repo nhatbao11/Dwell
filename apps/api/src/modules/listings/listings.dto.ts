@@ -64,7 +64,11 @@ export class ListingDraftDto {
   @ApiProperty() @IsString() @MaxLength(1000) furnishing!: string;
   @ApiProperty() @IsString() @MaxLength(1000) entrance!: string;
   @ApiProperty() @IsString() @MaxLength(1000) curfew!: string;
-  @ApiPropertyOptional() @IsOptional() @IsString() @MaxLength(1000) curfewNote?: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(1000)
+  curfewNote?: string;
   @ApiProperty() @IsString() @MaxLength(1000) closeTime!: string;
   @ApiProperty() @IsString() @MaxLength(1000) openTime!: string;
   @ApiProperty() @IsString() @MaxLength(1000) pets!: string;
@@ -169,7 +173,15 @@ export class PageDto {
   limit = 20;
   @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(["all", "draft", "pending", "published", "hidden", "expired"])
+  @IsIn([
+    "all",
+    "draft",
+    "pending",
+    "approved",
+    "published",
+    "hidden",
+    "expired",
+  ])
   state?: string;
 }
 export class ModerationQueryDto extends PageDto {
@@ -316,7 +328,7 @@ export class PublicQueryDto extends PageDto {
   bedrooms?: number;
   @ApiPropertyOptional()
   @IsOptional()
-  @IsIn(["newest", "price-asc", "price-desc", "area-desc"])
+  @IsIn(["newest", "price-asc", "price-desc", "area-desc", "distance"])
   sort?: string;
   @ApiPropertyOptional()
   @IsOptional()
@@ -339,6 +351,16 @@ export class PublicQueryDto extends PageDto {
   @Min(0.1)
   @Max(100)
   radiusKm?: number;
+}
+
+export class WorkplaceLocationQueryDto {
+  @ApiProperty({
+    description: "Tên công ty, tòa nhà hoặc địa chỉ tại Việt Nam",
+  })
+  @IsString()
+  @MinLength(3)
+  @MaxLength(200)
+  q!: string;
 }
 
 export class MediaBatchDto {

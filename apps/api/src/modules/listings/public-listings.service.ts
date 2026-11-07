@@ -26,6 +26,9 @@ interface PublicRow {
   media: Prisma.JsonValue;
   cover: number;
   submittedAt: Date;
+  latitude?: number;
+  longitude?: number;
+  distanceKm?: number;
 }
 @Injectable()
 export class PublicListingsService {
@@ -112,6 +115,12 @@ export class PublicListingsService {
             : null,
       minimumLeaseMonths: Number(d.minLease),
       updatedAt: row.submittedAt,
+      ...(row.latitude !== undefined && row.longitude !== undefined
+        ? { location: { latitude: row.latitude, longitude: row.longitude } }
+        : {}),
+      ...(row.distanceKm !== undefined
+        ? { distanceKm: Number(row.distanceKm) }
+        : {}),
       ...(detailed
         ? {
             bedroomDescription:
@@ -205,7 +214,7 @@ export class PublicListingsService {
     const conditions: Prisma.Sql[] = [];
     if (q.province) {
       const trimmed = q.province.trim();
-      const core = trimmed.replace(/^(thành phố|tỉnh|tp\.?)\s+/i, '').trim();
+      const core = trimmed.replace(/^(thành phố|tỉnh|tp\.?)\s+/i, "").trim();
       const variants = [
         trimmed,
         core,
@@ -214,25 +223,46 @@ export class PublicListingsService {
         `TP. ${core}`,
         `TP ${core}`,
       ];
-      if (core.toLowerCase().includes('hồ chí minh') || core.toLowerCase().includes('ho chi minh')) {
-        variants.push('TP.HCM', 'TPHCM', 'TP. Hồ Chí Minh', 'Thành phố Hồ Chí Minh', 'Hồ Chí Minh');
+      if (
+        core.toLowerCase().includes("hồ chí minh") ||
+        core.toLowerCase().includes("ho chi minh")
+      ) {
+        variants.push(
+          "TP.HCM",
+          "TPHCM",
+          "TP. Hồ Chí Minh",
+          "Thành phố Hồ Chí Minh",
+          "Hồ Chí Minh",
+        );
       }
-      if (core.toLowerCase().includes('hà nội') || core.toLowerCase().includes('ha noi')) {
-        variants.push('Hà Nội', 'TP. Hà Nội', 'Thành phố Hà Nội');
+      if (
+        core.toLowerCase().includes("hà nội") ||
+        core.toLowerCase().includes("ha noi")
+      ) {
+        variants.push("Hà Nội", "TP. Hà Nội", "Thành phố Hà Nội");
       }
-      if (core.toLowerCase().includes('đà nẵng') || core.toLowerCase().includes('da nang')) {
-        variants.push('Đà Nẵng', 'TP. Đà Nẵng', 'Thành phố Đà Nẵng');
+      if (
+        core.toLowerCase().includes("đà nẵng") ||
+        core.toLowerCase().includes("da nang")
+      ) {
+        variants.push("Đà Nẵng", "TP. Đà Nẵng", "Thành phố Đà Nẵng");
       }
       conditions.push(
-        Prisma.sql`(r.draft->>'province' IN (${Prisma.join(variants)}) OR r.draft->>'province' ILIKE ${'%' + core + '%'})`,
+        Prisma.sql`(r.draft->>'province' IN (${Prisma.join(variants)}) OR r.draft->>'province' ILIKE ${"%" + core + "%"})`,
       );
     }
     if (q.ward) {
       const trimmed = q.ward.trim();
-      const core = trimmed.replace(/^(phường|xã|thị trấn)\s+/i, '').trim();
-      const variants = [trimmed, core, `Phường ${core}`, `Xã ${core}`, `Thị trấn ${core}`];
+      const core = trimmed.replace(/^(phường|xã|thị trấn)\s+/i, "").trim();
+      const variants = [
+        trimmed,
+        core,
+        `Phường ${core}`,
+        `Xã ${core}`,
+        `Thị trấn ${core}`,
+      ];
       conditions.push(
-        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${'%' + core + '%'})`,
+        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${"%" + core + "%"})`,
       );
     }
     if (q.district) {
@@ -255,18 +285,24 @@ export class PublicListingsService {
     }
     if (q.amenities) {
       const AMENITY_SYNONYMS: Record<string, string[]> = {
-        air_conditioner: ['Máy lạnh', 'Điều hòa', 'air_conditioner'],
-        wifi: ['Wifi/Internet', 'Internet', 'Wifi', 'wifi'],
-        washing_machine: ['Máy giặt', 'washing_machine'],
-        private_kitchen: ['Bếp nấu', 'Bếp riêng', 'Bếp', 'private_kitchen'],
-        parking: ['Chỗ để xe máy', 'Chỗ để xe', 'Gửi xe', 'Bãi đỗ xe', 'parking'],
-        elevator: ['Thang máy', 'elevator'],
+        air_conditioner: ["Máy lạnh", "Điều hòa", "air_conditioner"],
+        wifi: ["Wifi/Internet", "Internet", "Wifi", "wifi"],
+        washing_machine: ["Máy giặt", "washing_machine"],
+        private_kitchen: ["Bếp nấu", "Bếp riêng", "Bếp", "private_kitchen"],
+        parking: [
+          "Chỗ để xe máy",
+          "Chỗ để xe",
+          "Gửi xe",
+          "Bãi đỗ xe",
+          "parking",
+        ],
+        elevator: ["Thang máy", "elevator"],
       };
       const amenityList = Array.isArray(q.amenities)
         ? q.amenities
-        : typeof q.amenities === 'string'
-        ? q.amenities.split(',')
-        : [];
+        : typeof q.amenities === "string"
+          ? q.amenities.split(",")
+          : [];
       for (const item of amenityList) {
         const trimmed = String(item).trim();
         if (!trimmed) continue;
@@ -274,13 +310,16 @@ export class PublicListingsService {
         conditions.push(
           Prisma.sql`(
             (COALESCE(r.draft->'amenities', '[]'::jsonb) || COALESCE(r.draft->'equipment', '[]'::jsonb)) ?| array[${Prisma.join(synonyms)}]
-            ${trimmed === 'private_kitchen' ? Prisma.sql`OR r.draft->>'kitchen' = 'Riêng'` : Prisma.empty}
+            ${trimmed === "private_kitchen" ? Prisma.sql`OR r.draft->>'kitchen' = 'Riêng'` : Prisma.empty}
           )`,
         );
       }
     }
     if (q.types) {
-      const typesList = q.types.split(',').map((t) => t.trim()).filter(Boolean);
+      const typesList = q.types
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
       if (typesList.length > 0) {
         conditions.push(
           Prisma.sql`r.draft->>'type' IN (${Prisma.join(typesList)})`,
@@ -289,15 +328,19 @@ export class PublicListingsService {
     }
     if (q.furnishing) {
       const furnishingMap: Record<string, string> = {
-        none: 'Không nội thất',
-        basic: 'Nội thất cơ bản',
-        full: 'Đầy đủ nội thất',
+        none: "Không nội thất",
+        basic: "Nội thất cơ bản",
+        full: "Đầy đủ nội thất",
       };
-      const label = furnishingMap[q.furnishing] || (q.furnishing === 'full' ? 'Đầy đủ nội thất' : 'Nội thất cơ bản');
+      const label =
+        furnishingMap[q.furnishing] ||
+        (q.furnishing === "full" ? "Đầy đủ nội thất" : "Nội thất cơ bản");
       conditions.push(Prisma.sql`r.draft->>'furnishing'=${label}`);
     }
     if (q.bedrooms) {
-      conditions.push(Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`);
+      conditions.push(
+        Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
+      );
     }
     if (q.availableBy)
       conditions.push(
@@ -330,7 +373,7 @@ export class PublicListingsService {
       ])}
       ORDER BY l.id, p.starts_at DESC
     )
-    SELECT eligible.id,r.revision,r.submitted_at AS "submittedAt",r.cover,
+    SELECT eligible.id,r.revision,r.submitted_at AS "submittedAt",r.cover,r.latitude,r.longitude,
       (SELECT a.thumbnail_key FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover LIMIT 1)) AS "thumbnailKey",
       (SELECT jsonb_agg(m) FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover) AS media,
       jsonb_build_object(
@@ -346,14 +389,22 @@ export class PublicListingsService {
   }
   private async loadList(q: PublicQueryDto) {
     const conditions = this.conditions(q);
+    const distance =
+      q.latitude !== undefined && q.longitude !== undefined
+        ? Prisma.sql`ST_Distance(ST_SetSRID(ST_MakePoint(r.longitude,r.latitude),4326)::geography,ST_SetSRID(ST_MakePoint(${q.longitude},${q.latitude}),4326)::geography) / 1000.0`
+        : Prisma.sql`NULL::double precision`;
     const sortKey =
-      q.sort === "price-asc" || q.sort === "price-desc"
-        ? Prisma.sql`(r.draft->>'rent')::numeric`
-        : q.sort === "area-desc"
-          ? Prisma.sql`(r.draft->>'area')::numeric`
-          : Prisma.sql`p.starts_at`;
+      q.sort === "distance" && q.latitude !== undefined
+        ? distance
+        : q.sort === "price-asc" || q.sort === "price-desc"
+          ? Prisma.sql`(r.draft->>'rent')::numeric`
+          : q.sort === "area-desc"
+            ? Prisma.sql`(r.draft->>'area')::numeric`
+            : Prisma.sql`p.starts_at`;
     const direction =
-      q.sort === "price-asc" ? Prisma.sql`ASC` : Prisma.sql`DESC`;
+      q.sort === "price-asc" || q.sort === "distance"
+        ? Prisma.sql`ASC`
+        : Prisma.sql`DESC`;
     const from = this.from(conditions);
     // Materialize only IDs and sort keys, rather than full drafts for every match.
     // Count and page share one statement/snapshot and one database round trip.
@@ -371,6 +422,7 @@ export class PublicListingsService {
     ) SELECT (SELECT count(*)::int FROM eligible) AS total,
       COALESCE((SELECT jsonb_agg(jsonb_build_object(
         'id',page.id,'revision',r.revision,'submittedAt',r.submitted_at,'cover',r.cover,
+        'latitude',r.latitude,'longitude',r.longitude,'distanceKm',${distance},
         'thumbnailKey',(SELECT a.thumbnail_key FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover LIMIT 1)),
         'media',(SELECT jsonb_agg(m) FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='photo-' || r.cover),
         'draft',jsonb_build_object(
@@ -403,6 +455,8 @@ export class PublicListingsService {
           availableFrom: detail.availableFrom,
           minimumLeaseMonths: detail.minimumLeaseMonths,
           updatedAt: detail.updatedAt,
+          location: detail.location,
+          distanceKm: detail.distanceKm,
         };
       }),
       {

@@ -16,7 +16,7 @@ export function AccountShell({
 }) {
   return (
     <RequireSession role={UserRole.TENANT}>
-      <SiteLayout footerVariant="compact" activeNav={activeNav}>
+      <SiteLayout footerVariant="compact" activeNav={activeNav} wideChrome>
         <div className="bg-surface">
           <div className="mx-auto grid min-h-[calc(100dvh-68px)] max-w-[1352px] lg:grid-cols-[232px_minmax(0,1fr)]">
             <AccountSidebar activity={activity} />

@@ -45,7 +45,7 @@ interface Claims {
   sub: string;
   sid: string;
   jti: string;
-  type: "access" | "refresh";
+  type: "access" | "refresh" | "websocket";
   exp: number;
 }
 
@@ -103,18 +103,18 @@ export class SessionsService {
 
   private async verify(
     token: string,
-    type: "access" | "refresh",
+    type: "access" | "refresh" | "websocket",
   ): Promise<Claims> {
     let claims: Partial<Claims>;
     try {
       claims = await this.jwt.verifyAsync<Partial<Claims>>(token, {
         secret:
-          type === "access"
-            ? this.config.accessSecret
-            : this.config.refreshSecret,
+          type === "refresh"
+            ? this.config.refreshSecret
+            : this.config.accessSecret,
         algorithms: ["HS256"],
         issuer: TOKEN_ISSUER,
-        audience: type === "access" ? ACCESS_AUDIENCE : REFRESH_AUDIENCE,
+        audience: type === "refresh" ? REFRESH_AUDIENCE : ACCESS_AUDIENCE,
       });
     } catch {
       throw new UnauthorizedException();
@@ -196,6 +196,10 @@ export class SessionsService {
 
   async authenticate(accessToken: string): Promise<AuthPrincipal> {
     const claims = await this.verify(accessToken, "access");
+    return this.authenticateClaims(claims);
+  }
+
+  private async authenticateClaims(claims: Claims): Promise<AuthPrincipal> {
     // Keep revocation/roles live, with one SQL round trip instead of nested relation reads.
     const [user] = await this.prisma.$queryRaw<
       {
@@ -219,6 +223,26 @@ export class SessionsService {
     `;
     if (!user) throw new UnauthorizedException();
     return { sessionId: claims.sid, user };
+  }
+
+  async issueWebSocketTicket(principal: AuthPrincipal) {
+    const ticket = await this.jwt.signAsync(
+      { sub: principal.user.id, sid: principal.sessionId, type: "websocket" },
+      {
+        secret: this.config.accessSecret,
+        algorithm: "HS256",
+        issuer: TOKEN_ISSUER,
+        audience: ACCESS_AUDIENCE,
+        jwtid: randomUUID(),
+        expiresIn: 60,
+      },
+    );
+    return { ticket, expiresIn: 60 };
+  }
+
+  async authenticateWebSocket(ticket: string): Promise<AuthPrincipal> {
+    const claims = await this.verify(ticket, "websocket");
+    return this.authenticateClaims(claims);
   }
 
   async refresh(rawToken: string) {

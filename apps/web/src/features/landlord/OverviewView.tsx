@@ -16,13 +16,11 @@ export function OverviewView() {
       href: '/landlord/listings?status=published',
     },
     {
-      label: 'Liên hệ chưa trả lời',
-      value: threads.filter(
-        (t) => t.messages.filter((m) => m.delivery !== 'preview').at(-1)?.sender === 'tenant',
-      ).length,
+      label: 'Tin nhắn chưa đọc',
+      value: threads.filter((thread) => thread.unread).length,
       detail: `trong ${threads.length} hội thoại đã nhận`,
       icon: MessageCircle,
-      href: '/landlord/messages?status=waiting',
+      href: '/landlord/messages?status=unread',
     },
     {
       label: 'Tin cần xử lý',

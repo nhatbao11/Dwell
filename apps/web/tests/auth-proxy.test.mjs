@@ -339,14 +339,41 @@ test('tenant saved proxy allows only the saved listing API surface', async () =>
       (await handleAccess(access('listings?limit=20'), ['listings'], 'tenant/saved')).status,
       200,
     );
+    const listingId = '123e4567-e89b-42d3-a456-426614174000';
+    assert.equal(
+      (
+        await handleAccess(
+          access(`listings/${listingId}`, 'PUT'),
+          ['listings', listingId],
+          'tenant/saved',
+        )
+      ).status,
+      200,
+    );
+    assert.equal(
+      (
+        await handleAccess(
+          access(`listings/${listingId}`, 'DELETE'),
+          ['listings', listingId],
+          'tenant/saved',
+        )
+      ).status,
+      200,
+    );
     assert.equal(
       (await handleAccess(access('searches', 'POST', {}), ['searches'], 'tenant/saved')).status,
       404,
     );
     assert.deepEqual(
       calls.map(({ method, url }) => [method, url]),
-      [['GET', '/api/v1/tenant/saved/listings?limit=20']],
+      [
+        ['GET', '/api/v1/tenant/saved/listings?limit=20'],
+        ['PUT', `/api/v1/tenant/saved/listings/${listingId}`],
+        ['DELETE', `/api/v1/tenant/saved/listings/${listingId}`],
+      ],
     );
+    assert.equal(calls[1].body, '');
+    assert.equal(calls[2].body, '');
   } finally {
     if (previous === undefined) delete process.env.API_BASE_URL;
     else process.env.API_BASE_URL = previous;

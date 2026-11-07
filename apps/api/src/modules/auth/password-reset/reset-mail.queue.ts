@@ -202,6 +202,8 @@ export class ResetMailQueue implements OnModuleDestroy {
       {
         connection: this.workerConnection,
         concurrency: 2,
+        drainDelay: 30,
+        stalledInterval: 300000,
       },
     );
     this.worker.on("error", () =>

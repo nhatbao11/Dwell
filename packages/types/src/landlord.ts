@@ -91,6 +91,7 @@ export interface OwnerListing extends ListingWrite {
     | "uploading"
     | "processing"
     | "pending"
+    | "approved"
     | "published"
     | "hidden"
     | "expired";

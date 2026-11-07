@@ -34,10 +34,13 @@ export function SubmissionResult({
   const { notify } = useToast();
   const [listing, setListing] = useState(initialListing);
   const [refreshing, setRefreshing] = useState(false);
+  const [publishing, setPublishing] = useState(false);
   const refreshLock = useRef(false);
   const [error, setError] = useState('');
   const d = listing.draft;
-  const published = listing.state === 'published';
+  const approved = listing.moderationStatus === 'approved' && listing.canPublish;
+  const published = listing.state === 'published' && !approved;
+  const listingsStatus = approved ? 'approved' : published ? 'published' : 'pending';
   const pending = listing.moderationStatus === 'pending';
   const processing = ['processing', 'uploading'].includes(listing.moderationStatus);
   const canEdit = pending || (['draft', 'hidden'].includes(listing.state) && !processing);
@@ -85,6 +88,25 @@ export function SubmissionResult({
     } finally {
       refreshLock.current = false;
       setRefreshing(false);
+    }
+  }
+  async function publish() {
+    if (publishing || !approved) return;
+    setPublishing(true);
+    setError('');
+    try {
+      const response = await ownerRequest<OwnerListing>(`/${listing.id}/publish`, 'POST', {
+        version: listing.version,
+        renew: false,
+      });
+      if (response.data) setListing(response.data);
+      notify({ message: 'Tin đã được công khai và bắt đầu thời hạn hiển thị 30 ngày.' });
+    } catch (cause) {
+      const message = cause instanceof Error ? cause.message : 'Không thể công khai tin.';
+      setError(message);
+      notify({ id: 'wizard-publish-error', tone: 'error', message });
+    } finally {
+      setPublishing(false);
     }
   }
   // Reload editing so server version and processed media are fetched afresh.
@@ -140,11 +162,13 @@ export function SubmissionResult({
                       {i === 6
                         ? published
                           ? 'Đã hiển thị công khai'
-                          : pending
-                            ? 'Đang chờ duyệt'
-                            : processing
-                              ? 'Đang xử lý'
-                              : 'Cần kiểm tra trạng thái'
+                          : approved
+                            ? 'Đã duyệt, chờ công khai'
+                            : pending
+                              ? 'Đang chờ duyệt'
+                              : processing
+                                ? 'Đang xử lý'
+                                : 'Cần kiểm tra trạng thái'
                         : summaries[i]}
                     </p>
                   </div>
@@ -153,9 +177,11 @@ export function SubmissionResult({
             </ol>
           </nav>
           <p className={styles.railNote}>
-            {processing
-              ? 'Tin đã được tiếp nhận. Chờ hệ thống xử lý ảnh/video trước khi chỉnh sửa.'
-              : 'Bạn có thể theo dõi trạng thái trong Tin đăng của tôi. Nội dung chỉnh sửa cần được kiểm tra lại.'}
+            {approved
+              ? 'Tin đã được duyệt. Bạn chủ động công khai để bắt đầu thời hạn hiển thị và sử dụng lượt đăng.'
+              : processing
+                ? 'Tin đã được tiếp nhận. Chờ hệ thống xử lý ảnh/video trước khi chỉnh sửa.'
+                : 'Bạn có thể theo dõi trạng thái trong Tin đăng của tôi. Nội dung chỉnh sửa cần được kiểm tra lại.'}
           </p>
           <Link href="/landlord/guide" className={progress.guide}>
             Xem hướng dẫn đăng tin ↗
@@ -168,7 +194,13 @@ export function SubmissionResult({
                 <Check size={18} />
               </span>
               <div>
-                <h1>Đã gửi tin để duyệt</h1>
+                <h1>
+                  {published
+                    ? 'Tin đang hiển thị công khai'
+                    : approved
+                      ? 'Tin đã được DWELL phê duyệt'
+                      : 'Đã gửi tin để duyệt'}
+                </h1>
                 <p>
                   {receivedAt && time
                     ? `Chúng tôi đã nhận tin đăng của bạn lúc ${time} ngày ${date}.`
@@ -187,12 +219,14 @@ export function SubmissionResult({
                 <p className={styles.statusDescription}>
                   {published
                     ? 'Tin đã được duyệt và hiển thị công khai.'
-                    : processing
-                      ? 'Tin đã được tiếp nhận. Hệ thống đang xử lý ảnh/video trước khi chuyển sang hàng chờ duyệt; tin chưa công khai và chưa được xác minh thực tế.'
-                      : pending
-                        ? 'Tin chưa hiển thị công khai và chưa được xác minh thực tế. Theo dõi thông báo khi trạng thái thay đổi.'
-                        : listing.reason ||
-                          'Kiểm tra trạng thái và hướng dẫn xử lý trong Tin đăng của tôi.'}
+                    : approved
+                      ? 'Tin đã đạt kiểm duyệt. Bấm “Công khai tin” để bắt đầu thời hạn hiển thị 30 ngày và sử dụng một lượt đăng.'
+                      : processing
+                        ? 'Tin đã được tiếp nhận. Hệ thống đang xử lý ảnh/video trước khi chuyển sang hàng chờ duyệt; tin chưa công khai và chưa được xác minh thực tế.'
+                        : pending
+                          ? 'Tin chưa hiển thị công khai và chưa được xác minh thực tế. Theo dõi thông báo khi trạng thái thay đổi.'
+                          : listing.reason ||
+                            'Kiểm tra trạng thái và hướng dẫn xử lý trong Tin đăng của tôi.'}
                 </p>
                 <button
                   type="button"
@@ -227,13 +261,13 @@ export function SubmissionResult({
                     <p>Tin đã được ghi nhận trong tài khoản của bạn.</p>
                   </div>
                 </li>
-                <li data-state={published ? 'done' : 'active'}>
-                  <span>{published ? <Check size={13} /> : <i />}</span>
+                <li data-state={published || approved ? 'done' : 'active'}>
+                  <span>{published || approved ? <Check size={13} /> : <i />}</span>
                   <div>
                     <div className={styles.timelineHeading}>
                       <strong>DWELL kiểm tra nội dung và ảnh</strong>
                       <small>
-                        {published
+                        {published || approved
                           ? 'Đã hoàn tất'
                           : pending
                             ? 'Chờ duyệt'
@@ -249,12 +283,18 @@ export function SubmissionResult({
                     </p>
                   </div>
                 </li>
-                <li data-state={published ? 'done' : 'waiting'}>
+                <li data-state={published ? 'done' : approved ? 'active' : 'waiting'}>
                   <span>{published ? <Check size={13} /> : <i />}</span>
                   <div>
                     <div className={styles.timelineHeading}>
                       <strong>Tin hiển thị công khai</strong>
-                      <small>{published ? 'Đã hiển thị' : 'Chưa bắt đầu'}</small>
+                      <small>
+                        {published
+                          ? 'Đã hiển thị'
+                          : approved
+                            ? 'Sẵn sàng công khai'
+                            : 'Chưa bắt đầu'}
+                      </small>
                     </div>
                     <p>
                       Sau khi được duyệt, tin sẽ xuất hiện trong kết quả tìm kiếm với phần chi phí
@@ -267,7 +307,7 @@ export function SubmissionResult({
             <section className={styles.card}>
               <div className={styles.cardHeading}>
                 <h2>Tin đã gửi</h2>
-                <Link href="/landlord/listings?status=pending">
+                <Link href={`/landlord/listings?status=${listingsStatus}`}>
                   Xem chi tiết <ArrowUpRight size={12} />
                 </Link>
               </div>
@@ -299,7 +339,21 @@ export function SubmissionResult({
               )}
             </section>
             <div className={styles.actions}>
-              <Link href="/landlord/listings?status=pending" className={layout.nextButton}>
+              {approved && (
+                <button
+                  type="button"
+                  className={layout.nextButton}
+                  disabled={publishing}
+                  onClick={() => void publish()}
+                >
+                  {publishing ? 'Đang công khai…' : 'Công khai tin'}
+                  <ArrowRight size={15} />
+                </button>
+              )}
+              <Link
+                href={`/landlord/listings?status=${listingsStatus}`}
+                className={approved ? layout.saveButton : layout.nextButton}
+              >
                 Xem tin đăng của tôi <ArrowRight size={15} />
               </Link>
               {canEdit && (

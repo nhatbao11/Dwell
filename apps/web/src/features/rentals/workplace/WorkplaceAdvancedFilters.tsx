@@ -1,145 +1,347 @@
 'use client';
+
 import { useState } from 'react';
-import { Alert } from '@/components/ui/Alert';
-import { WorkspaceDialog, WorkspaceField } from '@/components/ui/WorkspaceUI';
+import { X } from '@/components/ui/icons';
 import {
   BUILDING_AMENITIES,
   FEE_FILTERS,
-  LIVING_RULES,
-  ROOM_AMENITIES,
   ROOM_TYPES,
   emptyWorkplaceFilters,
   nearbyRooms,
   validateWorkplaceFilters,
 } from './filter';
 import type { WorkplaceFilters, WorkplacePreview, WorkplaceLocation } from './types';
+
+const IN_ROOM_OPTIONS: [string, string][] = [
+  ['wc', 'Nhà vệ sinh riêng'],
+  ['balcony', 'Có ban công'],
+  ['ac', 'Có máy lạnh'],
+  ['mezzanine', 'Có gác lửng'],
+  ['kitchen', 'Có bếp riêng'],
+  ['furniture', 'Có nội thất'],
+  ['washer', 'Có máy giặt'],
+  ['windows', 'Có cửa sổ'],
+];
+
+const LIVING_OPTIONS: [string, string][] = [
+  ['freeHours', 'Giờ giấc tự do'],
+  ['noLandlord', 'Không chung chủ'],
+  ['pets', 'Cho phép nuôi thú cưng'],
+];
+
 export function WorkplaceAdvancedFilters({
   filters,
   data,
   place,
+  radiusKm,
   onApply,
   onClose,
 }: {
   filters: WorkplaceFilters;
   data: WorkplacePreview;
   place: WorkplaceLocation;
+  radiusKm: number;
   onApply: (f: WorkplaceFilters) => void;
   onClose: () => void;
 }) {
-  const [draft, setDraft] = useState(() => structuredClone(filters)),
-    [error, setError] = useState('');
+  const [draft, setDraft] = useState(() => structuredClone(filters));
+  const [error, setError] = useState('');
+
   const patch = (p: Partial<WorkplaceFilters>) => {
     setDraft((f) => ({ ...f, ...p }));
     setError('');
   };
-  const checks = (
-    label: string,
-    key: 'types' | 'amenities' | 'rules' | 'building' | 'fees',
-    options: Record<string, string>,
-  ) => (
-    <fieldset className="space-y-3 border-t border-border pt-4">
-      <legend className="px-1 text-sm font-semibold">{label}</legend>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {Object.entries(options).map(([value, label]) => (
-          <label key={value} className="flex items-center gap-2 text-sm">
-            <input
-              type="checkbox"
-              checked={draft[key].includes(value)}
-              onChange={() =>
-                patch({
-                  [key]: draft[key].includes(value)
-                    ? draft[key].filter((v) => v !== value)
-                    : [...draft[key], value],
-                })
-              }
-            />
-            {label}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-  const count = nearbyRooms(data, place, draft, 'distance').length;
+
+  const estimatedCount = nearbyRooms(data, place, draft, 'distance', radiusKm).length;
+
+  const handleApply = (e: React.FormEvent) => {
+    e.preventDefault();
+    const validationError = validateWorkplaceFilters(draft);
+    if (validationError) {
+      setError(validationError);
+      return;
+    }
+    onApply(draft);
+    onClose();
+  };
+
+  const handleReset = () => {
+    setDraft(emptyWorkplaceFilters());
+    setError('');
+  };
+
   return (
-    <WorkspaceDialog open wide title="Bộ lọc tìm phòng" onClose={onClose}>
-      <form
-        className="space-y-5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          const error = validateWorkplaceFilters(draft);
-          if (error) {
-            setError(error);
-            return;
-          }
-          onApply(draft);
-          onClose();
-        }}
-      >
-        <div className="grid gap-4 sm:grid-cols-2">
-          {[
-            ['minPrice', 'Giá tối thiểu (VND)'],
-            ['maxPrice', 'Giá tối đa (VND)'],
-            ['minSize', 'Diện tích tối thiểu (m²)'],
-            ['maxSize', 'Diện tích tối đa (m²)'],
-          ].map(([key, label]) => (
-            <WorkspaceField key={key} label={label}>
-              <input
-                className="ws-input"
-                type="number"
-                min={0}
-                value={draft[key as 'minPrice']}
-                onChange={(e) => patch({ [key]: e.target.value })}
-                placeholder="Không giới hạn"
-              />
-            </WorkspaceField>
-          ))}
-        </div>
-        {checks('Loại hình', 'types', Object.fromEntries(ROOM_TYPES.map((t) => [t, t])))}
-        {checks('Tiện nghi trong phòng', 'amenities', ROOM_AMENITIES)}
-        <p className="text-xs text-muted">Tiện nghi “Chưa cập nhật” không được coi là đáp ứng.</p>
-        {checks('Điều kiện sinh hoạt', 'rules', LIVING_RULES)}
-        <WorkspaceField label="Số người ở phù hợp">
-          <select
-            className="ws-input"
-            value={draft.people}
-            onChange={(e) => patch({ people: e.target.value })}
+    <>
+      {/* Backdrop */}
+      <div
+        className="fixed inset-0 z-[1200] bg-[#0E2140]/40 backdrop-blur-[1px] transition-opacity"
+        onClick={onClose}
+      />
+
+      {/* Drawer */}
+      <aside className="fixed top-0 right-0 z-[1300] flex h-full w-[480px] max-w-full flex-col border-l border-[#E5E7EB] bg-white shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
+        {/* Header */}
+        <div className="flex items-center justify-between border-b border-[#EDF0F4] px-5 py-4">
+          <div>
+            <h2 className="text-[16px] font-semibold text-[#193158]">Bộ lọc tìm phòng</h2>
+            <p className="num mt-0.5 text-[12px] text-[#667085]">
+              Ước tính {estimatedCount} phòng phù hợp
+            </p>
+          </div>
+          <button
+            type="button"
+            aria-label="Đóng bộ lọc"
+            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA]"
+            onClick={onClose}
           >
-            <option value="">Không giới hạn</option>
-            {[1, 2, 3, 4].map((n) => (
-              <option key={n} value={n}>
-                {n} người
-              </option>
-            ))}
-          </select>
-        </WorkspaceField>
-        {checks('Tiện ích tòa nhà', 'building', BUILDING_AMENITIES)}
-        {checks('Chi phí và dịch vụ', 'fees', FEE_FILTERS)}
-        <label className="flex items-center gap-3 text-sm">
-          <input
-            type="checkbox"
-            checked={draft.knownFixed}
-            onChange={(e) => patch({ knownFixed: e.target.checked })}
-          />
-          Chỉ hiện tin đã cập nhật đủ phí cố định
-        </label>
-        <p className="text-xs text-muted">
-          Miễn phí (0 đ) được tính là đã cập nhật. Chi phí chưa rõ không được tính là miễn phí.
-        </p>
-        {error && <Alert tone="error">{error}</Alert>}
-        <div className="sticky bottom-0 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-white py-3">
-          <span className="text-xs text-muted">{count} phòng phù hợp trong mẫu</span>
-          <div className="flex gap-2">
+            <X size={17} />
+          </button>
+        </div>
+
+        {/* Body Form */}
+        <form
+          onSubmit={handleApply}
+          className="scrollbar-thin flex flex-1 flex-col overflow-y-auto px-5 py-4"
+        >
+          {/* Ngân sách */}
+          <section className="border-b border-[#EDF0F4] pb-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Ngân sách</h3>
+            <div className="mt-2.5 flex items-center gap-2">
+              <input
+                type="number"
+                min="0"
+                step="100000"
+                value={draft.minPrice}
+                onChange={(e) => patch({ minPrice: e.target.value })}
+                placeholder="Tối thiểu"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+              />
+              <span className="text-[12px] text-[#98A2B3]">–</span>
+              <input
+                type="number"
+                min="0"
+                step="100000"
+                value={draft.maxPrice}
+                onChange={(e) => patch({ maxPrice: e.target.value })}
+                placeholder="Tối đa"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+              />
+            </div>
+            <p className="mt-1.5 text-[11.5px] text-[#98A2B3]">
+              VNĐ/tháng. Để trống nếu không giới hạn.
+            </p>
+            {error && <p className="mt-1.5 text-[11.5px] text-[#B42318]">{error}</p>}
+          </section>
+
+          {/* Loại hình */}
+          <section className="border-b border-[#EDF0F4] py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Loại hình</h3>
+            <div className="mt-2.5 space-y-1">
+              {ROOM_TYPES.map((type) => (
+                <label
+                  key={type}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[12.5px] text-[#344054]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.types.includes(type)}
+                    onChange={() =>
+                      patch({
+                        types: draft.types.includes(type)
+                          ? draft.types.filter((t) => t !== type)
+                          : [...draft.types, type],
+                      })
+                    }
+                    className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+                  />
+                  {type}
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {/* Diện tích */}
+          <section className="border-b border-[#EDF0F4] py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Diện tích</h3>
+            <div className="mt-2.5 flex items-center gap-2">
+              <input
+                type="number"
+                min="0"
+                value={draft.minSize}
+                onChange={(e) => patch({ minSize: e.target.value })}
+                placeholder="Tối thiểu"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+              />
+              <span className="text-[12px] text-[#98A2B3]">–</span>
+              <input
+                type="number"
+                min="0"
+                value={draft.maxSize}
+                onChange={(e) => patch({ maxSize: e.target.value })}
+                placeholder="Tối đa"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+              />
+            </div>
+            <p className="mt-1.5 text-[11.5px] text-[#98A2B3]">
+              m². Tin chưa cập nhật diện tích được xem là chưa đáp ứng.
+            </p>
+          </section>
+
+          {/* Tiện nghi trong phòng */}
+          <section className="border-b border-[#EDF0F4] py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Tiện nghi trong phòng</h3>
+            <div className="mt-2.5 space-y-1">
+              {IN_ROOM_OPTIONS.map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[12.5px] text-[#344054]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.amenities.includes(key)}
+                    onChange={() =>
+                      patch({
+                        amenities: draft.amenities.includes(key)
+                          ? draft.amenities.filter((k) => k !== key)
+                          : [...draft.amenities, key],
+                      })
+                    }
+                    className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-[11.5px] text-[#98A2B3]">
+              Chỉ tính tiện nghi chủ nhà đã xác nhận; “Chưa cập nhật” không được coi là đáp ứng.
+            </p>
+          </section>
+
+          {/* Điều kiện sinh hoạt */}
+          <section className="border-b border-[#EDF0F4] py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Điều kiện sinh hoạt</h3>
+            <div className="mt-2.5 space-y-1">
+              {LIVING_OPTIONS.map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[12.5px] text-[#344054]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.rules.includes(key)}
+                    onChange={() =>
+                      patch({
+                        rules: draft.rules.includes(key)
+                          ? draft.rules.filter((k) => k !== key)
+                          : [...draft.rules, key],
+                      })
+                    }
+                    className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <label className="mt-2.5 flex items-center justify-between gap-2 text-[12.5px] text-[#344054]">
+              <span>Số người ở phù hợp</span>
+              <select
+                value={draft.people}
+                onChange={(e) => patch({ people: e.target.value })}
+                className="h-9 rounded-[8px] border border-[#D4DAE3] bg-white px-2 text-[12.5px] text-[#344054] focus:border-[#193158] focus:outline-none"
+              >
+                <option value="">Không giới hạn</option>
+                <option value="1">1 người</option>
+                <option value="2">2 người</option>
+                <option value="3">3 người</option>
+                <option value="4">4 người</option>
+              </select>
+            </label>
+          </section>
+
+          {/* Tiện ích toà nhà */}
+          <section className="border-b border-[#EDF0F4] py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Tiện ích toà nhà</h3>
+            <div className="mt-2.5 space-y-1">
+              {Object.entries(BUILDING_AMENITIES).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[12.5px] text-[#344054]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.building.includes(key)}
+                    onChange={() =>
+                      patch({
+                        building: draft.building.includes(key)
+                          ? draft.building.filter((k) => k !== key)
+                          : [...draft.building, key],
+                      })
+                    }
+                    className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+          </section>
+
+          {/* Chi phí và dịch vụ */}
+          <section className="py-4">
+            <h3 className="text-[13px] font-semibold text-[#202938]">Chi phí và dịch vụ</h3>
+            <div className="mt-2.5 space-y-1">
+              {Object.entries(FEE_FILTERS).map(([key, label]) => (
+                <label
+                  key={key}
+                  className="flex cursor-pointer items-center gap-2 py-1 text-[12.5px] text-[#344054]"
+                >
+                  <input
+                    type="checkbox"
+                    checked={draft.fees.includes(key)}
+                    onChange={() =>
+                      patch({
+                        fees: draft.fees.includes(key)
+                          ? draft.fees.filter((k) => k !== key)
+                          : [...draft.fees, key],
+                      })
+                    }
+                    className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            <p className="mt-1 text-[11.5px] text-[#98A2B3]">
+              Miễn phí, có thu phí và chưa cập nhật là ba trạng thái khác nhau.
+            </p>
+            <label className="mt-2.5 flex cursor-pointer items-center gap-2 border-t border-[#EDF0F4] pt-2 text-[12.5px] text-[#344054]">
+              <input
+                type="checkbox"
+                checked={draft.knownFixed}
+                onChange={(e) => patch({ knownFixed: e.target.checked })}
+                className="h-4 w-4 rounded-[4px] border-[#C6CDD9] text-[#193158] focus:ring-[#193158]"
+              />
+              Chỉ hiện tin đã cập nhật đủ phí cố định
+            </label>
+          </section>
+
+          {/* Footer Actions */}
+          <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#EDF0F4] pt-4">
             <button
               type="button"
-              className="ws-button"
-              onClick={() => patch(emptyWorkplaceFilters())}
+              onClick={handleReset}
+              className="text-[12.5px] text-[#667085] hover:text-[#B42318]"
             >
               Xóa bộ lọc
             </button>
-            <button className="ws-button ws-button-primary">Áp dụng bộ lọc</button>
+            <button
+              type="submit"
+              className="flex h-10 items-center gap-1.5 rounded-[8px] bg-[#193158] px-5 text-[13px] font-semibold text-white hover:bg-[#24426E]"
+            >
+              Áp dụng bộ lọc
+            </button>
           </div>
-        </div>
-      </form>
-    </WorkspaceDialog>
+        </form>
+      </aside>
+    </>
   );
 }

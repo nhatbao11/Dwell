@@ -32,8 +32,6 @@ async function readPhoto(file: File): Promise<LocalPhoto> {
     const img = new Image();
     img.src = src;
     await img.decode();
-    if (Math.max(img.width, img.height) < 1280 || Math.min(img.width, img.height) < 720)
-      throw new Error('Ảnh cần tối thiểu 1280 × 720 px (chấp nhận ảnh dọc).');
     return {
       file,
       fingerprint: await mediaFingerprint(file),
@@ -399,12 +397,12 @@ export function MediaStep({
             Video tổng quan căn nhà <span className="text-error">*</span>
           </h2>
           <span>
-            {video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc · 30–60 giây'}
+            {video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc · từ 30 giây'}
           </span>
         </div>
         <p className={styles.hint}>
-          Một video quay thực tế, liên tục, từ 30 đến 60 giây. Video là yêu cầu riêng, không thay
-          thế bằng ảnh.
+          Một video quay thực tế, liên tục, dài từ 30 giây trở lên. Video là yêu cầu riêng, không
+          thay thế bằng ảnh.
         </p>
         <div className={video ? styles.videoRow : styles.videoEmpty}>
           {video && (
@@ -539,8 +537,8 @@ export function MediaStep({
               <h3>Hình ảnh</h3>
               <ul>
                 <li>JPG, JPEG, PNG hoặc WebP</li>
-                <li>Tối thiểu 1280 × 720 px, tối đa 10 MB/ảnh</li>
-                <li>Chấp nhận ảnh ngang hoặc dọc đủ độ phân giải</li>
+                <li>Tối đa 10 MB/ảnh, không yêu cầu kích thước pixel tối thiểu</li>
+                <li>Chấp nhận ảnh ngang hoặc dọc</li>
                 <li>Rõ nét, đủ sáng, đúng hiện trạng</li>
               </ul>
             </div>
@@ -556,7 +554,8 @@ export function MediaStep({
           </div>
           <p className={styles.detailFooter}>
             Chỉnh sáng, cân bằng màu và cắt ảnh hợp lý được phép nếu không làm sai lệch hiện trạng.
-            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), 30–60 giây, tối đa 150 MB.
+            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), dài từ 30 giây, tối đa 150
+            MB.
           </p>
         </details>
       </section>

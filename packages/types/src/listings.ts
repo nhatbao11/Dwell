@@ -13,6 +13,10 @@ export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceM
   availableFrom: string | null;
   minimumLeaseMonths: number;
   updatedAt: string;
+  /** Present for radius searches; exact public listing point used by the map. */
+  location?: { latitude: number; longitude: number };
+  /** Straight-line distance from the requested search point. */
+  distanceKm?: number;
 }
 
 /** Fixed fees use the stated monthly occupancy/service basis; usage rates and unknown amounts are never added to the fixed total. */

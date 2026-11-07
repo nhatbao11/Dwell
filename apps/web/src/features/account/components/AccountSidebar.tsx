@@ -15,12 +15,14 @@ import {
   CalendarDays,
 } from '@/components/ui/icons';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
-import { UnreadConversationCount } from '../hooks/useReadConversations';
+import { useReadConversations } from '../hooks/useReadConversations';
 import type { AccountActivityData } from '../types';
 
 export function AccountSidebar({ activity }: { activity: AccountActivityData }) {
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
+  const { readIds } = useReadConversations();
+  const unreadCount = activity.unreadConversationIds.filter((id) => !readIds.has(id)).length;
   return (
     <aside className="min-w-0 border-b border-border bg-white lg:flex lg:min-h-[calc(100dvh-68px)] lg:flex-col lg:border-r lg:border-b-0">
       <button
@@ -52,12 +54,6 @@ export function AccountSidebar({ activity }: { activity: AccountActivityData }) 
             icon: CalendarDays,
           },
           {
-            href: '/account/feedback',
-            label: 'Gửi phản hồi',
-            mobileLabel: 'Phản hồi',
-            icon: MessageSquare,
-          },
-          {
             href: '/account/settings',
             label: 'Cài đặt tài khoản',
             mobileLabel: 'Cài đặt',
@@ -65,15 +61,14 @@ export function AccountSidebar({ activity }: { activity: AccountActivityData }) 
           },
           {
             href: '/account/search',
-            label: 'Tìm gần công ty',
-            mobileLabel: 'Gần công ty',
+            label: 'Tìm nhà',
+            mobileLabel: 'Tìm nhà',
             icon: Search,
           },
-          { href: '/search', label: 'Tất cả phòng', mobileLabel: 'Tìm phòng', icon: Search },
           { href: '/saved', label: 'Đã lưu', mobileLabel: 'Đã lưu', icon: Bookmark },
         ].map(({ href, label, mobileLabel, icon: Icon }) => (
           <Fragment key={href}>
-            {href === '/search' && (
+            {href === '/account/search' && (
               <div className="hidden border-t border-border pt-4 lg:mt-4 lg:block">
                 <p className="px-3 pb-2 text-caption uppercase tracking-wide text-muted">Tìm nhà</p>
               </div>
@@ -86,21 +81,17 @@ export function AccountSidebar({ activity }: { activity: AccountActivityData }) 
             >
               <span className="relative shrink-0">
                 <Icon size={18} />
-                {href === contactMessagesHref() && (
+                {href === contactMessagesHref() && unreadCount > 0 && (
                   <span className="absolute -top-2 -right-4 rounded-md bg-info-soft px-1.5 text-[11px] font-medium tabular-nums text-navy lg:hidden">
-                    <UnreadConversationCount ids={activity.unreadConversationIds} />
+                    {unreadCount}
                   </span>
                 )}
               </span>
               <span className="lg:hidden">{mobileLabel}</span>
               <span className="hidden lg:inline">{label}</span>
-              {(href === contactMessagesHref() || href === '/saved') && (
+              {(href === '/saved' || (href === contactMessagesHref() && unreadCount > 0)) && (
                 <span className="ml-auto hidden rounded-md bg-surface px-2 text-caption tabular-nums lg:inline">
-                  {href === '/saved' ? (
-                    <SavedRoomCount />
-                  ) : (
-                    <UnreadConversationCount ids={activity.unreadConversationIds} />
-                  )}
+                  {href === '/saved' ? <SavedRoomCount /> : unreadCount}
                 </span>
               )}
             </Link>

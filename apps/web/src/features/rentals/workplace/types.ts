@@ -32,6 +32,10 @@ export interface WorkplacePreview {
   locations: WorkplaceLocation[];
   rooms: { listing: RentalListing; facts: WorkplaceFacts }[];
 }
+export interface WorkplaceSearchResponse {
+  rooms: WorkplaceListing[];
+  total: number;
+}
 export interface WorkplaceFilters {
   price: string;
   types: string[];

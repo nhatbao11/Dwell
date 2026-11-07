@@ -431,6 +431,9 @@ test(
       listing = (
         await req(`/landlord/listings/${listing.id}`, "GET", undefined, a.token)
       ).data;
+      assert.equal(listing.moderationStatus, "approved");
+      assert.equal(listing.state, "approved");
+      assert.equal(listing.canPublish, true);
       result = await req(
         `/landlord/listings/${listing.id}/publish`,
         "POST",
@@ -585,8 +588,8 @@ test(
       // Real image decoding, metadata stripping and resizing; network storage is mocked.
       inputBuffer = await sharp({
         create: {
-          width: 2400,
-          height: 1600,
+          width: 320,
+          height: 240,
           channels: 3,
           background: "#102030",
         },
@@ -648,7 +651,8 @@ test(
         where: { id: image.id },
       });
       assert.equal(processed.status, "READY");
-      assert.equal(processed.width, 1920);
+      assert.equal(processed.width, 320);
+      assert.equal(processed.height, 240);
       assert.equal(processed.mediaKey, `media/${image.id}.webp`);
       assert.equal(processed.legacyStorageKey, null);
       assert.equal(

@@ -5,6 +5,7 @@ import type { ListingState } from '../types';
 export const STATE_LABELS: Record<ListingState, string> = {
   published: 'Đang hiển thị',
   pending: 'Chờ duyệt',
+  approved: 'Đã duyệt · Chờ công khai',
   uploading: 'Chưa tải đủ tệp',
   processing: 'Đang xử lý ảnh/video',
   draft: 'Bản nháp',
@@ -14,7 +15,7 @@ export const STATE_LABELS: Record<ListingState, string> = {
 export function StateBadge({ state }: { state: ListingState }) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium ${state === 'published' ? 'bg-success-soft text-success' : state === 'pending' ? 'bg-warning-soft text-warning' : state === 'expired' ? 'bg-error-soft text-error' : 'bg-surface text-muted'}`}
+      className={`inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-caption font-medium ${['published', 'approved'].includes(state) ? 'bg-success-soft text-success' : state === 'pending' ? 'bg-warning-soft text-warning' : state === 'expired' ? 'bg-error-soft text-error' : 'bg-surface text-muted'}`}
     >
       <span className="size-1.5 rounded-full bg-current" />
       {STATE_LABELS[state]}

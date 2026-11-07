@@ -6,15 +6,17 @@ export function MessageComposer({
   onChange,
   onSend,
   recipientLabel = 'chủ nhà',
+  sending = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
   recipientLabel?: string;
+  sending?: boolean;
 }) {
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (value.trim()) onSend();
+    if (value.trim() && !sending) onSend();
   }
   return (
     <form
@@ -34,32 +36,35 @@ export function MessageComposer({
           rows={2}
           maxLength={2000}
           value={value}
+          disabled={sending}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
-            if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) {
+            if (
+              event.key === 'Enter' &&
+              !event.shiftKey &&
+              !event.nativeEvent.isComposing &&
+              !sending
+            ) {
               event.preventDefault();
               if (value.trim()) onSend();
             }
           }}
-          placeholder="Nhập tin nhắn..."
+          placeholder={`Nhập tin nhắn cho ${recipientLabel}...`}
           className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-[#cbd3df] bg-white px-3 py-2.5 text-base text-ink"
         />
         <button
           type="submit"
-          disabled={!value.trim()}
-          aria-label="Gửi tin nhắn minh họa"
+          disabled={!value.trim() || sending}
+          aria-label={sending ? 'Đang gửi tin nhắn' : 'Gửi tin nhắn'}
           className="mb-0.5 flex size-12 shrink-0 items-center justify-center rounded-lg bg-navy text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Send size={19} />
+          <Send size={19} className={sending ? 'animate-pulse' : ''} />
         </button>
       </div>
       <p className="mt-2 hidden text-caption text-muted sm:block">
         <kbd className="font-medium">Enter</kbd> để gửi ·{' '}
         <kbd className="font-medium">Shift + Enter</kbd> để xuống dòng
         {value.length > 1500 ? ` · ${value.length}/2000` : ''}
-      </p>
-      <p className="mt-1 text-caption text-muted">
-        Bản dựng giao diện: tin mới chưa gửi đến {recipientLabel}.
       </p>
     </form>
   );

@@ -191,7 +191,14 @@ async function authenticated(request: NextRequest, onRotate?: (tokens: AuthToken
 /** Cookie transport only. Validation, credentials, roles and token rotation stay in Nest. */
 export async function handleAuth(
   request: NextRequest,
-  action: 'login' | 'register' | 'session' | 'logout' | 'forgot-password' | 'reset-password',
+  action:
+    | 'login'
+    | 'register'
+    | 'session'
+    | 'logout'
+    | 'forgot-password'
+    | 'reset-password'
+    | 'websocket-ticket',
 ) {
   // Custom header prevents cross-site form/navigation requests; POST also checks Origin.
   if (
@@ -231,6 +238,19 @@ export async function handleAuth(
         tokens = rotated;
       });
       const res = response({ success: true, data: current.user });
+      if (tokens) setTokens(res, tokens);
+      return res;
+    }
+    if (action === 'websocket-ticket') {
+      const current = await authenticated(request, (rotated) => {
+        tokens = rotated;
+      });
+      const ticket = await upstream('websocket-ticket', {
+        access: current.access,
+        body: {},
+        request,
+      });
+      const res = response({ success: true, data: ticket });
       if (tokens) setTokens(res, tokens);
       return res;
     }
@@ -279,7 +299,12 @@ export async function handleAccess(
   request: NextRequest,
   segments: string[],
   resource:
-    'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' | 'tenant/saved' = 'users',
+    | 'users'
+    | 'landlord/listings'
+    | 'landlord/media'
+    | 'admin/listings'
+    | 'tenant/saved'
+    | 'communications' = 'users',
 ) {
   if (
     request.headers.get('x-dwell-auth') !== '1' ||
@@ -289,6 +314,18 @@ export async function handleAccess(
   if (request.method !== 'GET' && request.headers.get('origin') !== request.nextUrl.origin)
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
+    (resource === 'communications' &&
+      ((request.method === 'GET' &&
+        ((segments.length === 1 && ['conversations', 'appointments'].includes(segments[0])) ||
+          (segments.length === 3 &&
+            segments[0] === 'conversations' &&
+            segments[2] === 'messages'))) ||
+        (request.method === 'POST' &&
+          ((segments.length === 1 && segments[0] === 'conversations') ||
+            (segments.length === 3 &&
+              segments[0] === 'conversations' &&
+              ['messages', 'read', 'appointments'].includes(segments[2])))) ||
+        (request.method === 'PATCH' && segments.length === 2 && segments[0] === 'appointments'))) ||
     (resource === 'tenant/saved' &&
       ((request.method === 'GET' && segments.length === 1 && segments[0] === 'listings') ||
         (['PUT', 'DELETE'].includes(request.method) &&
@@ -327,10 +364,15 @@ export async function handleAccess(
   if (!valid || segments.some((part) => !/^[a-zA-Z0-9-]+$/.test(part)))
     return fail(404, 'NOT_FOUND', 'Không tìm thấy API.');
   const deferRefresh = request.method === 'GET' && request.headers.get('x-dwell-refresh') === '0';
+  const bodylessTenantSavedMutation =
+    resource === 'tenant/saved' &&
+    ['PUT', 'DELETE'].includes(request.method) &&
+    segments.length === 2 &&
+    segments[0] === 'listings';
   let tokens: AuthTokens | undefined;
   try {
     let body: unknown;
-    if (request.method !== 'GET') {
+    if (request.method !== 'GET' && !bodylessTenantSavedMutation) {
       if (!request.headers.get('content-type')?.startsWith('application/json'))
         return fail(415, 'UNSUPPORTED_MEDIA_TYPE', 'Yêu cầu phải sử dụng JSON.');
       try {
@@ -339,7 +381,9 @@ export async function handleAccess(
         return fail(400, 'VALIDATION_ERROR', 'JSON không hợp lệ.');
       }
     }
-    const path = `${resource === 'users' ? 'admin/users' : resource}${segments.length ? '/' + segments.join('/') : ''}${request.nextUrl.search}`;
+    const resourcePath =
+      resource === 'users' ? 'admin/users' : resource === 'communications' ? '' : resource;
+    const path = `${resourcePath}${resourcePath && segments.length ? '/' : ''}${segments.join('/')}${request.nextUrl.search}`;
     let access = request.cookies.get(ACCESS_COOKIE)?.value;
     const forward = () =>
       backend(path, { access, method: request.method, body, envelope: true, request });

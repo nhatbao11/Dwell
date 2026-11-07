@@ -9,7 +9,7 @@ import { ArrowRight, Plus } from '@/components/ui/icons';
 import { AccountMenu } from './AccountMenu';
 import { MobileNavigation } from '@/components/layout/MobileNavigation';
 
-export function Header({ activeNav }: { activeNav?: string }) {
+export function Header({ activeNav, wide = false }: { activeNav?: string; wide?: boolean }) {
   const { session } = useSession();
   const user = session ? { name: session.name, initials: initials(session.name) } : undefined;
   const navItems = session?.roles.includes(UserRole.TENANT) ? ACCOUNT_NAVIGATION : MAIN_NAVIGATION;
@@ -19,7 +19,9 @@ export function Header({ activeNav }: { activeNav?: string }) {
 
   return (
     <header className="sticky top-0 z-30 bg-navy text-white">
-      <div className="page-container flex h-[68px] items-center justify-between gap-2">
+      <div
+        className={`page-container flex h-[68px] items-center justify-between gap-2 ${wide ? 'max-w-[1352px]' : ''}`}
+      >
         <div className="flex items-center gap-9">
           <Link href="/" aria-label="Dwell — Trang chủ">
             <Image

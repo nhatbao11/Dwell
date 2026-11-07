@@ -1,8 +1,6 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { UserRole } from '@dwell/types';
-import { RoleLink } from '@/components/session/RoleLink';
 import { usePathname } from 'next/navigation';
 import {
   LayoutDashboard,
@@ -12,19 +10,19 @@ import {
   Gift,
   BookOpen,
   Plus,
-  ArrowLeft,
 } from '@/components/ui/icons';
 import { AccountMenu } from '@/components/layout/AccountMenu';
 import { useLandlord } from './LandlordProvider';
 import type { ReactNode } from 'react';
-const navigation = [
+const primaryNavigation = [
   { href: '/landlord', label: 'Tổng quan', icon: LayoutDashboard },
   { href: '/landlord/listings', label: 'Tin đăng', icon: ClipboardList },
-  { href: '/landlord/messages', label: 'Tin nhắn', icon: MessageSquare },
-  { href: '/landlord/feedback', label: 'Gửi phản hồi', icon: MessageSquare },
+  { href: '/landlord/messages', label: 'Tin nhắn liên hệ', icon: MessageSquare },
   { href: '/landlord/settings', label: 'Cài đặt tài khoản', icon: Settings },
-  { href: '/landlord/plans', label: 'Gói tin đăng', icon: Gift },
-  { href: '/landlord/guide', label: 'Hướng dẫn', icon: BookOpen },
+];
+const accountNavigation = [
+  { href: '/landlord/plans', label: 'Gói tin đang dùng', icon: Gift, meta: 'Miễn phí' },
+  { href: '/landlord/guide', label: 'Hướng dẫn đăng tin', icon: BookOpen },
 ];
 export function LandlordShell({ children }: { children: ReactNode }) {
   const path = usePathname();
@@ -69,33 +67,46 @@ export function LandlordShell({ children }: { children: ReactNode }) {
             aria-label="Điều hướng chủ nhà"
             className="grid grid-cols-3 gap-1 p-2 sm:grid-cols-6 lg:flex lg:flex-col lg:p-3 lg:py-5"
           >
-            {navigation.map(({ href, label, icon: Icon }, i) => (
+            {primaryNavigation.map(({ href, label, icon: Icon }) => (
               <Link
                 key={href}
                 href={href}
                 aria-current={path === href ? 'page' : undefined}
-                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${path === href ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'} ${i === 4 ? 'lg:mt-5 lg:border-t lg:border-border' : ''}`}
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${path === href ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'}`}
               >
                 <Icon size={17} className="shrink-0" />
                 <span>{label}</span>
-                {href === '/landlord/messages' && (
+                {href === '/landlord/messages' && unread > 0 && (
                   <span className="rounded bg-error-soft px-1.5 text-caption text-error lg:ml-auto">
                     {unread}
                   </span>
                 )}
               </Link>
             ))}
+            <div className="col-span-full hidden border-t border-border pt-4 lg:mt-3 lg:block">
+              <p className="px-3 pb-2 text-caption uppercase tracking-wide text-muted">Tài khoản</p>
+            </div>
+            {accountNavigation.map(({ href, label, icon: Icon, meta }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={path === href ? 'page' : undefined}
+                className={`flex min-h-16 min-w-0 flex-col items-center justify-center gap-1 rounded-lg px-1 py-2 text-center text-caption lg:min-h-11 lg:flex-row lg:justify-start lg:gap-2.5 lg:px-3 lg:text-left lg:text-sm ${path === href ? 'bg-info-soft font-semibold text-navy' : 'text-muted hover:bg-surface'}`}
+              >
+                <Icon size={17} className="shrink-0" />
+                <span className="flex flex-col items-center lg:items-start">
+                  <span>{label}</span>
+                  {meta && (
+                    <span className="mt-0.5 text-[10px] leading-none font-normal text-muted">
+                      {meta}
+                    </span>
+                  )}
+                </span>
+              </Link>
+            ))}
           </nav>
-          <div className="hidden border-t border-border p-3 lg:block">
-            <RoleLink
-              role={UserRole.TENANT}
-              href="/account"
-              className="text-link text-sm text-navy"
-            >
-              <ArrowLeft size={15} />
-              Chuyển sang tìm nhà
-            </RoleLink>
-            <div className="mt-4 rounded-xl border border-border p-3.5">
+          <div className="hidden border-t border-border p-3 lg:mt-4 lg:block">
+            <div className="rounded-xl border border-border p-3.5">
               <p className="text-sm font-medium text-navy">Cần hỗ trợ?</p>
               <p className="mt-1 text-sm text-muted">Hướng dẫn nhập chi phí và điều kiện thuê.</p>
               <Link href="/landlord/guide" className="text-link mt-3 text-sm font-medium text-navy">

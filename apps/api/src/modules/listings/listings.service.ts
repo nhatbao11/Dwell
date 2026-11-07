@@ -170,7 +170,9 @@ export class ListingsService {
           : "published"
       : ["pending", "processing", "uploading"].includes(revision?.status || "")
         ? revision!.status
-        : "draft";
+        : revision?.status === "approved"
+          ? "approved"
+          : "draft";
     return {
       id: row.id,
       version: row.version,

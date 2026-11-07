@@ -24,6 +24,12 @@ export interface OverviewViewing extends Pick<
   import('@dwell/types').RoomViewingAppointment,
   'id' | 'roomId' | 'scheduledAt' | 'status'
 > {
+  listingId?: string;
+  physicalRoomId?: string;
+  proposedById?: string;
+  version?: number;
+  communicationStatus?: import('@dwell/types').ViewingAppointmentStatus;
+  note?: string;
   ownerName: string;
   ownerRoleLabel?: string;
   proposedChange?: { originalTimeLabel: string; proposedTimeLabel: string };
@@ -62,11 +68,18 @@ export interface ContactMessage {
 }
 export interface ContactThreadSource extends OverviewConversation {
   ownerInitials: string;
+  ownerRoleLabel?: 'Chủ nhà' | 'Người thuê';
   listTimeLabel: string;
   messages: ContactMessage[];
 }
 export interface ContactThread extends ContactThreadSource {
-  room: Pick<import('@dwell/types').RentalListing, 'id' | 'title' | 'basePriceMonthly'>;
+  room: Pick<import('@dwell/types').RentalListing, 'id' | 'title' | 'basePriceMonthly'> & {
+    areaSqm?: number;
+    image?: import('@dwell/types').RentalListingImage;
+    property?: import('@dwell/types').RentalListing['property'];
+    locationLabel?: string;
+    isActive?: boolean;
+  };
   viewing?: OverviewViewing;
 }
 

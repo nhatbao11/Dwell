@@ -48,7 +48,21 @@ export function useReadConversations() {
     },
     [key],
   );
-  return { readIds, markRead };
+  const markUnread = useCallback(
+    (id: string) => {
+      const next = new Set(parse(snapshot(key)));
+      if (!next.delete(id)) return;
+      memorySnapshot = JSON.stringify([...next]);
+      try {
+        localStorage.setItem(key, memorySnapshot);
+      } catch {
+        /* Keep preview state for this tab. */
+      }
+      window.dispatchEvent(new Event(eventName));
+    },
+    [key],
+  );
+  return { readIds, markRead, markUnread };
 }
 export function UnreadConversationCount({ ids }: { ids: string[] }) {
   const { readIds } = useReadConversations();

@@ -14,9 +14,11 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
     // Only explicit fixture facts are available; a loft is not a separate bedroom.
     const bedrooms = getMockBedroomCount(listing.id);
     const furnishing =
-      detail?.furnishingDescription === 'Cơ bản' || detail?.furnishingDescription === 'Nội thất cơ bản'
+      detail?.furnishingDescription === 'Cơ bản' ||
+      detail?.furnishingDescription === 'Nội thất cơ bản'
         ? 'basic'
-        : detail?.furnishingDescription === 'Đầy đủ nội thất' || detail?.furnishingDescription === 'Đầy đủ'
+        : detail?.furnishingDescription === 'Đầy đủ nội thất' ||
+            detail?.furnishingDescription === 'Đầy đủ'
           ? 'full'
           : detail?.furnishingDescription === 'Không nội thất'
             ? 'none'

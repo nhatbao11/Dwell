@@ -280,8 +280,6 @@ export class MediaService implements OnModuleDestroy {
           const metadata = await image.metadata();
           width = metadata.width;
           height = metadata.height;
-          if (Math.max(width, height) < 1280 || Math.min(width, height) < 720)
-            throw new Error("Image too small");
           const optimized = await image
             .rotate()
             .resize({
@@ -339,7 +337,6 @@ export class MediaService implements OnModuleDestroy {
             !["h264", "hevc"].includes(stream.codec_name) ||
             !Number.isFinite(seconds) ||
             seconds < 30 ||
-            seconds > 60 ||
             Math.max(stream.width, stream.height) < 1280 ||
             Math.min(stream.width, stream.height) < 720 ||
             stream.width * stream.height > 3840 * 2160
@@ -384,8 +381,6 @@ export class MediaService implements OnModuleDestroy {
               "+faststart",
               "-map_metadata",
               "-1",
-              "-t",
-              "60",
               output,
             ],
             { timeout: 180000, maxBuffer: 1024 * 1024 },
@@ -439,7 +434,7 @@ export class MediaService implements OnModuleDestroy {
       const outputSize = outputFile
         ? (await stat(outputFile)).size
         : body!.length;
-      if (outputSize > (asset.kind === "VIDEO" ? 25 : 4) * 1024 * 1024) {
+      if (outputSize > (asset.kind === "VIDEO" ? 150 : 4) * 1024 * 1024) {
         await this.db.mediaAsset.update({
           where: { id },
           data: { status: "REJECTED" },
@@ -529,6 +524,8 @@ export class MediaService implements OnModuleDestroy {
         {
           connection: this.consumer,
           concurrency: queue === IMAGE_QUEUE ? 2 : 1,
+          drainDelay: 30,
+          stalledInterval: 300000,
         },
       );
       this.workers.push(worker);

@@ -1,12 +1,22 @@
 import { NextResponse } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { findProvince, VIETNAM_PROVINCES, type WardOption } from '@/features/rentals/data/administrative-units';
+import {
+  findProvince,
+  VIETNAM_PROVINCES,
+  type WardOption,
+} from '@/features/rentals/data/administrative-units';
 
 interface RawCatalog {
   version: string;
   provinces: { code: string; name: string; latitude?: number; longitude?: number }[];
-  wards: { code: string; name: string; provinceCode: string; latitude?: number; longitude?: number }[];
+  wards: {
+    code: string;
+    name: string;
+    provinceCode: string;
+    latitude?: number;
+    longitude?: number;
+  }[];
 }
 
 let cachedCatalog: RawCatalog | null = null;
@@ -66,4 +76,3 @@ export async function GET(request: Request) {
     },
   );
 }
-

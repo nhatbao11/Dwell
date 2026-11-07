@@ -1,106 +1,145 @@
 'use client';
+
 import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, Heart, Navigation, X } from '@/components/ui/icons';
+import {
+  AppWindow,
+  Armchair,
+  Bath,
+  ChevronRight,
+  Clock,
+  CookingPot,
+  Heart,
+  Layers,
+  MapPin,
+  Navigation,
+  Snowflake,
+  Sun,
+  WashingMachine,
+} from '@/components/ui/icons';
 import { useSavedRoom } from '../hooks/useSavedRoom';
-import { hasFact, kmLabel, ROOM_AMENITIES } from './filter';
+import { hasFact, kmLabel } from './filter';
 import type { WorkplaceListing } from './types';
+
+const AMENITY_DEFS: [string, string, typeof Bath][] = [
+  ['wc', 'WC riêng', Bath],
+  ['balcony', 'Ban công', Sun],
+  ['ac', 'Máy lạnh', Snowflake],
+  ['mezzanine', 'Gác lửng', Layers],
+  ['kitchen', 'Bếp riêng', CookingPot],
+  ['furniture', 'Nội thất', Armchair],
+  ['washer', 'Máy giặt', WashingMachine],
+  ['windows', 'Cửa sổ', AppWindow],
+];
+
 export function WorkplaceRoomCard({
   room,
   selected = false,
   onSelect,
-  onClose,
-  compact = false,
 }: {
   room: WorkplaceListing;
   selected?: boolean;
   onSelect?: () => void;
-  onClose?: () => void;
-  compact?: boolean;
 }) {
   const { listing, facts, distance } = room;
-  const { saved, toggleSaved } = useSavedRoom(listing.id);
-  const tags = Object.entries(ROOM_AMENITIES)
-    .filter(([key]) => hasFact(facts.amenities[key]))
-    .map(([, value]) => value);
-  if (hasFact(facts.rules.freeHours)) tags.push('Giờ tự do');
+  const { saved, toggleSaved } = useSavedRoom(listing.id, listing);
+
+  const chips: { label: string; Icon: typeof Bath }[] = [];
+  for (const [key, label, Icon] of AMENITY_DEFS) {
+    if (hasFact(facts.amenities[key])) {
+      chips.push({ label, Icon });
+    }
+  }
+  if (hasFact(facts.rules.freeHours)) {
+    chips.push({ label: 'Giờ tự do', Icon: Clock });
+  }
+
+  const visibleChips = chips.slice(0, 3);
+  const hiddenChipCount = Math.max(0, chips.length - visibleChips.length);
+
   return (
     <article
-      data-workplace-room={listing.id}
-      className={`min-w-0 overflow-hidden rounded-xl border bg-white ${selected ? 'border-navy ring-1 ring-navy/30' : 'border-border'} ${compact ? 'shadow-lg lg:shadow-sm' : ''}`}
+      data-card={listing.id}
+      onClick={onSelect}
+      className={`cursor-pointer rounded-[12px] border bg-white transition-colors ${
+        selected
+          ? 'border-[#193158] shadow-[0_0_0_1px_#193158_inset]'
+          : 'border-[#E5E7EB] hover:border-[#C6CDD9]'
+      }`}
     >
-      <div className="flex items-center justify-between gap-3 px-3 pt-3 text-xs text-muted">
-        <span className="flex items-center gap-1">
-          <Navigation size={12} />
-          Cách công ty <strong className="text-navy">{kmLabel(distance)}</strong>
-        </span>
-        {onClose && (
-          <button
-            aria-label="Đóng thẻ phòng"
-            className="flex size-7 items-center justify-center rounded hover:bg-slate-100"
-            onClick={onClose}
-          >
-            <X size={16} />
-          </button>
-        )}
-      </div>
       <div className="flex gap-3 p-3">
-        <button
-          type="button"
-          className={`relative shrink-0 overflow-hidden rounded-lg ${compact ? 'h-[72px] w-[72px]' : 'h-[104px] w-[116px]'}`}
-          onClick={onSelect}
-          aria-label={`Chọn ${listing.title} trên bản đồ`}
-        >
+        <div className="relative h-[104px] w-[136px] shrink-0 overflow-hidden rounded-[8px] bg-[#EEF1F5]">
           <Image
-            unoptimized
             src={listing.image.src}
-            alt={listing.image.alt}
+            alt={`${listing.title}`}
             fill
-            sizes={compact ? '72px' : '116px'}
-            className="object-cover"
+            sizes="136px"
+            unoptimized
+            className="h-full w-full object-cover"
           />
-        </button>
-        <div className="min-w-0 flex-1">
-          <p className="text-base font-semibold text-navy">
-            {listing.basePriceMonthly.toLocaleString('vi-VN')} đ
-            <span className="text-[11px] font-normal text-muted">/tháng</span>
-          </p>
           <button
-            onClick={onSelect}
-            className="mt-1 line-clamp-2 text-left text-[13px] font-medium leading-5 hover:underline"
+            type="button"
+            data-save={listing.id}
+            aria-label={saved ? `Bỏ lưu tin: ${listing.title}` : `Lưu tin: ${listing.title}`}
+            aria-pressed={saved}
+            onClick={(e) => {
+              e.stopPropagation();
+              toggleSaved();
+            }}
+            className={`absolute right-1.5 top-1.5 flex h-7 w-7 items-center justify-center rounded-full border border-[#E5E7EB] transition-colors ${
+              saved ? 'bg-[#193158] text-white' : 'bg-white/95 text-[#193158] hover:bg-white'
+            }`}
           >
-            {listing.title}
+            <Heart size={13} className={saved ? 'fill-current' : ''} />
           </button>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            {facts.area} · {listing.typeLabel} · {listing.areaSqm} m²
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="num text-[16px] font-semibold leading-none text-[#193158]">
+            {listing.basePriceMonthly.toLocaleString('vi-VN')} đ
+            <span className="text-[11.5px] font-normal text-[#667085]">/tháng</span>
+          </p>
+          <h3 className="mt-1.5 line-clamp-2 text-[13.5px] font-medium leading-[19px] text-[#202938]">
+            {listing.title}
+          </h3>
+          <p className="num mt-1 flex items-center gap-1 text-[12px] font-medium text-[#254E8C]">
+            <Navigation size={12} />
+            Cách công ty {kmLabel(distance)}
+          </p>
+          <p className="mt-1 flex items-center gap-1.5 text-[11.5px] text-[#667085]">
+            <MapPin size={12} />
+            <span className="truncate">{facts.area || 'TP. Hồ Chí Minh'}</span>
+          </p>
+          <p className="num mt-1 text-[11.5px] text-[#475467]">
+            {listing.areaSqm} m² <span className="mx-1 text-[#D4DAE3]">|</span> {listing.typeLabel}
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-1.5 px-3 pb-3">
-        {[
-          ...tags.slice(0, 2),
-          ...(tags.includes('Giờ tự do') ? ['Giờ tự do'] : tags.slice(2, 3)),
-        ].map((tag) => (
-          <span key={tag} className="rounded bg-slate-100 px-2 py-1 text-[11px] text-muted">
-            {tag}
+      <div className="flex flex-wrap items-center gap-1.5 border-t border-[#EDF0F4] px-3 py-2.5">
+        {visibleChips.map(({ label, Icon }) => (
+          <span
+            key={label}
+            className="inline-flex items-center gap-1 rounded-[6px] bg-[#F4F5F7] px-1.5 py-[2px] text-[11px] text-[#475467]"
+          >
+            <Icon size={11} className="text-[#667085]" />
+            {label}
           </span>
         ))}
-      </div>
-      <div className="flex items-center gap-2 border-t border-border px-3 py-2.5">
+        {hiddenChipCount > 0 && (
+          <span
+            className="inline-flex rounded-[6px] bg-[#EEF3FA] px-1.5 py-[2px] text-[11px] font-medium text-[#193158]"
+            aria-label={`Còn ${hiddenChipCount} tiện ích khác`}
+          >
+            +{hiddenChipCount}
+          </span>
+        )}
         <Link
           href={`/rooms/${listing.id}`}
-          className={`inline-flex min-h-10 flex-1 items-center justify-center gap-2 rounded-lg px-3 text-xs font-medium ${compact ? 'bg-navy text-white' : 'text-navy hover:bg-slate-50'}`}
+          onClick={(e) => e.stopPropagation()}
+          className="ml-auto flex h-8 items-center gap-1 rounded-[6px] px-2 text-[12px] font-medium text-[#193158] hover:bg-[#EEF3FA]"
         >
-          Xem chi tiết <ArrowRight size={15} />
+          Xem chi tiết
+          <ChevronRight size={12} />
         </Link>
-        <button
-          className={`flex size-10 items-center justify-center rounded-lg border ${saved ? 'border-navy bg-info-soft text-navy' : 'border-border text-muted'}`}
-          aria-label={`${saved ? 'Bỏ lưu' : 'Lưu tin'}: ${listing.title}`}
-          aria-pressed={saved}
-          onClick={toggleSaved}
-        >
-          <Heart size={17} fill={saved ? 'currentColor' : 'none'} />
-        </button>
       </div>
     </article>
   );

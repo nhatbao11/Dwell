@@ -7,6 +7,7 @@ import { ResponseInterceptor } from "./common/interceptors/response.interceptor.
 import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { TenantSavedModule } from "./modules/tenant-saved/tenant-saved.module.js";
+import { CommunicationsModule } from "./modules/communications/communications.module.js";
 
 @Module({
   imports: [
@@ -15,6 +16,7 @@ import { TenantSavedModule } from "./modules/tenant-saved/tenant-saved.module.js
     AccessModule,
     ListingsModule,
     TenantSavedModule,
+    CommunicationsModule,
   ],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },

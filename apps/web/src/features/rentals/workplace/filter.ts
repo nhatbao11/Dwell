@@ -1,10 +1,12 @@
 import type {
   WorkplaceFilters,
+  WorkplaceFacts,
   WorkplaceLocation,
   WorkplacePreview,
   WorkplaceListing,
 } from './types';
-export const RADIUS_KM = 5;
+export const DEFAULT_RADIUS_KM = 5;
+export const RADIUS_OPTIONS = [5, 10] as const;
 export const ROOM_TYPES = ['Phòng trọ', 'Studio', 'Căn hộ mini', 'Căn hộ dịch vụ', 'Căn hộ'];
 export const ROOM_AMENITIES = {
   wc: 'WC riêng',
@@ -42,10 +44,10 @@ export const PRICE_OPTIONS = {
   lt3: 'Dưới 3 triệu',
   '3-5': '3–5 triệu',
   '5-8': '5–8 triệu',
-  gt8: 'Từ 8 triệu',
+  gt8: 'Trên 8 triệu',
 };
 export const SORT_OPTIONS = {
-  distance: 'Gần nhất',
+  distance: 'Gần công ty nhất',
   priceAsc: 'Giá thấp đến cao',
   priceDesc: 'Giá cao đến thấp',
   newest: 'Mới đăng gần đây',
@@ -97,13 +99,14 @@ export function nearbyRooms(
   place: WorkplaceLocation,
   filters: WorkplaceFilters,
   sort: string,
+  radiusKm = DEFAULT_RADIUS_KM,
 ): WorkplaceListing[] {
   if (validateWorkplaceFilters(filters)) return [];
   return data.rooms
     .flatMap(({ listing, facts }) => {
       if (facts.status !== 'published' || facts.lat === null || facts.lng === null) return [];
       const distance = distanceKm(place, { lat: facts.lat, lng: facts.lng });
-      if (distance > RADIUS_KM) return [];
+      if (distance > radiusKm) return [];
       const price = listing.basePriceMonthly;
       if (
         (filters.price === 'lt3' && price >= 3000000) ||
@@ -150,6 +153,64 @@ export function nearbyRooms(
             ? b.facts.postedAt.localeCompare(a.facts.postedAt)
             : a.distance - b.distance,
     );
+}
+
+export function listingFacts(listing: import('@dwell/types').RentalListing): WorkplaceFacts | null {
+  if (!listing.location || listing.distanceKm === undefined) return null;
+  const amenityText = listing.amenities.map(normalizePlace);
+  const includes = (...needles: string[]) =>
+    amenityText.some((item) => needles.some((needle) => item.includes(normalizePlace(needle))));
+  const fee = (name: string) =>
+    listing.fees.find((item) => normalizePlace(item.name).includes(normalizePlace(name)))?.amount ??
+    null;
+  return {
+    id: listing.id,
+    roomId: listing.id,
+    title: listing.title,
+    area: [listing.property.ward, listing.property.district, listing.property.province]
+      .filter(Boolean)
+      .join(', '),
+    lat: listing.location.latitude,
+    lng: listing.location.longitude,
+    price: listing.basePriceMonthly,
+    type: listing.typeLabel,
+    size: listing.areaSqm,
+    postedAt: listing.updatedAt,
+    cover: listing.image.src,
+    amenities: {
+      wc: includes('wc riêng', 'nhà vệ sinh riêng') ? 'included' : 'unknown',
+      balcony: includes('ban công') ? 'included' : 'unknown',
+      ac: includes('máy lạnh', 'điều hòa') ? 'included' : 'unknown',
+      windows: includes('cửa sổ') ? 'included' : 'unknown',
+      mezzanine: includes('gác lửng') ? 'included' : 'unknown',
+      kitchen: includes('bếp riêng', 'bếp nấu') ? 'included' : 'unknown',
+      furniture: includes('nội thất') ? 'included' : 'unknown',
+      washer: includes('máy giặt') ? 'included' : 'unknown',
+    },
+    building: {
+      elevator: includes('thang máy') ? 'included' : 'unknown',
+      parking: includes('chỗ để xe', 'bãi đỗ xe') ? 'included' : 'unknown',
+      security: includes('bảo vệ') ? 'included' : 'unknown',
+      camera: includes('camera') ? 'included' : 'unknown',
+      internet: includes('internet', 'wifi') ? 'included' : 'unknown',
+      cleaning: fee('vệ sinh') !== null ? 'paid' : 'unknown',
+    },
+    services: {
+      parking: fee('gửi xe'),
+      management: fee('quản lý'),
+      internet: fee('internet'),
+      cleaning: fee('vệ sinh'),
+      electricity: fee('điện'),
+      water: fee('nước'),
+    },
+    rules: {
+      freeHours: 'unknown',
+      noLandlord: 'unknown',
+      pets: 'unknown',
+      maxPeople: listing.maxTenants,
+    },
+    status: 'published',
+  };
 }
 export function kmLabel(distance: number) {
   return `${distance.toFixed(1).replace('.', ',')} km`;

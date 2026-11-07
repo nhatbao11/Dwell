@@ -269,6 +269,8 @@ test(
       );
       assert.equal(r.status, 202);
       assert.equal(r.data.moderationStatus, "approved");
+      assert.equal(r.data.state, "approved");
+      assert.equal(r.data.canPublish, true);
       const snapshot = await db.listingRevision.findUnique({
         where: { id: input.requestId },
       });
