@@ -528,7 +528,9 @@ test(
         ).meta.total,
         1,
       );
-      assert.equal((await req("/rentals?bedrooms=1")).status, 400);
+      const bedroomPage = await req("/rentals?bedrooms=1");
+      assert.equal(bedroomPage.status, 200);
+      assert.equal(bedroomPage.meta.total, 0);
       const batch = await req(
         `/landlord/media?ids=${refs.map((ref) => ref.assetId).join(",")}`,
         "GET",
