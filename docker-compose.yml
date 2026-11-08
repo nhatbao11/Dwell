@@ -1,33 +1,18 @@
 # Full-stack Docker Compose for Dwell:
-# - Infrastructure (default): postgres (PostGIS), redis, mailpit
-#   Run: docker compose up -d
-# - Full Application Stack (with --profile full): api, worker-media, worker-mail, web
-#   Run: docker compose --profile full up -d --build
+# - Run full stack (postgres, redis, mailpit, api, worker-media, worker-mail, web):
+#   docker compose up -d --build
+# - Run infrastructure only:
+#   docker compose up -d postgres redis mailpit
 
 x-api-env: &api-common-env
   HOST: 0.0.0.0
   PORT: 4000
   WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000}
-  DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
-  REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379/0}
-  JWT_ACCESS_SECRET: ${JWT_ACCESS_SECRET:-dwell_dev_jwt_access_secret_at_least_32_bytes_long}
-  JWT_REFRESH_SECRET: ${JWT_REFRESH_SECRET:-dwell_dev_jwt_refresh_secret_at_least_32_bytes_long}
-  MAIL_ENABLED: ${MAIL_ENABLED:-true}
   PASSWORD_RESET_WEB_ORIGIN: ${PASSWORD_RESET_WEB_ORIGIN:-http://localhost:3000}
-  SMTP_HOST: ${SMTP_HOST:-mailpit}
-  SMTP_PORT: ${SMTP_PORT:-1025}
-  SMTP_SECURE: ${SMTP_SECURE:-false}
-  SMTP_USER: ${SMTP_USER:-}
-  SMTP_PASSWORD: ${SMTP_PASSWORD:-}
-  MAIL_FROM: ${MAIL_FROM:-Dwell <no-reply@dwell.test>}
-  MAIL_LOGO_URL: ${MAIL_LOGO_URL:-}
-  MEDIA_ENABLED: ${MEDIA_ENABLED:-false}
-  MEDIA_STORAGE_BUDGET_BYTES: ${MEDIA_STORAGE_BUDGET_BYTES:-8000000000}
-  R2_ACCOUNT_ID: ${R2_ACCOUNT_ID:-}
-  R2_ACCESS_KEY_ID: ${R2_ACCESS_KEY_ID:-}
-  R2_SECRET_ACCESS_KEY: ${R2_SECRET_ACCESS_KEY:-}
-  R2_BUCKET: ${R2_BUCKET:-dwell-media-dev}
-  R2_PUBLIC_ORIGIN: ${R2_PUBLIC_ORIGIN:-}
+  DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
+  DIRECT_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
+  DATABASE_CA_CERT: ""
+  REDIS_URL: ${DOCKER_REDIS_URL:-redis://redis:6379/0}
   FFMPEG_PATH: ffmpeg
   FFPROBE_PATH: ffprobe
   PHOTON_BASE_URL: ${PHOTON_BASE_URL:-https://photon.komoot.io}
@@ -80,11 +65,13 @@ services:
     restart: unless-stopped
 
   api:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     container_name: dwell-api
+    env_file:
+      - path: ./apps/api/.env
+        required: false
     environment:
       <<: *api-common-env
     ports:
@@ -110,11 +97,13 @@ services:
     restart: unless-stopped
 
   worker-media:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     container_name: dwell-worker-media
+    env_file:
+      - path: ./apps/api/.env
+        required: false
     environment:
       <<: *api-common-env
     depends_on:
@@ -128,11 +117,13 @@ services:
     restart: unless-stopped
 
   worker-mail:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: apps/api/Dockerfile
     container_name: dwell-worker-mail
+    env_file:
+      - path: ./apps/api/.env
+        required: false
     environment:
       <<: *api-common-env
     depends_on:
@@ -146,7 +137,6 @@ services:
     restart: unless-stopped
 
   web:
-    profiles: ["full"]
     build:
       context: .
       dockerfile: apps/web/Dockerfile
@@ -159,7 +149,7 @@ services:
       API_BASE_URL: http://api:4000/api/v1
       NEXT_PUBLIC_API_WS_URL: ${NEXT_PUBLIC_API_WS_URL:-http://localhost:4000}
     ports:
-      - "127.0.0.1:3000:3000"
+      - "127.0.0.1:${WEB_PORT:-3001}:3000"
     depends_on:
       api:
         condition: service_healthy
