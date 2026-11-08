@@ -7,8 +7,8 @@
 x-api-env: &api-common-env
   HOST: 0.0.0.0
   PORT: 4000
-  WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000}
-  PASSWORD_RESET_WEB_ORIGIN: ${PASSWORD_RESET_WEB_ORIGIN:-http://localhost:3000}
+  WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001,http://localhost:3000,http://127.0.0.1:3000}
+  PASSWORD_RESET_WEB_ORIGIN: ${PASSWORD_RESET_WEB_ORIGIN:-http://localhost:3001}
   DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
   DIRECT_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
   DATABASE_CA_CERT: ""

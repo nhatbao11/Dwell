@@ -101,6 +101,12 @@ export async function getContactThreads(): Promise<import('../types').ContactThr
 export async function getViewingAppointments(): Promise<
   import('../types').ViewingAppointmentsData
 > {
+  if (process.env.RENTALS_DATA_SOURCE !== 'preview') {
+    return {
+      items: [],
+      snapshotAt: new Date().toISOString(),
+    };
+  }
   const { MOCK_OVERVIEW_VIEWINGS, OVERVIEW_SNAPSHOT } = await import('../mocks/overview');
   const { MOCK_CONTACT_THREADS } = await import('../mocks/messages');
   const { getRoomDetail } = await import('@/features/rentals/data/rentals.server');
