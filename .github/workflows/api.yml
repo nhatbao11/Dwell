@@ -45,7 +45,7 @@ jobs:
   deploy:
     name: Deploy NestJS API
     needs: checks
-    if: vars.VERCEL_API_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: vars.VERCEL_API_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/production' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:

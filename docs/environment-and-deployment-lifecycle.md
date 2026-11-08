@@ -35,8 +35,8 @@ Mỗi package (`api`, `web`) được trang bị sẵn 3 file mẫu tương ứn
 ## 3. QUY TRÌNH PHÁT TRIỂN & PHÁT HÀNH (GIT WORKFLOW)
 
 ```
-[feature/xyz]  ──(PR)──>  [staging]  ──(Release PR)──>  [main]
-  (Local Dev)             (Staging Server)              (Production)
+[feature/xyz]  ──(PR)──>  [staging]  ──(Release PR)──>  [production]
+  (Local Dev)             (Staging Server)              (Live Production)
 ```
 
 ### Bước 1: Phát triển tại Local (`feature/...`)
@@ -66,9 +66,9 @@ Mỗi package (`api`, `web`) được trang bị sẵn 3 file mẫu tương ứn
 3. Khi merge vào `staging`, hệ thống CD tự động deploy lên môi trường Staging (`staging.dwell.vn`).
 4. Tester / QA / Product Owner thực hiện kiểm thử trên dữ liệu thực tế tại Staging.
 
-### Bước 3: Phát hành Production (`main`)
-1. Khi phiên bản trên `staging` đạt độ ổn định 100%, tạo Release PR từ `staging` vào `main`.
-2. Chỉ khi code được duyệt và merge vào `main`, hệ thống mới deploy lên `dwell.vn`.
+### Bước 3: Phát hành Production (`production`)
+1. Khi phiên bản trên `staging` đạt độ ổn định 100%, tạo Release PR từ `staging` vào `production`.
+2. Chỉ khi code được duyệt và merge vào `production`, hệ thống mới deploy lên `dwell.vn`.
 3. Prisma Migration trên Production sẽ chạy tự động thông qua `npx prisma migrate deploy` trong container API trước khi ứng dụng khởi động.
 
 ---
