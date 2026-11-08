@@ -37,7 +37,12 @@ export function DialogSurface({
         event.preventDefault();
         onClose();
       }}
-      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-border bg-white p-0 text-ink shadow-2xl backdrop:bg-navy/60 ${wide ? 'max-w-6xl' : 'max-w-lg'}`}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) {
+          onClose();
+        }
+      }}
+      className={`m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] overflow-y-auto rounded-2xl border border-border bg-white p-0 text-ink shadow-2xl backdrop:bg-navy/50 backdrop:backdrop-blur-sm ${wide ? 'max-w-6xl' : 'max-w-lg'}`}
     >
       {open && children}
     </dialog>

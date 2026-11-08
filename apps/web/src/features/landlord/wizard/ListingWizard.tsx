@@ -1168,21 +1168,20 @@ function WizardEditor({
       >
         <div className="p-5">
           <h2 id="leave-listing-title" className="text-lg font-semibold text-navy">
-            Lưu nháp trước khi thoát?
+            Lưu bản nháp?
           </h2>
-          <p className="mt-3 text-sm text-muted">
-            Lưu nội dung các bước trên thiết bị để mở lại từ danh sách nháp. Ảnh/video chưa tải lên
-            cần chọn lại. Chọn không lưu sẽ bỏ nội dung đang nhập và xóa nháp này.
+          <p className="mt-2 text-sm text-muted">
+            Lưu lại nội dung để tiếp tục chỉnh sửa sau. Bạn có thể mở lại từ danh sách nháp bất cứ lúc nào.
           </p>
-          <div className="mt-5 flex flex-wrap justify-end gap-3">
+          <div className="mt-5 flex flex-wrap justify-end gap-2.5">
             <button type="button" className="button-outline" onClick={() => setLeaveTarget(null)}>
-              Ở lại
+              Tiếp tục sửa
             </button>
-            <button type="button" className="button-outline" onClick={() => finishLeave(false)}>
-              Không lưu và thoát
+            <button type="button" className="button-outline text-error hover:border-error" onClick={() => finishLeave(false)}>
+              Không lưu
             </button>
             <button type="button" className="button-solid" onClick={() => finishLeave(true)}>
-              Lưu nháp và thoát
+              Lưu nháp
             </button>
           </div>
           <p role="status" className="mt-3 text-sm text-muted">

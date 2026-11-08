@@ -265,8 +265,8 @@ export function UserManagementActions({
                 </select>
                 <Alert tone={staff(selected) ? 'info' : 'warning'}>
                   {staff(selected)
-                    ? 'Đổi vai trò sẽ thay thế vai trò nội bộ hiện tại và thu hồi tất cả phiên.'
-                    : 'Nên dùng tài khoản riêng cho nhân sự. Chuyển tài khoản này sang nội bộ sẽ thu hồi quyền thuê/cho thuê và tất cả phiên; thông tin tài khoản và lịch sử vẫn được giữ.'}
+                    ? 'Thay đổi vai trò nội bộ sẽ cập nhật quyền hạn và thu hồi mọi phiên đăng nhập.'
+                    : 'Chuyển sang tài khoản nội bộ sẽ thu hồi quyền thuê/cho thuê và đăng xuất khỏi mọi thiết bị.'}
                 </Alert>
                 {!staff(selected) && (
                   <div>
@@ -292,14 +292,13 @@ export function UserManagementActions({
             {action === 'status' && (
               <Alert tone="info">
                 {selected.disabledAt
-                  ? 'Mở khóa không khôi phục phiên cũ. Người dùng cần đăng nhập lại.'
-                  : 'Khóa tài khoản sẽ chặn đăng nhập và thu hồi tất cả phiên hiện có. Vai trò và dữ liệu vẫn được giữ.'}
+                  ? 'Mở khóa cho phép tài khoản đăng nhập trở lại.'
+                  : 'Khóa tài khoản sẽ chặn đăng nhập và đăng xuất khỏi mọi thiết bị.'}
               </Alert>
             )}
             {action === 'sessions' && (
               <Alert tone="info">
-                Người dùng sẽ cần đăng nhập lại trên các thiết bị. Mật khẩu và vai trò không thay
-                đổi.
+                Người dùng sẽ bị đăng xuất khỏi mọi thiết bị và cần đăng nhập lại.
               </Alert>
             )}
             {unchanged && (

@@ -427,8 +427,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
         >
           <form className="space-y-4" onSubmit={submit}>
             <Alert>
-              Quyết định và checklist được lưu vào phiên bản gửi duyệt. Chủ nhà công khai tin sau
-              khi được phê duyệt.
+              Quyết định kiểm duyệt và nhận xét sẽ được gửi thông báo đến chủ trọ.
             </Alert>
             <label className="block text-sm">
               Nhận xét / lý do *

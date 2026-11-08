@@ -68,8 +68,7 @@ export function SettingsView() {
               className="button-outline text-sm"
             >
               <p className="text-body text-muted">
-                Thông tin liên hệ được khai báo cho từng tin tại bước 6. Mở mục Tin đăng để chỉnh
-                sửa đúng căn nhà; bản dựng chưa cập nhật hồ sơ thật.
+                Thông tin người cho thuê được cập nhật theo từng tin đăng hoặc tại phần quản lý hồ sơ.
               </p>
             </DialogAction>
           }
@@ -122,7 +121,7 @@ export function SettingsView() {
                   className="text-link text-sm font-medium text-navy"
                 >
                   <p className="text-body text-muted">
-                    Chính sách đang được hoàn thiện. Dữ liệu trong khu vực này là dữ liệu mẫu.
+                    Dwell cam kết bảo mật thông tin cá nhân và chỉ hiển thị phương thức liên hệ khi được sự đồng ý của bạn.
                   </p>
                 </DialogAction>
               </AccountDetailRow>

@@ -30,18 +30,17 @@ export function ContactModal({
             <X size={20} />
           </button>
         </div>
-        <p className="mt-5 flex gap-2 rounded-xl bg-surface p-4 text-sm text-muted">
-          <Info size={18} className="mt-1 shrink-0" />
-          Xem thông tin người đăng và điều kiện thuê tại trang chi tiết trước khi liên hệ. Thông tin
-          trong bản dựng là dữ liệu mẫu.
+        <p className="mt-4 flex gap-2 rounded-xl bg-surface p-3.5 text-sm text-muted">
+          <Info size={18} className="mt-0.5 shrink-0" />
+          Xem đầy đủ thông tin chủ trọ, điều kiện thuê và đặt lịch hẹn tại trang chi tiết phòng.
         </p>
-        <div className="mt-5 flex flex-wrap justify-end gap-3">
+        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
           <button type="button" onClick={onClose} className="button-outline">
             Đóng
           </button>
           {item && (
             <Link href={roomDetailsHref(item.listing.id)} className="button-primary">
-              Xem thông tin liên hệ
+              Xem chi tiết phòng
               <ArrowUpRight size={16} />
             </Link>
           )}

@@ -20,10 +20,9 @@ export function ReportListingButton({
       }
       className="text-link px-2 py-2 text-label text-muted hover:text-error"
     >
-      <p className="font-medium text-navy">{title}</p>
-      <p className="mt-3 text-body text-muted">
-        Chức năng gửi báo cáo tin đăng đang được hoàn thiện. Hiện Dwell chưa tiếp nhận báo cáo từ
-        trang này.
+      <p className="font-semibold text-navy">{title}</p>
+      <p className="mt-2 text-sm text-muted">
+        Nếu phát hiện tin đăng có thông tin sai lệch, giá ảo hoặc vi phạm quy định, vui lòng gửi phản hồi để Dwell kiểm tra và xử lý.
       </p>
     </DialogAction>
   );

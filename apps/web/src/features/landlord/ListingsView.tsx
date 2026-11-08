@@ -348,7 +348,7 @@ export function ListingsView() {
         <div className="p-5">
           <div className="flex items-start justify-between gap-3">
             <h2 id="delete-listing-title" className="text-lg font-semibold text-navy">
-              Xóa tin đăng?
+              Gỡ tin đăng?
             </h2>
             <button
               type="button"
@@ -359,12 +359,12 @@ export function ListingsView() {
               <X size={18} />
             </button>
           </div>
-          <p className="mt-3 text-sm text-muted">
-            {deleting?.room.title}. Tin sẽ được lưu trữ và ngừng hiển thị công khai.
+          <p className="mt-2 text-sm text-muted">
+            <strong className="text-navy">{deleting?.room.title}</strong> sẽ ngừng hiển thị và chuyển vào kho lưu trữ.
           </p>
-          <div className="mt-5 flex justify-end gap-3">
+          <div className="mt-5 flex justify-end gap-2.5">
             <button type="button" className="button-outline" onClick={() => setDeleting(null)}>
-              Giữ lại
+              Hủy
             </button>
             <button
               type="button"
@@ -378,13 +378,13 @@ export function ListingsView() {
                   setListings((old) => old.filter((l) => l.id !== deleting.id));
                   setDeleting(null);
                   refreshListings();
-                  setFeedback('Đã lưu trữ tin.');
+                  setFeedback('Đã gỡ tin đăng.');
                 } catch (cause) {
-                  setFeedback(cause instanceof Error ? cause.message : 'Không xóa được tin.');
+                  setFeedback(cause instanceof Error ? cause.message : 'Không gỡ được tin.');
                 }
               }}
             >
-              Xóa tin
+              Gỡ tin
             </button>
           </div>
         </div>

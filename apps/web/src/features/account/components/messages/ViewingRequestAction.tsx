@@ -206,20 +206,20 @@ export function ViewingRequestAction({
               className="auth-input mt-1 py-3"
             />
           </div>
-          <p className="flex gap-2 rounded-lg bg-surface p-3 text-sm text-muted">
-            <Info size={18} className="mt-1 shrink-0" />
+          <p className="flex gap-2 rounded-lg bg-surface p-3 text-xs text-muted">
+            <Info size={16} className="mt-0.5 shrink-0" />
             {hasActiveAppointment
-              ? `Giờ mới sẽ thay đề xuất hiện tại. ${audience === 'landlord' ? 'Người thuê' : 'Chủ nhà'} cần xác nhận lại trước khi lịch có hiệu lực.`
-              : `${audience === 'landlord' ? 'Người thuê' : 'Chủ nhà'} sẽ nhận đề xuất trong hội thoại và cần xác nhận. DWELL không xác nhận lịch thay hai bên.`}
+              ? `Thời gian mới cần ${audience === 'landlord' ? 'người thuê' : 'chủ trọ'} xác nhận để có hiệu lực.`
+              : `${audience === 'landlord' ? 'Người thuê' : 'Chủ trọ'} sẽ nhận đề xuất và cần xác nhận để hoàn tất lịch hẹn.`}
           </p>
           {feedback && (
             <Alert tone={feedbackTone} className="mt-3">
               {feedback}
             </Alert>
           )}
-          <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+          <div className="flex flex-wrap justify-end gap-2.5 border-t border-border pt-4">
             <button type="button" onClick={() => setOpen(false)} className="button-outline">
-              Đóng
+              Hủy
             </button>
             <button
               type="submit"
@@ -230,10 +230,10 @@ export function ViewingRequestAction({
               {submitting
                 ? 'Đang gửi...'
                 : hasActiveAppointment
-                  ? 'Gửi giờ đề xuất mới'
+                  ? 'Gửi giờ mới'
                   : roomId && conversationId
-                    ? 'Gửi đề xuất lịch'
-                    : 'Xem trước đề xuất'}
+                    ? 'Gửi lịch hẹn'
+                    : 'Gửi đề xuất'}
             </button>
           </div>
         </form>

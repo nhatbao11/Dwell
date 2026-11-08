@@ -23,12 +23,12 @@ export function UserActions({ user, onClose }: { user: AdminUser; onClose: () =>
     }
     updateUser(user.id, action, reason.trim());
     onClose();
-    notify({ message: 'Đã cập nhật tài khoản trong bản mẫu.' });
+    notify({ message: 'Đã cập nhật tài khoản.' });
   }
   return (
-    <AdminDialog open onClose={onClose} title={`Thao tác với ${user.fullName}`}>
+    <AdminDialog open onClose={onClose} title={`Thao tác · ${user.fullName}`}>
       <form onSubmit={submit} className="space-y-4">
-        <Alert>Thay đổi chỉ áp dụng cho tài khoản mẫu và được ghi vào lịch sử quản trị.</Alert>
+        <Alert>Thao tác sẽ được ghi nhận vào lịch sử quản trị hệ thống.</Alert>
         <div>
           <label htmlFor={`${id}-action`} className="mb-1.5 block text-sm font-medium">
             Thao tác
@@ -93,7 +93,7 @@ export function AddNote({ userId, onClose }: { userId: string; onClose: () => vo
     }
     addNote(userId, body.trim());
     onClose();
-    notify({ message: 'Đã thêm ghi chú nội bộ trong bản mẫu.' });
+    notify({ message: 'Đã thêm ghi chú nội bộ.' });
   }
   return (
     <AdminDialog open onClose={onClose} title="Thêm ghi chú hỗ trợ nội bộ">

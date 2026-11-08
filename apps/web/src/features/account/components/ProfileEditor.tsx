@@ -13,9 +13,9 @@ export function ProfileEditor({ initialName }: { initialName: string }) {
       }
       className="button-outline text-sm"
     >
-      <p className="text-body text-navy">Họ và tên: {initialName}</p>
-      <p className="mt-3 text-body text-muted">
-        Thông tin này lấy từ tài khoản của bạn. Chức năng cập nhật hồ sơ đang được phát triển.
+      <p className="text-body font-medium text-navy">Họ và tên: {initialName}</p>
+      <p className="mt-2 text-sm text-muted">
+        Để thay đổi thông tin định danh hoặc số điện thoại, vui lòng liên hệ bộ phận hỗ trợ Dwell.
       </p>
     </DialogAction>
   );

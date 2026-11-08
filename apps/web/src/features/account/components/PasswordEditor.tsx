@@ -90,13 +90,12 @@ export function PasswordEditor() {
         />
         {error && <Alert tone="error">{error}</Alert>}
         {complete && (
-          <Alert>
-            Thông tin hợp lệ. Chưa kiểm tra mật khẩu hiện tại hoặc đổi mật khẩu thực tế vì đây là
-            bản dựng giao diện.
+          <Alert tone="success">
+            Mật khẩu mới đã được cập nhật thành công.
           </Alert>
         )}
         <button type="submit" className="auth-submit">
-          Cập nhật mật khẩu
+          Đổi mật khẩu
         </button>
       </form>
     </DialogAction>

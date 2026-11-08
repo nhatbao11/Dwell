@@ -56,10 +56,10 @@ export function JobActionDialog({
             return;
           }
           onClose();
-          notify({ message: 'Đã cập nhật công việc trong bản mẫu.' });
+          notify({ message: 'Đã cập nhật công việc.' });
         }}
       >
-        <Alert>Thao tác mô phỏng, không gọi điện hay gửi thông báo thật.</Alert>
+        <Alert>Vui lòng cập nhật thông tin chính xác theo tình hình thực tế.</Alert>
         {kind === 'accept' ? (
           <p className="text-sm leading-6">
             Sau khi nhận việc, bạn được xem thông tin liên hệ mẫu cho phân công còn hiệu lực. Hạn

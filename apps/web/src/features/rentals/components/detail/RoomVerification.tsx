@@ -23,10 +23,8 @@ export function RoomVerification({ title, roomId }: { title: string; roomId: str
           label="Quy định nội dung tin"
           className="text-link text-label font-medium text-navy"
         >
-          <p className="text-body text-muted">
-            Người đăng cần cung cấp thông tin và hình ảnh đúng với căn nhà, khai báo rõ tiền thuê,
-            các khoản phí và điều kiện thuê. Bạn có thể báo cáo tin có dấu hiệu sai lệch để Dwell
-            xem xét.
+          <p className="text-sm leading-relaxed text-muted">
+            Tin đăng bắt buộc phải có hình ảnh thực tế, giá thuê và chi phí dịch vụ minh bạch. Mọi tin đăng sai lệch hoặc gian lận sẽ bị xử lý và gỡ bỏ.
           </p>
         </DialogAction>
       </div>

@@ -39,9 +39,8 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
           </button>
         </div>
 
-        <p className="px-4 py-3 text-caption text-muted sm:px-6">
-          Vuốt ngang để đối chiếu các căn. Chi phí cố định chưa bao gồm tiền cọc; khoản thiếu dữ
-          liệu không được tính là 0 đồng.
+        <p className="px-4 py-2.5 text-xs text-muted sm:px-6">
+          Kéo ngang để xem chi tiết từng căn. Chi phí hiển thị chưa bao gồm tiền đặt cọc.
         </p>
         {/* Comparison Content */}
         <div
