@@ -106,6 +106,21 @@ test('password recovery transport preserves accepted response and clears cookies
       403,
     );
     assert.equal(calls.length, 0);
+
+    // Port-mapped / reverse proxy host header matching origin
+    const portMappedReq = new NextRequest('http://127.0.0.1:3000/api/auth/forgot-password', {
+      method: 'POST',
+      headers: {
+        Host: '127.0.0.1:3001',
+        Origin: 'http://127.0.0.1:3001',
+        'Content-Type': 'application/json',
+        'X-Dwell-Auth': '1',
+      },
+      body: JSON.stringify({ email: 'person@example.com' }),
+    });
+    const portMappedAccepted = await handleAuth(portMappedReq, 'forgot-password');
+    assert.equal(portMappedAccepted.status, 202);
+
     const accepted = await handleAuth(request('forgot-password'), 'forgot-password');
     assert.equal(accepted.status, 202);
     assert.equal(accepted.headers.get('set-cookie'), null);
@@ -117,7 +132,11 @@ test('password recovery transport preserves accepted response and clears cookies
     assert.equal(reset.status, 200);
     assert.match(reset.headers.get('set-cookie'), /dwell_access=;/);
     assert.match(reset.headers.get('set-cookie'), /dwell_refresh=;/);
-    assert.deepEqual(calls, ['/api/v1/auth/forgot-password', '/api/v1/auth/reset-password']);
+    assert.deepEqual(calls, [
+      '/api/v1/auth/forgot-password',
+      '/api/v1/auth/forgot-password',
+      '/api/v1/auth/reset-password',
+    ]);
   } finally {
     if (previous === undefined) delete process.env.API_BASE_URL;
     else process.env.API_BASE_URL = previous;

@@ -188,6 +188,30 @@ async function authenticated(request: NextRequest, onRotate?: (tokens: AuthToken
   };
 }
 
+function isTrustedOrigin(request: NextRequest): boolean {
+  const origin = request.headers.get('origin');
+  if (!origin) return false;
+  if (origin === request.nextUrl.origin) return true;
+
+  try {
+    const originUrl = new URL(origin);
+    const host = request.headers.get('x-forwarded-host') || request.headers.get('host');
+    if (!host) return false;
+
+    const proto =
+      request.headers.get('x-forwarded-proto') ||
+      request.nextUrl.protocol.replace(':', '') ||
+      'http';
+
+    if (originUrl.host === host) {
+      return originUrl.protocol === (proto.endsWith(':') ? proto : `${proto}:`);
+    }
+  } catch {
+    return false;
+  }
+  return false;
+}
+
 /** Cookie transport only. Validation, credentials, roles and token rotation stay in Nest. */
 export async function handleAuth(
   request: NextRequest,
@@ -206,7 +230,7 @@ export async function handleAuth(
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return fail(403, 'FORBIDDEN', 'Yêu cầu không hợp lệ.');
-  if (request.method === 'POST' && request.headers.get('origin') !== request.nextUrl.origin)
+  if (request.method === 'POST' && !isTrustedOrigin(request))
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   let tokens: AuthTokens | undefined;
   try {
@@ -311,7 +335,7 @@ export async function handleAccess(
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return fail(403, 'FORBIDDEN', 'Yêu cầu không hợp lệ.');
-  if (request.method !== 'GET' && request.headers.get('origin') !== request.nextUrl.origin)
+  if (request.method !== 'GET' && !isTrustedOrigin(request))
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
     (resource === 'communications' &&

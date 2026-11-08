@@ -1,95 +1,77 @@
 ---
 name: dwell-architecture
 description: >-
-  Cung cấp kiến thức nghiệp vụ, mô hình dữ liệu (Data Models), luồng nghiệp vụ (Workflows),
-  và quy chuẩn thiết kế API cho dự án Dwell (Nền tảng thuê trọ & Chỗ ở KCN). Kích hoạt skill này
-  khi lập trình, thiết kế cơ sở dữ liệu, hoặc triển khai tính năng cho Backend, Web, hoặc Mobile App của Dwell.
+  Áp dụng kiến trúc và nghiệp vụ riêng của Dwell khi thiết kế hoặc triển khai tính năng
+  Backend, Web, Mobile, API hay cơ sở dữ liệu. Dùng skill này cho thay đổi liên quan domain
+  thuê trọ, tin đăng, người dùng, đặt lịch, hợp đồng, hóa đơn, địa lý hoặc KCN; không dùng
+  cho tác vụ hạ tầng hay chỉnh sửa cơ học không cần quyết định nghiệp vụ.
 ---
 
-# Dwell Architecture & Domain Blueprint
+# Dwell Architecture
 
-Skill này hướng dẫn chi tiết về các thực thể nghiệp vụ và luồng dữ liệu chuẩn của hệ thống Dwell.
+Giữ thay đổi phù hợp với kiến trúc Dwell mà không biến ý tưởng sản phẩm hoặc roadmap thành
+chức năng đã tồn tại. Không coi nội dung mô tả trong skill này là schema hay API contract.
 
----
+## Nguồn sự thật
 
-## 1. Domain Entities & Database Schema Blueprint
+Trước khi thiết kế hoặc sửa code, đọc nguồn áp dụng cho đúng phạm vi:
 
-### 1.1 Quản lý Người dùng & Doanh nghiệp
-* **`User`**:
-  * `id` (UUID), `phone` (duy nhất, dùng để đăng nhập chính qua OTP), `email`, `password_hash`, `full_name`, `avatar_url`, `identity_card_number` (CCCD xác thực), `role` (`TENANT`, `LANDLORD`, `ENTERPRISE_HR`, `ADMIN`), `is_verified` (Boolean).
-* **`EnterpriseProfile`** (Dành cho Doanh nghiệp / KCN ở Giai đoạn 2):
-  * `id`, `user_id`, `company_name`, `tax_code`, `industrial_zone_id`, `address`, `contact_person`, `phone`.
+1. Yêu cầu hiện tại của người dùng và `AGENTS.md` ở root.
+2. `AGENTS.md` gần file sẽ sửa nhất, gồm `apps/api/AGENTS.md`, `apps/web/AGENTS.md` hoặc
+   `apps/mobile/AGENTS.md` khi làm việc trong ứng dụng tương ứng.
+3. Trạng thái triển khai trong code và test hiện tại.
+4. Với database: `apps/api/prisma/schema.prisma` cùng các migration liên quan. Migration đã
+   áp dụng là lịch sử bất biến; không sửa migration cũ.
+5. Với API: controller, DTO, interceptor/filter, test và tài liệu OpenAPI được sinh từ code.
+6. Với shared contract: phần thực sự được các consumer sử dụng trong `packages/types`.
+7. README và tài liệu thiết kế chỉ là nguồn bổ trợ. Tầm nhìn Phase 2 hoặc mô tả roadmap
+   không chứng minh rằng model, endpoint hay workflow đã được triển khai.
 
-### 1.2 Quản lý Bất động sản & Phòng trọ (Core)
-* **`Property`** (Khu nhà trọ / Tòa nhà căn hộ):
-  * `id`, `landlord_id`, `title`, `address_line`, `ward`, `district`, `province`, `latitude`, `longitude` (PostGIS `geometry(Point, 4326)`), `description`, `amenities` (JSON/Array: wifi, parking, camera, elevator...), `rules` (JSON: giờ giấc, thú cưng...), `cover_image`.
-* **`Room`** (Phòng trọ cụ thể trong khu trọ):
-  * `id`, `property_id`, `room_number` (vd: "Phòng 204"), `floor`, `area_sqm` (diện tích m²), `base_price_monthly` (giá thuê/tháng), `deposit_amount` (tiền cọc), `max_tenants` (số người ở tối đa), `electricity_rate` (giá điện/kWh), `water_rate` (giá nước), `status` (`AVAILABLE`, `RESERVED`, `OCCUPIED`, `MAINTENANCE`), `images` (Array URLs).
+Nếu các nguồn xung đột, không âm thầm ghép chúng thành một thiết kế mới. Nêu rõ xung đột.
+Đối với thay đổi bảo trì, giữ hành vi đã được code và test xác nhận. Đối với tính năng mới,
+chỉ hiện thực phần người dùng yêu cầu; hỏi lại nếu việc chọn một hướng sẽ thay đổi đáng kể
+domain hoặc contract công khai.
 
-### 1.3 Giao dịch, Đặt hẹn, Hợp đồng & Hóa đơn
-* **`RoomViewingAppointment`** (Hẹn lịch xem phòng):
-  * `id`, `tenant_id`, `room_id`, `scheduled_at`, `note`, `status` (`PENDING`, `CONFIRMED`, `CANCELLED`, `COMPLETED`).
-* **`RentalContract`** (Hợp đồng thuê phòng):
-  * `id`, `room_id`, `landlord_id`, `tenant_id`, `start_date`, `end_date`, `monthly_rent`, `deposit_paid`, `contract_document_url`, `status` (`ACTIVE`, `EXPIRED`, `TERMINATED`).
-* **`MonthlyInvoice`** (Hóa đơn tiền phòng & dịch vụ hàng tháng):
-  * `id`, `contract_id`, `month`, `year`, `room_fee`, `old_electricity_num`, `new_electricity_num`, `electricity_cost`, `old_water_num`, `new_water_num`, `water_cost`, `extra_fees` (rác, wifi, xe...), `total_amount`, `status` (`UNPAID`, `PAID`, `OVERDUE`), `paid_at`.
+## Các bất biến cần bảo toàn
 
-### 1.4 Phân hệ KCN & Nguồn nhân lực (Industrial Workforce Extension)
-* **`IndustrialZone`** (Khu công nghiệp):
-  * `id`, `name` (vd: "KCN VSIP 1", "KCN Yên Phong"), `province`, `district`, `latitude`, `longitude`, `radius_km`.
-* **`WorkforceHousingRequest`** (Doanh nghiệp đặt phòng theo lô cho công nhân):
-  * `id`, `enterprise_id`, `industrial_zone_id`, `required_beds` (số lượng chỗ ở cần), `budget_per_person`, `target_move_in_date`, `status` (`DRAFT`, `SEARCHING`, `ALLOCATED`, `CLOSED`).
-* **`JobHousingPackage`** (Tin tuyển dụng KCN đính kèm cam kết chỗ ở):
-  * `id`, `enterprise_id`, `job_title`, `salary_range`, `benefits`, `housing_policy` ("Miễn phí 100%", "Hỗ trợ 50%", "Ký túc xá công ty"), `available_vacancies`.
+- Nghiệp vụ lõi nằm trong REST API độc lập dưới `/api/v1`; Web và Mobile là client ngang
+  hàng, không đưa business logic chỉ phục vụ riêng Next.js vào lõi hệ thống.
+- Payload danh sách phải hữu hạn và có phân trang. Giữ đúng casing và envelope đang được
+  API cùng consumer sử dụng; không phát minh một response shape khác từ ví dụ tài liệu.
+- Xác thực dùng access token và refresh token theo cơ chế hiện có. Không giả định OTP SMS,
+  social login hoặc phương thức khác đã tồn tại nếu repo chưa triển khai.
+- Phân quyền phải dựa trên mô hình role hiện có và kiểm tra ownership ở server. Không giả
+  định mỗi user chỉ có một role, cũng không thêm role roadmap vào code hiện hành.
+- Tìm kiếm vị trí dùng PostGIS và thứ tự tọa độ `longitude, latitude`. Property và thực thể
+  địa lý mới phải có chiến lược index và truy vấn bán kính phù hợp; không chỉ lọc bằng hai
+  cột số thực trong application memory.
+- Đặt giữ phòng, chuyển trạng thái phòng, hợp đồng, hóa đơn và thanh toán phải chống cạnh
+  tranh bằng transaction cùng conditional write/constraint phù hợp. Một lần đọc rồi update
+  riêng rẽ không đủ để ngăn double-booking.
+- Dữ liệu nhạy cảm, khóa lưu trữ, password hash và thông tin định danh không được lộ trong
+  response hoặc client bundle.
+- Tác vụ chậm hay cần retry như email, xử lý media và notification phải đi qua cơ chế nền
+  hiện có khi tính chất công việc yêu cầu; không block request chính.
 
----
+## Cách làm việc với domain
 
-## 2. API Response Standard (Chuẩn phản hồi API)
+Trước khi đề xuất model, endpoint hoặc workflow:
 
-Mọi API của Backend Dwell đều tuân thủ cấu trúc chuẩn:
+1. Tìm model, migration, module, DTO, shared type và test liên quan.
+2. Phân loại từng khái niệm là `implemented`, `requested change`, hay `roadmap`.
+3. Bám theo tên và quan hệ đang tồn tại. Không tự tạo các field như `User.role`, model như
+   `RentalContract`, `MonthlyInvoice`, `IndustrialZone`, hoặc capability như SMS OTP,
+   VietQR và push notification chỉ vì chúng hợp lý về mặt sản phẩm.
+4. Khi thêm feature, mô tả rõ migration, API contract, authorization, concurrency và ảnh
+   hưởng đến cả Web/Mobile nếu có.
+5. Cập nhật test và tài liệu nguồn sự thật trong cùng thay đổi khi contract thực sự đổi.
 
-```json
-{
-  "success": true,
-  "data": { ... },
-  "message": "Thông báo ngắn gọn (nếu cần)",
-  "meta": {
-    "page": 1,
-    "limit": 20,
-    "total": 150,
-    "total_pages": 8
-  }
-}
-```
+## Ranh giới Phase 1 và Phase 2
 
-Trường hợp lỗi:
-```json
-{
-  "success": false,
-  "error": {
-    "code": "ROOM_ALREADY_RESERVED",
-    "message": "Phòng này vừa được đặt cọc bởi khách hàng khác."
-  }
-}
-```
+Phase 1 tập trung kết nối người thuê và chủ trọ. Phase 2 mở rộng sang doanh nghiệp, KCN và
+combo chỗ ở - việc làm. Phase 2 là định hướng sản phẩm trừ khi code, migration và test hiện
+tại chứng minh một phần cụ thể đã triển khai. Không dùng định hướng Phase 2 để tự ý thêm
+`ENTERPRISE_HR`, bảng doanh nghiệp, yêu cầu chỗ ở theo lô hay quy trình tuyển dụng.
 
----
-
-## 3. Luồng nghiệp vụ cốt lõi (Core Business Flows)
-
-### Luồng 1: Tìm kiếm & Đặt phòng (Tenant -> Landlord)
-1. Khách thuê nhập vị trí (hoặc chọn KCN / Bán kính km) -> Backend gọi PostGIS lọc các `Property` & `Room` còn trạng thái `AVAILABLE`.
-2. Khách gửi yêu cầu hẹn xem phòng (`RoomViewingAppointment`).
-3. Chủ trọ nhận Push Notification trên điện thoại -> Bấm xác nhận hoặc gợi ý đổi giờ.
-4. Sau khi xem phòng ưng ý -> Khách thanh toán tiền cọc giữ chỗ -> Trạng thái phòng chuyển sang `RESERVED` trong Database Transaction.
-5. Tạo hợp đồng điện tử `RentalContract`. Khi khách vào ở, trạng thái phòng đổi thành `OCCUPIED`.
-
-### Luồng 2: Quản lý hàng tháng (Landlord Tools)
-1. Ngày chốt số điện nước -> Chủ trọ mở App chụp ảnh đồng hồ, nhập chỉ số mới -> Hệ thống tự tính hóa đơn `MonthlyInvoice`.
-2. Khách nhận thông báo hóa đơn qua App / Web kèm mã QR chuyển khoản (VietQR tự động điền số tiền và nội dung).
-3. Chủ trọ xác nhận đã thanh toán -> Đổi trạng thái hóa đơn sang `PAID`.
-
-### Luồng 3: Doanh nghiệp KCN & Tuyển dụng (Phase 2)
-1. Doanh nghiệp KCN gửi yêu cầu: Cần 200 chỗ ở cho công nhân mới đợt tuyển dụng tháng tới.
-2. Dwell matching danh sách các khu trọ/ký túc xá đối tác gần KCN (bán kính < 5km) có khả năng đáp ứng theo cụm.
-3. Ký hợp đồng lưu trú B2B -> Doanh nghiệp cấp phòng cho công nhân thông qua mã QR/App Dwell.
+Khi người dùng yêu cầu thiết kế mới cho Phase 2, trình bày nó như target design và chỉ rõ
+điểm khác với current state trước khi triển khai.
