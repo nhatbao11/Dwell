@@ -7,7 +7,7 @@ export function configureApp(
   app: INestApplication,
   environment: ApiEnvironment,
 ): void {
-  app.setGlobalPrefix("api/v1");
+  app.setGlobalPrefix("api/v1", { exclude: ["/"] });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
