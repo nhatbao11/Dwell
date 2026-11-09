@@ -17,7 +17,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
   ];
   return (
     <aside aria-label="Giá thuê và người đăng" className="min-w-0">
-      <div className="space-y-4 lg:sticky lg:top-6">
+      <div className="space-y-4 lg:sticky lg:top-[80px]">
         <div className="rounded-xl border border-border p-5">
           <p className="text-label text-muted">Tiền thuê mỗi tháng</p>
           <p className="mt-2 text-[28px] leading-snug font-semibold tabular-nums text-navy">
