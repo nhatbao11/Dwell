@@ -156,7 +156,7 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
           <p role="status" className="text-label text-muted">
             0 tin phù hợp
           </p>
-          <SearchSort value={query.sort}>
+          <SearchSort key="empty-search-sort" value={query.sort}>
             <SearchQueryInputs query={query} exclude={['sort', 'page']} />
           </SearchSort>
         </div>
@@ -180,7 +180,7 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
       total={result.total}
       query={query}
       sortSlot={
-        <SearchSort value={query.sort}>
+        <SearchSort key="search-sort" value={query.sort}>
           <SearchQueryInputs query={query} exclude={['sort', 'page']} />
         </SearchSort>
       }
