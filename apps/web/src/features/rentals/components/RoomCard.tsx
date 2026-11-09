@@ -93,12 +93,12 @@ export function RoomCard({
           </span>
         </p>
         <h3
-          className={`min-w-0 font-medium ${searchCard ? 'mt-2 min-h-11 text-[15px] leading-[22px]' : 'mt-1.5 text-sm leading-5'}`}
+          className={`min-w-0 font-medium ${searchCard ? 'mt-2 text-[15px] leading-[22px]' : 'mt-1.5 text-sm leading-5'}`}
           title={listing.title}
         >
           <RoomDetailsLink
             listing={listing}
-            className={`block text-left transition-colors hover:text-navy hover:underline hover:underline-offset-4 ${searchCard ? 'line-clamp-2' : 'truncate'}`}
+            className="block truncate text-left transition-colors hover:text-navy hover:underline hover:underline-offset-4"
           />
         </h3>
         <p
