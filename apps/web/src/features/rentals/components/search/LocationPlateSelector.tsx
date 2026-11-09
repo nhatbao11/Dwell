@@ -1,7 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState, useId, useMemo } from 'react';
-import { ArrowLeft, Check, ChevronDown, MapPin, Search, X } from '@/components/ui/icons';
+import {
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  MapPin,
+  Search,
+  X,
+} from '@/components/ui/icons';
 import {
   normalizeRegion,
   VIETNAM_PROVINCES,
@@ -9,48 +17,45 @@ import {
 } from '../../data/administrative-units';
 import styles from './LocationPlateSelector.module.css';
 
-// Client-side cache for wards by province name to avoid repeated network calls
 const wardsCache = new Map<string, WardOption[]>();
 
 export function LocationPlateSelector({
   province = '',
   ward = '',
-  label = 'Tỉnh thành / Xã phường',
-  onChange,
+  label = 'Địa điểm',
 }: {
   province?: string;
   ward?: string;
   label?: string;
-  onChange?: (province: string, ward: string) => void;
 }) {
   const id = useId();
   const hostRef = useRef<HTMLDivElement>(null);
-  const triggerRef = useRef<HTMLButtonElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const [open, setOpen] = useState(false);
   const [selectedProvince, setSelectedProvince] = useState(province);
   const [selectedWard, setSelectedWard] = useState(ward);
 
-  // Tabs: 'province' | 'ward'
-  const [activeTab, setActiveTab] = useState<'province' | 'ward'>('province');
+  // Sync with prop changes if parent URL updates (render-phase update)
+  const [prevProps, setPrevProps] = useState({ province, ward });
+  if (prevProps.province !== province || prevProps.ward !== ward) {
+    setPrevProps({ province, ward });
+    setSelectedProvince(province);
+    setSelectedWard(ward);
+  }
+
+  // drillProvince: null -> shows Province list (Level 1); string -> shows Ward list of that province (Level 2)
+  const [drillProvince, setDrillProvince] = useState<string | null>(null);
+
   const [provinceSearch, setProvinceSearch] = useState('');
   const [wardSearch, setWardSearch] = useState('');
 
   const [wards, setWards] = useState<WardOption[]>(() => {
-    return province ? wardsCache.get(province) || [] : [];
+    return drillProvince ? wardsCache.get(drillProvince) || [] : [];
   });
   const [loadingWards, setLoadingWards] = useState(false);
 
-  // Synchronize state when props change externally
-  useEffect(() => {
-    queueMicrotask(() => {
-      setSelectedProvince(province);
-      setSelectedWard(ward);
-    });
-  }, [province, ward]);
-
-  // Synchronize with external events (e.g. from the sidebar filter)
+  // Synchronize with external events from sidebar filter
   useEffect(() => {
     const handleProvinceChange = (e: Event) => {
       const customEvent = e as CustomEvent<{ province: string }>;
@@ -79,35 +84,23 @@ export function LocationPlateSelector({
     };
   }, []);
 
-  // Fetch wards whenever selectedProvince changes
+  // Fetch wards whenever drillProvince changes and not cached
   useEffect(() => {
-    if (!selectedProvince) {
-      queueMicrotask(() => setWards([]));
-      return;
-    }
-
-    if (wardsCache.has(selectedProvince)) {
-      const cached = wardsCache.get(selectedProvince)!;
-      queueMicrotask(() => setWards(cached));
+    if (!drillProvince || wardsCache.has(drillProvince)) {
       return;
     }
 
     let isSubscribed = true;
-    queueMicrotask(() => {
-      if (isSubscribed) setLoadingWards(true);
-    });
 
-    fetch(`/api/administrative-units?province=${encodeURIComponent(selectedProvince)}`)
+    fetch(`/api/administrative-units?province=${encodeURIComponent(drillProvince)}`)
       .then((res) => res.json())
       .then((resData) => {
         if (isSubscribed && resData.success && Array.isArray(resData.data)) {
-          wardsCache.set(selectedProvince, resData.data);
+          wardsCache.set(drillProvince, resData.data);
           setWards(resData.data);
         }
       })
-      .catch(() => {
-        // ignore fetch error
-      })
+      .catch(() => {})
       .finally(() => {
         if (isSubscribed) setLoadingWards(false);
       });
@@ -115,49 +108,44 @@ export function LocationPlateSelector({
     return () => {
       isSubscribed = false;
     };
-  }, [selectedProvince]);
+  }, [drillProvince]);
 
   // Close popup when clicking outside or pressing Escape
   useEffect(() => {
     if (!open) return;
-    const handlePointerDown = (event: PointerEvent) => {
+    const close = (event: PointerEvent) => {
       if (!hostRef.current?.contains(event.target as Node)) {
         setOpen(false);
       }
     };
-    const handleKeyDown = (event: KeyboardEvent) => {
+    const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') {
         setOpen(false);
-        triggerRef.current?.focus();
       }
     };
-    document.addEventListener('pointerdown', handlePointerDown);
-    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('pointerdown', close);
+    document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('pointerdown', handlePointerDown);
-      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('pointerdown', close);
+      document.removeEventListener('keydown', onKey);
     };
   }, [open]);
 
-  // Focus search input on open or tab change
+  // Focus search input when open or drilling down
   useEffect(() => {
     if (open) {
       const timer = setTimeout(() => {
         searchInputRef.current?.focus();
-      }, 60);
+      }, 50);
       return () => clearTimeout(timer);
     }
-  }, [open, activeTab]);
+  }, [open, drillProvince]);
 
-  function handleTriggerClick() {
+  function handleToggleOpen() {
     setOpen((prev) => {
       const next = !prev;
       if (next) {
-        if (selectedProvince) {
-          setActiveTab('ward');
-        } else {
-          setActiveTab('province');
-        }
+        setDrillProvince(null);
         setProvinceSearch('');
         setWardSearch('');
       }
@@ -165,13 +153,12 @@ export function LocationPlateSelector({
     });
   }
 
-  function handleSelectProvince(provName: string) {
-    if (!provName) {
-      // Clear province & ward
+  // Click checkbox/row in Level 1: selects province directly
+  function handleSelectProvinceDirect(provName: string) {
+    if (selectedProvince === provName && !selectedWard) {
+      // Toggle off if already selected as whole
       setSelectedProvince('');
       setSelectedWard('');
-      setOpen(false);
-      onChange?.('', '');
       window.dispatchEvent(new CustomEvent('dwell:province-change', { detail: { province: '' } }));
       window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: '' } }));
       return;
@@ -179,23 +166,44 @@ export function LocationPlateSelector({
 
     setSelectedProvince(provName);
     setSelectedWard('');
-    onChange?.(provName, '');
     window.dispatchEvent(
       new CustomEvent('dwell:province-change', { detail: { province: provName } }),
     );
     window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: '' } }));
+  }
 
-    // Automatically transition to the Ward selection tab
-    setActiveTab('ward');
+  // Click > arrow in Level 1: drills down to Wards (Level 2)
+  function handleDrillDownProvince(provName: string) {
+    setDrillProvince(provName);
     setWardSearch('');
   }
 
+  // Click < back button in Level 2: returns to Province list (Level 1)
+  function handleBackToProvinces() {
+    setDrillProvince(null);
+    setProvinceSearch('');
+  }
+
+  // Click ward in Level 2
   function handleSelectWard(wardName: string) {
+    if (!drillProvince) return;
+    setSelectedProvince(drillProvince);
     setSelectedWard(wardName);
-    setOpen(false);
-    onChange?.(selectedProvince, wardName);
+    window.dispatchEvent(
+      new CustomEvent('dwell:province-change', { detail: { province: drillProvince } }),
+    );
     window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: wardName } }));
-    triggerRef.current?.focus();
+  }
+
+  // Click "Xóa tất cả"
+  function handleClearAll() {
+    setSelectedProvince('');
+    setSelectedWard('');
+    setDrillProvince(null);
+    setProvinceSearch('');
+    setWardSearch('');
+    window.dispatchEvent(new CustomEvent('dwell:province-change', { detail: { province: '' } }));
+    window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: '' } }));
   }
 
   // Filter provinces
@@ -228,20 +236,10 @@ export function LocationPlateSelector({
     return selectedProvince || selectedWard || 'Tất cả tỉnh/thành';
   }, [selectedProvince, selectedWard]);
 
-  const shortProvince = selectedProvince.replace(/^Thành phố /, 'TP. ');
-
   return (
     <div
       ref={hostRef}
       className={`${styles.field} ${styles.variantPlate} ${open ? styles.fieldOpen : ''}`}
-      onClick={(e) => {
-        // If click was inside popup, do nothing
-        if ((e.target as HTMLElement).closest(`[id$="-popup"]`)) return;
-        // If click was not already handled by trigger button, trigger it
-        if (!triggerRef.current?.contains(e.target as Node)) {
-          handleTriggerClick();
-        }
-      }}
     >
       <span id={`${id}-label`} className={styles.label}>
         {label}
@@ -252,7 +250,6 @@ export function LocationPlateSelector({
       <input type="hidden" name="ward" value={selectedWard} />
 
       <button
-        ref={triggerRef}
         type="button"
         className={styles.trigger}
         role="combobox"
@@ -260,10 +257,7 @@ export function LocationPlateSelector({
         aria-controls={`${id}-popup`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={(e) => {
-          e.stopPropagation();
-          handleTriggerClick();
-        }}
+        onClick={handleToggleOpen}
       >
         <span className={styles.valueWrap}>
           <MapPin size={17} className={styles.icon} />
@@ -275,190 +269,206 @@ export function LocationPlateSelector({
       </button>
 
       {/* Dropdown Popup */}
-      <div
-        id={`${id}-popup`}
-        className={`${styles.popup} ${open ? styles.popupOpen : ''}`}
-        onClick={(e) => e.stopPropagation()}
-      >
-        {/* Step Tabs: Tỉnh / Thành phố vs Xã / Phường */}
-        <div className={styles.tabs}>
-          <button
-            type="button"
-            className={`${styles.tabButton} ${activeTab === 'province' ? styles.tabActive : ''}`}
-            onClick={() => {
-              setActiveTab('province');
-              setProvinceSearch('');
-            }}
-          >
-            <span className={styles.tabNumber}>1. Tỉnh / Thành</span>
-            <span className={styles.tabTitle}>{shortProvince || 'Chọn tỉnh'}</span>
-          </button>
-
-          <button
-            type="button"
-            disabled={!selectedProvince}
-            className={`${styles.tabButton} ${activeTab === 'ward' ? styles.tabActive : ''} ${
-              !selectedProvince ? styles.tabDisabled : ''
-            }`}
-            onClick={() => {
-              if (selectedProvince) {
-                setActiveTab('ward');
-                setWardSearch('');
-              }
-            }}
-          >
-            <span className={styles.tabNumber}>2. Xã / Phường</span>
-            <span className={styles.tabTitle}>
-              {selectedProvince ? selectedWard || 'Tất cả xã/phường' : 'Chọn tỉnh trước'}
-            </span>
-          </button>
-        </div>
-
-        {/* Tab 1 Content: Province Selector */}
-        {activeTab === 'province' && (
-          <div>
-            <div className={styles.searchBox}>
-              <Search size={15} className={styles.searchIcon} />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={provinceSearch}
-                onChange={(e) => setProvinceSearch(e.target.value)}
-                placeholder="Tìm tỉnh / thành phố..."
-                className={styles.searchInput}
-              />
-              {provinceSearch && (
-                <button
-                  type="button"
-                  onClick={() => setProvinceSearch('')}
-                  className={styles.clearSearch}
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            <ul className={styles.optionsList} role="listbox">
-              {/* Option: Tất cả tỉnh / thành */}
-              <li
-                role="option"
-                aria-selected={!selectedProvince}
-                className={`${styles.optionItem} ${!selectedProvince ? styles.optionSelected : ''}`}
-                onClick={() => handleSelectProvince('')}
-              >
-                <span>Tất cả tỉnh / thành</span>
-                {!selectedProvince && <Check size={16} className={styles.checkIcon} />}
-              </li>
-
-              {filteredProvinces.map((prov) => {
-                const isSelected = selectedProvince === prov.name;
-                return (
-                  <li
-                    key={prov.code}
-                    role="option"
-                    aria-selected={isSelected}
-                    className={`${styles.optionItem} ${isSelected ? styles.optionSelected : ''}`}
-                    onClick={() => handleSelectProvince(prov.name)}
+      {open && (
+        <div id={`${id}-popup`} className={styles.popup}>
+          {/* ================= LEVEL 1: DANH SÁCH TỈNH / THÀNH ================= */}
+          {!drillProvince && (
+            <div>
+              {/* Header: "Địa điểm" + "Xóa tất cả" */}
+              <div className="flex items-center justify-between pb-2 mb-2 border-b border-border/70">
+                <span className="font-bold text-navy text-sm">Địa điểm</span>
+                {(selectedProvince || selectedWard) && (
+                  <button
+                    type="button"
+                    onClick={handleClearAll}
+                    className="text-xs text-blue-600 hover:underline font-medium"
                   >
-                    <span>{prov.name}</span>
-                    {isSelected && <Check size={16} className={styles.checkIcon} />}
-                  </li>
-                );
-              })}
-
-              {filteredProvinces.length === 0 && (
-                <li className={styles.empty}>Không tìm thấy tỉnh / thành nào</li>
-              )}
-            </ul>
-          </div>
-        )}
-
-        {/* Tab 2 Content: Ward Selector */}
-        {activeTab === 'ward' && (
-          <div>
-            {/* Header info showing currently selected province with switch button */}
-            <div className={styles.wardBreadcrumb}>
-              <span className="truncate">
-                Tỉnh / Thành: <strong>{shortProvince}</strong>
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  setActiveTab('province');
-                  setProvinceSearch('');
-                }}
-                className={styles.changeProvinceBtn}
-              >
-                <ArrowLeft size={12} />
-                Đổi tỉnh
-              </button>
-            </div>
-
-            <div className={styles.searchBox}>
-              <Search size={15} className={styles.searchIcon} />
-              <input
-                ref={searchInputRef}
-                type="text"
-                value={wardSearch}
-                onChange={(e) => setWardSearch(e.target.value)}
-                placeholder={`Tìm xã / phường tại ${shortProvince}...`}
-                className={styles.searchInput}
-              />
-              {wardSearch && (
-                <button
-                  type="button"
-                  onClick={() => setWardSearch('')}
-                  className={styles.clearSearch}
-                  aria-label="Xóa tìm kiếm"
-                >
-                  <X size={14} />
-                </button>
-              )}
-            </div>
-
-            {loadingWards ? (
-              <div className={styles.loadingWrap}>
-                <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-navy border-t-transparent" />
-                <span>Đang tải danh sách xã/phường...</span>
+                    Xóa tất cả
+                  </button>
+                )}
               </div>
-            ) : (
-              <ul className={styles.optionsList} role="listbox">
-                {/* Option: Tất cả xã / phường tại province */}
-                <li
-                  role="option"
-                  aria-selected={!selectedWard}
-                  className={`${styles.optionItem} ${!selectedWard ? styles.optionSelected : ''}`}
-                  onClick={() => handleSelectWard('')}
-                >
-                  <span>Tất cả xã / phường tại {shortProvince}</span>
-                  {!selectedWard && <Check size={16} className={styles.checkIcon} />}
-                </li>
 
-                {filteredWards.map((w) => {
-                  const isSelected = selectedWard === w.name;
+              {/* Search Box */}
+              <div className="flex items-center gap-2 px-2.5 py-1.5 mb-2 rounded-lg border border-blue-500 bg-surface/50">
+                <Search size={15} className="text-muted shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Tìm kiếm"
+                  value={provinceSearch}
+                  onChange={(e) => setProvinceSearch(e.target.value)}
+                  className="w-full text-xs outline-none bg-transparent text-ink placeholder:text-muted"
+                />
+                {provinceSearch && (
+                  <button type="button" onClick={() => setProvinceSearch('')} className="shrink-0">
+                    <X size={13} className="text-muted hover:text-ink" />
+                  </button>
+                )}
+              </div>
+
+              {/* List of Provinces */}
+              <ul className={styles.optionsList} role="listbox">
+                {filteredProvinces.map((prov) => {
+                  const isProvMatch = selectedProvince === prov.name;
+                  const isChecked = isProvMatch;
+
                   return (
                     <li
-                      key={w.code}
-                      role="option"
-                      aria-selected={isSelected}
-                      className={`${styles.optionItem} ${isSelected ? styles.optionSelected : ''}`}
-                      onClick={() => handleSelectWard(w.name)}
+                      key={prov.code}
+                      className="flex items-center justify-between py-2 px-2 rounded-lg hover:bg-surface/80 transition-colors"
                     >
-                      <span>{w.name}</span>
-                      {isSelected && <Check size={16} className={styles.checkIcon} />}
+                      {/* Left: Checkbox + Name */}
+                      <div
+                        className="flex items-center gap-2.5 flex-1 min-w-0 cursor-pointer select-none"
+                        onClick={() => handleSelectProvinceDirect(prov.name)}
+                      >
+                        <div
+                          className={`size-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                            isChecked
+                              ? 'bg-blue-600 border-blue-600 text-white'
+                              : 'border-muted/50 bg-white hover:border-blue-500'
+                          }`}
+                        >
+                          {isChecked && <Check size={12} strokeWidth={3} />}
+                        </div>
+                        <span className="text-xs text-ink truncate font-medium">
+                          {prov.name}
+                          {isProvMatch && !selectedWard && (
+                            <span className="text-muted font-normal ml-1.5 text-[11px]">
+                              Tất cả
+                            </span>
+                          )}
+                          {isProvMatch && selectedWard && (
+                            <span className="text-blue-600 font-normal ml-1.5 text-[11px]">
+                              ({selectedWard})
+                            </span>
+                          )}
+                        </span>
+                      </div>
+
+                      {/* Right: > button to drill down into wards */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleDrillDownProvince(prov.name);
+                        }}
+                        className="size-7 rounded-full flex items-center justify-center text-muted hover:text-navy hover:bg-surface transition-colors ml-2 shrink-0"
+                        title={`Xem xã / phường tại ${prov.name}`}
+                        aria-label={`Xem xã phường tại ${prov.name}`}
+                      >
+                        <ChevronRight size={16} />
+                      </button>
                     </li>
                   );
                 })}
 
-                {filteredWards.length === 0 && (
-                  <li className={styles.empty}>Không tìm thấy xã / phường nào</li>
+                {filteredProvinces.length === 0 && (
+                  <li className="py-6 text-center text-xs text-muted">
+                    Không tìm thấy tỉnh / thành nào
+                  </li>
                 )}
               </ul>
-            )}
-          </div>
-        )}
-      </div>
+            </div>
+          )}
+
+          {/* ================= LEVEL 2: DANH SÁCH XÃ / PHƯỜNG ================= */}
+          {drillProvince && (
+            <div>
+              {/* Header: < Back button + Province Name */}
+              <div className="flex items-center gap-2 pb-2 mb-2 border-b border-border/70">
+                <button
+                  type="button"
+                  onClick={handleBackToProvinces}
+                  className="size-7 rounded-md flex items-center justify-center text-muted hover:text-navy hover:bg-surface transition-colors shrink-0"
+                  aria-label="Quay lại danh sách tỉnh thành"
+                >
+                  <ChevronLeft size={18} />
+                </button>
+                <span className="font-bold text-navy text-sm truncate">{drillProvince}</span>
+              </div>
+
+              {/* Search Box */}
+              <div className="flex items-center gap-2 px-2.5 py-1.5 mb-2 rounded-lg border border-blue-500 bg-surface/50">
+                <Search size={15} className="text-muted shrink-0" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  placeholder="Tìm kiếm"
+                  value={wardSearch}
+                  onChange={(e) => setWardSearch(e.target.value)}
+                  className="w-full text-xs outline-none bg-transparent text-ink placeholder:text-muted"
+                />
+                {wardSearch && (
+                  <button type="button" onClick={() => setWardSearch('')} className="shrink-0">
+                    <X size={13} className="text-muted hover:text-ink" />
+                  </button>
+                )}
+              </div>
+
+              {/* Wards Loading State */}
+              {loadingWards ? (
+                <div className="flex items-center justify-center gap-2 py-8 text-xs text-muted">
+                  <span className="inline-block h-4 w-4 animate-spin rounded-full border-2 border-navy border-t-transparent" />
+                  <span>Đang tải danh sách xã/phường...</span>
+                </div>
+              ) : (
+                <ul className={styles.optionsList} role="listbox">
+                  {/* Option: Tất cả */}
+                  <li
+                    className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-surface/80 cursor-pointer select-none transition-colors"
+                    onClick={() => handleSelectWard('')}
+                  >
+                    <div
+                      className={`size-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                        selectedProvince === drillProvince && !selectedWard
+                          ? 'bg-blue-600 border-blue-600 text-white'
+                          : 'border-muted/50 bg-white hover:border-blue-500'
+                      }`}
+                    >
+                      {selectedProvince === drillProvince && !selectedWard && (
+                        <Check size={12} strokeWidth={3} />
+                      )}
+                    </div>
+                    <span className="text-xs text-ink font-medium">Tất cả</span>
+                  </li>
+
+                  {/* List of Wards */}
+                  {filteredWards.map((w) => {
+                    const isSelected =
+                      selectedProvince === drillProvince && selectedWard === w.name;
+
+                    return (
+                      <li
+                        key={w.code}
+                        className="flex items-center gap-2.5 py-2 px-2 rounded-lg hover:bg-surface/80 cursor-pointer select-none transition-colors"
+                        onClick={() => handleSelectWard(w.name)}
+                      >
+                        <div
+                          className={`size-4 rounded flex items-center justify-center border transition-colors shrink-0 ${
+                            isSelected
+                              ? 'bg-blue-600 border-blue-600 text-white'
+                              : 'border-muted/50 bg-white hover:border-blue-500'
+                          }`}
+                        >
+                          {isSelected && <Check size={12} strokeWidth={3} />}
+                        </div>
+                        <span className="text-xs text-ink truncate font-medium">{w.name}</span>
+                      </li>
+                    );
+                  })}
+
+                  {filteredWards.length === 0 && (
+                    <li className="py-6 text-center text-xs text-muted">
+                      Không tìm thấy xã / phường nào
+                    </li>
+                  )}
+                </ul>
+              )}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

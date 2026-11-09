@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, useTransition, type ReactNode } from 'react';
+import { useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { Search } from '@/components/ui/icons';
 import { PROPERTY_TYPE_OPTIONS } from '@/features/rentals/config/search-options';
@@ -53,46 +53,7 @@ export function SearchFormFields({
   const currentPriceValue = resolvePriceValue(priceRange, maxPrice, minPrice);
   const matchedProv = findProvince(province || district);
   const initialProv = province || (matchedProv ? matchedProv.name : '');
-  const [currentProvince, setCurrentProvince] = useState(initialProv);
-  const [currentWard, setCurrentWard] = useState(ward);
   const [priceChanged, setPriceChanged] = useState(false);
-
-  // Synchronize when prop changes
-  useEffect(() => {
-    const matched = findProvince(province || district);
-    const p = province || (matched ? matched.name : '');
-    queueMicrotask(() => {
-      setCurrentProvince(p);
-      setCurrentWard(ward);
-    });
-  }, [province, district, ward]);
-
-  // Bi-directional event synchronization with the sidebar filter
-  useEffect(() => {
-    const handleProvinceChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ province: string }>;
-      if (customEvent.detail && typeof customEvent.detail.province === 'string') {
-        const next = customEvent.detail.province;
-        setCurrentProvince((prev) => {
-          if (prev === next) return prev;
-          setCurrentWard('');
-          return next;
-        });
-      }
-    };
-    const handleWardChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ ward: string }>;
-      if (customEvent.detail && typeof customEvent.detail.ward === 'string') {
-        setCurrentWard(customEvent.detail.ward);
-      }
-    };
-    window.addEventListener('dwell:province-change', handleProvinceChange);
-    window.addEventListener('dwell:ward-change', handleWardChange);
-    return () => {
-      window.removeEventListener('dwell:province-change', handleProvinceChange);
-      window.removeEventListener('dwell:ward-change', handleWardChange);
-    };
-  }, []);
 
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -134,15 +95,7 @@ export function SearchFormFields({
       className="search-plate grid gap-2.5 rounded-2xl border border-border bg-white p-2.5 sm:grid-cols-2 sm:p-3 xl:grid-cols-[1.15fr_1fr_1.12fr_auto]"
     >
       {children}
-      <LocationPlateSelector
-        province={currentProvince}
-        ward={currentWard}
-        label="Tỉnh thành / Xã phường"
-        onChange={(p, w) => {
-          setCurrentProvince(p);
-          setCurrentWard(w);
-        }}
-      />
+      <LocationPlateSelector province={initialProv} ward={ward} label="Địa điểm" />
       <SearchableSelect
         name="propertyType"
         label="Loại hình"
