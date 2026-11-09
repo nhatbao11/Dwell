@@ -187,7 +187,6 @@ export function RentalFilterFields({
   return (
     <FilterForm key={JSON.stringify(query)}>
       <input type="hidden" name="sort" value={query.sort} />
-      {selectedWard && <input type="hidden" name="district" value={selectedWard} />}
       <div
         className={`flex items-center justify-between gap-2 ${prefix === 'desktop' ? '' : 'border-b border-border pb-4'}`}
       >

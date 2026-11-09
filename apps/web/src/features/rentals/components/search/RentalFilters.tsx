@@ -1,12 +1,14 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { SlidersHorizontal, X } from '@/components/ui/icons';
 import type { RentalSearchQuery } from '../../types';
 import type { WardOption } from '../../data/administrative-units';
 import { getRentalFilterChips } from '../../utils/search-params';
 import { RentalFilterFields } from './RentalFilterFields';
+
+const emptySubscribe = () => () => {};
 
 export function RentalFilters({
   query,
@@ -22,14 +24,13 @@ export function RentalFilters({
   mode?: 'all' | 'mobile' | 'desktop';
   className?: string;
 }) {
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    emptySubscribe,
+    () => true,
+    () => false,
+  );
   const [isOpen, setIsOpen] = useState(false);
-
   const count = getRentalFilterChips(query).length;
-
-  useEffect(() => {
-    setMounted(true);
-  }, []);
 
   const handleToggle = () => {
     setIsOpen((prev) => !prev);
