@@ -90,7 +90,13 @@ export async function SearchPageView({
                   Giá trên mỗi tin là tiền thuê, chưa gồm phí định kỳ.
                 </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2 pb-1 sm:justify-end">
+              <div className="flex flex-wrap items-center gap-2.5 pb-1 sm:justify-end">
+                <RentalFilters
+                  query={query}
+                  typeCounts={typeCounts}
+                  areas={areas}
+                  initialWards={initialWards}
+                />
                 <RoleLink role={UserRole.TENANT} href="/account/search" className="button-solid">
                   <MapPin size={17} />
                   Tìm nhà gần nơi làm việc
@@ -103,19 +109,8 @@ export async function SearchPageView({
           </div>
         </div>
 
-        {/* Results Content Area - Preserves exact original page-container position */}
+        {/* Results Content Area */}
         <div className="page-container pt-2.5 sm:pt-3">
-          {/* Mobile Filter Button for smaller screens */}
-          <div className="mb-4 2xl:hidden">
-            <RentalFilters
-              query={query}
-              typeCounts={typeCounts}
-              areas={areas}
-              initialWards={initialWards}
-              mode="mobile"
-            />
-          </div>
-
           {/* Main Listings Section */}
           <section aria-label="Kết quả tìm phòng" className="min-w-0">
             <ListingResultsContainer>
@@ -125,21 +120,6 @@ export async function SearchPageView({
             </ListingResultsContainer>
           </section>
         </div>
-
-        {/* Outside Filter Sidebar: Sát với navbar ở ngoài khung bên phải */}
-        <aside
-          aria-label="Bộ lọc tìm phòng ngoài khung"
-          className="hidden 2xl:block fixed top-[70px] z-25 w-[340px] max-h-[calc(100vh-80px)] overflow-y-auto pr-1"
-          style={{ left: 'calc(50% + 38rem + 0.75rem)' }}
-        >
-          <RentalFilters
-            query={query}
-            typeCounts={typeCounts}
-            areas={areas}
-            initialWards={initialWards}
-            mode="desktop"
-          />
-        </aside>
       </main>
     </>
   );
