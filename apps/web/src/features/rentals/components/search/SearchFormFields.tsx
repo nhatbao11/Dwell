@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
-import { MapPin, Search } from '@/components/ui/icons';
+import { Search } from '@/components/ui/icons';
 import { PROPERTY_TYPE_OPTIONS } from '@/features/rentals/config/search-options';
-import { findProvince, VIETNAM_PROVINCES } from '@/features/rentals/data/administrative-units';
+import { findProvince } from '@/features/rentals/data/administrative-units';
+import { LocationPlateSelector } from './LocationPlateSelector';
 import { SearchableSelect, type SelectOption } from './SearchableSelect';
 
 const BASE_PRICE_OPTIONS: SelectOption[] = [
@@ -79,27 +80,19 @@ export function SearchFormFields({
         });
       }
     };
+    const handleWardChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ ward: string }>;
+      if (customEvent.detail && typeof customEvent.detail.ward === 'string') {
+        setCurrentWard(customEvent.detail.ward);
+      }
+    };
     window.addEventListener('dwell:province-change', handleProvinceChange);
-    return () => window.removeEventListener('dwell:province-change', handleProvinceChange);
+    window.addEventListener('dwell:ward-change', handleWardChange);
+    return () => {
+      window.removeEventListener('dwell:province-change', handleProvinceChange);
+      window.removeEventListener('dwell:ward-change', handleWardChange);
+    };
   }, []);
-
-  function onProvinceChange(val: string) {
-    setCurrentProvince(val);
-    setCurrentWard('');
-    window.dispatchEvent(new CustomEvent('dwell:province-change', { detail: { province: val } }));
-  }
-
-  const provinceOptions: SelectOption[] = [
-    { value: '', label: 'Tất cả tỉnh/thành' },
-    ...VIETNAM_PROVINCES.map((p) => ({
-      value: p.name,
-      label: p.name,
-    })),
-  ];
-
-  if (currentProvince && !provinceOptions.some((o) => o.value === currentProvince)) {
-    provinceOptions.push({ value: currentProvince, label: currentProvince });
-  }
 
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -141,18 +134,14 @@ export function SearchFormFields({
       className="search-plate grid gap-2.5 rounded-2xl border border-border bg-white p-2.5 sm:grid-cols-2 sm:p-3 xl:grid-cols-[1.15fr_1fr_1.12fr_auto]"
     >
       {children}
-      {currentWard && <input type="hidden" name="ward" value={currentWard} />}
-      <SearchableSelect
-        name="province"
-        label="Tỉnh / Thành phố"
-        value={currentProvince}
-        options={provinceOptions}
-        onChange={onProvinceChange}
-        searchable={true}
-        searchPlaceholder="Tìm tỉnh / thành phố..."
-        placeholder="Tất cả tỉnh/thành"
-        variant="plate"
-        icon={<MapPin size={17} />}
+      <LocationPlateSelector
+        province={currentProvince}
+        ward={currentWard}
+        label="Tỉnh thành / Xã phường"
+        onChange={(p, w) => {
+          setCurrentProvince(p);
+          setCurrentWard(w);
+        }}
       />
       <SearchableSelect
         name="propertyType"

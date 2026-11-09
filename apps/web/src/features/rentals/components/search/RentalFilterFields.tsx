@@ -109,8 +109,18 @@ export function RentalFilterFields({
         });
       }
     };
+    const handleWardChange = (e: Event) => {
+      const customEvent = e as CustomEvent<{ ward: string }>;
+      if (customEvent.detail && typeof customEvent.detail.ward === 'string') {
+        setSelectedWard(customEvent.detail.ward);
+      }
+    };
     window.addEventListener('dwell:province-change', handleProvinceChange);
-    return () => window.removeEventListener('dwell:province-change', handleProvinceChange);
+    window.addEventListener('dwell:ward-change', handleWardChange);
+    return () => {
+      window.removeEventListener('dwell:province-change', handleProvinceChange);
+      window.removeEventListener('dwell:ward-change', handleWardChange);
+    };
   }, []);
 
   // Load wards whenever selectedProvince changes
@@ -156,6 +166,12 @@ export function RentalFilterFields({
     window.dispatchEvent(
       new CustomEvent('dwell:province-change', { detail: { province: newProvince } }),
     );
+    window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: '' } }));
+  }
+
+  function handleWardSelect(newWard: string) {
+    setSelectedWard(newWard);
+    window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: newWard } }));
   }
 
   const provinceOptions: SelectOption[] = [
@@ -247,7 +263,7 @@ export function RentalFilterFields({
             name="ward"
             value={selectedWard}
             options={wardOptions}
-            onChange={(val) => setSelectedWard(val)}
+            onChange={handleWardSelect}
             searchable={true}
             searchPlaceholder="Tìm xã / phường..."
             placeholder={
