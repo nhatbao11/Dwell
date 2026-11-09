@@ -4,11 +4,16 @@
   width: 100%;
 }
 
+.fieldOpen {
+  z-index: 70;
+}
+
 .variantPlate {
   border: 1px solid transparent;
   border-radius: 0.75rem;
   background: var(--color-surface);
   padding: 0.625rem 0.875rem;
+  cursor: pointer;
   transition:
     border-color 160ms ease,
     background-color 160ms ease,

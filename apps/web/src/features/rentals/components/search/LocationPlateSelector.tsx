@@ -150,19 +150,19 @@ export function LocationPlateSelector({
   }, [open, activeTab]);
 
   function handleTriggerClick() {
-    if (!open) {
-      // If province is already selected, open directly into Ward tab
-      if (selectedProvince) {
-        setActiveTab('ward');
-      } else {
-        setActiveTab('province');
+    setOpen((prev) => {
+      const next = !prev;
+      if (next) {
+        if (selectedProvince) {
+          setActiveTab('ward');
+        } else {
+          setActiveTab('province');
+        }
+        setProvinceSearch('');
+        setWardSearch('');
       }
-      setProvinceSearch('');
-      setWardSearch('');
-      setOpen(true);
-    } else {
-      setOpen(false);
-    }
+      return next;
+    });
   }
 
   function handleSelectProvince(provName: string) {
@@ -231,7 +231,18 @@ export function LocationPlateSelector({
   const shortProvince = selectedProvince.replace(/^Thành phố /, 'TP. ');
 
   return (
-    <div ref={hostRef} className={`${styles.field} ${styles.variantPlate}`}>
+    <div
+      ref={hostRef}
+      className={`${styles.field} ${styles.variantPlate} ${open ? styles.fieldOpen : ''}`}
+      onClick={(e) => {
+        // If click was inside popup, do nothing
+        if ((e.target as HTMLElement).closest(`[id$="-popup"]`)) return;
+        // If click was not already handled by trigger button, trigger it
+        if (!triggerRef.current?.contains(e.target as Node)) {
+          handleTriggerClick();
+        }
+      }}
+    >
       <span id={`${id}-label`} className={styles.label}>
         {label}
       </span>
@@ -249,7 +260,10 @@ export function LocationPlateSelector({
         aria-controls={`${id}-popup`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        onClick={handleTriggerClick}
+        onClick={(e) => {
+          e.stopPropagation();
+          handleTriggerClick();
+        }}
       >
         <span className={styles.valueWrap}>
           <MapPin size={17} className={styles.icon} />
@@ -261,7 +275,11 @@ export function LocationPlateSelector({
       </button>
 
       {/* Dropdown Popup */}
-      <div id={`${id}-popup`} className={`${styles.popup} ${open ? styles.popupOpen : ''}`}>
+      <div
+        id={`${id}-popup`}
+        className={`${styles.popup} ${open ? styles.popupOpen : ''}`}
+        onClick={(e) => e.stopPropagation()}
+      >
         {/* Step Tabs: Tỉnh / Thành phố vs Xã / Phường */}
         <div className={styles.tabs}>
           <button

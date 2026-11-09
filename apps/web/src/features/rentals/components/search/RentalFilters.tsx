@@ -1,14 +1,11 @@
 'use client';
 
-import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
-import { createPortal } from 'react-dom';
+import { useState, useEffect, useCallback } from 'react';
 import { SlidersHorizontal, X } from '@/components/ui/icons';
 import type { RentalSearchQuery } from '../../types';
 import type { WardOption } from '../../data/administrative-units';
 import { getRentalFilterChips } from '../../utils/search-params';
 import { RentalFilterFields } from './RentalFilterFields';
-
-const emptySubscribe = () => () => {};
 
 export function RentalFilters({
   query,
@@ -24,11 +21,6 @@ export function RentalFilters({
   mode?: 'all' | 'mobile' | 'desktop';
   className?: string;
 }) {
-  const mounted = useSyncExternalStore(
-    emptySubscribe,
-    () => true,
-    () => false,
-  );
   const [isOpen, setIsOpen] = useState(false);
   const count = getRentalFilterChips(query).length;
 
@@ -97,42 +89,38 @@ export function RentalFilters({
       </button>
 
       {/* Bảng lọc trượt từ phải sang trái, giữ nguyên kích thước w-[340px] ban đầu, KHÔNG làm mờ nền */}
-      {mounted &&
-        createPortal(
-          <aside
-            aria-label="Bộ lọc tìm phòng nâng cao"
-            className={`search-filter fixed right-3 sm:right-5 top-[76px] sm:top-[82px] z-30 w-[calc(100vw-1.5rem)] sm:w-[340px] max-h-[calc(100vh-96px)] overflow-y-auto rounded-xl border border-border bg-white px-5 pt-3.5 pb-5 shadow-xl transition-all duration-300 ease-in-out ${
-              isOpen
-                ? 'translate-x-0 opacity-100 pointer-events-auto'
-                : 'translate-x-[calc(100%+3rem)] opacity-0 pointer-events-none'
-            }`}
+      <aside
+        aria-label="Bộ lọc tìm phòng nâng cao"
+        className={`search-filter fixed right-3 sm:right-5 top-[76px] sm:top-[82px] z-30 w-[calc(100vw-1.5rem)] sm:w-[340px] max-h-[calc(100vh-96px)] overflow-y-auto rounded-xl border border-border bg-white px-5 pt-3.5 pb-5 shadow-xl transition-all duration-300 ease-in-out ${
+          isOpen
+            ? 'translate-x-0 opacity-100 pointer-events-auto'
+            : 'translate-x-[calc(100%+3rem)] opacity-0 pointer-events-none'
+        }`}
+      >
+        {/* Nút X đóng góc trên */}
+        <div className="mb-2 flex items-center justify-between border-b border-border pb-2.5">
+          <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
+            <SlidersHorizontal size={15} />
+            Bộ lọc nâng cao
+          </span>
+          <button
+            type="button"
+            onClick={handleClose}
+            className="flex size-7 items-center justify-center rounded-md text-muted transition hover:bg-surface hover:text-navy"
+            aria-label="Đóng bảng lọc"
           >
-            {/* Nút X đóng góc trên */}
-            <div className="mb-2 flex items-center justify-between border-b border-border pb-2.5">
-              <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-                <SlidersHorizontal size={15} />
-                Bộ lọc nâng cao
-              </span>
-              <button
-                type="button"
-                onClick={handleClose}
-                className="flex size-7 items-center justify-center rounded-md text-muted transition hover:bg-surface hover:text-navy"
-                aria-label="Đóng bảng lọc"
-              >
-                <X size={17} />
-              </button>
-            </div>
+            <X size={17} />
+          </button>
+        </div>
 
-            <RentalFilterFields
-              query={query}
-              typeCounts={typeCounts}
-              areas={areas}
-              initialWards={initialWards}
-              prefix="desktop"
-            />
-          </aside>,
-          document.body,
-        )}
+        <RentalFilterFields
+          query={query}
+          typeCounts={typeCounts}
+          areas={areas}
+          initialWards={initialWards}
+          prefix="desktop"
+        />
+      </aside>
     </>
   );
 }
