@@ -14,13 +14,12 @@ import {
 import { RentalUnavailable } from './components/RentalUnavailable';
 import type { RentalSearchParams, RentalSearchQuery } from './types';
 import { parseRentalSearchParams, rentalSearchHref } from './utils/search-params';
-import { RENTAL_PAGE_SIZE } from './config/search-options';
-import { RoomCard } from './components/RoomCard';
 import { RentalFilters } from './components/search/RentalFilters';
 import { SearchToolbar } from './components/search/SearchToolbar';
 import { SearchSort } from './components/search/SearchSort';
 import { SearchQueryInputs } from './components/search/SearchQueryInputs';
 import { ListingResultsContainer } from './components/search/ListingResultsContainer';
+import { RentalListingFeed } from './components/search/RentalListingFeed';
 
 export async function SearchPageView({
   searchParams,
@@ -150,34 +149,17 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
     throw error;
   }
 
-  return (
-    <>
-      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-2.5 sm:flex-row sm:items-center">
-        <p role="status" className="text-label text-muted">
-          {result.total ? (
-            <>
-              Hiển thị{' '}
-              <strong className="font-medium text-navy">
-                {(result.page - 1) * RENTAL_PAGE_SIZE + 1}–
-                {Math.min(result.page * RENTAL_PAGE_SIZE, result.total)}
-              </strong>{' '}
-              trong {result.total} tin
-            </>
-          ) : (
-            '0 tin phù hợp'
-          )}
-        </p>
-        <SearchSort value={query.sort}>
-          <SearchQueryInputs query={query} exclude={['sort', 'page']} />
-        </SearchSort>
-      </div>
-      {result.listings.length ? (
-        <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-          {result.listings.map((listing, index) => (
-            <RoomCard key={listing.id} listing={listing} priority={index < 2} showAvailability />
-          ))}
+  if (!result.listings.length) {
+    return (
+      <>
+        <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-2.5 sm:flex-row sm:items-center">
+          <p role="status" className="text-label text-muted">
+            0 tin phù hợp
+          </p>
+          <SearchSort value={query.sort}>
+            <SearchQueryInputs query={query} exclude={['sort', 'page']} />
+          </SearchSort>
         </div>
-      ) : (
         <EmptyState
           title="Chưa có phòng phù hợp"
           description={`Thử bỏ bớt tiện ích hoặc mở rộng khu vực, giá thuê. Hiện có ${result.totalAvailable} tin đang công khai; thông tin còn thiếu sẽ không được tính là đáp ứng bộ lọc.`}
@@ -187,23 +169,22 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
             </Link>
           }
         />
-      )}
-      {result.pageCount > 1 && (
-        <nav aria-label="Phân trang kết quả" className="mt-6 flex flex-wrap justify-center gap-2">
-          {Array.from({ length: result.pageCount }, (_, index) => index + 1).map((page) => (
-            <Link
-              key={page}
-              href={rentalSearchHref(query, { page })}
-              scroll={false}
-              aria-current={page === result.page ? 'page' : undefined}
-              className={`flex size-11 items-center justify-center rounded-lg border ${page === result.page ? 'border-navy bg-navy text-white' : 'border-border bg-white text-navy'}`}
-            >
-              {page}
-            </Link>
-          ))}
-        </nav>
-      )}
-    </>
+      </>
+    );
+  }
+
+  return (
+    <RentalListingFeed
+      key={rentalSearchHref(query)}
+      initialListings={result.listings}
+      total={result.total}
+      query={query}
+      sortSlot={
+        <SearchSort value={query.sort}>
+          <SearchQueryInputs query={query} exclude={['sort', 'page']} />
+        </SearchSort>
+      }
+    />
   );
 }
 

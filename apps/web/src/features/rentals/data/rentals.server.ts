@@ -8,6 +8,7 @@ export { RentalDataError } from './rental-api.server';
 import type { RentalListing, RentalListingDetail } from '@dwell/types';
 import type { RentalAreaSummary, RentalSearchQuery, RentalSearchResult } from '../types';
 import { findProvince, type WardOption } from './administrative-units';
+import { RENTAL_PAGE_SIZE } from '../config/search-options';
 import { MOCK_RENTAL_LISTINGS } from '../mocks/rental-listings';
 import { getMockRoomDetail } from '../mocks/room-details';
 import { searchableArea } from '@/lib/location-label';
@@ -23,7 +24,7 @@ const preview = process.env.RENTALS_DATA_SOURCE === 'preview';
 function queryString(query: RentalSearchQuery) {
   const params = new URLSearchParams({
     page: String(query.page),
-    limit: '12',
+    limit: String(RENTAL_PAGE_SIZE),
     sort: ['price-asc', 'price-desc', 'area-desc'].includes(query.sort) ? query.sort : 'newest',
   });
   for (const name of [
