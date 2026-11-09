@@ -70,28 +70,19 @@ export async function SearchPageView({
         {/* Sticky Top White Banner with Search Toolbar - Stays in place when scrolling */}
         <div className="sticky top-[68px] z-20 border-b border-border bg-white pt-4 pb-4 sm:pt-5 sm:pb-5 shadow-xs">
           <div className="page-container">
-            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+            <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
               <div className="max-w-3xl">
                 <h1 className="text-[27px] leading-9 font-semibold tracking-[-0.012em] text-navy">
                   {title}
                 </h1>
-                <p className="mt-1.5 text-sm text-muted">
-                  <Suspense
-                    fallback={
-                      <strong className="font-semibold text-navy">Đang kiểm tra tin...</strong>
-                    }
-                  >
-                    <ListingCountHeader query={query} />
-                  </Suspense>
-                  <span className="mx-2" aria-hidden="true">
-                    ·
-                  </span>
-                  Giá trên mỗi tin là tiền thuê, chưa gồm phí định kỳ.
-                </p>
               </div>
-              <div className="flex flex-wrap items-center gap-2.5 pb-1 sm:justify-end">
-                <RoleLink role={UserRole.TENANT} href="/account/search" className="button-solid">
-                  <MapPin size={17} />
+              <div className="flex flex-wrap items-center gap-2.5 sm:justify-end">
+                <RoleLink
+                  role={UserRole.TENANT}
+                  href="/account/search"
+                  className="inline-flex h-10 items-center justify-center gap-2 rounded-lg bg-navy px-4 text-sm font-medium text-white shadow-xs transition hover:bg-navy/90 active:scale-[0.98]"
+                >
+                  <MapPin size={16} />
                   Tìm nhà gần nơi làm việc
                 </RoleLink>
                 <RentalFilters
@@ -121,20 +112,6 @@ export async function SearchPageView({
         </div>
       </main>
     </>
-  );
-}
-
-async function ListingCountHeader({ query }: { query: RentalSearchQuery }) {
-  let total: number | undefined;
-  try {
-    total = (await searchRentals(query)).total;
-  } catch {
-    total = undefined;
-  }
-  return (
-    <strong className="font-semibold text-navy">
-      {total === undefined ? 'Tin cho thuê' : `${total} tin phù hợp`}
-    </strong>
   );
 }
 

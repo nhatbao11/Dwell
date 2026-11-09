@@ -71,20 +71,20 @@ export function RentalFilters({
 
   return (
     <>
-      {/* Nút Bộ lọc nâng cao */}
+      {/* Nút Bộ lọc */}
       <button
         type="button"
         onClick={handleToggle}
-        className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium shadow-xs transition active:scale-[0.98] ${
+        className={`inline-flex h-10 items-center justify-center gap-2 rounded-lg border px-4 text-sm font-medium shadow-xs transition active:scale-[0.98] ${
           isOpen
             ? 'border-navy bg-navy text-white hover:bg-navy/90'
             : 'border-border bg-white text-navy hover:border-[#B0B8C6] hover:bg-surface'
         } ${className}`}
-        aria-label="Mở bộ lọc nâng cao"
+        aria-label="Mở bộ lọc"
         aria-expanded={isOpen}
       >
         <SlidersHorizontal size={16} className={isOpen ? 'text-white' : 'text-navy'} />
-        <span>Bộ lọc nâng cao</span>
+        <span>Bộ lọc</span>
         {count > 0 && (
           <span
             className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
