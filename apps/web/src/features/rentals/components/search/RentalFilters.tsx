@@ -24,7 +24,6 @@ export function RentalFilters({
 }) {
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
-  const [isVisible, setIsVisible] = useState(false);
 
   const count = getRentalFilterChips(query).length;
 
@@ -32,21 +31,15 @@ export function RentalFilters({
     setMounted(true);
   }, []);
 
-  const handleOpen = () => {
-    setIsOpen(true);
-    setTimeout(() => {
-      setIsVisible(true);
-    }, 20);
+  const handleToggle = () => {
+    setIsOpen((prev) => !prev);
   };
 
   const handleClose = useCallback(() => {
-    setIsVisible(false);
-    setTimeout(() => {
-      setIsOpen(false);
-    }, 300);
+    setIsOpen(false);
   }, []);
 
-  // Lock body scroll and listen for Escape key
+  // Listen for Escape key to close
   useEffect(() => {
     if (!isOpen) return;
 
@@ -57,12 +50,8 @@ export function RentalFilters({
     };
 
     window.addEventListener('keydown', handleKeyDown);
-    const originalOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
-      document.body.style.overflow = originalOverflow;
     };
   }, [isOpen, handleClose]);
 
@@ -81,83 +70,66 @@ export function RentalFilters({
 
   return (
     <>
+      {/* Nút Bộ lọc nâng cao */}
       <button
         type="button"
-        onClick={handleOpen}
-        className={`inline-flex h-10 items-center gap-2 rounded-lg border border-border bg-white px-3.5 text-sm font-medium text-navy shadow-xs transition hover:border-[#B0B8C6] hover:bg-surface active:scale-[0.98] ${className}`}
+        onClick={handleToggle}
+        className={`inline-flex h-10 items-center gap-2 rounded-lg border px-3.5 text-sm font-medium shadow-xs transition active:scale-[0.98] ${
+          isOpen
+            ? 'border-navy bg-navy text-white hover:bg-navy/90'
+            : 'border-border bg-white text-navy hover:border-[#B0B8C6] hover:bg-surface'
+        } ${className}`}
         aria-label="Mở bộ lọc nâng cao"
         aria-expanded={isOpen}
       >
-        <SlidersHorizontal size={16} className="text-navy" />
+        <SlidersHorizontal size={16} className={isOpen ? 'text-white' : 'text-navy'} />
         <span>Bộ lọc nâng cao</span>
         {count > 0 && (
-          <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-navy px-1.5 text-xs font-semibold text-white">
+          <span
+            className={`inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-xs font-semibold ${
+              isOpen ? 'bg-white text-navy' : 'bg-navy text-white'
+            }`}
+          >
             {count}
           </span>
         )}
       </button>
 
+      {/* Bảng lọc trượt từ phải sang trái, giữ nguyên kích thước w-[340px] ban đầu, KHÔNG làm mờ nền */}
       {mounted &&
-        isOpen &&
         createPortal(
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label="Bộ lọc nâng cao"
-            className="fixed inset-0 z-[9999] overflow-hidden"
+          <aside
+            aria-label="Bộ lọc tìm phòng nâng cao"
+            className={`search-filter fixed right-3 sm:right-5 top-[76px] sm:top-[82px] z-30 w-[calc(100vw-1.5rem)] sm:w-[340px] max-h-[calc(100vh-96px)] overflow-y-auto rounded-xl border border-border bg-white px-5 pt-3.5 pb-5 shadow-xl transition-all duration-300 ease-in-out ${
+              isOpen
+                ? 'translate-x-0 opacity-100 pointer-events-auto'
+                : 'translate-x-[calc(100%+3rem)] opacity-0 pointer-events-none'
+            }`}
           >
-            {/* Backdrop */}
-            <div
-              onClick={handleClose}
-              className={`fixed inset-0 bg-navy/40 backdrop-blur-xs transition-opacity duration-300 ease-out ${
-                isVisible ? 'opacity-100' : 'opacity-0'
-              }`}
-              aria-hidden="true"
-            />
-
-            {/* Sliding panel from right to left */}
-            <div className="fixed inset-y-0 right-0 flex max-w-full pl-6 sm:pl-10">
-              <div
-                className={`flex w-screen max-w-md flex-col bg-white shadow-2xl transition-transform duration-300 ease-in-out ${
-                  isVisible ? 'translate-x-0' : 'translate-x-full'
-                }`}
+            {/* Nút X đóng góc trên */}
+            <div className="mb-2 flex items-center justify-between border-b border-border pb-2.5">
+              <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
+                <SlidersHorizontal size={15} />
+                Bộ lọc nâng cao
+              </span>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="flex size-7 items-center justify-center rounded-md text-muted transition hover:bg-surface hover:text-navy"
+                aria-label="Đóng bảng lọc"
               >
-                {/* Header */}
-                <div className="flex h-16 shrink-0 items-center justify-between border-b border-border px-5 sm:px-6">
-                  <div className="flex items-center gap-2.5">
-                    <div className="flex size-8 items-center justify-center rounded-lg bg-surface text-navy">
-                      <SlidersHorizontal size={17} />
-                    </div>
-                    <div>
-                      <h2 className="text-base font-semibold text-navy">Bộ lọc nâng cao</h2>
-                      {count > 0 && (
-                        <p className="text-caption text-muted">{count} tiêu chí đang áp dụng</p>
-                      )}
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleClose}
-                    className="flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface hover:text-navy"
-                    aria-label="Đóng bộ lọc"
-                  >
-                    <X size={18} />
-                  </button>
-                </div>
-
-                {/* Scrollable Form Body */}
-                <div className="flex-1 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5">
-                  <RentalFilterFields
-                    query={query}
-                    typeCounts={typeCounts}
-                    areas={areas}
-                    initialWards={initialWards}
-                    prefix="drawer"
-                  />
-                </div>
-              </div>
+                <X size={17} />
+              </button>
             </div>
-          </div>,
+
+            <RentalFilterFields
+              query={query}
+              typeCounts={typeCounts}
+              areas={areas}
+              initialWards={initialWards}
+              prefix="desktop"
+            />
+          </aside>,
           document.body,
         )}
     </>

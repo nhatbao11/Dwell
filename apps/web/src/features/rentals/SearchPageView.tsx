@@ -91,16 +91,16 @@ export async function SearchPageView({
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5 pb-1 sm:justify-end">
+                <RoleLink role={UserRole.TENANT} href="/account/search" className="button-solid">
+                  <MapPin size={17} />
+                  Tìm nhà gần nơi làm việc
+                </RoleLink>
                 <RentalFilters
                   query={query}
                   typeCounts={typeCounts}
                   areas={areas}
                   initialWards={initialWards}
                 />
-                <RoleLink role={UserRole.TENANT} href="/account/search" className="button-solid">
-                  <MapPin size={17} />
-                  Tìm nhà gần nơi làm việc
-                </RoleLink>
               </div>
             </div>
             <div className="mt-4 sm:mt-5">
