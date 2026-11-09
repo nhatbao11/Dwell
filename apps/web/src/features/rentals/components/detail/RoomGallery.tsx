@@ -29,12 +29,18 @@ function GalleryPhoto({
     <>
       <Image
         unoptimized
-        src={displayed.src}
+        src={displayed.src || '/images/listing-placeholder.svg'}
         alt={displayed.alt}
         fill
         priority
         sizes="(max-width: 767px) 100vw, 1168px"
         className={fit}
+        onError={() => {
+          setDisplayed((prev) => ({
+            ...prev,
+            src: '/images/listing-placeholder.svg',
+          }));
+        }}
       />
       {photo.src !== displayed.src && (
         <Image

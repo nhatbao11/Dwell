@@ -360,7 +360,8 @@ export function ListingsView() {
             </button>
           </div>
           <p className="mt-2 text-sm text-muted">
-            <strong className="text-navy">{deleting?.room.title}</strong> sẽ ngừng hiển thị và chuyển vào kho lưu trữ.
+            <strong className="text-navy">{deleting?.room.title}</strong> sẽ ngừng hiển thị và
+            chuyển vào kho lưu trữ.
           </p>
           <div className="mt-5 flex justify-end gap-2.5">
             <button type="button" className="button-outline" onClick={() => setDeleting(null)}>

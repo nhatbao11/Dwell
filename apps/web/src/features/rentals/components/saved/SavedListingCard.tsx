@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
 import {
   ArrowUpDown,
@@ -43,8 +43,7 @@ export function SavedListingCard({
     <article className="flex flex-col overflow-hidden rounded-[12px] border border-border bg-white transition-colors hover:border-[#C6CDD9]">
       {/* Listing image container */}
       <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#EEF1F5]">
-        <Image
-          unoptimized
+        <RentalImage
           src={listing.image.src}
           alt={listing.image.alt}
           fill

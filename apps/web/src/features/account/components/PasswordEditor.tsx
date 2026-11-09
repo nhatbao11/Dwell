@@ -89,11 +89,7 @@ export function PasswordEditor() {
           maxLength={128}
         />
         {error && <Alert tone="error">{error}</Alert>}
-        {complete && (
-          <Alert tone="success">
-            Mật khẩu mới đã được cập nhật thành công.
-          </Alert>
-        )}
+        {complete && <Alert tone="success">Mật khẩu mới đã được cập nhật thành công.</Alert>}
         <button type="submit" className="auth-submit">
           Đổi mật khẩu
         </button>

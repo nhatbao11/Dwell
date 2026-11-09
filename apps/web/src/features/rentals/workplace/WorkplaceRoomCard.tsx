@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
 import {
   AppWindow,
@@ -69,12 +69,11 @@ export function WorkplaceRoomCard({
     >
       <div className="flex gap-3 p-3">
         <div className="relative h-[104px] w-[136px] shrink-0 overflow-hidden rounded-[8px] bg-[#EEF1F5]">
-          <Image
+          <RentalImage
             src={listing.image.src}
             alt={`${listing.title}`}
             fill
             sizes="136px"
-            unoptimized
             className="h-full w-full object-cover"
           />
           <button

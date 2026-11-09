@@ -1,5 +1,4 @@
 import { roomDetailsHref } from '@/lib/routes';
-import Image from 'next/image';
 import Link from 'next/link';
 import { CalendarDays, MapPin, Users } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
@@ -9,6 +8,7 @@ import { SaveListingButton } from '@/features/rentals/components/SaveListingButt
 import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';
 import { getAmenity } from '@/features/rentals/config/amenities';
 import { publicAreaLabel } from '@/lib/location-label';
+import { RentalImage } from '@/features/rentals/components/RentalImage';
 
 const AMENITY_DISPLAY_PRIORITY = [
   ['wifi', 'Wifi/Internet', 'Wifi'],
@@ -70,8 +70,7 @@ export function RoomCard({
           aria-label={`Xem phòng: ${listing.title}`}
           className="absolute inset-0"
         >
-          <Image
-            unoptimized
+          <RentalImage
             src={listing.image.src}
             alt={listing.image.alt}
             fill

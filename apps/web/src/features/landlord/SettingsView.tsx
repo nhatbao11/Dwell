@@ -68,7 +68,8 @@ export function SettingsView() {
               className="button-outline text-sm"
             >
               <p className="text-body text-muted">
-                Thông tin người cho thuê được cập nhật theo từng tin đăng hoặc tại phần quản lý hồ sơ.
+                Thông tin người cho thuê được cập nhật theo từng tin đăng hoặc tại phần quản lý hồ
+                sơ.
               </p>
             </DialogAction>
           }
@@ -121,7 +122,8 @@ export function SettingsView() {
                   className="text-link text-sm font-medium text-navy"
                 >
                   <p className="text-body text-muted">
-                    Dwell cam kết bảo mật thông tin cá nhân và chỉ hiển thị phương thức liên hệ khi được sự đồng ý của bạn.
+                    Dwell cam kết bảo mật thông tin cá nhân và chỉ hiển thị phương thức liên hệ khi
+                    được sự đồng ý của bạn.
                   </p>
                 </DialogAction>
               </AccountDetailRow>

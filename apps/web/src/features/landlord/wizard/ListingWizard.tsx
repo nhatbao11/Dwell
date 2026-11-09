@@ -1171,13 +1171,18 @@ function WizardEditor({
             Lưu bản nháp?
           </h2>
           <p className="mt-2 text-sm text-muted">
-            Lưu lại nội dung để tiếp tục chỉnh sửa sau. Bạn có thể mở lại từ danh sách nháp bất cứ lúc nào.
+            Lưu lại nội dung để tiếp tục chỉnh sửa sau. Bạn có thể mở lại từ danh sách nháp bất cứ
+            lúc nào.
           </p>
           <div className="mt-5 flex flex-wrap justify-end gap-2.5">
             <button type="button" className="button-outline" onClick={() => setLeaveTarget(null)}>
               Tiếp tục sửa
             </button>
-            <button type="button" className="button-outline text-error hover:border-error" onClick={() => finishLeave(false)}>
+            <button
+              type="button"
+              className="button-outline text-error hover:border-error"
+              onClick={() => finishLeave(false)}
+            >
               Không lưu
             </button>
             <button type="button" className="button-solid" onClick={() => finishLeave(true)}>

@@ -22,7 +22,8 @@ export function ReportListingButton({
     >
       <p className="font-semibold text-navy">{title}</p>
       <p className="mt-2 text-sm text-muted">
-        Nếu phát hiện tin đăng có thông tin sai lệch, giá ảo hoặc vi phạm quy định, vui lòng gửi phản hồi để Dwell kiểm tra và xử lý.
+        Nếu phát hiện tin đăng có thông tin sai lệch, giá ảo hoặc vi phạm quy định, vui lòng gửi
+        phản hồi để Dwell kiểm tra và xử lý.
       </p>
     </DialogAction>
   );

@@ -29,14 +29,16 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
         disabled={!agree}
         className="button-solid mt-4 bg-error disabled:opacity-40"
         onClick={() =>
-          setMessage(
-            'Yêu cầu xóa tài khoản đã được tiếp nhận và sẽ được xử lý trong vòng 24 giờ.',
-          )
+          setMessage('Yêu cầu xóa tài khoản đã được tiếp nhận và sẽ được xử lý trong vòng 24 giờ.')
         }
       >
         Xác nhận xóa tài khoản
       </button>
-      {message && <Alert tone="info" className="mt-3">{message}</Alert>}
+      {message && (
+        <Alert tone="info" className="mt-3">
+          {message}
+        </Alert>
+      )}
     </DialogAction>
   );
 }

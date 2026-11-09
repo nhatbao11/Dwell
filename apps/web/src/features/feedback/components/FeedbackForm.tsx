@@ -357,7 +357,9 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
       </aside>
       {resetOpen && (
         <WorkspaceDialog open title="Xóa nội dung?" onClose={() => setResetOpen(false)}>
-          <p className="text-sm text-muted">Toàn bộ thông tin bạn vừa nhập trong biểu mẫu sẽ được đặt lại.</p>
+          <p className="text-sm text-muted">
+            Toàn bộ thông tin bạn vừa nhập trong biểu mẫu sẽ được đặt lại.
+          </p>
           <div className="mt-5 flex justify-end gap-2.5">
             <button className="ws-button" onClick={() => setResetOpen(false)}>
               Hủy

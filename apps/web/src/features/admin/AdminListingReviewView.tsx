@@ -426,9 +426,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           onClose={() => setDecision(null)}
         >
           <form className="space-y-4" onSubmit={submit}>
-            <Alert>
-              Quyết định kiểm duyệt và nhận xét sẽ được gửi thông báo đến chủ trọ.
-            </Alert>
+            <Alert>Quyết định kiểm duyệt và nhận xét sẽ được gửi thông báo đến chủ trọ.</Alert>
             <label className="block text-sm">
               Nhận xét / lý do *
               <textarea
