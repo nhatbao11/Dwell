@@ -383,6 +383,15 @@
   .label {
     padding-top: 0;
   }
+  .select,
+  .date,
+  .terms .customDuration {
+    width: 100%;
+  }
+  .segments {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .segment {
     font-size: var(--wizard-help);
   }
@@ -422,4 +431,107 @@
 }
 .people > span {
   top: 14px;
+}
+@media (max-width: 639px) {
+  .section {
+    padding-top: 16px;
+    margin-top: 22px;
+  }
+  .heading {
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+  }
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 5px;
+    margin-top: 14px;
+  }
+  .label {
+    padding-top: 0;
+  }
+  .label:has(> .badge) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .label .badge {
+    margin-top: 0;
+  }
+  .terms input:not([type='radio']),
+  .select select {
+    height: 42px;
+    font-size: 14px;
+  }
+  .select svg {
+    top: 14px;
+  }
+  .terms textarea {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 8px 10px;
+  }
+  .radios {
+    gap: 6px;
+  }
+  .radios label {
+    padding: 8px 10px;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 13px;
+    line-height: 18px;
+    align-items: center;
+  }
+  .radios label:has(input:checked) {
+    border-color: #193158;
+    background: #eef3fa;
+    color: #193158;
+    font-weight: 500;
+  }
+  .segments {
+    display: flex;
+    flex-wrap: nowrap;
+    gap: 2px;
+  }
+  .segments label {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .segment {
+    min-height: 36px;
+    padding: 5px 4px;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .availability label {
+    padding: 10px 12px;
+    gap: 10px;
+  }
+  .availability strong {
+    font-size: 13.5px;
+  }
+  .availability small {
+    font-size: 12px;
+    line-height: 17px;
+    margin-top: 2px;
+  }
+  .people > span {
+    top: 11px;
+    font-size: 13px;
+  }
+  .timeInputs > label {
+    height: 40px;
+    max-width: calc(50% - 4px);
+  }
+  .timeInputs input {
+    font-size: 14px !important;
+  }
+  .other {
+    margin-top: 22px;
+    padding-top: 16px;
+  }
+  .other .row {
+    margin-top: 12px;
+  }
 }

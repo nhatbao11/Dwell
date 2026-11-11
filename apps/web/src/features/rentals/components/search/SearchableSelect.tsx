@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { Check, ChevronDown, Search, X } from '@/components/ui/icons';
 import { normalizeRegion } from '../../data/administrative-units';
 import styles from './SearchableSelect.module.css';
@@ -44,10 +45,20 @@ export function SearchableSelect({
   const id = useId();
   const host = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
+  const popupRef = useRef<HTMLDivElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
+  const [isMobileSheet, setIsMobileSheet] = useState(false);
   const [value, setValue] = useState(initialValue);
   const [searchTerm, setSearchTerm] = useState('');
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 639px)');
+    const sync = () => setIsMobileSheet(mql.matches);
+    sync();
+    mql.addEventListener('change', sync);
+    return () => mql.removeEventListener('change', sync);
+  }, []);
 
   // Keep internal state in sync with prop
   useEffect(() => {
@@ -78,7 +89,8 @@ export function SearchableSelect({
   useEffect(() => {
     if (!open) return;
     const close = (event: PointerEvent) => {
-      if (!host.current?.contains(event.target as Node)) {
+      const target = event.target as Node | null;
+      if (target && !host.current?.contains(target) && !popupRef.current?.contains(target)) {
         setOpen(false);
         setSearchTerm('');
       }
@@ -87,9 +99,9 @@ export function SearchableSelect({
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
 
-  // Auto focus search input on open
+  // Auto focus search input on open on desktop/fine-pointer devices only
   useEffect(() => {
-    if (open && searchable && !disabled) {
+    if (open && searchable && !disabled && window.matchMedia('(pointer: fine)').matches) {
       const timer = setTimeout(() => {
         searchInputRef.current?.focus();
       }, 50);
@@ -130,6 +142,18 @@ export function SearchableSelect({
     <div
       ref={host}
       className={`${styles.field} ${variantClass} ${disabled ? styles.disabled : ''}`}
+      onClick={(event) => {
+        const target = event.target as Element;
+        if (
+          disabled ||
+          loading ||
+          target.closest('[data-select-popup]') ||
+          trigger.current?.contains(target)
+        )
+          return;
+        trigger.current?.click();
+        trigger.current?.focus();
+      }}
     >
       {label && (
         <span id={`${id}-label`} className={styles.label}>
@@ -181,75 +205,117 @@ export function SearchableSelect({
         />
       </button>
 
-      <div className={`${styles.popup} ${open ? styles.popupOpen : ''}`} aria-hidden={!open}>
-        {searchable && (
-          <div className={styles.searchBox} onClick={(e) => e.stopPropagation()}>
-            <Search size={14} className={styles.searchIcon} />
-            <input
-              ref={searchInputRef}
-              type="text"
-              value={searchTerm}
-              onChange={(e) => {
-                setSearchTerm(e.target.value);
-                setActive(0);
+      {(() => {
+        const popupNode = (
+          <>
+            <div
+              aria-hidden="true"
+              onClick={(e) => {
+                e.stopPropagation();
+                setOpen(false);
+                setSearchTerm('');
               }}
-              placeholder={searchPlaceholder}
-              className={styles.searchInput}
-              onKeyDown={(e) => {
-                if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-                  e.preventDefault();
-                  move(e.key === 'ArrowDown' ? 1 : -1);
-                } else if (e.key === 'Enter') {
-                  e.preventDefault();
-                  if (filteredOptions.length > 0) choose(active);
-                } else if (e.key === 'Escape') {
-                  setOpen(false);
-                  setSearchTerm('');
-                  trigger.current?.focus();
-                }
-              }}
+              className={`${styles.backdrop} ${open ? styles.backdropOpen : ''}`}
             />
-            {searchTerm && (
-              <button
-                type="button"
-                aria-label="Xóa từ khóa tìm kiếm"
-                className={styles.clearSearch}
-                onClick={() => {
-                  setSearchTerm('');
-                  setActive(0);
-                  searchInputRef.current?.focus();
-                }}
-              >
-                <X size={13} />
-              </button>
-            )}
-          </div>
-        )}
+            <div
+              ref={popupRef}
+              className={`${styles.popup} ${open ? styles.popupOpen : ''}`}
+              aria-hidden={!open}
+              data-select-popup
+            >
+              <div className={styles.mobileHeader}>
+                <span>{label || placeholder}</span>
+                <button
+                  type="button"
+                  aria-label="Đóng danh sách chọn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setOpen(false);
+                    setSearchTerm('');
+                  }}
+                >
+                  <X size={16} />
+                </button>
+              </div>
+              {searchable && (
+                <div className={styles.searchBox} onClick={(e) => e.stopPropagation()}>
+                  <Search size={14} className={styles.searchIcon} />
+                  <input
+                    ref={searchInputRef}
+                    type="text"
+                    value={searchTerm}
+                    onChange={(e) => {
+                      setSearchTerm(e.target.value);
+                      setActive(0);
+                    }}
+                    placeholder={searchPlaceholder}
+                    className={styles.searchInput}
+                    onKeyDown={(e) => {
+                      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                        e.preventDefault();
+                        move(e.key === 'ArrowDown' ? 1 : -1);
+                      } else if (e.key === 'Enter') {
+                        e.preventDefault();
+                        if (filteredOptions.length > 0) choose(active);
+                      } else if (e.key === 'Escape') {
+                        setOpen(false);
+                        setSearchTerm('');
+                        trigger.current?.focus();
+                      }
+                    }}
+                  />
+                  {searchTerm && (
+                    <button
+                      type="button"
+                      aria-label="Xóa từ khóa tìm kiếm"
+                      className={styles.clearSearch}
+                      onClick={() => {
+                        setSearchTerm('');
+                        setActive(0);
+                        searchInputRef.current?.focus();
+                      }}
+                    >
+                      <X size={13} />
+                    </button>
+                  )}
+                </div>
+              )}
 
-        <ul id={`${id}-options`} role="listbox" className={styles.optionsList}>
-          {filteredOptions.length > 0 ? (
-            filteredOptions.map((option, index) => (
-              <li
-                key={option.value || 'all'}
-                role="option"
-                aria-selected={value === option.value}
-                data-active={active === index}
-                className={styles.optionItem}
-                onPointerEnter={() => setActive(index)}
-                onPointerDown={(event) => event.preventDefault()}
-                onClick={() => choose(index)}
+              <ul
+                id={`${id}-options`}
+                role="listbox"
+                aria-label={label || placeholder}
+                className={styles.optionsList}
               >
-                <span>{option.label}</span>
-                {value === option.value && <Check size={16} className={styles.checkIcon} />}
-              </li>
-            ))
-          ) : (
-            <li className={styles.empty} role="presentation">
-              Không tìm thấy kết quả phù hợp
-            </li>
-          )}
-        </ul>
-      </div>
+                {filteredOptions.length > 0 ? (
+                  filteredOptions.map((option, index) => (
+                    <li
+                      key={option.value || 'all'}
+                      role="option"
+                      aria-selected={value === option.value}
+                      data-active={active === index}
+                      className={styles.optionItem}
+                      onPointerEnter={() => setActive(index)}
+                      onPointerDown={(event) => event.preventDefault()}
+                      onClick={() => choose(index)}
+                    >
+                      <span>{option.label}</span>
+                      {value === option.value && <Check size={16} className={styles.checkIcon} />}
+                    </li>
+                  ))
+                ) : (
+                  <li className={styles.empty} role="presentation">
+                    Không tìm thấy kết quả phù hợp
+                  </li>
+                )}
+              </ul>
+            </div>
+          </>
+        );
+        return isMobileSheet && typeof document !== 'undefined'
+          ? createPortal(popupNode, document.body)
+          : popupNode;
+      })()}
     </div>
   );
 }

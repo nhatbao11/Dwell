@@ -337,10 +337,20 @@ export class ListingsService {
         ).size !== assets.filter((a) => a.kind === "IMAGE").length
       )
         throw new BadRequestException("Các góc ảnh phải khác nhau.");
+      const latestRevision = await tx.listingRevision.findFirst({
+        where: { listingId: id },
+        orderBy: { revision: "desc" },
+        select: { revision: true },
+      });
+      const nextRevision = Math.max(
+        version,
+        (latestRevision?.revision ?? 0) + 1,
+      );
+      const nextVersion = Math.max(version + 1, nextRevision + 1);
       await tx.listingRevision.create({
         data: {
           listingId: id,
-          revision: version,
+          revision: nextRevision,
           draft: json(storedDraft(draft)),
           media: json(row.media),
           cover: row.cover,
@@ -349,7 +359,7 @@ export class ListingsService {
       });
       await tx.listing.update({
         where: { id },
-        data: { version: { increment: 1 } },
+        data: { version: nextVersion },
       });
     });
     return this.detail(ownerId, id);

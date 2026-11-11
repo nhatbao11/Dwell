@@ -34,12 +34,15 @@ export function ContactModal({
           <Info size={18} className="mt-0.5 shrink-0" />
           Xem đầy đủ thông tin chủ trọ, điều kiện thuê và đặt lịch hẹn tại trang chi tiết phòng.
         </p>
-        <div className="mt-5 flex flex-wrap justify-end gap-2.5">
-          <button type="button" onClick={onClose} className="button-outline">
+        <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
+          <button type="button" onClick={onClose} className="button-outline w-full sm:w-auto">
             Đóng
           </button>
           {item && (
-            <Link href={roomDetailsHref(item.listing.id)} className="button-primary">
+            <Link
+              href={roomDetailsHref(item.listing.id)}
+              className="button-primary w-full justify-center sm:w-auto"
+            >
               Xem chi tiết phòng
               <ArrowUpRight size={16} />
             </Link>

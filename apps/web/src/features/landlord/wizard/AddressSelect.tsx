@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import type { AdministrativeUnit } from '@dwell/types';
-import { Check, ChevronDown, Search } from '@/components/ui/icons';
+import { Check, ChevronDown, Search, X } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
 import styles from './StepOne.module.css';
 
@@ -39,7 +39,9 @@ export function AddressSelect({
   );
   useEffect(() => {
     if (!open) return;
-    search.current?.focus();
+    if (window.matchMedia('(min-width: 640px)').matches) {
+      search.current?.focus();
+    }
     const outside = (event: PointerEvent) => {
       if (!host.current?.contains(event.target as Node)) setOpen(false);
     };
@@ -59,7 +61,9 @@ export function AddressSelect({
       ref={host}
       className={styles.addressSelect}
       onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) {
+          setOpen(false);
+        }
       }}
     >
       <label id={`${id}-label`} htmlFor={id} className={styles.selectLabel}>
@@ -97,77 +101,98 @@ export function AddressSelect({
         </span>
         <ChevronDown size={15} />
       </button>
-      {open && (
-        <div
-          className={styles.selectPopup}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape') {
-              event.preventDefault();
-              event.stopPropagation();
-              setOpen(false);
-              trigger.current?.focus();
-            }
-            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-              event.preventDefault();
-              setActive((index) =>
-                Math.max(
-                  0,
-                  Math.min(filtered.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)),
-                ),
-              );
-            }
-            if (event.key === 'Enter') {
-              event.preventDefault();
-              if (filtered[active]) select(filtered[active]);
-            }
-          }}
-        >
-          <div className={styles.selectSearch}>
-            <Search size={16} />
-            <input
-              ref={search}
-              role="searchbox"
-              aria-label={`Tìm ${label.toLowerCase()}`}
-              aria-controls={`${id}-options`}
-              aria-activedescendant={
-                filtered[active] ? `${id}-${filtered[active].code}` : undefined
-              }
-              value={query}
-              onChange={(event) => {
-                setQuery(event.target.value);
-                setActive(0);
-              }}
-              placeholder="Tìm theo tên hoặc mã…"
-            />
+      <div
+        aria-hidden="true"
+        data-open={open ? 'true' : 'false'}
+        onClick={() => setOpen(false)}
+        className={styles.selectBackdrop}
+      />
+      <div
+        aria-hidden={!open}
+        data-open={open ? 'true' : 'false'}
+        className={styles.selectPopup}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.preventDefault();
+            event.stopPropagation();
+            setOpen(false);
+            trigger.current?.focus();
+          }
+          if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+            event.preventDefault();
+            setActive((index) =>
+              Math.max(
+                0,
+                Math.min(filtered.length - 1, index + (event.key === 'ArrowDown' ? 1 : -1)),
+              ),
+            );
+          }
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            if (filtered[active]) select(filtered[active]);
+          }
+        }}
+      >
+        <div className={styles.selectMobileHeader}>
+          <div className={styles.selectHandle}>
+            <span />
           </div>
-          <ul
-            id={`${id}-options`}
-            role="listbox"
-            aria-labelledby={`${id}-label`}
-            className={styles.selectOptions}
-          >
-            {filtered.map((unit, index) => (
-              <li
-                key={unit.code}
-                id={`${id}-${unit.code}`}
-                role="option"
-                aria-selected={value === unit.name}
-                data-active={index === active}
-                onMouseDown={(event) => event.preventDefault()}
-                onMouseEnter={() => setActive(index)}
-                onClick={() => select(unit)}
-              >
-                <span>{unit.name}</span>
-                {value === unit.name && <Check size={15} />}
-              </li>
-            ))}
-            {!filtered.length && (
-              <li className={styles.noOptions}>Không tìm thấy địa danh phù hợp.</li>
-            )}
-          </ul>
-          <p className={styles.selectCount}>{filtered.length} địa danh · Danh mục hành chính mới</p>
+          <div className={styles.selectHeaderRow}>
+            <strong>Chọn {label.toLowerCase()}</strong>
+            <button
+              type="button"
+              onClick={() => setOpen(false)}
+              aria-label="Đóng danh sách"
+              className="icon-button -mr-1.5 size-9"
+            >
+              <X size={18} />
+            </button>
+          </div>
         </div>
-      )}
+        <div className={styles.selectSearch}>
+          <Search size={16} />
+          <input
+            ref={search}
+            role="searchbox"
+            tabIndex={open ? 0 : -1}
+            aria-label={`Tìm ${label.toLowerCase()}`}
+            aria-controls={`${id}-options`}
+            aria-activedescendant={filtered[active] ? `${id}-${filtered[active].code}` : undefined}
+            value={query}
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setActive(0);
+            }}
+            placeholder="Tìm theo tên hoặc mã…"
+          />
+        </div>
+        <ul
+          id={`${id}-options`}
+          role="listbox"
+          aria-labelledby={`${id}-label`}
+          className={styles.selectOptions}
+        >
+          {filtered.map((unit, index) => (
+            <li
+              key={unit.code}
+              id={`${id}-${unit.code}`}
+              role="option"
+              aria-selected={value === unit.name}
+              data-active={index === active}
+              onMouseDown={(event) => event.preventDefault()}
+              onMouseEnter={() => setActive(index)}
+              onClick={() => select(unit)}
+            >
+              <span>{unit.name}</span>
+              {value === unit.name && <Check size={15} />}
+            </li>
+          ))}
+          {!filtered.length && (
+            <li className={styles.noOptions}>Không tìm thấy địa danh phù hợp.</li>
+          )}
+        </ul>
+        <p className={styles.selectCount}>{filtered.length} địa danh · Danh mục hành chính mới</p>
+      </div>
       <FieldError id={`${id}-error`} message={error} />
     </div>
   );

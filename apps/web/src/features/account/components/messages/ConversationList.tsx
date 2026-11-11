@@ -45,12 +45,15 @@ export function ConversationList({
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 border-b border-[#EDF0F4] px-4 pt-4 pb-3">
+      <div className="shrink-0 border-b border-[#EDF0F4] px-3.5 pt-3 pb-2.5 sm:px-4 sm:pt-4 sm:pb-3">
         <label htmlFor="conversation-search" className="sr-only">
           {audience === 'tenant' ? 'Tìm người đăng hoặc tên tin' : 'Tìm người thuê hoặc tên tin'}
         </label>
         <div className="relative">
-          <Search size={17} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
+          <Search
+            size={16}
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+          />
           <input
             id="conversation-search"
             value={query}
@@ -60,30 +63,36 @@ export function ConversationList({
                 ? 'Tìm chủ nhà hoặc căn nhà...'
                 : 'Tìm người thuê hoặc tin đăng...'
             }
-            className="h-10 w-full rounded-lg border border-[#D4DAE3] bg-white pr-10 pl-10 text-[13px] outline-none placeholder:text-[#98A2B3] focus:border-navy"
+            className="h-10 w-full rounded-lg border border-[#D4DAE3] bg-white pr-9 pl-9 text-base outline-none placeholder:text-[#98A2B3] focus:border-navy sm:text-[13px]"
           />
           {query && (
             <button
               type="button"
               aria-label="Xóa từ khóa"
               onClick={() => onQueryChange('')}
-              className="absolute top-0 right-0 flex size-12 items-center justify-center text-muted"
+              className="absolute top-0 right-0 flex size-10 items-center justify-center text-muted hover:text-navy"
             >
-              <X size={16} />
+              <X size={15} />
             </button>
           )}
         </div>
-        <div className="mt-3 flex flex-wrap gap-1" role="group" aria-label="Lọc hội thoại">
+        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Lọc hội thoại">
           {options.map((option) => (
             <button
               key={option.value}
               type="button"
               aria-pressed={filter === option.value}
               onClick={() => onFilterChange(option.value)}
-              className={`flex items-center gap-1 rounded-md px-2 py-1.5 text-[11.5px] ${filter === option.value ? 'bg-info-soft font-medium text-navy' : 'text-muted hover:bg-surface'}`}
+              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${filter === option.value ? 'bg-navy font-semibold text-white' : 'bg-surface/80 text-muted hover:bg-surface hover:text-navy'}`}
             >
               {option.label}
-              <span className="rounded bg-white px-1.5 tabular-nums">{option.count}</span>
+              <span
+                className={`rounded-full px-1.5 text-[11px] tabular-nums ${
+                  filter === option.value ? 'bg-white/20 text-white' : 'bg-white text-navy'
+                }`}
+              >
+                {option.count}
+              </span>
             </button>
           ))}
         </div>
@@ -95,14 +104,13 @@ export function ConversationList({
           <ul className="divide-y divide-border">
             {visible.map((thread) => {
               const isUnread = unread(thread);
-              const last = thread.messages.at(-1);
               return (
                 <li key={thread.id}>
                   <button
                     type="button"
                     onClick={() => onSelect(thread.id)}
                     aria-current={activeId === thread.id ? 'true' : undefined}
-                    className={`flex w-full gap-3 border-l-2 px-4 py-3.5 text-left transition-colors ${activeId === thread.id ? 'border-navy bg-info-soft' : 'border-transparent hover:bg-surface/60'}`}
+                    className={`flex w-full gap-3 border-l-2 px-3.5 py-3 text-left transition-colors active:bg-surface sm:px-4 sm:py-3.5 ${activeId === thread.id ? 'border-transparent hover:bg-surface/60 lg:border-navy lg:bg-info-soft' : 'border-transparent hover:bg-surface/60'}`}
                   >
                     <span
                       className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold ${isUnread ? 'bg-navy text-white' : 'bg-info-soft text-[#254E8C]'}`}
@@ -127,9 +135,7 @@ export function ConversationList({
                         <span
                           className={`block min-w-0 flex-1 truncate text-[12px] ${isUnread ? 'font-medium text-ink' : 'text-muted'}`}
                         >
-                          {last
-                            ? `${last.sender === (audience === 'tenant' ? 'tenant' : 'owner') ? 'Bạn: ' : ''}${last.text}`
-                            : 'Chưa gửi tin nhắn'}
+                          {thread.content || 'Chưa gửi tin nhắn'}
                         </span>
                         {isUnread && (
                           <span

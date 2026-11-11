@@ -177,13 +177,17 @@ export class SubmissionsService {
               status: { in: ["uploading", "processing", "pending"] },
             },
           });
-          if (active?.status === "uploading")
-            await tx.listingRevision.update({
-              where: { id: active.id },
-              data: { status: "cancelled" },
+          if (active)
+            await tx.listingRevision.updateMany({
+              where: {
+                listingId: listing.id,
+                status: { in: ["uploading", "processing", "pending"] },
+              },
+              data: {
+                status:
+                  active.status === "uploading" ? "cancelled" : "withdrawn",
+              },
             });
-          else if (active)
-            throw new ConflictException("Tin đang được xử lý hoặc chờ duyệt.");
         } else {
           if (input.version !== 0) throw new ConflictException();
           listing = await tx.listing.create({
@@ -229,13 +233,23 @@ export class SubmissionsService {
         const all = [...assets, ...reused].filter((a) => a.kind === "IMAGE");
         if (new Set(all.map((a) => a.fingerprint)).size !== all.length)
           throw new BadRequestException("Các góc ảnh phải khác nhau.");
+        const latestRevision = await tx.listingRevision.findFirst({
+          where: { listingId: listing.id },
+          orderBy: { revision: "desc" },
+          select: { revision: true },
+        });
+        const nextRevision = Math.max(
+          listing.version,
+          (latestRevision?.revision ?? 0) + 1,
+        );
+        const nextVersion = Math.max(listing.version + 1, nextRevision + 1);
         await tx.listing.update({
           where: { id: listing.id },
           data: {
             draft: json(storedDraft(input.draft)),
             media: json(refs),
             cover: input.cover,
-            version: { increment: 1 },
+            version: nextVersion,
           },
         });
         await tx.listingRevision.create({
@@ -243,7 +257,7 @@ export class SubmissionsService {
             id: input.requestId,
             submissionHash: hash,
             listingId: listing.id,
-            revision: listing.version,
+            revision: nextRevision,
             draft: json(storedDraft(input.draft)),
             media: json(refs),
             cover: input.cover,

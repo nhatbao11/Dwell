@@ -1,4 +1,4 @@
-import type { FormEvent } from 'react';
+import { useEffect, useRef, type FormEvent } from 'react';
 import { Send } from '@/components/ui/icons';
 
 export function MessageComposer({
@@ -14,6 +14,16 @@ export function MessageComposer({
   recipientLabel?: string;
   sending?: boolean;
 }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Auto-grow textarea
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${Math.min(el.scrollHeight, 160)}px`;
+  }, [value]);
+
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (value.trim() && !sending) onSend();
@@ -23,7 +33,7 @@ export function MessageComposer({
       action="#"
       method="post"
       onSubmit={submit}
-      className="shrink-0 border-t border-border bg-white p-3 sm:px-5"
+      className="shrink-0 border-t border-border bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3"
       aria-label="Soạn tin nhắn"
     >
       <div className="flex items-end gap-2">
@@ -31,9 +41,10 @@ export function MessageComposer({
           Nội dung tin nhắn
         </label>
         <textarea
+          ref={ref}
           id="message-draft"
           name="message"
-          rows={2}
+          rows={1}
           maxLength={2000}
           value={value}
           disabled={sending}
@@ -50,15 +61,15 @@ export function MessageComposer({
             }
           }}
           placeholder={`Nhập tin nhắn cho ${recipientLabel}...`}
-          className="min-h-12 min-w-0 flex-1 resize-none rounded-xl border border-[#cbd3df] bg-white px-3 py-2.5 text-base text-ink"
+          className="min-h-10 min-w-0 flex-1 resize-none overflow-hidden rounded-xl border border-[#cbd3df] bg-white px-3 py-2.5 text-base text-ink transition-[height] focus:border-navy focus:outline-none"
         />
         <button
           type="submit"
           disabled={!value.trim() || sending}
           aria-label={sending ? 'Đang gửi tin nhắn' : 'Gửi tin nhắn'}
-          className="mb-0.5 flex size-12 shrink-0 items-center justify-center rounded-lg bg-navy text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
+          className="mb-0.5 flex size-10 shrink-0 items-center justify-center rounded-lg bg-navy text-white transition-colors hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-40"
         >
-          <Send size={19} className={sending ? 'animate-pulse' : ''} />
+          <Send size={17} className={sending ? 'animate-pulse' : ''} />
         </button>
       </div>
       <p className="mt-2 hidden text-caption text-muted sm:block">

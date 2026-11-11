@@ -37,7 +37,7 @@ async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalS
   return (
     <FeaturedListings
       {...result}
-      listings={result.listings.slice(0, 6)}
+      listings={result.listings.slice(0, 9)}
       active={isRentalSearchActive(query)}
       badges={getRentalSearchBadges(query)}
     />
@@ -46,7 +46,7 @@ async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalS
 async function RecentSection({ transparency = false }: { transparency?: boolean }) {
   let listings;
   try {
-    listings = await getRecentRentals();
+    listings = await getRecentRentals(4);
   } catch (error) {
     if (!(error instanceof RentalDataError)) throw error;
     return null;
@@ -54,7 +54,7 @@ async function RecentSection({ transparency = false }: { transparency?: boolean 
   return transparency ? (
     listings[0] && <TransparencySection listing={listings[0]} />
   ) : (
-    <RecentListings listings={listings} />
+    <RecentListings listings={listings.slice(0, 4)} />
   );
 }
 async function AreasSection() {
@@ -65,7 +65,7 @@ async function AreasSection() {
     if (!(error instanceof RentalDataError)) throw error;
     return null;
   }
-  return <LocationsSection areas={areas} />;
+  return <LocationsSection areas={areas.slice(0, 6)} />;
 }
 
 export function HomePageView({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {

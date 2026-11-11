@@ -1,11 +1,12 @@
 import type { AuthPrincipal } from "../auth/auth.interface.js";
 import { SessionsService } from "../auth/sessions.service.js";
+import type { OnModuleDestroy } from "@nestjs/common";
 import {
   OnGatewayConnection,
   WebSocketGateway,
   WebSocketServer,
 } from "@nestjs/websockets";
-import type { Server, Socket } from "socket.io";
+import type { Namespace, Server, Socket } from "socket.io";
 
 type AuthenticatedSocket = Socket & { data: { principal?: AuthPrincipal } };
 
@@ -20,11 +21,17 @@ type AuthenticatedSocket = Socket & { data: { principal?: AuthPrincipal } };
   },
   transports: ["websocket"],
 })
-export class CommunicationsGateway implements OnGatewayConnection {
+export class CommunicationsGateway
+  implements OnGatewayConnection, OnModuleDestroy
+{
   @WebSocketServer()
-  private server!: Server;
+  private server!: Server | Namespace;
 
   constructor(private readonly sessions: SessionsService) {}
+
+  onModuleDestroy(): void {
+    this.server?.disconnectSockets?.(true);
+  }
 
   async handleConnection(client: AuthenticatedSocket): Promise<void> {
     const authToken = client.handshake.auth?.token;

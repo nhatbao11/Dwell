@@ -26,6 +26,7 @@ import {
 import {
   Body,
   Controller,
+  Patch,
   Post,
   Get,
   HttpCode,
@@ -44,6 +45,11 @@ import { Throttle } from "@nestjs/throttler";
 import { AuthService } from "./auth.service.js";
 import { RegisterDto } from "./dto/register.dto.js";
 import { RegisterResponseDto } from "./dto/register-response.dto.js";
+import {
+  ChangePasswordDto,
+  ChangePasswordResponseDto,
+  UpdateProfileDto,
+} from "./dto/account-settings.dto.js";
 
 @ApiTags("Auth")
 @Controller("auth")
@@ -159,6 +165,53 @@ export class AuthController {
   })
   me(@CurrentUser() principal: AuthPrincipal) {
     return principal.user;
+  }
+
+  @Patch("profile")
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: "Cập nhật họ tên và số điện thoại của tài khoản đang đăng nhập",
+  })
+  @ApiOkResponse({ type: RegisterResponseDto })
+  @ApiBadRequestResponse({
+    description: "Dữ liệu hồ sơ không hợp lệ",
+  })
+  @ApiUnauthorizedResponse({
+    description: "Access token hoặc phiên không hợp lệ",
+  })
+  updateProfile(
+    @CurrentUser() principal: AuthPrincipal,
+    @Body() input: UpdateProfileDto,
+  ) {
+    return this.auth.updateProfile(principal.user.id, input);
+  }
+
+  @Post("change-password")
+  @HttpCode(200)
+  @Header("Cache-Control", "no-store")
+  @Throttle({ default: { limit: 5, ttl: 60000 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary:
+      "Đổi mật khẩu tài khoản đang đăng nhập; thu hồi các phiên đăng nhập trên thiết bị khác",
+  })
+  @ApiOkResponse({ type: ChangePasswordResponseDto })
+  @ApiBadRequestResponse({
+    description:
+      "INVALID_CURRENT_PASSWORD, PASSWORD_UNCHANGED hoặc mật khẩu mới không hợp lệ",
+  })
+  @ApiUnauthorizedResponse({
+    description: "Access token hoặc phiên không hợp lệ",
+  })
+  changePassword(
+    @CurrentUser() principal: AuthPrincipal,
+    @Body() input: ChangePasswordDto,
+  ) {
+    return this.auth.changePassword(principal, input);
   }
 
   @Post("websocket-ticket")

@@ -8,7 +8,9 @@ import { readEnvironment } from "./config/environment.js";
 
 async function bootstrap(): Promise<void> {
   const environment = readEnvironment(process.env);
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, {
+    forceCloseConnections: true,
+  });
   configureApp(app, environment);
   await app.listen(environment.port, environment.host);
 }

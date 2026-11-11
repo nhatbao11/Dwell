@@ -491,3 +491,61 @@ test(
     });
   },
 );
+
+test(
+  "e2e: update profile and change password while keeping current session and revoking other sessions",
+  dbOptions,
+  async () => {
+    await withApp(async ({ account, login, request }) => {
+      const { email } = await account();
+      const firstDevice = await login(email);
+      const secondDevice = await login(email);
+
+      const updateRes = await request("auth/profile", {
+        method: "PATCH",
+        access: firstDevice.accessToken,
+        body: {
+          fullName: "  Nguyễn Quốc Bảo Mới  ",
+          phone: "0987654321",
+        },
+      });
+      assert.equal(updateRes.status, 200);
+      const updatedUser = (await updateRes.json()).data;
+      assert.equal(updatedUser.fullName, "Nguyễn Quốc Bảo Mới");
+      assert.equal(updatedUser.phone, "0987654321");
+
+      const wrongPwRes = await request("auth/change-password", {
+        method: "POST",
+        access: firstDevice.accessToken,
+        body: {
+          currentPassword: "Wrong current password 2026",
+          newPassword: "Updated learning password 2026",
+        },
+      });
+      assert.equal(wrongPwRes.status, 400);
+
+      const changePwRes = await request("auth/change-password", {
+        method: "POST",
+        access: firstDevice.accessToken,
+        body: {
+          currentPassword: password,
+          newPassword: "Updated learning password 2026",
+        },
+      });
+      assert.equal(changePwRes.status, 200);
+      assert.deepEqual(await changePwRes.json(), {
+        success: true,
+        data: { changed: true },
+      });
+
+      assert.equal(
+        (await request("auth/me", { access: firstDevice.accessToken })).status,
+        200,
+      );
+      assert.equal(
+        (await request("auth/me", { access: secondDevice.accessToken })).status,
+        401,
+      );
+    });
+  },
+);

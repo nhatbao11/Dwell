@@ -252,16 +252,20 @@ export class PublicListingsService {
     }
     if (q.ward) {
       const trimmed = q.ward.trim();
-      const core = trimmed.replace(/^(phường|xã|thị trấn)\s+/i, "").trim();
+      const core = trimmed
+        .replace(/^(phường|xã|thị trấn|quận|huyện|tp\.?)\s+/i, "")
+        .trim();
       const variants = [
         trimmed,
         core,
         `Phường ${core}`,
         `Xã ${core}`,
         `Thị trấn ${core}`,
+        `Quận ${core}`,
+        `TP. ${core}`,
       ];
       conditions.push(
-        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${"%" + core + "%"})`,
+        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${"%" + core + "%"} OR r.draft->>'district' IN (${Prisma.join(variants)}) OR r.draft->>'district' ILIKE ${"%" + core + "%"})`,
       );
     }
     if (q.district) {
@@ -339,7 +343,9 @@ export class PublicListingsService {
     }
     if (q.bedrooms) {
       conditions.push(
-        Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
+        q.bedrooms >= 3
+          ? Prisma.sql`(r.draft->>'bedrooms')::numeric >= ${q.bedrooms}`
+          : Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
       );
     }
     if (q.availableBy)
@@ -472,7 +478,7 @@ export class PublicListingsService {
       this.db.$queryRaw<
         { district: string; province: string; listingCount: number }[]
       >(
-        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC`,
+        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC LIMIT 10`,
       ),
     );
   }

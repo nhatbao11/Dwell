@@ -1,9 +1,15 @@
 import 'server-only';
 import { cache } from 'react';
+import { connection } from 'next/server';
 import fs from 'node:fs';
 import path from 'node:path';
-import { rentalApi as api, RentalDataError } from './rental-api.server';
+import { rentalApi as rawApi, RentalDataError } from './rental-api.server';
 export { RentalDataError } from './rental-api.server';
+
+async function api<T>(path: string) {
+  await connection();
+  return rawApi<T>(path);
+}
 
 import type { RentalListing, RentalListingDetail } from '@dwell/types';
 import type { RentalAreaSummary, RentalSearchQuery, RentalSearchResult } from '../types';

@@ -29,12 +29,7 @@ export const CATEGORY_HINTS = {
 export function feedbackIdentity(session: { id: string; name: string } | null) {
   return session
     ? {
-        id:
-          session.id === 'nguoi-thue@dwell.demo'
-            ? 'USR-000204'
-            : session.id === 'chu-nha@dwell.demo'
-              ? 'USR-000233'
-              : session.id,
+        id: session.id,
         name: session.name,
       }
     : null;

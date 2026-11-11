@@ -62,7 +62,7 @@ export function AdminCollaboratorsView({
       </div>
       <nav
         aria-label="Quản trị cộng tác viên"
-        className="flex gap-2 overflow-x-auto border-b border-border"
+        className="quick-areas flex gap-2 overflow-x-auto border-b border-border"
       >
         {sections.map(([key, label, href]) => (
           <Link
@@ -196,7 +196,7 @@ function AdminAssignments({ onAssign }: { onAssign: (id: string | boolean) => vo
   );
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         <StatCard
           label="Nhu cầu đủ điều kiện chưa phân công"
           value={eligible.length}

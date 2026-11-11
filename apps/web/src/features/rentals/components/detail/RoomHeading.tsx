@@ -11,15 +11,15 @@ import { ReportListingButton } from '@/features/rentals/components/detail/Report
 export function RoomHeading({ room }: { room: RentalListingDetail }) {
   return (
     <>
-      <nav aria-label="Đường dẫn" className="room-breadcrumb pt-4 sm:pt-5">
-        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-label text-muted">
+      <nav aria-label="Đường dẫn" className="room-breadcrumb pt-2.5 sm:pt-5">
+        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-muted sm:text-label">
           <li>
             <Link href="/" className="text-link">
               Trang chủ
             </Link>
           </li>
           <li aria-hidden="true">
-            <ChevronRight size={14} />
+            <ChevronRight size={13} />
           </li>
           <li>
             <Link
@@ -30,7 +30,7 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
             </Link>
           </li>
           <li aria-hidden="true">
-            <ChevronRight size={14} />
+            <ChevronRight size={13} />
           </li>
           <li>
             <Link href={listingSearchHref(searchableArea(room.property))} className="text-link">
@@ -45,38 +45,40 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
           </li>
         </ol>
       </nav>
-      <div className="mt-2 flex flex-col justify-between gap-4 lg:flex-row lg:gap-8">
+      <div className="mt-1.5 flex flex-col justify-between gap-2.5 sm:mt-2 sm:gap-4 lg:flex-row lg:gap-8">
         <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-1.5 rounded-md border border-dashed border-navy/25 px-2 py-1 text-caption text-muted">
-              <CircleDashed size={13} />
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-navy/25 px-2 py-0.5 text-[11px] text-muted sm:text-caption">
+              <CircleDashed size={12} />
               Thông tin do người đăng cung cấp
             </span>
             <time
               dateTime={room.updatedAt}
               aria-label={`Cập nhật ${formatDate(room.updatedAt)}`}
-              className="text-caption text-muted"
+              className="text-[11px] text-muted sm:text-caption"
             >
-              <span className="hidden sm:inline">Cập nhật </span>
+              <span>Cập nhật </span>
               {formatDate(room.updatedAt)}
             </time>
           </div>
-          <h1 className="mt-3 max-w-[720px] text-[26px] leading-snug font-semibold tracking-[-.012em] text-navy sm:text-[30px]">
+          <h1 className="mt-1.5 max-w-[720px] text-[17.5px] leading-[1.35] font-semibold tracking-[-.012em] text-wrap text-navy sm:mt-2.5 sm:text-[23px] lg:mt-3 lg:text-[28px] xl:text-[30px]">
             {room.title}
           </h1>
-          <p className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-body text-muted">
-            <MapPin size={16} className="mt-1 shrink-0" />
-            <span>{fullPublicLocationLabel(room.property)}</span>
+          <div className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-muted sm:mt-2 sm:text-[13.5px] lg:text-body xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-2.5">
+            <span className="inline-flex items-start gap-1.5">
+              <MapPin size={14} className="mt-0.5 shrink-0 text-navy sm:mt-1 sm:size-[15px]" />
+              <span>{fullPublicLocationLabel(room.property)}</span>
+            </span>
             <span className="hidden h-3.5 border-l border-border xl:block" aria-hidden="true" />
-            <span className="text-label">
+            <span className="hidden text-label sm:inline">
               Địa chỉ chính xác do chủ nhà cung cấp khi bạn liên hệ.
             </span>
-          </p>
+          </div>
         </div>
-        <div className="room-heading-actions items-center gap-2 self-start lg:pt-6">
+        <div className="room-heading-actions items-center gap-1.5 self-start sm:gap-2 lg:pt-6">
           <SaveListingButton id={room.id} title={room.title} listing={room} variant="outline" />
           <ShareListingButton id={room.id} title={room.title} />
-          <ReportListingButton roomId={room.id} title={room.title} />
+          <ReportListingButton roomId={room.id} title={room.title} variant="heading" />
         </div>
       </div>
     </>

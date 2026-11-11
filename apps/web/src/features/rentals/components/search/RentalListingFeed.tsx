@@ -81,7 +81,7 @@ export function RentalListingFeed({
   return (
     <>
       {/* Top Status & Sort Bar */}
-      <div className="mb-3 flex flex-col justify-between gap-2 border-b border-border pb-2.5 sm:flex-row sm:items-center">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
         <p role="status" className="text-label text-muted">
           {total ? (
             <>
@@ -96,7 +96,7 @@ export function RentalListingFeed({
       </div>
 
       {/* Grid of Room Cards */}
-      <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
         {listings.map((listing, index) => (
           <RoomCard key={listing.id} listing={listing} priority={index < 2} showAvailability />
         ))}
@@ -109,7 +109,7 @@ export function RentalListingFeed({
             type="button"
             onClick={handleLoadMore}
             disabled={isLoading}
-            className="button-outline group flex min-h-12 items-center gap-2.5 rounded-xl border border-navy/20 bg-white px-8 py-3 text-sm font-semibold text-navy shadow-xs transition hover:border-navy hover:bg-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+            className="button-outline group flex min-h-12 w-full items-center justify-center gap-2.5 rounded-xl border border-navy/20 bg-white px-6 py-3 text-sm font-semibold text-navy shadow-xs transition hover:border-navy hover:bg-surface active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto sm:px-8"
           >
             {isLoading ? (
               <>
@@ -137,9 +137,11 @@ export function RentalListingFeed({
             <button
               type="button"
               onClick={handleLoadMore}
-              className="inline-flex items-center gap-1 font-semibold underline hover:no-underline"
+              aria-label="Tải lại"
+              title="Tải lại"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-red-200 bg-white text-red-600 transition-colors hover:bg-red-50"
             >
-              <RotateCcw size={14} /> Thử lại
+              <RotateCcw size={14} />
             </button>
           </div>
         )}

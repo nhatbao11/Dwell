@@ -18,7 +18,7 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
         <p className={styles.hint}>
           Mỗi tin chỉ thuộc một loại hình. Bạn có thể sửa lại ở bước xem lại.
         </p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-2 gap-2.5 sm:gap-3">
           {[
             {
               name: 'Phòng trọ',
@@ -68,7 +68,7 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
         <p className={styles.hint}>
           Vui lòng xác định tư cách của bạn đối với bất động sản đang đăng cho thuê.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <div className="mt-2.5 grid grid-cols-2 gap-2.5 sm:mt-4 sm:gap-3">
           {[
             {
               name: 'Chủ nhà',

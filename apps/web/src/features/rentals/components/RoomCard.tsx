@@ -60,10 +60,18 @@ export function RoomCard({
 
   return (
     <article
-      className={`@container group flex h-full min-w-0 flex-col overflow-hidden rounded-xl border border-border bg-white ${searchCard ? 'transition-colors hover:border-[#c6cdd9]' : 'transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5'}`}
+      className={`@container group flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-white ${
+        searchCard
+          ? 'flex-row transition-colors hover:border-[#c6cdd9] sm:flex-col'
+          : 'flex-col transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5'
+      }`}
     >
       <div
-        className={`relative shrink-0 overflow-hidden bg-surface ${searchCard ? 'aspect-[4/3]' : 'aspect-[16/10] max-h-60 sm:aspect-[4/3]'}`}
+        className={`relative shrink-0 overflow-hidden bg-surface ${
+          searchCard
+            ? 'w-[112px] self-stretch sm:w-full sm:self-auto sm:aspect-[4/3]'
+            : 'aspect-[16/10] max-h-52 sm:aspect-[4/3]'
+        }`}
       >
         <Link
           href={roomDetailsHref(listing.id)}
@@ -75,25 +83,37 @@ export function RoomCard({
             alt={listing.image.alt}
             fill
             priority={priority}
-            sizes="(max-width: 639px) calc(100vw - 32px), (max-width: 767px) 50vw, (max-width: 1023px) 33vw, (max-width: 1279px) 50vw, 33vw"
+            sizes={
+              searchCard
+                ? '(max-width: 639px) 120px, (max-width: 1023px) 50vw, 33vw'
+                : '(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 50vw, 33vw'
+            }
             className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
           />
         </Link>
         <SaveListingButton id={listing.id} title={listing.title} listing={listing} />
       </div>
-      <div className={`flex flex-1 flex-col ${searchCard ? 'p-4' : 'p-4 sm:p-[18px]'}`}>
+      <div className={`flex min-w-0 flex-1 flex-col ${searchCard ? 'p-2.5 sm:p-4' : 'p-3 sm:p-4'}`}>
         <p
-          className={`flex items-baseline gap-1 whitespace-nowrap font-semibold tabular-nums text-navy ${searchCard ? 'text-[19px] leading-none' : 'text-[clamp(0.875rem,5.5cqw,1.25rem)] leading-tight'}`}
+          className={`flex items-baseline gap-1 whitespace-nowrap font-semibold tabular-nums text-navy ${
+            searchCard
+              ? 'text-[16px] leading-none sm:text-[18.5px]'
+              : 'text-[15.5px] leading-tight sm:text-[17.5px]'
+          }`}
         >
           {formatMoney(listing.basePriceMonthly)}
           <span
-            className={`${searchCard ? 'text-[12.5px]' : 'text-[0.6875rem]'} font-normal text-muted`}
+            className={`${searchCard ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
           >
             /tháng
           </span>
         </p>
         <h3
-          className={`min-w-0 font-medium ${searchCard ? 'mt-2 min-h-11 text-[15px] leading-[22px]' : 'mt-1.5 text-sm leading-5'}`}
+          className={`min-w-0 font-medium ${
+            searchCard
+              ? 'mt-1 line-clamp-2 text-[13.5px] leading-[19px] sm:mt-2 sm:min-h-11 sm:text-[15px] sm:leading-[22px]'
+              : 'mt-1.5 text-[13.5px] leading-5 sm:text-sm'
+          }`}
           style={{ textWrap: 'wrap' }}
           title={listing.title}
         >
@@ -103,29 +123,37 @@ export function RoomCard({
           />
         </h3>
         <p
-          className={`mt-1.5 flex items-center text-muted ${searchCard ? 'gap-1.5 text-[13px]' : 'gap-1 text-xs leading-5'}`}
+          className={`mt-1 flex items-center text-muted ${searchCard ? 'gap-1 text-[12px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
         >
-          <MapPin size={searchCard ? 14 : 12} className="shrink-0" />
+          <MapPin size={12} className="shrink-0" />
           <span className="truncate" title={publicAreaLabel(listing.property)}>
             {publicAreaLabel(listing.property)}
           </span>
         </p>
         <div
-          className={`flex flex-wrap items-center gap-y-1 text-ink/85 ${searchCard ? 'mt-2.5 gap-x-2.5 text-[13px]' : 'mt-2 gap-x-2 text-[0.75rem] leading-5'}`}
+          className={`flex flex-wrap items-center gap-y-0.5 text-ink/85 ${
+            searchCard
+              ? 'mt-1 gap-x-2 text-[12px] sm:mt-2.5 sm:gap-x-2.5 sm:text-[13px]'
+              : 'mt-1.5 gap-x-2 text-xs leading-5'
+          }`}
         >
           <span>{listing.areaSqm} m²</span>
           <span aria-hidden="true" className="h-3 border-l border-border" />
           <span className="min-w-0 truncate" title={listing.typeLabel}>
             {listing.typeLabel}
           </span>
-          <span aria-hidden="true" className="h-3 border-l border-border" />
-          <span className="inline-flex shrink-0 items-center gap-1">
+          <span aria-hidden="true" className="hidden h-3 border-l border-border sm:inline" />
+          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
             {!searchCard && <Users size={12} className="text-muted" />}
             Tối đa {listing.maxTenants} người
           </span>
         </div>
         <div
-          className={`flex min-h-5 items-center text-muted ${searchCard ? 'mt-2.5 gap-3.5 text-[13px]' : 'mt-2 gap-3 text-[0.75rem] leading-5'}`}
+          className={`flex min-h-5 items-center overflow-hidden text-muted ${
+            searchCard
+              ? 'mt-1.5 hidden gap-2.5 text-[12.5px] sm:mt-2.5 sm:flex sm:gap-3 sm:text-[13px]'
+              : 'mt-1.5 gap-2 text-xs leading-5'
+          }`}
         >
           {visibleAmenities.map((amenity) => (
             <span
@@ -149,7 +177,7 @@ export function RoomCard({
         </div>
         {showAvailability && (
           <p
-            className={`flex items-center text-muted ${searchCard ? 'mt-2 gap-1.5 text-[12.5px]' : 'mt-1.5 gap-1 text-xs leading-5'}`}
+            className={`hidden items-center text-muted sm:flex ${searchCard ? 'mt-2 gap-1.5 text-[12.5px]' : 'mt-1.5 gap-1 text-xs leading-5'}`}
           >
             <CalendarDays size={searchCard ? 13 : 12} className="shrink-0" />
             {listing.availableFrom
@@ -157,23 +185,23 @@ export function RoomCard({
               : 'Chưa có ngày vào ở'}
           </p>
         )}
-        <div className="mt-auto pt-3">
+        <div className="mt-auto pt-2 sm:pt-3">
           <div
-            className={`flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 border-t border-border ${searchCard ? 'pt-2.5' : 'pt-2'}`}
+            className={`flex items-baseline justify-between gap-1.5 whitespace-nowrap border-t border-border ${searchCard ? 'pt-1.5 sm:pt-2.5' : 'pt-2'}`}
           >
             <span
-              className={`${searchCard ? 'text-[12.5px]' : 'text-[0.6875rem] leading-5'} text-muted`}
+              className={`${searchCard ? 'text-[11px] sm:text-[12.5px]' : 'text-[11px] leading-5'} text-muted`}
             >
               Chi phí cố định đã biết
             </span>
             <span
-              className={`${searchCard ? 'text-[13.5px]' : 'text-xs'} font-semibold tabular-nums text-navy`}
+              className={`${searchCard ? 'text-[12px] sm:text-[13.5px]' : 'text-xs'} shrink-0 font-semibold tabular-nums text-navy`}
             >
               {formatMoney(fixedMonthlyCost(listing))}
             </span>
           </div>
           <p
-            className={`${searchCard ? 'mt-1 text-xs' : 'mt-0.5 text-[0.6875rem] leading-5'} truncate text-muted`}
+            className={`${searchCard ? 'mt-0.5 hidden text-xs sm:block' : 'mt-0.5 text-[11px] leading-5'} truncate text-muted`}
             title={`${listing.costNote}${showAvailability ? `. Cập nhật ${formatDate(listing.updatedAt)}` : ''}`}
           >
             {listing.costNote}

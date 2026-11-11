@@ -27,7 +27,7 @@ export async function GET(request: NextRequest) {
     if (allowed.has(key)) params.append(key, value);
   }
   if (!params.has('limit')) {
-    params.set('limit', '6');
+    params.set('limit', '9');
   }
   try {
     const response = await fetch(`${base.replace(/\/$/, '')}/rentals?${params.toString()}`, {

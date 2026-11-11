@@ -12,14 +12,16 @@ export function SaveListingButton({
 }: {
   id: string;
   title: string;
-  variant?: 'icon' | 'outline';
+  variant?: 'icon' | 'outline' | 'bar';
   listing?: RentalListing;
 }) {
   const { saved, toggleSaved } = useSavedRoom(id, listing);
   const style =
     variant === 'icon'
-      ? 'absolute top-3 right-3 flex size-11 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-sm transition-transform hover:scale-105'
-      : 'button-outline w-full';
+      ? 'absolute top-2 right-2 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-sm transition-transform hover:scale-105 sm:top-3 sm:right-3 sm:size-10'
+      : variant === 'bar'
+        ? 'flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-white transition-colors hover:bg-surface active:scale-95'
+        : 'button-outline w-full';
   return (
     <button
       type="button"
@@ -28,7 +30,11 @@ export function SaveListingButton({
       className={`${style} text-navy`}
       onClick={toggleSaved}
     >
-      <Heart size={18} fill={saved ? 'currentColor' : 'none'} />
+      <Heart
+        size={variant === 'bar' ? 18 : 15}
+        className="sm:size-[18px]"
+        fill={saved ? 'currentColor' : 'none'}
+      />
       {variant === 'outline' && <span>{saved ? 'Đã lưu' : 'Lưu tin'}</span>}
     </button>
   );

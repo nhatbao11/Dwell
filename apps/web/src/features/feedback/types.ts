@@ -52,5 +52,6 @@ export interface FeedbackSubmission {
   description: string;
   expected: string;
   consent: boolean;
+  role?: 'tenant' | 'landlord';
   refs: FeedbackReference[];
 }

@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { Panel, DetailRows, WorkspaceDialog, WorkspaceField } from '@/components/ui/WorkspaceUI';
+import { useToast } from '@/components/providers/ToastProvider';
 import { useFeedback } from './FeedbackProvider';
 import { CATEGORY_HINTS, FEEDBACK_CATEGORIES, feedbackDate } from '../config';
 import { FeedbackStatus } from './FeedbackStatus';
@@ -35,31 +36,37 @@ export function FeedbackForm({ basePath }: { basePath: string }) {
 }
 function FeedbackFormContent({ basePath }: { basePath: string }) {
   const params = useSearchParams();
+  const { notify } = useToast();
+  const isLandlord = basePath.startsWith('/landlord');
   const { catalog } = useSavedRentals();
-  const contextRoom = catalog.find((r) => r.id === params.get('room'))?.listing;
+  const roomParam = params.get('room') ?? '';
+  const roomTitleParam = params.get('roomTitle') ?? '';
+  const contextRoom = catalog.find((r) => r.id === roomParam)?.listing;
   const { create, records, references: storedReferences } = useFeedback();
-  const references = contextRoom
-    ? [
-        ...storedReferences,
-        {
-          type: 'LISTING',
-          id: contextRoom.id,
-          name: contextRoom.title,
-          extra: 'Tin đang xem',
-          href: `/rooms/${contextRoom.id}`,
-        },
-      ]
-    : storedReferences;
+  const references =
+    roomParam && !storedReferences.some((r) => r.id === roomParam)
+      ? [
+          {
+            type: 'LISTING',
+            id: roomParam,
+            name: contextRoom?.title || roomTitleParam || 'Tin đăng báo cáo',
+            extra: 'Tin đang xem',
+            href: `/rooms/${roomParam}`,
+          },
+          ...storedReferences,
+        ]
+      : storedReferences;
   const initialCategory = params.get('category') ?? '';
   const [category, setCategory] = useState(
       Object.hasOwn(FEEDBACK_CATEGORIES, initialCategory) ? initialCategory : '',
     ),
-    [reference, setReference] = useState(contextRoom?.id ?? ''),
+    [reference, setReference] = useState(roomParam || contextRoom?.id || ''),
     [subject, setSubject] = useState((params.get('subject') ?? '').slice(0, 150)),
     [description, setDescription] = useState(''),
     [expected, setExpected] = useState(''),
     [external, setExternal] = useState(''),
     [consent, setConsent] = useState(false),
+    [submitting, setSubmitting] = useState(false),
     [errors, setErrors] = useState<Record<string, string>>({}),
     [created, setCreated] = useState(''),
     [resetOpen, setResetOpen] = useState(false);
@@ -94,13 +101,15 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
           <Panel>
             <div className="space-y-5 p-5">
               <CheckCircle2 size={40} className="text-success" />
-              <h2 className="text-xl font-semibold">Đã lưu phản hồi trong bản mẫu</h2>
+              <h2 className="text-xl font-semibold">Đã gửi phản hồi thành công</h2>
               <p className="text-sm text-muted">
-                Bạn có thể theo dõi tiến độ trong mục Phản hồi của tôi.
+                DWELL đã tiếp nhận phản hồi của bạn. Bạn có thể theo dõi tiến độ xử lý và trao đổi
+                thêm trong mục Phản hồi của tôi.
               </p>
               <DetailRows
                 rows={[
                   ['Feedback ID', selected.id],
+                  ['Vai trò gửi', selected.role === 'landlord' ? 'Bên cho thuê' : 'Bên đi thuê'],
                   [
                     'Nhóm phản hồi',
                     FEEDBACK_CATEGORIES[selected.category as keyof typeof FEEDBACK_CATEGORIES],
@@ -110,9 +119,6 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                   ['Trạng thái', <FeedbackStatus key="status" value={selected.status} />],
                 ]}
               />
-              <Alert>
-                DWELL chưa nhận được dữ liệu. Phản hồi chỉ được lưu trong phiên xem mẫu này.
-              </Alert>
               <div className="flex flex-wrap gap-2">
                 <button className="ws-button" onClick={reset}>
                   Gửi phản hồi khác
@@ -127,16 +133,21 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
           <Panel
             title="Bạn muốn phản hồi về vấn đề gì?"
             description="Chia sẻ thông tin để DWELL có thể kiểm tra và hỗ trợ bạn."
-            action={<span className="text-xs text-muted">Chưa cấp mã</span>}
+            action={
+              <span className="text-xs text-muted">
+                {isLandlord ? 'Khu vực chủ nhà' : 'Khu vực người thuê'}
+              </span>
+            }
           >
             <form
               ref={form}
               className="space-y-6 p-5"
               noValidate
-              onSubmit={(e) => {
+              onSubmit={async (e) => {
                 e.preventDefault();
                 if (sending.current) return;
                 sending.current = true;
+                setSubmitting(true);
                 const refs = references.filter((r) => r.id === reference);
                 if (category === 'transaction' && external.trim())
                   refs.push({
@@ -145,11 +156,25 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                     name: external.trim(),
                     extra: 'Ngoài hệ thống thanh toán của DWELL',
                   });
-                const result = create({ category, subject, description, expected, consent, refs });
+                const result = await create({
+                  category,
+                  subject,
+                  description,
+                  expected,
+                  consent,
+                  role: isLandlord ? 'landlord' : 'tenant',
+                  refs,
+                });
                 sending.current = false;
+                setSubmitting(false);
                 setErrors(result.errors);
                 if (result.id) {
                   setCreated(result.id);
+                  notify({
+                    id: `feedback-${result.id}`,
+                    tone: 'success',
+                    message: 'Đã gửi phản hồi tới hệ thống DWELL.',
+                  });
                   window.scrollTo({ top: 0, behavior: 'instant' });
                 } else
                   requestAnimationFrame(() =>
@@ -274,13 +299,10 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                   <FileText size={16} />
                   Hình ảnh hoặc tài liệu minh chứng
                 </h3>
-                <p className="my-3 text-xs leading-6 text-muted">
-                  Tính năng đính kèm chưa hỗ trợ trong bản mẫu. Bạn có thể mô tả nội dung minh chứng
-                  trong ô mô tả chi tiết.
+                <p className="mt-2 text-xs leading-6 text-muted">
+                  Bạn có thể mô tả rõ nội dung minh chứng hoặc đường dẫn hình ảnh liên quan trong ô
+                  mô tả chi tiết để đội ngũ kiểm duyệt đối chiếu nhanh hơn.
                 </p>
-                <button type="button" className="ws-button" disabled>
-                  Chọn tệp
-                </button>
               </div>
               <WorkspaceField
                 label="Bạn mong muốn DWELL hỗ trợ như thế nào?"
@@ -314,11 +336,21 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                 )}
               </div>
               {errors.session && <Alert tone="error">{errors.session}</Alert>}
-              <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
-                <button type="button" className="ws-button" onClick={() => setResetOpen(true)}>
+              <div className="flex flex-col-reverse gap-2 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
+                <button
+                  type="button"
+                  className="ws-button justify-center"
+                  disabled={submitting}
+                  onClick={() => setResetOpen(true)}
+                >
                   Xóa nội dung
                 </button>
-                <button className="ws-button ws-button-primary">Gửi phản hồi</button>
+                <button
+                  className="ws-button ws-button-primary justify-center"
+                  disabled={submitting}
+                >
+                  {submitting ? 'Đang gửi phản hồi…' : 'Gửi phản hồi'}
+                </button>
               </div>
             </form>
           </Panel>
@@ -327,12 +359,23 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
       <aside className="space-y-4">
         <Panel title="Thông tin nên có">
           <ul className="space-y-4 p-4 text-sm">
-            {[
-              ['Mã tin đăng hoặc lịch hẹn', 'Có trong Đã lưu và Lịch xem phòng.'],
-              ['Thời điểm xảy ra', 'Ngày, giờ xem phòng hoặc trao đổi.'],
-              ['Thông tin không khớp', 'Giá, diện tích, tiện ích hoặc ảnh so với thực tế.'],
-              ['Minh chứng', 'Mô tả rõ ảnh chụp hoặc tài liệu liên quan.'],
-            ].map(([title, body]) => (
+            {(isLandlord
+              ? [
+                  ['Mã tin đăng hoặc hội thoại', 'Có trong mục Tin đăng và Tin nhắn liên hệ.'],
+                  ['Thời điểm xảy ra', 'Ngày, giờ gửi duyệt tin, hẹn xem phòng hoặc trao đổi.'],
+                  [
+                    'Chi tiết vấn đề',
+                    'Nội dung kiểm duyệt, trạng thái tin hoặc hành vi người thuê.',
+                  ],
+                  ['Mong muốn xử lý', 'Yêu cầu hỗ trợ kiểm tra lại tin đăng hoặc lịch hẹn.'],
+                ]
+              : [
+                  ['Mã tin đăng hoặc lịch hẹn', 'Có trong Đã lưu và Lịch xem phòng.'],
+                  ['Thời điểm xảy ra', 'Ngày, giờ xem phòng hoặc trao đổi.'],
+                  ['Thông tin không khớp', 'Giá, diện tích, tiện ích hoặc ảnh so với thực tế.'],
+                  ['Minh chứng', 'Mô tả rõ ảnh chụp hoặc tài liệu liên quan.'],
+                ]
+            ).map(([title, body]) => (
               <li key={title}>
                 <strong className="font-medium">{title}</strong>
                 <p className="mt-1 text-xs leading-5 text-muted">{body}</p>

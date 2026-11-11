@@ -236,6 +236,14 @@ export function PropertyStep({
         </Row>
       </Section>
       <Section title="Cấu trúc căn nhà" note={`Theo loại hình: ${d.type || 'chưa chọn'}`}>
+        {(d.type === 'Căn hộ' || d.type === 'Căn hộ dịch vụ') && (
+          <Segments
+            label="Số phòng ngủ *"
+            value={d.bedrooms ?? ''}
+            options={['1', '2', '3', '4', '5']}
+            onChange={(v) => u('bedrooms', v)}
+          />
+        )}
         {(d.type === 'Studio' || d.type === 'Phòng trọ') && (
           <>
             <Segments

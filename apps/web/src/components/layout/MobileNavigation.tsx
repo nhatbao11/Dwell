@@ -1,9 +1,10 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
-import { ArrowUpRight, Menu } from '@/components/ui/icons';
+import { ArrowUpRight, Menu, X } from '@/components/ui/icons';
+import type { LucideIcon } from '@/components/ui/icons';
 import Link from 'next/link';
 
 interface NavigationItem {
@@ -17,89 +18,125 @@ export function MobileNavigation({
 }: {
   items: NavigationItem[];
   authenticated?: boolean;
-  action: NavigationItem & { role: UserRole };
+  action: NavigationItem & { role: UserRole; icon: LucideIcon };
 }) {
-  const ref = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const ActionIcon = action.icon;
+
+  useEffect(() => {
+    if (!open) return;
+    function dismiss(event: PointerEvent) {
+      if (event.target instanceof Node && !ref.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('pointerdown', dismiss);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   return (
-    <details
-      ref={ref}
-      className="mobile-navigation xl:hidden"
-      onKeyDown={(event) => {
-        if (event.key === 'Escape' && ref.current) {
-          ref.current.open = false;
-          ref.current.querySelector('summary')?.focus();
-        }
-      }}
-    >
-      <summary aria-label="Menu điều hướng" className="icon-button text-white">
-        <Menu size={23} />
-      </summary>
+    <div ref={ref} className="hidden sm:block xl:hidden">
+      <button
+        type="button"
+        aria-label="Menu điều hướng"
+        aria-expanded={open}
+        onClick={() => setOpen((prev) => !prev)}
+        className="icon-button text-white"
+      >
+        {open ? <X size={21} /> : <Menu size={21} />}
+      </button>
+      <div
+        aria-hidden="true"
+        onClick={() => setOpen(false)}
+        className={`fixed inset-0 z-[65] bg-navy/45 backdrop-blur-[1px] transition-[opacity,visibility] duration-260 ease-out ${
+          open
+            ? 'visible pointer-events-auto opacity-100'
+            : 'invisible pointer-events-none opacity-0'
+        }`}
+      />
       <nav
         aria-label="Điều hướng di động"
-        className="absolute inset-x-0 top-[68px] border-t border-white/15 bg-navy px-6 py-5 shadow-xl"
+        aria-hidden={!open}
+        className={`fixed inset-x-0 bottom-0 z-[70] max-h-[82dvh] overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-white px-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-navy shadow-[0_-12px_36px_rgba(14,33,64,0.22)] transition-[transform,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:px-6 ${
+          open
+            ? 'visible pointer-events-auto translate-y-0'
+            : 'invisible pointer-events-none translate-y-full'
+        }`}
       >
+        <div aria-hidden="true" className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D4DAE3]" />
+        <div className="mb-1 flex items-center justify-between border-b border-border pb-2">
+          <span className="text-sm font-semibold text-navy">Danh mục điều hướng</span>
+          <button
+            type="button"
+            aria-label="Đóng menu điều hướng"
+            onClick={() => setOpen(false)}
+            className="flex size-8 items-center justify-center rounded-lg text-muted hover:bg-surface hover:text-navy"
+          >
+            <X size={18} />
+          </button>
+        </div>
         {items.map((item) =>
           item.href === '/account/search' ? (
             <RoleLink
               key={item.href}
               role={UserRole.TENANT}
               href={item.href}
-              onNavigate={() => {
-                if (ref.current) ref.current.open = false;
-              }}
-              className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
+              onNavigate={() => setOpen(false)}
+              className="flex min-h-11 items-center justify-between gap-3 border-b border-border/70 text-sm font-medium text-navy hover:text-info"
             >
-              {item.label}
-              <ArrowUpRight size={16} />
+              <span>{item.label}</span>
+              <ArrowUpRight size={15} className="shrink-0 text-muted" />
             </RoleLink>
           ) : (
             <Link
               key={item.href}
               href={item.href}
-              onClick={() => {
-                if (ref.current) ref.current.open = false;
-              }}
-              className="flex min-h-12 items-center justify-between border-b border-white/10 text-body"
+              onClick={() => setOpen(false)}
+              className="flex min-h-11 items-center justify-between gap-3 border-b border-border/70 text-sm font-medium text-navy hover:text-info"
             >
-              {item.label}
-              <ArrowUpRight size={16} />
+              <span>{item.label}</span>
+              <ArrowUpRight size={15} className="shrink-0 text-muted" />
             </Link>
           ),
         )}
         <RoleLink
           role={action.role}
           href={action.href}
-          onNavigate={() => {
-            if (ref.current) ref.current.open = false;
-          }}
-          className="mt-4 flex min-h-11 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-3 text-sm font-semibold text-navy sm:hidden"
+          onNavigate={() => setOpen(false)}
+          className="mt-3.5 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-[13.5px] font-semibold text-navy sm:hidden"
         >
+          <ActionIcon size={16} />
           {action.label}
-          <ArrowUpRight size={16} />
         </RoleLink>
         {!authenticated && (
-          <div className="flex gap-6 pt-5 md:hidden">
+          <div className="grid grid-cols-2 gap-2.5 pt-3 md:hidden">
             <Link
               href="/login"
-              className="text-link text-body"
-              onClick={() => {
-                if (ref.current) ref.current.open = false;
-              }}
+              className="flex min-h-10 items-center justify-center rounded-lg border border-border px-3 text-[13px] font-medium text-navy transition-colors hover:bg-surface"
+              onClick={() => setOpen(false)}
             >
               Đăng nhập
             </Link>
             <Link
               href="/register"
-              className="text-link text-body text-gold"
-              onClick={() => {
-                if (ref.current) ref.current.open = false;
-              }}
+              className="flex min-h-10 items-center justify-center rounded-lg bg-navy px-3 text-[13px] font-semibold text-white transition-colors hover:bg-navy/90"
+              onClick={() => setOpen(false)}
             >
               Đăng ký
             </Link>
           </div>
         )}
       </nav>
-    </details>
+    </div>
   );
 }

@@ -121,8 +121,8 @@ export function Panel({
   return (
     <section id={id} className="admin-panel scroll-mt-6">
       {title && (
-        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-5 py-4">
-          <div>
+        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-border px-4 py-3.5 sm:px-5 sm:py-4">
+          <div className="min-w-0">
             <h2 className="text-base font-semibold text-navy">{title}</h2>
             {description && <p className="mt-1 text-sm text-muted">{description}</p>}
           </div>
@@ -131,7 +131,7 @@ export function Panel({
       )}
       {children}
       {footer && (
-        <div className="border-t border-border bg-slate-50/60 px-5 py-3 text-xs text-muted">
+        <div className="border-t border-border bg-slate-50/60 px-4 py-3 text-xs text-muted sm:px-5">
           {footer}
         </div>
       )}
@@ -144,6 +144,14 @@ export interface AdminColumn<T> {
   render: (row: T) => ReactNode;
   className?: string;
 }
+const FULL_WIDTH_MOBILE_KEYS = new Set([
+  'subject',
+  'detail',
+  'benefits',
+  'issue',
+  'listing',
+  'package',
+]);
 export function DataTable<T>({
   rows,
   columns,
@@ -166,13 +174,40 @@ export function DataTable<T>({
         />
       </div>
     );
+  const primaryCol = columns[0];
+  const actionCol = columns.find((c) => c.key === 'action' || c.key === 'actions');
+  const detailCols = columns.slice(1).filter((c) => c !== actionCol);
   return (
     <div>
-      <p className="border-b border-border/60 px-4 py-2 text-xs text-muted md:hidden">
-        Vuốt ngang bảng để xem đầy đủ thông tin →
-      </p>
+      {/* Mobile stacked cards (<768px) */}
+      <div className="divide-y divide-border md:hidden">
+        {rows.map((row) => (
+          <article key={rowKey(row)} className="space-y-3 p-4">
+            <div className="min-w-0 text-sm">{primaryCol.render(row)}</div>
+            {detailCols.length > 0 && (
+              <dl className="grid grid-cols-2 gap-x-3 gap-y-2.5 text-xs sm:grid-cols-3">
+                {detailCols.map((c) => (
+                  <div
+                    key={c.key}
+                    className={`min-w-0 ${FULL_WIDTH_MOBILE_KEYS.has(c.key) ? 'col-span-2 sm:col-span-1' : ''}`}
+                  >
+                    <dt className="text-[11px] font-medium text-muted">{c.label}</dt>
+                    <dd className="mt-0.5 break-words text-[13px] text-navy">{c.render(row)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+            {actionCol && (
+              <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border/60 pt-2.5 text-sm">
+                {actionCol.render(row)}
+              </div>
+            )}
+          </article>
+        ))}
+      </div>
+      {/* Tablet & Desktop full data table (>=768px) */}
       <div
-        className="overflow-x-auto"
+        className="hidden overflow-x-auto md:block"
         tabIndex={0}
         role="region"
         aria-label="Bảng dữ liệu có thể cuộn ngang"
@@ -306,25 +341,28 @@ export function AdminDialog({
   const id = useId();
   return (
     <DialogSurface open={open} onClose={onClose} labelledBy={id} wide={wide}>
-      <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <h2 id={id} className="text-lg font-semibold text-navy">
+      <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-border bg-white px-4 py-3.5 sm:px-5 sm:py-4">
+        <h2 id={id} className="min-w-0 truncate text-base font-semibold text-navy sm:text-lg">
           {title}
         </h2>
-        <button type="button" onClick={onClose} className="icon-button" aria-label="Đóng">
+        <button type="button" onClick={onClose} className="icon-button shrink-0" aria-label="Đóng">
           <X size={20} />
         </button>
       </div>
-      <div className="p-5">{children}</div>
+      <div className="p-4 sm:p-5">{children}</div>
     </DialogSurface>
   );
 }
 export function DetailRows({ rows }: { rows: [string, ReactNode][] }) {
   return (
-    <dl className="divide-y divide-border/70 px-5">
+    <dl className="divide-y divide-border/70 px-4 sm:px-5">
       {rows.map(([label, value]) => (
-        <div key={label} className="flex flex-wrap justify-between gap-x-5 gap-y-1 py-3 text-sm">
-          <dt className="text-muted">{label}</dt>
-          <dd className="max-w-full break-words text-right font-medium text-navy">{value}</dd>
+        <div
+          key={label}
+          className="flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-baseline sm:justify-between sm:gap-x-5"
+        >
+          <dt className="shrink-0 text-xs text-muted sm:text-sm">{label}</dt>
+          <dd className="max-w-full break-words font-medium text-navy sm:text-right">{value}</dd>
         </div>
       ))}
     </dl>

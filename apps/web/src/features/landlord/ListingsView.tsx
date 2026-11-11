@@ -1,8 +1,7 @@
 'use client';
 
-import { Alert } from '@/components/ui/Alert';
-import { useState } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import Image from 'next/image';
 import {
@@ -15,44 +14,98 @@ import {
   Trash2,
   X,
   CircleAlert,
+  MapPin,
+  MessageSquare,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
 } from '@/components/ui/icons';
+import { Alert } from '@/components/ui/Alert';
 import { DialogSurface } from '@/components/ui/DialogSurface';
+import { useToast } from '@/components/providers/ToastProvider';
 import { formatMoney, formatDate } from '@/lib/format';
 import { publicAreaLabel } from '@/lib/location-label';
 import { useLandlord } from './components/LandlordProvider';
-import { STATE_LABELS, StateBadge, PageHeading } from './components/DashboardUI';
+import { StateBadge, PageHeading } from './components/DashboardUI';
 import { LocalDraftsPanel } from './components/LocalDraftsPanel';
-import { RecentContacts } from './components/RecentContacts';
 import { ownerRequest } from './data/listings.client';
 import { managedListing } from './data/listing-mapping';
 import type { OwnerListing } from '@dwell/types';
-import type { ListingState, ManagedListing } from './types';
+import type { ManagedListing } from './types';
+
+const PAGE_SIZE = 6;
+
+const FILTER_TABS: { value: string; label: string }[] = [
+  { value: 'all', label: 'Tất cả' },
+  { value: 'published', label: 'Đang hiển thị' },
+  { value: 'pending', label: 'Chờ duyệt' },
+  { value: 'approved', label: 'Đã duyệt' },
+  { value: 'draft', label: 'Bản nháp' },
+  { value: 'hidden', label: 'Đã ẩn' },
+  { value: 'expired', label: 'Hết hạn' },
+];
+
+function buildPageNumbers(current: number, total: number): (number | 'ellipsis')[] {
+  if (total <= 7) return Array.from({ length: total }, (_, idx) => idx + 1);
+  const pages: (number | 'ellipsis')[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) pages.push('ellipsis');
+  for (let p = start; p <= end; p++) pages.push(p);
+  if (end < total - 1) pages.push('ellipsis');
+  pages.push(total);
+  return pages;
+}
+
 export function ListingsView() {
   const { listings, setListings, threads, loading, error, listingMeta, refreshListings } =
     useLandlord();
+  const router = useRouter();
   const params = useSearchParams();
+  const { notify } = useToast();
+
   const requested = params.get('status');
-  const status = requested && requested in STATE_LABELS ? requested : 'all';
+  const status = FILTER_TABS.some((tab) => tab.value === requested) ? requested! : 'all';
+
   const [menu, setMenu] = useState<string | null>(null);
+  const [sheetListing, setSheetListing] = useState<ManagedListing | null>(null);
   const [deleting, setDeleting] = useState<ManagedListing | null>(null);
-  const [feedback, setFeedback] = useState('');
-  function filter(value: string) {
-    window.history.replaceState(
-      null,
-      '',
-      `/landlord/listings${value === 'all' ? '' : `?status=${value}`}`,
-    );
-    setMenu(null);
-  }
-  function changePage(page: number) {
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [feedbackError, setFeedbackError] = useState('');
+  const listTopRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!menu) return;
+    function onPointerDown(event: PointerEvent) {
+      const target = event.target as HTMLElement | null;
+      if (!target?.closest('[data-listing-menu]')) setMenu(null);
+    }
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => document.removeEventListener('pointerdown', onPointerDown);
+  }, [menu]);
+
+  function navigateList(nextStatus: string, nextPage: number) {
     const query = new URLSearchParams();
-    if (status !== 'all') query.set('status', status);
-    query.set('page', String(page));
-    window.history.replaceState(null, '', `/landlord/listings?${query}`);
+    if (nextStatus !== 'all') query.set('status', nextStatus);
+    if (nextPage > 1) query.set('page', String(nextPage));
+    const qs = query.toString();
     setMenu(null);
+    router.replace(`/landlord/listings${qs ? `?${qs}` : ''}`, { scroll: false });
   }
+
+  function filter(value: string) {
+    navigateList(value, 1);
+  }
+
+  function changePage(nextPage: number) {
+    navigateList(status, nextPage);
+    listTopRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
   async function mutate(item: ManagedListing, kind: 'hide' | 'copy' | 'renew') {
     setMenu(null);
+    setBusyId(item.id);
+    setFeedbackError('');
     try {
       const action =
         kind === 'copy'
@@ -67,279 +120,509 @@ export function ListingsView() {
         ...(action === 'publish' ? { renew: item.state === 'expired' } : {}),
       });
       const next = managedListing(result.data!);
-      setListings((old) => [next, ...old.filter((l) => l.id !== next.id)]);
+      setListings((old) =>
+        action === 'copy'
+          ? [next, ...old.filter((l) => l.id !== next.id)].slice(0, PAGE_SIZE)
+          : old.map((l) => (l.id === next.id ? next : l)),
+      );
       refreshListings();
-      setFeedback('Đã cập nhật tin đăng.');
+      notify({
+        id: `listing-${action}-${next.id}`,
+        tone: 'success',
+        message:
+          action === 'copy'
+            ? 'Đã nhân bản tin đăng thành công.'
+            : action === 'publish'
+              ? 'Tin đăng đã được công khai.'
+              : action === 'resume'
+                ? 'Đã bật hiển thị lại tin đăng.'
+                : 'Đã tạm ẩn tin đăng.',
+      });
     } catch (cause) {
-      setFeedback(cause instanceof Error ? cause.message : 'Không cập nhật được tin.');
+      setFeedbackError(cause instanceof Error ? cause.message : 'Không cập nhật được tin.');
+    } finally {
+      setBusyId(null);
     }
   }
+
+  const visibleListings = listings.filter(
+    (l) =>
+      status === 'all' ||
+      (status === 'pending'
+        ? ['pending', 'processing', 'uploading'].includes(l.server?.moderationStatus || '') ||
+          ['pending', 'processing', 'uploading'].includes(l.state)
+        : l.state === status),
+  );
+
+  const issueListings = visibleListings.filter((l) => l.issue);
+  const currentPage = listingMeta?.page ?? 1;
+  const totalPages = listingMeta?.totalPages ?? 1;
+  const totalItems = listingMeta?.total ?? visibleListings.length;
+  const rangeStart = totalItems === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const rangeEnd = Math.min(currentPage * PAGE_SIZE, totalItems);
+
+  function buildActions(l: ManagedListing) {
+    return [
+      {
+        label: 'Nhân bản tin',
+        icon: Copy,
+        danger: false,
+        run: () => mutate(l, 'copy'),
+      },
+      ...(l.server?.canPublish && l.state !== 'expired'
+        ? [
+            {
+              label: ['published', 'hidden'].includes(l.state)
+                ? 'Áp dụng bản cập nhật'
+                : 'Công khai tin',
+              icon: Eye,
+              danger: false,
+              run: () => mutate(l, 'renew'),
+            },
+          ]
+        : []),
+      ...(l.state === 'published' || l.state === 'hidden'
+        ? [
+            {
+              label: l.state === 'hidden' ? 'Hiện lại tin' : 'Tạm ẩn tin',
+              icon: EyeOff,
+              danger: false,
+              run: () => mutate(l, 'hide'),
+            },
+          ]
+        : []),
+      ...(l.state === 'expired'
+        ? [
+            {
+              label: 'Gia hạn tin',
+              icon: RefreshCw,
+              danger: false,
+              run: () => mutate(l, 'renew'),
+            },
+          ]
+        : []),
+      {
+        label: 'Gỡ tin đăng',
+        icon: Trash2,
+        danger: true,
+        run: () => {
+          setDeleting(l);
+          setMenu(null);
+        },
+      },
+    ];
+  }
+
   return (
     <>
       <PageHeading
         title="Tin đăng của bạn"
-        description="Quản lý tin, bổ sung chi phí còn thiếu và trả lời người thuê."
+        description="Quản lý danh sách phòng cho thuê, theo dõi kiểm duyệt và cập nhật trạng thái hiển thị."
         action
       />
+
       <LocalDraftsPanel />
-      <div className="my-6 flex flex-wrap gap-x-8 gap-y-3 border-y border-border py-4 text-sm text-muted">
-        <p>
-          <strong className="block text-lg text-navy">{listingMeta?.counts?.published ?? 0}</strong>
-          đang hiển thị
-        </p>
-        <p>
-          <strong className="block text-lg text-navy">
-            {listings.reduce((s, l) => s + l.views, 0)}
-          </strong>
-          lượt xem trong 7 ngày
-        </p>
-        <p>
-          <strong className="block text-lg text-navy">
-            {
-              threads.filter(
-                (t) =>
-                  t.messages.filter((m) => m.delivery !== 'preview').at(-1)?.sender === 'tenant',
-              ).length
-            }
-          </strong>
-          liên hệ chưa trả lời
-        </p>
-        <p className="self-center text-caption xl:ml-auto">Số liệu tin đăng hiện tại</p>
-      </div>
-      <div className="rounded-xl border border-border bg-white p-4">
-        <p className="flex items-center gap-2 text-sm font-semibold text-navy">
-          <CircleAlert size={17} className="text-warning" />
-          Cần xử lý · {listings.filter((l) => l.issue).length} việc
-        </p>
-        <p className="mt-2 text-sm text-muted">
-          Bổ sung thông tin phí hoặc ảnh tại từng tin bên dưới. Tin chờ duyệt chưa được hiển thị
-          công khai.
-        </p>
-      </div>
+
+      {issueListings.length > 0 && (
+        <div className="mt-4 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-warning-border bg-warning-soft/60 px-3.5 py-2.5 sm:mt-6 sm:px-4 sm:py-3.5">
+          <div className="flex items-start gap-2.5">
+            <CircleAlert size={18} className="mt-0.5 shrink-0 text-warning" />
+            <div>
+              <p className="text-sm font-semibold text-navy">
+                Có {issueListings.length} tin trong trang này cần bổ sung hoặc chỉnh sửa
+              </p>
+              <p className="mt-0.5 hidden text-caption text-muted sm:block">
+                Kiểm tra ghi chú trên từng thẻ tin bên dưới để bổ sung chi phí, hình ảnh hoặc chỉnh
+                sửa theo góp ý kiểm duyệt.
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div
-        role="group"
-        aria-label="Lọc trạng thái tin đăng"
-        className="mt-6 flex gap-4 overflow-x-auto border-b border-border"
+        ref={listTopRef}
+        className="mt-4 scroll-mt-28 overflow-hidden rounded-xl border border-border bg-white sm:mt-6"
       >
-        {(['all', ...Object.keys(STATE_LABELS)] as string[]).map((value) => (
-          <button
-            type="button"
-            key={value}
-            aria-pressed={status === value}
-            onClick={() => filter(value)}
-            className={`min-h-12 shrink-0 border-b-2 px-1 py-3 text-sm ${status === value ? 'border-gold font-medium text-navy' : 'border-transparent text-muted'}`}
+        <div className="flex flex-col xl:flex-row xl:items-center xl:justify-between xl:pr-5">
+          <div
+            role="group"
+            aria-label="Lọc trạng thái tin đăng"
+            className="quick-areas flex gap-1 overflow-x-auto border-b border-border px-3 pt-2 sm:px-5 xl:border-b-0"
           >
-            {value === 'all' ? 'Tất cả' : STATE_LABELS[value as ListingState]}{' '}
-            <span className="ml-1 text-caption">{listingMeta?.counts?.[value] ?? 0}</span>
-          </button>
-        ))}
-      </div>
-      {(feedback || error) && <Alert className="mt-3">{feedback || error}</Alert>}
-      <div className="mt-2">
-        {listings
-          .filter(
-            (l) =>
-              status === 'all' ||
-              (status === 'pending'
-                ? ['pending', 'processing', 'uploading'].includes(
-                    l.server?.moderationStatus || '',
-                  ) || ['pending', 'processing', 'uploading'].includes(l.state)
-                : l.state === status),
-          )
-          .map((l) => (
-            <article
-              key={l.id}
-              className="relative grid items-start gap-4 border-b border-border py-5 xl:grid-cols-[minmax(0,2fr)_120px_minmax(0,1fr)_auto]"
-            >
-              <div className="flex min-w-0 items-center gap-3">
-                <div className="relative size-20 shrink-0 overflow-hidden rounded-lg bg-white">
-                  {l.state === 'draft' && l.issue === 'photos' ? (
-                    <span className="flex h-full items-center justify-center text-caption text-muted">
-                      Chưa có ảnh
-                    </span>
-                  ) : (
-                    <Image
-                      unoptimized
-                      src={l.room.image.src}
-                      alt={l.room.image.alt}
-                      fill
-                      sizes="80px"
-                      className="object-cover"
-                    />
-                  )}
-                </div>
-                <div className="min-w-0">
-                  <h2 className="text-body font-medium text-navy">{l.room.title}</h2>
-                  <p className="mt-1 text-sm text-muted">{publicAreaLabel(l.room.property)}</p>
-                  <p className="mt-1 text-sm font-medium tabular-nums">
-                    {formatMoney(l.room.basePriceMonthly)}/tháng
-                  </p>
-                </div>
-              </div>
-              <div>
-                <StateBadge state={l.state} />
-                {l.server?.moderationStatus === 'processing' && l.state !== 'processing' && (
-                  <p className="mt-1 text-caption text-muted">Bản sửa đang xử lý ảnh/video</p>
-                )}
-                {l.server?.moderationStatus === 'pending' && l.state !== 'pending' && (
-                  <p className="mt-1 text-caption text-muted">Bản sửa đang chờ duyệt</p>
-                )}
-                <p className="mt-2 text-caption text-muted">{formatDate(l.room.updatedAt)}</p>
-              </div>
-              <div>
-                <p className={`text-sm ${l.issue ? 'text-warning' : 'text-muted'}`}>
-                  {l.server?.reason ||
-                    (l.server?.canPublish
-                      ? 'Phiên bản đã được duyệt, có thể công khai'
-                      : l.issue === 'fees'
-                        ? 'Chưa có thông tin phí khác'
-                        : l.issue === 'photos'
-                          ? 'Thiếu ảnh và phí nước'
-                          : l.state === 'expired'
-                            ? 'Tin đã hết hạn, không còn hiển thị'
-                            : 'Xem chi phí và điều kiện đã khai báo')}
-                </p>
-                <p className="mt-2 text-caption text-muted">
-                  {l.views} lượt xem · {threads.filter((t) => t.roomId === l.id).length} liên hệ
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-3">
-                <Link
-                  href={
-                    l.state === 'published' && !l.id.startsWith('preview-')
-                      ? `/rooms/${l.id}`
-                      : `/landlord/listings/new?edit=${l.id}&step=6`
-                  }
-                  className="text-link text-sm text-navy"
+            {FILTER_TABS.map(({ value, label }) => {
+              const active = status === value;
+              const count = listingMeta?.counts?.[value] ?? 0;
+              return (
+                <button
+                  type="button"
+                  key={value}
+                  aria-pressed={active}
+                  onClick={() => filter(value)}
+                  className={`relative flex min-h-11 shrink-0 items-center gap-2 px-3 pb-2.5 text-sm transition-colors ${active ? 'font-semibold text-navy after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-gold' : 'text-muted hover:text-navy'}`}
                 >
-                  <Eye size={14} />
-                  {l.state === 'published' ? 'Xem tin' : 'Xem trước'}
-                </Link>
-                <Link
-                  href={`/landlord/listings/new?edit=${l.id}`}
-                  className="text-link text-sm text-navy"
-                >
-                  <Pencil size={14} />
-                  Sửa tin
-                </Link>
-                <div className="relative">
-                  <button
-                    type="button"
-                    aria-label={`Thao tác với ${l.room.title}`}
-                    aria-expanded={menu === l.id}
-                    onClick={() => setMenu(menu === l.id ? null : l.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Escape') setMenu(null);
-                    }}
-                    className="icon-button"
+                  <span>{label}</span>
+                  <span
+                    className={`rounded-md px-1.5 py-0.5 text-caption tabular-nums ${active ? 'bg-info-soft text-navy' : 'bg-surface text-muted'}`}
                   >
-                    <MoreHorizontal size={19} />
-                  </button>
-                  {menu === l.id && (
-                    <div className="absolute right-0 top-full z-20 w-56 rounded-xl border border-border bg-white p-2 shadow-xl">
-                      {[
-                        { label: 'Nhân bản tin', icon: Copy, run: () => mutate(l, 'copy') },
-                        ...(l.server?.canPublish && l.state !== 'expired'
-                          ? [
-                              {
-                                label: ['published', 'hidden'].includes(l.state)
-                                  ? 'Áp dụng bản cập nhật'
-                                  : 'Công khai tin',
-                                icon: Eye,
-                                run: () => mutate(l, 'renew'),
-                              },
-                            ]
-                          : []),
-                        ...(l.state === 'published' || l.state === 'hidden'
-                          ? [
-                              {
-                                label: l.state === 'hidden' ? 'Hiện lại tin' : 'Tạm ẩn tin',
-                                icon: EyeOff,
-                                run: () => mutate(l, 'hide'),
-                              },
-                            ]
-                          : []),
-                        ...(l.state === 'expired'
-                          ? [
-                              {
-                                label: 'Gia hạn tin',
-                                icon: RefreshCw,
-                                run: () => mutate(l, 'renew'),
-                              },
-                            ]
-                          : []),
-                        {
-                          label: 'Xóa tin',
-                          icon: Trash2,
-                          run: () => {
-                            setDeleting(l);
-                            setMenu(null);
-                          },
-                        },
-                      ].map(({ label, icon: Icon, run }) => (
-                        <button
-                          key={label}
-                          type="button"
-                          onClick={run}
-                          className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm hover:bg-surface ${label === 'Xóa tin' ? 'text-error' : 'text-navy'}`}
-                        >
-                          <Icon size={15} />
-                          {label}
-                        </button>
-                      ))}
+                    {count}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <p className="hidden bg-surface/40 px-4 py-2 text-caption text-muted sm:block sm:px-5 xl:shrink-0 xl:bg-transparent xl:px-0 xl:py-0">
+            {totalItems > 0
+              ? `Hiển thị ${rangeStart}–${rangeEnd} / ${totalItems} tin · ${PAGE_SIZE} tin/trang`
+              : '0 tin đăng'}
+          </p>
+        </div>
+      </div>
+
+      {(feedbackError || error) && (
+        <Alert tone="error" className="mt-4">
+          {feedbackError || error}
+        </Alert>
+      )}
+
+      <div className="mt-5" aria-busy={loading}>
+        {loading && !visibleListings.length ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+            {Array.from({ length: 3 }, (_, index) => (
+              <div
+                key={index}
+                className="h-[360px] animate-pulse rounded-xl border border-border bg-white"
+              />
+            ))}
+          </div>
+        ) : visibleListings.length > 0 ? (
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+            {visibleListings.map((l) => {
+              const contactCount = threads.filter((t) => t.roomId === l.id).length;
+              const isPublished = l.state === 'published' && !l.id.startsWith('preview-');
+              const canPublishNow = Boolean(l.server?.canPublish) && l.state !== 'published';
+              const isBusy = busyId === l.id;
+
+              const statusNote =
+                l.server?.reason ||
+                (l.server?.moderationStatus === 'processing' && l.state !== 'processing'
+                  ? 'Bản cập nhật đang xử lý ảnh/video'
+                  : l.server?.moderationStatus === 'pending' && l.state !== 'pending'
+                    ? 'Bản cập nhật đang chờ kiểm duyệt'
+                    : l.issue === 'fees'
+                      ? 'Cần bổ sung đầy đủ thông tin các khoản phí'
+                      : l.issue === 'photos'
+                        ? 'Cần bổ sung hình ảnh thực tế của phòng'
+                        : l.state === 'expired'
+                          ? 'Tin đã hết thời hạn hiển thị công khai'
+                          : null);
+
+              return (
+                <article
+                  key={l.id}
+                  className="flex min-w-0 flex-col rounded-xl border border-border bg-white transition-shadow hover:border-navy/30 hover:shadow-sm"
+                >
+                  <div className="relative aspect-[2/1] overflow-hidden rounded-t-xl bg-surface sm:aspect-[16/10]">
+                    {l.state === 'draft' && l.issue === 'photos' ? (
+                      <div className="flex h-full flex-col items-center justify-center gap-1 text-caption text-muted">
+                        <span>Chưa tải ảnh phòng</span>
+                      </div>
+                    ) : (
+                      <Image
+                        unoptimized
+                        src={l.room.image.src}
+                        alt={l.room.image.alt}
+                        fill
+                        sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 48vw, 350px"
+                        className="object-cover"
+                      />
+                    )}
+                    <div className="absolute top-2.5 left-2.5 rounded-md bg-white/95 p-0.5 shadow-xs backdrop-blur-xs sm:top-3 sm:left-3">
+                      <StateBadge state={l.state} />
                     </div>
-                  )}
-                </div>
-              </div>
-            </article>
-          ))}
-        {!listings.some(
-          (l) =>
-            status === 'all' ||
-            (status === 'pending'
-              ? ['pending', 'processing', 'uploading'].includes(l.server?.moderationStatus || '') ||
-                ['pending', 'processing', 'uploading'].includes(l.state)
-              : l.state === status),
-        ) && (
-          <div className="rounded-xl border border-dashed border-border bg-white p-8 text-center">
-            <h2 className="font-medium text-navy">
-              {loading ? 'Đang tải tin đăng…' : 'Chưa có tin trong trạng thái này'}
+                    {contactCount > 0 && (
+                      <Link
+                        href="/landlord/messages"
+                        className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-navy/90 px-2.5 py-1 text-caption font-medium text-white backdrop-blur-xs hover:bg-navy sm:bottom-3 sm:left-3"
+                      >
+                        <MessageSquare size={13} />
+                        {contactCount} liên hệ
+                      </Link>
+                    )}
+                  </div>
+
+                  <div className="flex flex-1 flex-col p-3.5 sm:p-4">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="text-price font-semibold tabular-nums text-navy">
+                          {formatMoney(l.room.basePriceMonthly)}
+                          <span className="ml-1 text-label font-normal text-muted">/tháng</span>
+                        </p>
+                        <p className="mt-0.5 text-caption text-muted">
+                          {l.room.areaSqm} m²
+                          <span className="mx-1.5 text-border" aria-hidden="true">
+                            ·
+                          </span>
+                          {l.room.typeLabel}
+                        </p>
+                      </div>
+
+                      <div className="relative shrink-0" data-listing-menu>
+                        <button
+                          type="button"
+                          aria-label={`Thao tác với ${l.room.title}`}
+                          aria-expanded={menu === l.id}
+                          disabled={isBusy}
+                          onClick={() => {
+                            if (menu === l.id) {
+                              setMenu(null);
+                            } else {
+                              setSheetListing(l);
+                              setMenu(l.id);
+                            }
+                          }}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Escape') setMenu(null);
+                          }}
+                          className="flex size-10 items-center justify-center rounded-lg border border-border text-navy transition-colors hover:bg-surface sm:size-9"
+                        >
+                          <MoreHorizontal size={17} />
+                        </button>
+                        {menu === l.id && (
+                          <div className="absolute right-0 top-full z-20 mt-1.5 hidden w-52 rounded-xl border border-border bg-white p-1.5 shadow-xl sm:block">
+                            {buildActions(l).map(({ label, icon: Icon, danger, run }) => (
+                              <button
+                                key={label}
+                                type="button"
+                                onClick={run}
+                                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-surface ${danger ? 'text-error' : 'text-navy'}`}
+                              >
+                                <Icon size={15} />
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <h2 className="mt-2.5 line-clamp-2 text-card-title font-semibold text-ink">
+                      {l.room.title}
+                    </h2>
+
+                    <p className="mt-1.5 flex items-start gap-1.5 text-label text-muted">
+                      <MapPin size={14} className="mt-1 shrink-0" />
+                      <span className="line-clamp-1">{publicAreaLabel(l.room.property)}</span>
+                    </p>
+
+                    <div className="mt-2 sm:mt-3">
+                      {statusNote ? (
+                        <p
+                          className={`rounded-lg px-3 py-2 text-xs leading-5 ${l.issue || l.state === 'expired' ? 'bg-warning-soft/80 text-warning' : 'bg-surface text-muted'}`}
+                        >
+                          {statusNote}
+                        </p>
+                      ) : canPublishNow ? (
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs text-success">
+                          <span className="font-medium">Đã duyệt · sẵn sàng công khai</span>
+                          <button
+                            type="button"
+                            disabled={isBusy}
+                            onClick={() => mutate(l, 'renew')}
+                            className="shrink-0 font-semibold underline underline-offset-2"
+                          >
+                            Bật hiển thị
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="hidden text-caption text-muted sm:block">
+                          Cập nhật ngày {formatDate(l.room.updatedAt)}
+                        </p>
+                      )}
+                    </div>
+
+                    <div className="mt-auto pt-2.5 sm:pt-4">
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                        <Link
+                          href={`/landlord/listings/new?edit=${l.id}`}
+                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-navy transition-colors hover:border-navy hover:bg-surface"
+                        >
+                          <Pencil size={14} />
+                          Sửa tin
+                        </Link>
+                        <Link
+                          href={
+                            isPublished
+                              ? `/rooms/${l.id}`
+                              : `/landlord/listings/new?edit=${l.id}&step=6`
+                          }
+                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-surface px-3 text-sm font-medium text-navy transition-colors hover:bg-info-soft"
+                        >
+                          <Eye size={14} />
+                          {isPublished ? 'Xem tin' : 'Xem trước'}
+                        </Link>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="rounded-xl border border-dashed border-border bg-white p-10 text-center">
+            <h2 className="text-base font-semibold text-navy">
+              {status === 'all'
+                ? 'Bạn chưa tạo tin đăng cho thuê nào'
+                : 'Chưa có tin đăng trong trạng thái này'}
             </h2>
-            <button onClick={() => filter('all')} className="button-outline mt-4" type="button">
-              Xem tất cả tin
-            </button>
+            <p className="mt-1.5 text-sm text-muted">
+              {status === 'all'
+                ? 'Tạo tin mới với chi phí minh bạch và hình ảnh thực tế để tiếp cận người thuê.'
+                : 'Chọn Xem tất cả tin để kiểm tra các tin ở trạng thái khác.'}
+            </p>
+            {status === 'all' ? (
+              <Link href="/landlord/listings/new" className="button-primary mt-4">
+                <Plus size={17} />
+                Đăng tin cho thuê
+              </Link>
+            ) : (
+              <button onClick={() => filter('all')} className="button-outline mt-4" type="button">
+                Xem tất cả tin
+              </button>
+            )}
           </div>
         )}
       </div>
-      {(listingMeta?.totalPages || 0) > 1 && (
+
+      {totalPages > 1 && (
         <nav
           aria-label="Phân trang tin đăng"
-          className="mt-6 flex items-center justify-center gap-4"
+          className="mt-7 flex flex-col items-center justify-between gap-3 rounded-xl border border-border bg-white px-4 py-3 sm:flex-row sm:px-5"
         >
-          <button
-            className="button-outline"
-            type="button"
-            disabled={loading || listingMeta!.page <= 1}
-            onClick={() => changePage(listingMeta!.page - 1)}
-          >
-            Trang trước
-          </button>
-          <span className="text-sm">
-            Trang {listingMeta!.page}/{listingMeta!.totalPages}
-          </span>
-          <button
-            className="button-outline"
-            type="button"
-            disabled={loading || listingMeta!.page >= listingMeta!.totalPages}
-            onClick={() => changePage(listingMeta!.page + 1)}
-          >
-            Trang sau
-          </button>
+          <p className="text-sm text-muted">
+            Trang <strong className="font-semibold text-navy">{currentPage}</strong> / {totalPages}{' '}
+            <span>({totalItems} tin đăng)</span>
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-1.5">
+            <button
+              type="button"
+              disabled={loading || currentPage <= 1}
+              onClick={() => changePage(currentPage - 1)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-navy transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <ChevronLeft size={16} />
+              <span className="hidden sm:inline">Trước</span>
+            </button>
+
+            {buildPageNumbers(currentPage, totalPages).map((entry, idx) =>
+              entry === 'ellipsis' ? (
+                <span key={`ellipsis-${idx}`} className="px-1.5 text-sm text-muted">
+                  …
+                </span>
+              ) : (
+                <button
+                  key={entry}
+                  type="button"
+                  disabled={loading}
+                  aria-current={entry === currentPage ? 'page' : undefined}
+                  onClick={() => changePage(entry)}
+                  className={`flex size-10 items-center justify-center rounded-lg border text-sm font-medium tabular-nums transition-colors ${
+                    entry === currentPage
+                      ? 'border-navy bg-navy text-white'
+                      : 'border-border bg-white text-navy hover:bg-surface'
+                  }`}
+                >
+                  {entry}
+                </button>
+              ),
+            )}
+
+            <button
+              type="button"
+              disabled={loading || currentPage >= totalPages}
+              onClick={() => changePage(currentPage + 1)}
+              className="inline-flex min-h-10 items-center gap-1 rounded-lg border border-border px-3 text-sm font-medium text-navy transition-colors hover:bg-surface disabled:cursor-not-allowed disabled:opacity-45"
+            >
+              <span className="hidden sm:inline">Sau</span>
+              <ChevronRight size={16} />
+            </button>
+          </div>
         </nav>
       )}
-      <div className="mt-8">
-        <RecentContacts />
+
+      {/* Mobile Bottom Sheet for per-listing actions (< 640px) */}
+      <div
+        aria-hidden={!menu}
+        onClick={() => setMenu(null)}
+        className={`fixed inset-0 z-50 bg-navy/45 backdrop-blur-[1px] transition-[opacity,visibility] duration-220 ease-out sm:hidden ${
+          menu ? 'visible opacity-100' : 'invisible pointer-events-none opacity-0'
+        }`}
+      />
+      <div
+        role="dialog"
+        aria-modal={Boolean(menu)}
+        aria-hidden={!menu}
+        aria-label={
+          sheetListing ? `Thao tác tin đăng: ${sheetListing.room.title}` : 'Thao tác tin đăng'
+        }
+        data-listing-menu
+        className={`fixed inset-x-0 bottom-0 z-50 flex max-h-[82dvh] flex-col rounded-t-2xl border-t border-border bg-white pb-[env(safe-area-inset-bottom)] shadow-2xl transition-[transform,visibility] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] sm:hidden ${
+          menu ? 'visible translate-y-0' : 'invisible pointer-events-none translate-y-full'
+        }`}
+      >
+        <div className="flex justify-center pt-2.5 pb-1">
+          <span className="h-1 w-10 rounded-full bg-border" />
+        </div>
+        {sheetListing && (
+          <>
+            <div className="flex items-start justify-between gap-3 border-b border-border px-4 py-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <StateBadge state={sheetListing.state} />
+                  <span className="text-sm font-semibold tabular-nums text-navy">
+                    {formatMoney(sheetListing.room.basePriceMonthly)}/tháng
+                  </span>
+                </div>
+                <p className="mt-1 line-clamp-1 text-sm font-medium text-ink">
+                  {sheetListing.room.title}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMenu(null)}
+                aria-label="Đóng bảng thao tác"
+                className="icon-button -mr-1.5 size-9 shrink-0"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="divide-y divide-border/60 overflow-y-auto px-3 py-2">
+              <Link
+                href={`/landlord/listings/new?edit=${sheetListing.id}`}
+                onClick={() => setMenu(null)}
+                className="flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium text-navy transition-colors active:bg-surface"
+              >
+                <Pencil size={17} className="shrink-0 text-navy" />
+                <span>Chỉnh sửa nội dung tin đăng</span>
+              </Link>
+              {buildActions(sheetListing).map(({ label, icon: Icon, danger, run }) => (
+                <button
+                  key={label}
+                  type="button"
+                  onClick={run}
+                  className={`flex min-h-12 w-full items-center gap-3 rounded-xl px-3 text-left text-sm font-medium transition-colors active:bg-surface ${
+                    danger ? 'text-error' : 'text-navy'
+                  }`}
+                >
+                  <Icon size={17} className="shrink-0" />
+                  <span>{label}</span>
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
+
       <DialogSurface
         open={Boolean(deleting)}
         onClose={() => setDeleting(null)}
@@ -363,7 +646,7 @@ export function ListingsView() {
             <strong className="text-navy">{deleting?.room.title}</strong> sẽ ngừng hiển thị và
             chuyển vào kho lưu trữ.
           </p>
-          <div className="mt-5 flex justify-end gap-2.5">
+          <div className="mt-5 flex flex-col-reverse gap-2.5 sm:flex-row sm:justify-end">
             <button type="button" className="button-outline" onClick={() => setDeleting(null)}>
               Hủy
             </button>
@@ -372,16 +655,27 @@ export function ListingsView() {
               className="button-solid bg-error"
               onClick={async () => {
                 if (!deleting) return;
+                const target = deleting;
                 try {
-                  await ownerRequest(`/${deleting.id}/archive`, 'POST', {
-                    version: deleting.version,
+                  await ownerRequest(`/${target.id}/archive`, 'POST', {
+                    version: target.version,
                   });
-                  setListings((old) => old.filter((l) => l.id !== deleting.id));
+                  const remainingOnPage = visibleListings.length - 1;
+                  setListings((old) => old.filter((l) => l.id !== target.id));
                   setDeleting(null);
-                  refreshListings();
-                  setFeedback('Đã gỡ tin đăng.');
+                  if (remainingOnPage <= 0 && currentPage > 1) {
+                    navigateList(status, currentPage - 1);
+                  } else {
+                    refreshListings();
+                  }
+                  notify({
+                    id: `listing-archive-${target.id}`,
+                    tone: 'success',
+                    message: 'Đã gỡ tin đăng khỏi danh sách.',
+                  });
                 } catch (cause) {
-                  setFeedback(cause instanceof Error ? cause.message : 'Không gỡ được tin.');
+                  setDeleting(null);
+                  setFeedbackError(cause instanceof Error ? cause.message : 'Không gỡ được tin.');
                 }
               }}
             >

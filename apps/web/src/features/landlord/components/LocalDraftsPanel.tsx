@@ -29,11 +29,13 @@ export function LocalDraftsPanel() {
   if (!drafts.length && !error) return null;
   return (
     <section
-      className="mt-6 rounded-xl border border-border bg-white p-4"
+      className="mt-4 rounded-xl border border-border bg-white p-3.5 sm:mt-6 sm:p-4"
       aria-label="Nháp trên thiết bị"
     >
-      <h2 className="font-semibold text-navy">Nháp trên thiết bị · {drafts.length}</h2>
-      <p className="mt-2 text-sm text-muted">
+      <h2 className="text-sm font-semibold text-navy sm:text-base">
+        Nháp trên thiết bị · {drafts.length}
+      </h2>
+      <p className="mt-2 hidden text-sm text-muted sm:block">
         Chỉ mở khi bạn chọn nháp bên dưới. Ảnh/video chưa gửi cần chọn lại.
       </p>
       {error && (
@@ -41,23 +43,26 @@ export function LocalDraftsPanel() {
           {error}
         </p>
       )}
-      <ul className="mt-3 divide-y divide-border">
+      <ul className="mt-2 divide-y divide-border sm:mt-3">
         {drafts.map((draft) => (
-          <li key={draft.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <div>
-              <p className="text-sm font-medium text-navy">{draft.title}</p>
-              <p className="mt-1 text-caption text-muted">Đã lưu đến bước {draft.step || 1}/7</p>
+          <li
+            key={draft.id}
+            className="flex flex-row items-center justify-between gap-2.5 py-2.5 sm:gap-3 sm:py-3.5"
+          >
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-medium text-navy">{draft.title}</p>
+              <p className="mt-0.5 text-caption text-muted sm:mt-1">Bước {draft.step || 1}/7</p>
             </div>
-            <div className="flex gap-4">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
-                className="text-link text-sm"
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 text-xs font-medium text-navy transition-colors hover:border-navy hover:bg-surface sm:min-h-10 sm:px-3.5 sm:text-sm"
                 href={`/landlord/listings/new?draft=${encodeURIComponent(draft.id)}&step=${draft.step || 1}`}
               >
                 Mở nháp
               </Link>
               <button
                 type="button"
-                className="text-sm text-error"
+                className="inline-flex min-h-9 items-center justify-center rounded-lg border border-error-border/70 px-2.5 text-xs font-medium text-error transition-colors hover:bg-error-soft sm:min-h-10 sm:px-3 sm:text-sm"
                 aria-label={`Xóa nháp ${draft.title}`}
                 onClick={() => {
                   if (!session) return;

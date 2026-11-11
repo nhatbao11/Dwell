@@ -13,8 +13,11 @@ import {
 import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { AuthPrincipal } from "../auth/auth.interface.js";
 import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
+import { Roles } from "../auth/decorators/roles.decorator.js";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard.js";
+import { RolesGuard } from "../auth/guards/roles.guard.js";
 import {
+  AdminAppointmentCareDto,
   AppointmentActionDto,
   CreateAppointmentDto,
   CreateConversationDto,
@@ -104,5 +107,35 @@ export class CommunicationsController {
     @Body() input: AppointmentActionDto,
   ) {
     return this.communications.act(actor.user.id, appointmentId, input);
+  }
+
+  @Get("admin/appointments")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
+  @ApiOperation({
+    summary:
+      "Danh sách toàn bộ lịch hẹn xem phòng và thông tin chăm sóc cho Admin",
+  })
+  adminAppointments() {
+    return this.communications.adminAppointments();
+  }
+
+  @Patch("admin/appointments/:appointmentId/care")
+  @UseGuards(RolesGuard)
+  @Roles("ADMIN")
+  @ApiOperation({
+    summary:
+      "Ghi nhận kết quả thuê và lịch sử chăm sóc khách hàng sau buổi xem phòng",
+  })
+  adminUpdateCare(
+    @CurrentUser() actor: AuthPrincipal,
+    @Param("appointmentId", new ParseUUIDPipe()) appointmentId: string,
+    @Body() input: AdminAppointmentCareDto,
+  ) {
+    return this.communications.adminUpdateCare(
+      { id: actor.user.id, fullName: actor.user.fullName },
+      appointmentId,
+      input,
+    );
   }
 }

@@ -71,7 +71,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'error',
-            message: 'Không tải được danh mục tỉnh/thành. Vui lòng thử lại.',
+            message: 'Không tải được danh mục tỉnh/thành.',
           });
         }
       });
@@ -98,7 +98,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'error',
-            message: 'Không tải được danh mục phường/xã. Vui lòng thử lại.',
+            message: 'Không tải được danh mục phường/xã.',
           });
         }
       });
@@ -158,7 +158,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'warning',
-            message: 'Chưa định vị được địa chỉ. Hãy chạm bản đồ để chọn vị trí.',
+            message: 'Chưa định vị được, hãy chạm bản đồ chọn vị trí.',
           });
           setStatus(
             hasPin
@@ -282,7 +282,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         notify({
           id: 'wizard-location',
           tone: 'error',
-          message: 'Ghim chưa nằm trong phường/xã đã chọn. Hãy chỉnh lại ghim.',
+          message: 'Ghim chưa thuộc phường/xã đã chọn.',
         });
       }
     } finally {
@@ -297,7 +297,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
       <p className={styles.hint}>
         Chọn địa chỉ hành chính mới. Tin công khai chỉ hiển thị phường/xã và tỉnh/thành.
       </p>
-      <div className="mt-4 space-y-4">
+      <div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
         <AddressSelect
           label="Tỉnh/Thành phố"
           value={province?.name || ''}
@@ -326,18 +326,20 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           }
         />
         {catalogError && (
-          <div>
+          <div className="flex items-center gap-2">
             <FieldError message={catalogError} />
             <button
               type="button"
-              className="text-link text-sm"
+              aria-label="Tải lại danh mục"
+              title="Tải lại danh mục"
+              className="inline-flex size-7 shrink-0 items-center justify-center rounded-md border border-border bg-white text-navy transition-colors hover:border-navy hover:bg-surface"
               onClick={() => setRetry((v) => v + 1)}
             >
-              Tải lại danh mục
+              <RefreshCw size={13} />
             </button>
           </div>
         )}
-        <p className="text-[12px] leading-[19px] text-muted">
+        <p className="text-[12px] leading-[18px] text-muted sm:leading-[19px]">
           Địa chỉ mới gồm tỉnh/thành và phường/xã/đặc khu, không còn cấp quận/huyện.
         </p>
         <div className={styles.addressField}>
@@ -365,11 +367,14 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           </Field>
         </div>
       </div>
-      <div className="mt-5 space-y-3 rounded-xl border border-border p-4" aria-busy={busy}>
-        <p className="text-[14px] font-medium text-navy">
+      <div
+        className="mt-4 space-y-2.5 rounded-xl border border-border p-3 sm:mt-5 sm:space-y-3 sm:p-4"
+        aria-busy={busy}
+      >
+        <p className="text-[13.5px] font-medium text-navy sm:text-[14px]">
           Vị trí căn nhà trên bản đồ <span className="text-error">*</span>
         </p>
-        <p className="text-[12.5px] leading-[19px] text-muted">
+        <p className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]">
           Nhập hoặc sửa địa chỉ chi tiết để tìm vị trí gợi ý. Chạm bản đồ để chỉnh ghim đúng căn
           trọ; tỉnh/thành và phường/xã sẽ cập nhật theo ghim, địa chỉ chi tiết được giữ nguyên.
         </p>
@@ -381,24 +386,28 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         />
         <button
           type="button"
-          className="button-outline text-sm"
+          className="button-outline min-h-10 w-full text-[13px] sm:min-h-11 sm:w-auto sm:text-sm"
           disabled={busy || !selectedWard || resolved !== signature || d.address.trim().length < 5}
           onClick={() => void confirm()}
         >
           {busy && <RefreshCw size={15} className="animate-spin" />}Tôi xác nhận ghim đúng vị trí
           căn trọ
         </button>
-        <p className="text-[12.5px] leading-[19px] text-muted">
+        <p className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]">
           Xác nhận vị trí giúp tin đăng hiển thị đúng khu vực và người thuê dễ dàng tìm thấy căn trọ
           của bạn.
         </p>
         {d.locationConfirmed && (
-          <p className="flex items-start gap-2 text-sm text-success">
+          <p className="flex items-start gap-2 text-[13px] text-success sm:text-sm">
             <CheckCircle size={16} className="mt-0.5 shrink-0" />
             Đã xác nhận vị trí: {d.latitude?.toFixed(6)}, {d.longitude?.toFixed(6)}
           </p>
         )}
-        <p role="status" aria-live="polite" className="text-[12.5px] leading-[19px] text-muted">
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]"
+        >
           {status}
         </p>
         <FieldError message={locationError || errors.location} />

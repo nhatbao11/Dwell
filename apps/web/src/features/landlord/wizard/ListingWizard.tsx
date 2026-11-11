@@ -151,7 +151,9 @@ function WizardEditor({
   const requestedStep =
     Number.isInteger(requested) && requested >= 1 && requested <= 7 ? requested : 1;
   // Step 7 is the post-submission receipt. Drafts and direct URLs return to review.
-  const step = requestedStep === 7 ? 6 : requestedStep;
+  const initialStep = requestedStep === 7 ? 6 : requestedStep;
+  const [step, setStep] = useState(initialStep);
+  const isEditing = Boolean(initialServer);
   const router = useRouter();
   const { session } = useSession();
   const ownerId = session?.id || 'guest';
@@ -159,12 +161,20 @@ function WizardEditor({
   const [leaveTarget, setLeaveTarget] = useState<string | null>(null);
   const allowLeave = useRef(false);
   const [localDraft] = useState(() => {
-    const base = initialDraft || {
-      ...createDraft(room),
-      contactName: session?.name || '',
-      phone: session?.phone || '',
-      email: session?.email || '',
-    };
+    const base = initialDraft
+      ? {
+          ...initialDraft,
+          closeTime: initialDraft.closeTime || '23:00',
+          openTime: initialDraft.openTime || '06:00',
+          quietStart: initialDraft.quietStart || '22:00',
+          quietEnd: initialDraft.quietEnd || '06:00',
+        }
+      : {
+          ...createDraft(room),
+          contactName: session?.name || '',
+          phone: session?.phone || '',
+          email: session?.email || '',
+        };
     try {
       if (localId)
         return readLocalListingDraft(localStorage, localDraftKey(ownerId, localId), base);
@@ -189,6 +199,7 @@ function WizardEditor({
   });
   const [draft, setDraft] = useState(localDraft.draft);
   const [visitedSteps, setVisitedSteps] = useState<number[]>(() => {
+    if (initialServer) return [1, 2, 3, 4, 5, 6];
     const restored = 'visitedSteps' in localDraft ? localDraft.visitedSteps || [] : [];
     const previous = restored.length
       ? restored
@@ -198,7 +209,7 @@ function WizardEditor({
             (_, index) => index + 1,
           )
         : [];
-    return [...new Set([step, ...previous])];
+    return [...new Set([initialStep, ...previous])];
   });
   const [attemptedSteps, setAttemptedSteps] = useState<number[]>([]);
   const [hasSavedDraft, setHasSavedDraft] = useState(localDraft.restored);
@@ -207,7 +218,8 @@ function WizardEditor({
   );
   const savedAsset = (slot: string) => {
     const ref = initialServer?.media.find((m) => m.slot === slot);
-    return initialServer?.assets.find((a) => a.id === ref?.assetId);
+    const asset = initialServer?.assets.find((a) => a.id === ref?.assetId);
+    return asset && asset.status !== 'REJECTED' ? asset : undefined;
   };
   const [photos, setPhotos] = useState<(LocalPhoto | null)[]>(() => {
     if (initialServer)
@@ -298,11 +310,7 @@ function WizardEditor({
   const [receipt, setReceipt] = useState<{
     listing: OwnerListing;
     receivedAt: string | null;
-  } | null>(() =>
-    initialServer?.moderationStatus === 'processing'
-      ? { listing: initialServer, receivedAt: null }
-      : null,
-  );
+  } | null>(null);
   const waitController = useRef<AbortController | null>(null);
   useEffect(() => () => waitController.current?.abort(), []);
   const [cover, setCover] = useState(
@@ -364,7 +372,7 @@ function WizardEditor({
       });
     return () => controller.abort();
   }, [initialServer, notify]);
-  const [submitted, setSubmitted] = useState(initialServer?.moderationStatus === 'processing');
+  const [submitted, setSubmitted] = useState(false);
   const [preview, setPreview] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const stepNav = useRef<HTMLElement>(null);
@@ -553,6 +561,7 @@ function WizardEditor({
     else window.location.assign(target.href);
   }
   function go(value: number) {
+    setStep(value <= 6 ? value : 6);
     setVisitedSteps((previous) => (previous.includes(value) ? previous : [...previous, value]));
     const url = new URL(window.location.href);
     url.searchParams.set('step', String(value));
@@ -590,6 +599,7 @@ function WizardEditor({
     uploader.reset();
     setHasSavedDraft(false);
     setSavedAt(null);
+    setStep(1);
     setVisitedSteps([1]);
     setAttemptedSteps([]);
     allowLeave.current = false;
@@ -682,14 +692,14 @@ function WizardEditor({
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: 'Bước 1: Vui lòng xác nhận lại vị trí căn trọ trên bản đồ.',
+          message: 'Bước 1: Vui lòng xác nhận vị trí trên bản đồ.',
         });
       } else {
         setFeedback(message);
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: 'Không gửi được tin. Vui lòng kiểm tra mục báo lỗi rồi thử lại.',
+          message: 'Chưa gửi được tin. Vui lòng kiểm tra mục báo lỗi.',
         });
       }
     } finally {
@@ -728,7 +738,7 @@ function WizardEditor({
       notify({
         id: 'wizard-error',
         tone: 'warning',
-        message: 'Bước 2: Không nhập SĐT, email hoặc liên kết trong tiêu đề/mô tả.',
+        message: 'Bước 2: Không nhập SĐT/liên kết trong mô tả.',
       });
     }
     prevContactError.current = hasContactError;
@@ -793,32 +803,42 @@ function WizardEditor({
               : 'page-container flex min-h-16 flex-wrap items-center justify-between gap-3 py-3'
           }
         >
-          <div className="flex items-center gap-4">
-            <Link href="/landlord">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <Link href="/landlord" className="shrink-0">
               <Image
                 src="/brand/logo-reverse.png"
                 alt="DWELL — Tổng quan chủ nhà"
                 width={88}
                 height={40}
-                className="h-[30px] w-auto"
+                className="h-6 w-auto sm:h-[30px]"
               />
             </Link>
-            <span className="border-l border-white/25 pl-4 text-sm text-white/80">
-              Đăng tin cho thuê
+            <span className="truncate border-l border-white/25 pl-2 text-[12px] font-medium whitespace-nowrap text-white/85 sm:pl-4 sm:text-sm">
+              {isEditing ? 'Chỉnh sửa tin' : 'Đăng tin'}
+              <span className="hidden sm:inline">{isEditing ? ' đăng' : ' cho thuê'}</span>
             </span>
             {isDesignedStep && (
               <span className={styles.draftBadge}>
                 <FileText size={12} />
-                Bản nháp
+                {isEditing ? 'Cập nhật tin' : 'Bản nháp'}
               </span>
             )}
           </div>
-          <div className="flex items-center gap-3">
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
             {isDesignedStep && (
               <span className={styles.headerStatus} role="status">
                 {draftSaveLabel}
               </span>
             )}
+            <button
+              type="button"
+              onClick={() => setPreview(true)}
+              aria-label="Xem trước tin đăng"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-white/25 bg-white/10 px-2.5 text-[11.5px] font-medium whitespace-nowrap text-white transition-colors active:bg-white/20 sm:hidden"
+            >
+              <Eye size={13} />
+              <span>Xem trước</span>
+            </button>
             {!isDesignedStep && (
               <button
                 type="button"
@@ -839,7 +859,7 @@ function WizardEditor({
                 if (pending) return;
                 requestLeave('/landlord/listings');
               }}
-              className="text-link text-sm text-white/80"
+              className="text-link shrink-0 text-xs whitespace-nowrap text-white/85 sm:text-sm"
             >
               <ArrowLeft size={14} />
               Thoát
@@ -906,6 +926,26 @@ function WizardEditor({
           >
             <h1 className="section-title">{titles[step - 1]}</h1>
             <p className="mt-2 text-body text-muted">{descriptions[step - 1]}</p>
+            {isEditing && initialServer?.reason && (
+              <Alert tone="warning" className="mt-4">
+                <strong>Yêu cầu chỉnh sửa:</strong> {initialServer.reason}
+              </Alert>
+            )}
+            {isEditing && !initialServer?.reason && initialServer?.state === 'published' && (
+              <Alert tone="info" className="mt-4">
+                Tin hiện tại vẫn đang hiển thị bình thường cho người thuê. Khi bạn hoàn tất chỉnh
+                sửa và gửi lại, bản cập nhật sẽ được kiểm duyệt; sau khi duyệt bạn có thể áp dụng
+                ngay mà không tốn thêm lượt đăng tin.
+              </Alert>
+            )}
+            {isEditing &&
+              !initialServer?.reason &&
+              ['pending', 'processing'].includes(initialServer?.moderationStatus || '') && (
+                <Alert tone="info" className="mt-4">
+                  Sau khi bạn gửi bản cập nhật mới, phiên bản đang chờ duyệt trước đó sẽ tự động
+                  được thay thế bằng nội dung mới nhất này.
+                </Alert>
+              )}
             <form
               inert={pending}
               ref={formRef}
@@ -916,7 +956,7 @@ function WizardEditor({
                 else if (validate(step)) go(step + 1);
               }}
               noValidate
-              className="mt-7 space-y-7"
+              className="mt-4 space-y-5 sm:mt-7 sm:space-y-7"
             >
               {feedback && (
                 <Alert tone="warning" className="mt-3">
@@ -1057,6 +1097,15 @@ function WizardEditor({
       </div>
       {isDesignedStep ? (
         <footer className={styles.actionBar}>
+          {Object.keys(blockingErrors).length > 0 && (
+            <p className={styles.mobileActionAlert} role="status">
+              <CircleAlert size={13} className="shrink-0" />
+              <span className="truncate">
+                {mediaWarning ||
+                  `${Object.keys(blockingErrors).length} trường bắt buộc cần hoàn tất`}
+              </span>
+            </p>
+          )}
           <div className={styles.actionInner}>
             <div className={styles.saveGroup}>
               <button
@@ -1088,20 +1137,24 @@ function WizardEditor({
                   type="button"
                   disabled={pending}
                   onClick={() => go(step - 1)}
+                  aria-label={STEPS[step - 2]}
                   className={styles.backButton}
                 >
                   <ArrowLeft size={14} />
-                  {STEPS[step - 2]}
+                  <span className="hidden sm:inline">{STEPS[step - 2]}</span>
+                  <span className="sm:hidden">Trước</span>
                 </button>
               )}
               {step === 6 && (
                 <button
                   type="button"
+                  aria-label="Xem trước như người thuê"
                   className={styles.backButton}
                   onClick={() => setPreview(true)}
                 >
                   <Eye size={14} />
-                  Xem trước như người thuê
+                  <span className="hidden sm:inline">Xem trước như người thuê</span>
+                  <span className="sm:hidden">Xem trước</span>
                 </button>
               )}
               <button
@@ -1109,12 +1162,30 @@ function WizardEditor({
                 form="listing-wizard-form"
                 className={styles.nextButton}
                 disabled={pending || Object.keys(blockingErrors).length > 0}
+                aria-label={
+                  step === 6
+                    ? pending
+                      ? 'Đang gửi tin…'
+                      : isEditing
+                        ? 'Gửi duyệt bản cập nhật'
+                        : 'Gửi tin để duyệt'
+                    : `Tiếp tục: ${STEPS[step]}`
+                }
               >
-                {step === 6
-                  ? pending
-                    ? 'Đang gửi tin…'
-                    : 'Gửi tin để duyệt'
-                  : `Tiếp tục: ${STEPS[step]}`}
+                {step === 6 ? (
+                  pending ? (
+                    'Đang gửi tin…'
+                  ) : isEditing ? (
+                    'Gửi duyệt bản cập nhật'
+                  ) : (
+                    'Gửi tin để duyệt'
+                  )
+                ) : (
+                  <>
+                    <span className="hidden sm:inline">Tiếp tục: {STEPS[step]}</span>
+                    <span className="sm:hidden">Tiếp tục</span>
+                  </>
+                )}
 
                 <ArrowRight size={15} />
               </button>
@@ -1174,7 +1245,7 @@ function WizardEditor({
             Lưu lại nội dung để tiếp tục chỉnh sửa sau. Bạn có thể mở lại từ danh sách nháp bất cứ
             lúc nào.
           </p>
-          <div className="mt-5 flex flex-wrap justify-end gap-2.5">
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:flex-wrap sm:justify-end sm:gap-2.5">
             <button type="button" className="button-outline" onClick={() => setLeaveTarget(null)}>
               Tiếp tục sửa
             </button>

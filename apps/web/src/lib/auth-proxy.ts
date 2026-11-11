@@ -159,7 +159,7 @@ async function backend(
 }
 function upstream(
   path: string,
-  options: { body?: unknown; access?: string; request?: NextRequest } = {},
+  options: { body?: unknown; access?: string; method?: string; request?: NextRequest } = {},
 ) {
   return backend(`auth/${path}`, options);
 }
@@ -222,15 +222,17 @@ export async function handleAuth(
     | 'logout'
     | 'forgot-password'
     | 'reset-password'
-    | 'websocket-ticket',
+    | 'websocket-ticket'
+    | 'profile'
+    | 'change-password',
 ) {
-  // Custom header prevents cross-site form/navigation requests; POST also checks Origin.
+  // Custom header prevents cross-site form/navigation requests; mutations also check Origin.
   if (
     request.headers.get('x-dwell-auth') !== '1' ||
     request.headers.get('sec-fetch-site') === 'cross-site'
   )
     return fail(403, 'FORBIDDEN', 'Yêu cầu không hợp lệ.');
-  if (request.method === 'POST' && !isTrustedOrigin(request))
+  if (request.method !== 'GET' && !isTrustedOrigin(request))
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   let tokens: AuthTokens | undefined;
   try {
@@ -255,6 +257,35 @@ export async function handleAuth(
       const user = pickUser((result as Record<string, unknown>).user);
       const res = response({ success: true, data: user });
       setTokens(res, issued);
+      return res;
+    }
+    if (action === 'profile' || action === 'change-password') {
+      if (!request.headers.get('content-type')?.startsWith('application/json'))
+        return fail(415, 'UNSUPPORTED_MEDIA_TYPE', 'Yêu cầu phải sử dụng JSON.');
+      let body: unknown;
+      try {
+        body = await request.json();
+      } catch {
+        return fail(400, 'VALIDATION_ERROR', 'Dữ liệu gửi lên không hợp lệ.');
+      }
+      const method = action === 'profile' ? 'PATCH' : 'POST';
+      let access = request.cookies.get(ACCESS_COOKIE)?.value;
+      let result: unknown;
+      try {
+        if (!access)
+          throw new AuthProxyError(401, 'UNAUTHORIZED', 'Vui lòng đăng nhập để tiếp tục.');
+        result = await upstream(action, { access, body, method, request });
+      } catch (error) {
+        if (!(error instanceof AuthProxyError) || error.status !== 401) throw error;
+        const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+        if (!refreshToken) throw error;
+        tokens = pickTokens(await upstream('refresh', { body: { refreshToken }, request }));
+        access = tokens.accessToken;
+        result = await upstream(action, { access, body, method, request });
+      }
+      const data = action === 'profile' ? pickUser(result) : result;
+      const res = response({ success: true, data });
+      if (tokens) setTokens(res, tokens);
       return res;
     }
     if (action === 'session') {
@@ -328,7 +359,8 @@ export async function handleAccess(
     | 'landlord/media'
     | 'admin/listings'
     | 'tenant/saved'
-    | 'communications' = 'users',
+    | 'communications'
+    | 'feedback' = 'users',
 ) {
   if (
     request.headers.get('x-dwell-auth') !== '1' ||
@@ -338,9 +370,15 @@ export async function handleAccess(
   if (request.method !== 'GET' && !isTrustedOrigin(request))
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
+    (resource === 'feedback' &&
+      ((['GET', 'POST'].includes(request.method) && segments.length === 0) ||
+        (request.method === 'PATCH' &&
+          (segments.length === 1 || (segments.length === 2 && segments[1] === 'admin'))))) ||
     (resource === 'communications' &&
       ((request.method === 'GET' &&
         ((segments.length === 1 && ['conversations', 'appointments'].includes(segments[0])) ||
+          (segments.length === 2 && segments[0] === 'admin' && segments[1] === 'appointments') ||
+          (segments.length === 2 && segments[0] === 'admin' && segments[1] === 'appointments') ||
           (segments.length === 3 &&
             segments[0] === 'conversations' &&
             segments[2] === 'messages'))) ||
@@ -349,7 +387,12 @@ export async function handleAccess(
             (segments.length === 3 &&
               segments[0] === 'conversations' &&
               ['messages', 'read', 'appointments'].includes(segments[2])))) ||
-        (request.method === 'PATCH' && segments.length === 2 && segments[0] === 'appointments'))) ||
+        (request.method === 'PATCH' &&
+          ((segments.length === 2 && segments[0] === 'appointments') ||
+            (segments.length === 4 &&
+              segments[0] === 'admin' &&
+              segments[1] === 'appointments' &&
+              segments[3] === 'care'))))) ||
     (resource === 'tenant/saved' &&
       ((request.method === 'GET' && segments.length === 1 && segments[0] === 'listings') ||
         (['PUT', 'DELETE'].includes(request.method) &&

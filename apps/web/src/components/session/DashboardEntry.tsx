@@ -1,14 +1,15 @@
 'use client';
 import { useEffect } from 'react';
 import { useRouter } from 'next/navigation';
-import { useSession, refreshSession, roleHome } from '@/lib/auth-session';
+import { RefreshCw } from '@/components/ui/icons';
+import { useSession, refreshSession, sessionHome } from '@/lib/auth-session';
 export function DashboardEntry() {
   const { session, ready, error } = useSession();
   const router = useRouter();
   const role = session?.role;
   useEffect(() => {
-    if (ready && !error) router.replace(role ? roleHome(role) : '/login');
-  }, [ready, error, role, router]);
+    if (ready && !error) router.replace(session ? sessionHome(session) : '/login');
+  }, [ready, error, role, router, session]);
   return (
     <main id="noi-dung" className="page-container py-12 text-muted">
       {error ? (
@@ -18,10 +19,12 @@ export function DashboardEntry() {
           </p>
           <button
             type="button"
-            className="button-outline mt-4"
+            className="button-outline mt-4 inline-flex size-10 items-center justify-center !p-0"
+            aria-label="Tải lại"
+            title="Tải lại"
             onClick={() => void refreshSession()}
           >
-            Thử lại
+            <RefreshCw size={16} />
           </button>
         </>
       ) : (

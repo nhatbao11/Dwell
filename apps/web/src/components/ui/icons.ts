@@ -38,6 +38,7 @@ export {
   CalendarClock,
   CalendarDays,
   CalendarPlus,
+  CalendarX,
   Check,
   CircleCheck as CheckCircle,
   CircleCheck as CheckCircle2,

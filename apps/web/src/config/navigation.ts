@@ -1,21 +1,38 @@
 import { PropertyType, UserRole } from '@dwell/types';
+import { BriefcaseBusiness, HousePlus, MapPin, ShieldCheck } from '@/components/ui/icons';
+import type { LucideIcon } from '@/components/ui/icons';
 
-export const ROLE_NAVIGATION_ACTIONS: Record<UserRole, { href: string; label: string }> = {
-  [UserRole.TENANT]: { href: '/account/search', label: 'Tìm gần công ty' },
-  [UserRole.LANDLORD]: { href: '/landlord/listings/new', label: 'Đăng tin cho thuê' },
-  [UserRole.ADMIN]: { href: '/admin/users', label: 'Quản trị' },
-  [UserRole.COLLABORATOR]: { href: '/collaborator/jobs', label: 'Công việc của tôi' },
+export interface RoleNavigationAction {
+  href: string;
+  label: string;
+  icon: LucideIcon;
+}
+
+export const ROLE_NAVIGATION_ACTIONS: Record<UserRole, RoleNavigationAction> = {
+  [UserRole.TENANT]: {
+    href: '/account/search',
+    label: 'Tìm gần công ty',
+    icon: MapPin,
+  },
+  [UserRole.LANDLORD]: {
+    href: '/landlord/listings/new',
+    label: 'Đăng tin cho thuê',
+    icon: HousePlus,
+  },
+  [UserRole.ADMIN]: {
+    href: '/admin/users',
+    label: 'Quản trị hệ thống',
+    icon: ShieldCheck,
+  },
+  [UserRole.COLLABORATOR]: {
+    href: '/collaborator/jobs',
+    label: 'Công việc của tôi',
+    icon: BriefcaseBusiness,
+  },
 };
 
-export const MAIN_NAVIGATION = [
+export const COMMON_NAVIGATION = [
   { href: '/search', label: 'Tìm nhà' },
-  { href: '/#chu-nha', label: 'Dành cho chủ nhà' },
-  { href: '/#chi-phi', label: 'Cẩm nang thuê' },
-];
-
-export const ACCOUNT_NAVIGATION = [
-  { href: '/search', label: 'Tìm nhà' },
-  { href: '/saved', label: 'Đã lưu' },
   { href: '/#chi-phi', label: 'Cẩm nang thuê' },
 ];
 

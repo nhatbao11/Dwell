@@ -60,19 +60,114 @@ export function findProvince(nameOrCode?: string): ProvinceOption | undefined {
   const byCode = VIETNAM_PROVINCES.find((p) => p.code === trimmed);
   if (byCode) return byCode;
   const normalized = normalizeRegion(trimmed);
+  if (normalized === 'hcm' || normalized === 'tphcm' || normalized === 'saigon') {
+    return VIETNAM_PROVINCES.find((p) => p.code === '79');
+  }
+  if (normalized === 'hn') {
+    return VIETNAM_PROVINCES.find((p) => p.code === '01');
+  }
   return VIETNAM_PROVINCES.find(
     (p) => normalizeRegion(p.name) === normalized || p.name === trimmed,
   );
 }
 
-export const RENTAL_DISTRICTS = [
-  'Quận 1',
-  'Quận Bình Thạnh',
-  'Quận 7',
-  'TP. Thủ Đức',
-  'Quận 10',
-  'Quận Tân Bình',
-] as const;
+const HCM_KNOWN_AREAS = new Set(
+  [
+    'Quận 1',
+    'Quận 2',
+    'Quận 3',
+    'Quận 4',
+    'Quận 5',
+    'Quận 6',
+    'Quận 7',
+    'Quận 8',
+    'Quận 9',
+    'Quận 10',
+    'Quận 11',
+    'Quận 12',
+    'TP. Thủ Đức',
+    'Thủ Đức',
+    'Bình Thạnh',
+    'Quận Bình Thạnh',
+    'Phú Nhuận',
+    'Quận Phú Nhuận',
+    'Tân Bình',
+    'Quận Tân Bình',
+    'Tân Phú',
+    'Quận Tân Phú',
+    'Gò Vấp',
+    'Quận Gò Vấp',
+    'Bình Tân',
+    'Quận Bình Tân',
+    'Phường Bình Tân',
+    'Nhà Bè',
+    'Huyện Nhà Bè',
+    'Bình Chánh',
+    'Huyện Bình Chánh',
+    'Hóc Môn',
+    'Huyện Hóc Môn',
+    'Củ Chi',
+    'Huyện Củ Chi',
+    'Cần Giờ',
+    'Huyện Cần Giờ',
+  ].map(normalizeRegion),
+);
+
+const HANOI_KNOWN_AREAS = new Set(
+  [
+    'Ba Đình',
+    'Hoàn Kiếm',
+    'Tây Hồ',
+    'Long Biên',
+    'Cầu Giấy',
+    'Đống Đa',
+    'Hai Bà Trưng',
+    'Hoàng Mai',
+    'Thanh Xuân',
+    'Nam Từ Liêm',
+    'Bắc Từ Liêm',
+    'Hà Đông',
+    'Gia Lâm',
+    'Đông Anh',
+    'Thanh Trì',
+  ].map(normalizeRegion),
+);
+
+const DANANG_KNOWN_AREAS = new Set(
+  ['Hải Châu', 'Thanh Khê', 'Sơn Trà', 'Ngũ Hành Sơn', 'Liên Chiểu', 'Cẩm Lệ', 'Hòa Vang'].map(
+    normalizeRegion,
+  ),
+);
+
+export function inferProvinceFromArea(
+  areaName?: string,
+  areas?: { district: string; province: string }[],
+): ProvinceOption | undefined {
+  if (!areaName || typeof areaName !== 'string') return undefined;
+  const direct = findProvince(areaName);
+  if (direct) return direct;
+  const norm = normalizeRegion(areaName);
+  if (!norm) return undefined;
+  if (areas?.length) {
+    const matched = areas.find((a) => normalizeRegion(a.district) === norm && a.province);
+    if (matched) {
+      const fromArea = findProvince(matched.province);
+      if (fromArea) return fromArea;
+    }
+  }
+  if (HCM_KNOWN_AREAS.has(norm) || /^quan\d+$/.test(norm)) {
+    return VIETNAM_PROVINCES.find((p) => p.code === '79');
+  }
+  if (HANOI_KNOWN_AREAS.has(norm)) {
+    return VIETNAM_PROVINCES.find((p) => p.code === '01');
+  }
+  if (DANANG_KNOWN_AREAS.has(norm)) {
+    return VIETNAM_PROVINCES.find((p) => p.code === '48');
+  }
+  return undefined;
+}
+
+export const RENTAL_DISTRICTS = ['TP. Thủ Đức', 'Quận 1', 'Quận 7', 'Bình Thạnh'] as const;
 export const PROPERTY_TYPE_OPTIONS = [
   { value: PropertyType.BOARDING_HOUSE, label: 'Phòng trọ' },
   { value: PropertyType.MINI_APARTMENT, label: 'Studio' },
@@ -99,4 +194,4 @@ export const RENTAL_SORT_OPTIONS = [
   { value: 'price-desc', label: 'Giá cao đến thấp' },
   { value: 'area-desc', label: 'Diện tích lớn nhất' },
 ];
-export const RENTAL_PAGE_SIZE = 6;
+export const RENTAL_PAGE_SIZE = 9;

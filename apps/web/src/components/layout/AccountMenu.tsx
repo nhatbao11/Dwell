@@ -7,102 +7,123 @@ import {
   ChevronDown,
   LayoutDashboard,
   Settings,
-  Bookmark,
   ArrowRightLeft,
   LogOut,
+  MessageSquare,
 } from '@/components/ui/icons';
-import { useSession, logout, initials, roleHome } from '@/lib/auth-session';
+import { useSession, logout, initials, roleHome, roleSettings } from '@/lib/auth-session';
 import { useToast } from '@/components/providers/ToastProvider';
 import { ROLE_PRIORITY, WORKSPACE_LABELS } from '@/lib/auth-navigation';
 import { RoleLink } from '@/components/session/RoleLink';
 export function AccountMenu() {
   const { notify } = useToast();
+  const [open, setOpen] = useState(false);
   const [pending, setPending] = useState(false);
-  const ref = useRef<HTMLDetailsElement>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const ref = useRef<HTMLDivElement>(null);
+
   useEffect(() => {
+    if (!open) return;
     function dismiss(event: PointerEvent) {
-      if (event.target instanceof Node && !ref.current?.contains(event.target) && ref.current)
-        ref.current.open = false;
+      if (event.target instanceof Node && !ref.current?.contains(event.target)) {
+        setOpen(false);
+      }
+    }
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === 'Escape') {
+        setOpen(false);
+      }
     }
     document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', onKeyDown);
     return () => {
       document.removeEventListener('pointerdown', dismiss);
-      if (closeTimer.current) clearTimeout(closeTimer.current);
+      document.removeEventListener('keydown', onKeyDown);
     };
-  }, []);
+  }, [open]);
+
   const { session } = useSession();
   const router = useRouter();
   if (!session) return null;
-  const owner = session.role === UserRole.LANDLORD;
-  const roleLabel =
-    session.role === UserRole.ADMIN
+  const activeRole = session.role;
+  const roleLabel = !activeRole
+    ? 'Tài khoản chung'
+    : activeRole === UserRole.ADMIN
       ? 'Quản trị viên'
-      : session.role === UserRole.COLLABORATOR
+      : activeRole === UserRole.COLLABORATOR
         ? 'Cộng tác viên'
-        : owner
+        : activeRole === UserRole.LANDLORD
           ? 'Chủ nhà'
           : 'Người thuê';
-  const settings =
-    session.role === UserRole.ADMIN ? '/admin/users' : `${roleHome(session.role)}/settings`;
+  const overview = activeRole
+    ? {
+        href: roleHome(activeRole),
+        label:
+          activeRole === UserRole.ADMIN
+            ? 'Quản trị hệ thống'
+            : activeRole === UserRole.COLLABORATOR
+              ? 'Tổng quan công việc'
+              : 'Tổng quan',
+      }
+    : { href: '/settings', label: 'Tài khoản của tôi' };
+  const settings = roleSettings(activeRole);
   const feedback =
-    session.role === UserRole.ADMIN
-      ? '/admin/feedback'
-      : session.role === UserRole.COLLABORATOR
-        ? null
-        : `${roleHome(session.role)}/feedback`;
+    activeRole === UserRole.ADMIN || activeRole === UserRole.COLLABORATOR || !activeRole
+      ? null
+      : { href: `${roleHome(activeRole)}/feedback`, label: 'Gửi phản hồi' };
 
   const close = () => {
-    if (closeTimer.current) clearTimeout(closeTimer.current);
-    if (ref.current) ref.current.open = false;
+    setOpen(false);
   };
+
   return (
-    <details
-      ref={ref}
-      className="mobile-navigation relative"
-      onPointerEnter={(event) => {
-        if (event.pointerType !== 'mouse') return;
-        if (closeTimer.current) clearTimeout(closeTimer.current);
-        if (ref.current) ref.current.open = true;
-      }}
-      onPointerLeave={(event) => {
-        if (event.pointerType !== 'mouse') return;
-        closeTimer.current = setTimeout(() => {
-          const menu = ref.current;
-          if (menu && !menu.contains(document.activeElement)) menu.open = false;
-        }, 150);
-      }}
-      onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) close();
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Escape') {
-          close();
-          ref.current?.querySelector('summary')?.focus();
-        }
-      }}
-    >
-      <summary
+    <div ref={ref} className="relative">
+      <button
+        type="button"
         aria-label={`Tài khoản: ${session.name}`}
-        className="flex min-h-11 cursor-pointer list-none items-center gap-2 rounded-lg px-1 hover:bg-white/10 sm:px-2"
+        aria-expanded={open}
+        aria-haspopup="menu"
+        onClick={() => setOpen((prev) => !prev)}
+        className="flex min-h-9 cursor-pointer items-center gap-2 rounded-lg px-1 transition-colors hover:bg-white/10 sm:min-h-11 sm:px-2"
       >
-        <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gold text-sm font-semibold text-navy">
+        <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-gold text-xs font-semibold text-navy sm:size-8 sm:text-sm">
           {initials(session.name)}
         </span>
         <span className="hidden max-w-32 truncate text-sm sm:inline lg:max-w-44">
           {session.name}
         </span>
-        <ChevronDown size={14} className="hidden text-white/65 sm:block" />
-      </summary>
+        <ChevronDown
+          size={14}
+          className={`hidden text-white/65 transition-transform sm:block ${open ? 'rotate-180' : ''}`}
+        />
+      </button>
+      <div
+        aria-hidden="true"
+        onClick={close}
+        className={`fixed inset-0 z-[65] bg-navy/45 backdrop-blur-[1px] transition-[opacity,visibility] duration-260 ease-out sm:hidden ${
+          open
+            ? 'visible pointer-events-auto opacity-100'
+            : 'invisible pointer-events-none opacity-0'
+        }`}
+      />
       <nav
         aria-label="Menu tài khoản"
-        className="fixed top-[76px] right-4 z-40 w-64 rounded-xl border border-border bg-white p-2 text-navy shadow-xl sm:absolute sm:top-full sm:right-0 "
+        aria-hidden={!open}
+        className={`fixed inset-x-0 bottom-0 z-[70] w-full rounded-t-2xl border-t border-border bg-white p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-navy shadow-[0_-12px_36px_rgba(14,33,64,0.22)] transition-[transform,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:bottom-auto sm:mt-1.5 sm:w-64 sm:rounded-xl sm:border sm:p-2 sm:shadow-xl ${
+          open
+            ? 'visible pointer-events-auto translate-y-0 opacity-100 sm:scale-100'
+            : 'invisible pointer-events-none translate-y-full opacity-100 sm:translate-y-1 sm:scale-95 sm:opacity-0'
+        }`}
       >
-        <p className="border-b border-border px-3 py-2 text-caption text-muted">
-          Tài khoản · {roleLabel}
-        </p>
+        <div
+          aria-hidden="true"
+          className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D4DAE3] sm:hidden"
+        />
+        <div className="border-b border-border px-3 py-2">
+          <p className="truncate text-sm font-semibold text-navy">{session.name}</p>
+          <p className="text-caption text-muted">{roleLabel}</p>
+        </div>
         {[
-          { href: '/dashboard', label: 'Tổng quan', icon: LayoutDashboard },
+          { ...overview, icon: LayoutDashboard },
           {
             href: settings,
             label: 'Cài đặt tài khoản',
@@ -113,33 +134,22 @@ export function AccountMenu() {
             key={href}
             href={href}
             onClick={close}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface"
+            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm"
           >
             <Icon size={16} />
             {label}
           </Link>
         ))}
-        {session.roles.includes(UserRole.TENANT) && (
-          <RoleLink
-            role={UserRole.TENANT}
-            href="/saved"
-            onNavigate={close}
-            className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface"
-          >
-            <Bookmark size={16} />
-            Đã lưu
-          </RoleLink>
-        )}
-        {session.roles.length > 1 && (
+        {session.roles.length > 1 && activeRole !== UserRole.ADMIN && (
           <div className="my-1 border-y border-border py-1">
-            <p className="px-3 pt-2 pb-1 text-xs font-medium text-muted">Chuyển khu vực</p>
+            <p className="px-3 pt-1.5 pb-1 text-xs font-medium text-muted">Chuyển khu vực</p>
             {ROLE_PRIORITY.filter((role) => session.roles.includes(role)).map((role) => (
               <RoleLink
                 key={role}
                 role={role as UserRole}
                 href={roleHome(role as UserRole)}
                 onNavigate={close}
-                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface ${session.role === role ? 'bg-info-soft font-medium text-info' : ''}`}
+                className={`flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm ${session.role === role ? 'bg-info-soft font-medium text-info' : ''}`}
               >
                 <ArrowRightLeft size={15} className="shrink-0" />
                 <span className="flex-1">{WORKSPACE_LABELS[role]}</span>
@@ -148,23 +158,14 @@ export function AccountMenu() {
             ))}
           </div>
         )}
-        {session.roles.includes(UserRole.TENANT) && (
-          <RoleLink
-            role={UserRole.TENANT}
-            href="/account/search"
-            onNavigate={close}
-            className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface"
-          >
-            Tìm gần công ty
-          </RoleLink>
-        )}
         {feedback && (
           <Link
-            href={feedback}
+            href={feedback.href}
             onClick={close}
-            className="flex min-h-11 items-center rounded-lg px-3 text-sm hover:bg-surface"
+            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm"
           >
-            Gửi phản hồi
+            <MessageSquare size={16} />
+            {feedback.label}
           </Link>
         )}
         <button
@@ -189,12 +190,12 @@ export function AccountMenu() {
               setPending(false);
             }
           }}
-          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-error hover:bg-surface"
+          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-[13.5px] text-error hover:bg-surface sm:min-h-11 sm:text-sm"
         >
           <LogOut size={16} />
           {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}
         </button>
       </nav>
-    </details>
+    </div>
   );
 }

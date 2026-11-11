@@ -7,6 +7,7 @@ import {
   RENTAL_SORT_OPTIONS,
   RENTAL_TYPE_LABELS,
   findProvince,
+  inferProvinceFromArea,
 } from '../config/search-options';
 import type { RentalSearchParams, RentalSearchQuery } from '../types';
 
@@ -55,17 +56,13 @@ export function parseRentalSearchParams(params: RentalSearchParams): RentalSearc
   if (minArea && maxArea && minArea > maxArea) [minArea, maxArea] = [maxArea, minArea];
   const bedrooms = positiveNumber(params.bedrooms);
 
-  let province = singleValue(params.province);
+  const rawProvince = singleValue(params.province);
   const ward = singleValue(params.ward);
   const district = singleValue(params.district);
 
-  // If province is not set but district matches a known province, map it
-  if (!province && district) {
-    const matchedProv = findProvince(district);
-    if (matchedProv) {
-      province = matchedProv.name;
-    }
-  }
+  const matchedProv =
+    findProvince(rawProvince) || inferProvinceFromArea(district) || inferProvinceFromArea(ward);
+  const province = matchedProv ? matchedProv.name : rawProvince;
 
   return {
     province,
@@ -113,10 +110,10 @@ export function getRentalFilterChips(query: RentalSearchQuery) {
   const chips: { label: string; href: string }[] = [];
   const add = (label: string, patch: Partial<RentalSearchQuery>) =>
     chips.push({ label, href: rentalSearchHref(query, { ...patch, page: 1 }) });
-  if (query.province) add(`Tỉnh/TP: ${query.province}`, { province: '', ward: '' });
+  if (query.province) add(`Tỉnh/TP: ${query.province}`, { province: '', ward: '', district: '' });
   if (query.ward) add(`Khu vực: ${query.ward}`, { ward: '' });
   if (query.district && query.district !== query.province && query.district !== query.ward)
-    add(query.district, { district: '' });
+    add(`Khu vực: ${query.district}`, { district: '' });
   if (query.propertyType)
     add(
       PROPERTY_TYPE_OPTIONS.find((o) => o.value === query.propertyType)?.label ||

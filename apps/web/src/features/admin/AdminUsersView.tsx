@@ -248,7 +248,7 @@ export function AdminUsersView() {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-3 sm:gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight sm:text-[28px]">
             Quản lý người dùng
@@ -257,24 +257,25 @@ export function AdminUsersView() {
             Theo dõi tài khoản và hoạt động của người dùng trên DWELL.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex w-full items-center gap-2 sm:w-auto">
           <button
             type="button"
-            className="admin-button"
+            className="admin-button admin-icon-button"
             disabled={loading}
+            aria-label="Làm mới"
+            title="Làm mới"
             onClick={() => {
               setLoading(true);
               void reload();
             }}
           >
-            <RotateCcw size={15} />
-            Làm mới
+            <RotateCcw size={15} className={loading ? 'animate-spin' : ''} />
           </button>
           <button
             type="button"
             onClick={() => void exportCsv()}
             disabled={exporting || loading}
-            className="admin-button"
+            className="admin-button flex-1 sm:flex-initial"
           >
             <Download size={15} />
             {exporting ? 'Đang xuất…' : 'Xuất danh sách'}
@@ -322,8 +323,8 @@ export function AdminUsersView() {
       </div>
       <section aria-label="Bộ lọc người dùng" className="admin-panel space-y-3 p-4">
         <div className="flex flex-col gap-3 sm:flex-row">
-          <div className="relative flex-1 self-end">
-            <Search size={17} className="absolute top-3.5 left-3 text-muted" />
+          <div className="relative w-full flex-1 sm:self-end">
+            <Search size={17} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
             <input
               maxLength={100}
               aria-label="Tìm tài khoản"
@@ -466,10 +467,18 @@ export function AdminUsersView() {
       </section>
       {error && (
         <Alert tone="error">
-          {error}
-          <button type="button" onClick={() => void reload()} className="ml-3 underline">
-            Thử lại
-          </button>
+          <span className="inline-flex flex-wrap items-center gap-2">
+            <span>{error}</span>
+            <button
+              type="button"
+              onClick={() => void reload()}
+              aria-label="Tải lại"
+              title="Tải lại"
+              className="inline-flex size-7 items-center justify-center rounded-md border border-current/25 bg-white/80 transition-colors hover:bg-white"
+            >
+              <RotateCcw size={13} />
+            </button>
+          </span>
         </Alert>
       )}
       <section aria-label="Danh sách người dùng" aria-busy={loading} className="admin-panel">

@@ -384,10 +384,90 @@
   }
 }
 @media (max-width: 639px) {
-  .depositRow {
+  .form {
+    gap: 24px;
+  }
+  .rent {
+    max-width: 100%;
+  }
+  .feeRow {
     grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 10px 0;
+  }
+  .feeLabel {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .feeLabel p {
+    font-size: 11.5px;
+    line-height: 16px;
+    margin-top: 0;
+    text-align: right;
+  }
+  .amount {
+    min-height: 40px;
+    height: 40px;
+  }
+  .amount input {
+    font-size: 14px;
+  }
+  .amount select {
+    min-height: 38px;
+    font-size: 12px;
+    width: 78px;
+  }
+  .amount select[data-unit='đ/người/tháng'] {
+    width: 104px;
+    font-size: 11.5px;
+  }
+  .amount select[data-unit='đ/xe/tháng'] {
+    width: 90px;
+  }
+  .rentAmount {
+    min-height: 44px;
+    height: 44px;
+  }
+  .rentAmount input {
+    font-size: 17px;
+  }
+  .modes {
+    grid-column: auto;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
   }
   .modes button {
-    min-height: 44px;
+    min-height: 34px;
+    padding: 4px 2px;
+    font-size: 11.5px;
+    line-height: 14px;
+    white-space: nowrap;
+  }
+  .completeness {
+    padding: 12px;
+    margin-top: 16px;
+  }
+  .depositRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin: 12px 0;
+  }
+  .select,
+  .depositRow .amount {
+    min-height: 42px;
+    height: 42px;
+    font-size: 14px;
+  }
+  .form textarea {
+    font-size: 14px;
+    line-height: 20px;
+    padding: 8px 10px;
+  }
+  .disclaimer {
+    padding-top: 14px;
+    font-size: 12px;
+    line-height: 18px;
   }
 }

@@ -2,13 +2,13 @@
 import {
   createContext,
   useContext,
+  useMemo,
   useRef,
   useEffect,
   useCallback,
   useState,
   type ReactNode,
 } from 'react';
-import { useLandlordPreviewState } from './useLandlordPreviewState';
 import { usePathname, useSearchParams } from 'next/navigation';
 import type { PaginationMeta } from '@dwell/types';
 import { useSession } from '@/lib/auth-session';
@@ -20,13 +20,17 @@ import type { ConversationMessage, ViewingAppointment } from '@dwell/types';
 import type { LandlordData, ManagedListing, LandlordThread } from '../types';
 import {
   connectCommunications,
+  getAppointments,
   getConversations,
 } from '@/features/account/data/communications.client';
+import { appointmentEventPreview } from '@/features/account/components/messages/appointment-event-preview';
 interface PreviewContext extends LandlordData {
   loading: boolean;
   threadsLoading: boolean;
+  appointments: ViewingAppointment[];
   listingMeta: PaginationMeta | null;
   refreshListings: () => void;
+  refreshThreads: () => Promise<void>;
   error: string;
   accountSummary: ListingAccountSummary | null;
   trackMediaUrl: (url: string) => void;
@@ -67,6 +71,7 @@ export function LandlordProvider({
     Number.isInteger(requestedPage) && requestedPage > 0 && requestedPage <= 100000
       ? requestedPage
       : 1;
+  const limit = pathname === '/landlord/listings' ? 6 : 20;
   const [listingMeta, setListingMeta] = useState<PaginationMeta | null>(null);
   const [revision, setRevision] = useState(0);
   const [pollRevision, setPollRevision] = useState(0);
@@ -82,8 +87,14 @@ export function LandlordProvider({
     }, 15000);
     return () => clearInterval(timer);
   }, [listings, pathname, refreshListings]);
+  const isWizardRoute = pathname.startsWith('/landlord/listings/new');
+  const isWizardEditing = isWizardRoute && Boolean(params.get('edit') || params.get('draft'));
   useEffect(() => {
     if (!sessionId) return;
+    if (isWizardRoute && !isWizardEditing) {
+      queueMicrotask(() => setLoading(false));
+      return;
+    }
     let active = true;
     const controller = new AbortController();
     // Defer updates so the previous render can finish before loading the next page.
@@ -91,7 +102,7 @@ export function LandlordProvider({
       if (active) setLoading(true);
     });
     ownerRequest<OwnerListing[]>(
-      `?limit=20&page=${page}&state=${state}`,
+      `?limit=${limit}&page=${page}&state=${state}`,
       'GET',
       undefined,
       controller.signal,
@@ -113,7 +124,7 @@ export function LandlordProvider({
       active = false;
       controller.abort();
     };
-  }, [sessionId, page, state, revision, pollRevision]);
+  }, [sessionId, isWizardRoute, isWizardEditing, limit, page, state, revision, pollRevision]);
   useEffect(() => {
     if (!sessionId) return;
     let active = true;
@@ -128,44 +139,99 @@ export function LandlordProvider({
       active = false;
     };
   }, [sessionId, revision]);
-  const [threads, setThreads] = useLandlordPreviewState('threads', initial.threads);
+  const [threads, setThreads] = useState<LandlordThread[]>(initial.threads);
+  const [appointments, setAppointments] = useState<ViewingAppointment[]>(
+    initial.appointments ?? [],
+  );
   const [threadsLoading, setThreadsLoading] = useState(true);
-  useEffect(() => {
+  const refreshThreads = useCallback(async () => {
     if (!sessionId) return;
+    try {
+      const [conversations, rawAppointments] = await Promise.all([
+        getConversations(),
+        getAppointments(),
+      ]);
+      setAppointments(rawAppointments);
+      setThreads((current) =>
+        conversations.map((conversation) => {
+          const existing = current.find((item) => item.id === conversation.id);
+          return {
+            id: conversation.id,
+            listingId: conversation.listingId,
+            roomId: conversation.listingId,
+            physicalRoomId: conversation.roomId,
+            listing: conversation.listing,
+            name: conversation.counterpart.fullName,
+            initials: conversation.counterpart.fullName
+              .split(/\s+/)
+              .slice(-2)
+              .map((part) => part[0])
+              .join('')
+              .toUpperCase(),
+            unread: conversation.unreadCount > 0,
+            needsReply: Boolean(
+              conversation.lastMessage && conversation.lastMessage.senderId !== sessionId,
+            ),
+            lastMessageAt: conversation.lastMessage?.createdAt ?? conversation.lastMessageAt,
+            previewText: appointmentEventPreview(
+              conversation.lastMessage,
+              sessionId,
+              conversation.counterpart.fullName,
+            ),
+            messages:
+              existing && existing.messages.length > 1
+                ? existing.messages
+                : conversation.lastMessage?.type === 'TEXT'
+                  ? [
+                      {
+                        id: conversation.lastMessage.id,
+                        sender:
+                          conversation.lastMessage.senderId === sessionId
+                            ? ('owner' as const)
+                            : ('tenant' as const),
+                        text: conversation.lastMessage.content,
+                        createdAt: conversation.lastMessage.createdAt,
+                        dayLabel: new Date(conversation.lastMessage.createdAt).toLocaleDateString(
+                          'vi-VN',
+                        ),
+                        timeLabel: new Date(conversation.lastMessage.createdAt).toLocaleTimeString(
+                          'vi-VN',
+                          {
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          },
+                        ),
+                      },
+                    ]
+                  : [],
+            viewing: conversation.latestAppointment,
+            viewings: [
+              ...(conversation.appointments ??
+                (conversation.latestAppointment ? [conversation.latestAppointment] : [])),
+              ...(existing?.viewings ?? (existing?.viewing ? [existing.viewing] : [])).filter(
+                (local) =>
+                  !(conversation.appointments ?? []).some((remote) => remote.id === local.id) &&
+                  conversation.latestAppointment?.id !== local.id,
+              ),
+            ],
+          };
+        }),
+      );
+    } finally {
+      setThreadsLoading(false);
+    }
+  }, [sessionId, setThreads]);
+
+  useEffect(() => {
+    if (!sessionId || isWizardRoute) return;
     const currentUserId = sessionId;
     let active = true;
-    async function refreshThreads() {
-      try {
-        const conversations = await getConversations();
-        const remote = conversations.map((conversation) => ({
-          id: conversation.id,
-          listingId: conversation.listingId,
-          roomId: conversation.listingId,
-          physicalRoomId: conversation.roomId,
-          listing: conversation.listing,
-          name: conversation.counterpart.fullName,
-          initials: conversation.counterpart.fullName
-            .split(/\s+/)
-            .slice(-2)
-            .map((part) => part[0])
-            .join('')
-            .toUpperCase(),
-          unread: conversation.unreadCount > 0,
-          messages: conversation.lastMessage
-            ? [toLandlordMessage(conversation.lastMessage, currentUserId)]
-            : [],
-          viewing: conversation.latestAppointment,
-        })) satisfies LandlordThread[];
-        if (active) setThreads(remote);
-      } finally {
-        if (active) setThreadsLoading(false);
-      }
-    }
-    function toLandlordMessage(message: ConversationMessage, currentUserId: string) {
+    function toLandlordMessage(message: ConversationMessage, uid: string) {
       return {
         id: message.id,
-        sender: message.senderId === currentUserId ? ('owner' as const) : ('tenant' as const),
+        sender: message.senderId === uid ? ('owner' as const) : ('tenant' as const),
         text: message.content,
+        createdAt: message.createdAt,
         dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
         timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
           hour: '2-digit',
@@ -180,7 +246,10 @@ export function LandlordProvider({
         if (!active) return connected.disconnect();
         socket = connected;
         connected.on('message.created', (message: ConversationMessage) => {
-          if (message.type !== 'TEXT') return;
+          if (message.type !== 'TEXT') {
+            void refreshThreads().catch(() => undefined);
+            return;
+          }
           let conversationExists = false;
           setThreads((current) =>
             current.map((thread) => {
@@ -189,6 +258,10 @@ export function LandlordProvider({
               return {
                 ...thread,
                 unread: message.senderId !== currentUserId,
+                needsReply: message.senderId !== currentUserId,
+                lastMessageAt: message.createdAt,
+                previewText:
+                  message.senderId === currentUserId ? `Bạn: ${message.content}` : message.content,
                 messages: thread.messages.some((item) => item.id === message.id)
                   ? thread.messages
                   : [...thread.messages, toLandlordMessage(message, currentUserId)],
@@ -212,12 +285,21 @@ export function LandlordProvider({
               tone: appointment.status === 'DECLINED' ? 'warning' : 'info',
             });
           setThreads((current) =>
-            current.map((thread) =>
-              thread.id === appointment.conversationId
-                ? { ...thread, viewing: appointment }
-                : thread,
-            ),
+            current.map((thread) => {
+              if (thread.id !== appointment.conversationId) return thread;
+              const prevList = thread.viewings ?? (thread.viewing ? [thread.viewing] : []);
+              const exists = prevList.some((v) => v.id === appointment.id);
+              const nextList = exists
+                ? prevList.map((v) => (v.id === appointment.id ? appointment : v))
+                : [...prevList, appointment];
+              return {
+                ...thread,
+                viewing: nextList.at(-1) ?? appointment,
+                viewings: nextList,
+              };
+            }),
           );
+          void refreshThreads().catch(() => undefined);
         };
         connected.on('appointment.created', updateAppointment);
         connected.on('appointment.updated', updateAppointment);
@@ -227,33 +309,47 @@ export function LandlordProvider({
       active = false;
       socket?.disconnect();
     };
-  }, [sessionId, setThreads, notify]);
+  }, [sessionId, isWizardRoute, setThreads, notify, refreshThreads]);
   const markThreadRead = useCallback(
     (id: string) =>
       setThreads((old) => old.map((t) => (t.id === id && t.unread ? { ...t, unread: false } : t))),
     [setThreads],
   );
-  return (
-    <Context.Provider
-      value={{
-        ...initial,
-        loading,
-        threadsLoading,
-        listingMeta,
-        refreshListings,
-        error,
-        accountSummary,
-        listings,
-        threads,
-        setListings,
-        setThreads,
-        trackMediaUrl,
-        markThreadRead,
-      }}
-    >
-      {children}
-    </Context.Provider>
+  const contextValue = useMemo<PreviewContext>(
+    () => ({
+      ...initial,
+      loading,
+      threadsLoading,
+      appointments,
+      listingMeta,
+      refreshListings,
+      refreshThreads,
+      error,
+      accountSummary,
+      listings,
+      threads,
+      setListings,
+      setThreads,
+      trackMediaUrl,
+      markThreadRead,
+    }),
+    [
+      initial,
+      loading,
+      threadsLoading,
+      appointments,
+      listingMeta,
+      refreshListings,
+      refreshThreads,
+      error,
+      accountSummary,
+      listings,
+      threads,
+      trackMediaUrl,
+      markThreadRead,
+    ],
   );
+  return <Context.Provider value={contextValue}>{children}</Context.Provider>;
 }
 export function useLandlord() {
   const value = useContext(Context);

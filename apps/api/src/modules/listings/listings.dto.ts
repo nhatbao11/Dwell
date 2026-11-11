@@ -55,6 +55,11 @@ export class ListingDraftDto {
   @ApiProperty() @IsString() @MaxLength(1000) poster!: string;
   @ApiProperty() @IsString() @MaxLength(1000) title!: string;
   @ApiProperty() @IsString() @MaxLength(1000) area!: string;
+  @ApiPropertyOptional()
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  bedrooms?: string;
   @ApiProperty() @IsString() @MaxLength(1000) loft!: string;
   @ApiProperty() @IsString() @MaxLength(1000) loftArea!: string;
   @ApiProperty() @IsString() @MaxLength(1000) bathroom!: string;
@@ -250,6 +255,13 @@ export class UploadDto {
   @ApiProperty() @IsInt() @Min(1) @Max(150 * 1024 * 1024) size!: number;
 }
 export class PublicQueryDto extends PageDto {
+  @ApiPropertyOptional({ default: 9 })
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  @Max(50)
+  override limit = 9;
+
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()

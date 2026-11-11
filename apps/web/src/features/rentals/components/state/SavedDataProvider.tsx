@@ -97,8 +97,8 @@ function write(key: string, data: SavedData) {
 function displayDate(value: string | Date) {
   return new Intl.DateTimeFormat('vi-VN', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(value));
 }
-function toItem(record: SavedRoomRecord, catalog: SavedListingItem[]) {
-  const catalogItem = catalog.find((item) => item.id === record.id);
+function toItem(record: SavedRoomRecord, catalogById: Map<string, SavedListingItem>) {
+  const catalogItem = catalogById.get(record.id);
   if (catalogItem) return { ...catalogItem, savedAt: record.savedAt };
   if (!record.listing) return undefined;
   return {
@@ -240,7 +240,7 @@ export function SavedDataProvider({
           notify({
             id: 'saved-sync',
             tone: 'warning',
-            message: 'Chưa tải được tin đã lưu. Vui lòng thử lại.',
+            message: 'Chưa tải được danh sách tin đã lưu.',
           });
       } finally {
         if (requestSequence.current === requestId) setSavedLoading(false);
@@ -300,19 +300,21 @@ export function SavedDataProvider({
       const guestKey = 'dwell:saved:v2:guest';
       const guest = parse(read(guestKey));
       const rooms = guest.rooms.filter((room) => uuid.test(room.id));
-      const results = await Promise.allSettled(rooms.map((room) => putSavedListing(room.id)));
-      if (cancelled) return;
-      write(guestKey, {
-        rooms: guest.rooms.filter(
-          (room) => !uuid.test(room.id) || results[rooms.indexOf(room)]?.status === 'rejected',
-        ),
-      });
-      if (results.some((result) => result.status === 'rejected'))
-        notify({
-          id: 'saved-sync-partial',
-          tone: 'warning',
-          message: 'Một số tin lưu tạm không còn khả dụng hoặc chưa thể đồng bộ.',
+      if (rooms.length > 0) {
+        const results = await Promise.allSettled(rooms.map((room) => putSavedListing(room.id)));
+        if (cancelled) return;
+        write(guestKey, {
+          rooms: guest.rooms.filter(
+            (room) => !uuid.test(room.id) || results[rooms.indexOf(room)]?.status === 'rejected',
+          ),
         });
+        if (results.some((result) => result.status === 'rejected'))
+          notify({
+            id: 'saved-sync-partial',
+            tone: 'warning',
+            message: 'Một số tin lưu tạm chưa thể đồng bộ.',
+          });
+      }
       await loadPage(1, true);
     };
     void sync();
@@ -328,109 +330,131 @@ export function SavedDataProvider({
     });
   }
 
-  function saveRoom(id: string, saved: boolean, listing?: RentalListing) {
-    const current = parse(read(key));
-    const previous = current.rooms.find((room) => room.id === id);
-    const rooms = current.rooms.filter((room) => room.id !== id);
-    const snapshot = savedListingSnapshot(listing);
-    if (saved && !snapshot && !catalog.some((item) => item.id === id)) {
+  const catalogById = useMemo(() => new Map(catalog.map((item) => [item.id, item])), [catalog]);
+
+  const saveRoom = useCallback(
+    (id: string, saved: boolean, listing?: RentalListing) => {
+      const current = parse(read(key));
+      const previous = current.rooms.find((room) => room.id === id);
+      const rooms = current.rooms.filter((room) => room.id !== id);
+      const snapshot = savedListingSnapshot(listing);
+      if (saved && !snapshot && !catalogById.has(id)) {
+        notify({
+          id: 'saved-data',
+          tone: 'warning',
+          message: 'Chưa tải đủ thông tin để lưu tin này.',
+        });
+        return;
+      }
+      if (saved)
+        rooms.unshift({
+          id,
+          ...(snapshot ? { listing: snapshot } : {}),
+          savedAt: displayDate(new Date()),
+        });
+      writeSafely({ rooms });
+      const changed = saved ? !previous : Boolean(previous);
+      if (changed) {
+        updateCount(saved ? 1 : -1);
+        setPageIds((ids) =>
+          saved && pageState.page === 1
+            ? [id, ...ids.filter((item) => item !== id)].slice(0, PAGE_SIZE)
+            : ids.filter((item) => item !== id),
+        );
+      }
       notify({
         id: 'saved-data',
-        tone: 'warning',
-        message: 'Chưa tải đủ thông tin để lưu tin này.',
+        message:
+          saved && isTenant && !uuid.test(id)
+            ? 'Đã lưu bản xem trước trên thiết bị này.'
+            : saved
+              ? 'Đã lưu tin.'
+              : 'Đã bỏ lưu tin.',
       });
-      return;
-    }
-    if (saved)
-      rooms.unshift({
-        id,
-        ...(snapshot ? { listing: snapshot } : {}),
-        savedAt: displayDate(new Date()),
+      if (!isTenant || !uuid.test(id)) return;
+      const sessionId = session?.id;
+      if (!sessionId) return;
+      const version = (roomVersions.current.get(id) || 0) + 1;
+      roomVersions.current.set(id, version);
+      pendingRoomIds.current.add(id);
+      void enqueueSavedMutation(`listing:${sessionId}:${id}`, async () => {
+        if (sessionIdRef.current !== sessionId) return;
+        try {
+          await (saved ? putSavedListing(id) : deleteSavedListing(id));
+          if (roomVersions.current.get(id) === version) {
+            pendingRoomIds.current.delete(id);
+            await loadPage(saved ? 1 : pageState.page);
+          }
+        } catch {
+          if (sessionIdRef.current === sessionId && roomVersions.current.get(id) === version) {
+            const latest = parse(read(key));
+            const restored = latest.rooms.filter((room) => room.id !== id);
+            if (previous) restored.unshift(previous);
+            writeSafely({ rooms: restored });
+            if (changed) updateCount(saved ? -1 : 1);
+            setPageIds((ids) =>
+              previous
+                ? [id, ...ids.filter((item) => item !== id)]
+                : ids.filter((item) => item !== id),
+            );
+            notify({
+              id: 'saved-data',
+              tone: 'warning',
+              message: 'Chưa đồng bộ được thay đổi, vui lòng thử lại.',
+            });
+          }
+        } finally {
+          if (roomVersions.current.get(id) === version) pendingRoomIds.current.delete(id);
+        }
       });
-    writeSafely({ rooms });
-    const changed = saved ? !previous : Boolean(previous);
-    if (changed) {
-      updateCount(saved ? 1 : -1);
-      setPageIds((ids) =>
-        saved && pageState.page === 1
-          ? [id, ...ids.filter((item) => item !== id)].slice(0, PAGE_SIZE)
-          : ids.filter((item) => item !== id),
-      );
-    }
-    notify({
-      id: 'saved-data',
-      message:
-        saved && isTenant && !uuid.test(id)
-          ? 'Đã lưu bản xem trước trên thiết bị này.'
-          : saved
-            ? 'Đã lưu tin.'
-            : 'Đã bỏ lưu tin.',
-    });
-    if (!isTenant || !uuid.test(id)) return;
-    const sessionId = session?.id;
-    if (!sessionId) return;
-    const version = (roomVersions.current.get(id) || 0) + 1;
-    roomVersions.current.set(id, version);
-    pendingRoomIds.current.add(id);
-    void enqueueSavedMutation(`listing:${sessionId}:${id}`, async () => {
-      if (sessionIdRef.current !== sessionId) return;
-      try {
-        await (saved ? putSavedListing(id) : deleteSavedListing(id));
-        if (roomVersions.current.get(id) === version) {
-          pendingRoomIds.current.delete(id);
-          await loadPage(saved ? 1 : pageState.page);
-        }
-      } catch {
-        if (sessionIdRef.current === sessionId && roomVersions.current.get(id) === version) {
-          const latest = parse(read(key));
-          const restored = latest.rooms.filter((room) => room.id !== id);
-          if (previous) restored.unshift(previous);
-          writeSafely({ rooms: restored });
-          if (changed) updateCount(saved ? -1 : 1);
-          setPageIds((ids) =>
-            previous
-              ? [id, ...ids.filter((item) => item !== id)]
-              : ids.filter((item) => item !== id),
-          );
-          notify({
-            id: 'saved-data',
-            tone: 'warning',
-            message: 'Không thể đồng bộ thay đổi. Vui lòng thử lại.',
-          });
-        }
-      } finally {
-        if (roomVersions.current.get(id) === version) pendingRoomIds.current.delete(id);
-      }
-    });
-  }
-
-  const items = data.rooms.flatMap((record) => {
-    const item = toItem(record, catalog);
-    return item ? [item] : [];
-  });
-  const byId = new Map(items.map((item) => [item.id, item]));
-  const pageItems = pageIds.flatMap((id) => {
-    const item = byId.get(id);
-    return item ? [item] : [];
-  });
-
-  return (
-    <Context.Provider
-      value={{
-        catalog,
-        items,
-        pageItems,
-        savedTotal: pageState.total,
-        savedPage: pageState.page,
-        savedPageCount: pageState.totalPages,
-        savedLoading,
-        loadSavedPage: (page) => void loadPage(page),
-        saveRoom,
-      }}
-    >
-      {children}
-    </Context.Provider>
+    },
+    [catalogById, isTenant, key, loadPage, notify, pageState.page, session?.id, writeSafely],
   );
+
+  const items = useMemo(
+    () =>
+      data.rooms.flatMap((record) => {
+        const item = toItem(record, catalogById);
+        return item ? [item] : [];
+      }),
+    [data.rooms, catalogById],
+  );
+  const pageItems = useMemo(() => {
+    const byId = new Map(items.map((item) => [item.id, item]));
+    return pageIds.flatMap((id) => {
+      const item = byId.get(id);
+      return item ? [item] : [];
+    });
+  }, [items, pageIds]);
+
+  const loadSavedPage = useCallback((page: number) => void loadPage(page), [loadPage]);
+
+  const contextValue = useMemo<SavedContext>(
+    () => ({
+      catalog,
+      items,
+      pageItems,
+      savedTotal: pageState.total,
+      savedPage: pageState.page,
+      savedPageCount: pageState.totalPages,
+      savedLoading,
+      loadSavedPage,
+      saveRoom,
+    }),
+    [
+      catalog,
+      items,
+      pageItems,
+      pageState.total,
+      pageState.page,
+      pageState.totalPages,
+      savedLoading,
+      loadSavedPage,
+      saveRoom,
+    ],
+  );
+
+  return <Context.Provider value={contextValue}>{children}</Context.Provider>;
 }
 
 const subscribeToContext = () => () => {};

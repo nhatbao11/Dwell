@@ -23,38 +23,40 @@ const principles = [
 ];
 export function TransparencySection({ listing }: { listing: RentalListing }) {
   return (
-    <section id="chi-phi" className="mt-12 bg-surface py-12 sm:mt-16 sm:py-16 xl:mt-24 xl:py-24">
-      <div className="page-container grid gap-8 lg:grid-cols-[5fr_7fr] lg:gap-12 xl:gap-16">
+    <section id="chi-phi" className="mt-8 bg-surface py-8 sm:mt-16 sm:py-14 xl:mt-24 xl:py-24">
+      <div className="page-container grid gap-6 sm:gap-8 lg:grid-cols-[5fr_7fr] lg:gap-12 xl:gap-16">
         <div>
           <h2 className="section-title max-w-md">Ba điều bạn thấy trước khi gọi chủ nhà</h2>
-          <p className="mt-4 max-w-md text-body text-muted">
+          <p className="mt-2.5 max-w-md text-[13px] leading-relaxed text-muted sm:mt-4 sm:text-body">
             DWELL không cố gộp mọi thứ vào một con số “đã bao gồm”. Tiền thuê, phí định kỳ và phần
             còn thiếu được giữ ở ba vị trí riêng.
           </p>
-          <div className="mt-7 space-y-6 sm:mt-9">
+          <div className="mt-5 space-y-4 sm:mt-9 sm:space-y-6">
             {principles.map(({ title, description }) => (
-              <div key={title} className="border-t border-border pt-5">
-                <h3 className="text-base font-semibold text-ink">{title}</h3>
-                <p className="mt-2 text-label leading-[1.8] text-muted">{description}</p>
+              <div key={title} className="border-t border-border pt-3.5 sm:pt-5">
+                <h3 className="text-[14.5px] font-semibold text-ink sm:text-base">{title}</h3>
+                <p className="mt-1.5 text-label leading-[1.65] text-muted sm:mt-2 sm:leading-[1.8]">
+                  {description}
+                </p>
               </div>
             ))}
           </div>
-          <p className="mt-7 flex items-start gap-2 text-caption text-muted">
-            <ShieldQuestion size={16} className="mt-1 shrink-0" />
+          <p className="mt-5 flex items-start gap-2 text-caption text-muted sm:mt-7">
+            <ShieldQuestion size={15} className="mt-0.5 shrink-0 sm:mt-1 sm:size-4" />
             DWELL chỉ gắn nhãn xác minh sau khi thông tin tin đăng đã được đối chiếu.
           </p>
         </div>
-        <div className="self-start rounded-2xl border border-border bg-white p-4 sm:p-6 xl:p-7">
-          <div className="flex flex-col items-start gap-3 sm:flex-row sm:justify-between">
+        <div className="self-start rounded-2xl border border-border bg-white p-3.5 sm:p-6 xl:p-7">
+          <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between sm:gap-3">
             <div className="min-w-0">
               <p className="text-label text-muted">Ví dụ một bảng chi phí</p>
-              <h3 className="mt-1.5 text-lg leading-relaxed font-semibold text-navy">
+              <h3 className="mt-1 text-[15px] leading-snug font-semibold text-navy sm:mt-1.5 sm:text-lg sm:leading-relaxed">
                 {listing.typeLabel} {listing.areaSqm} m² · {publicAreaLabel(listing.property)}
               </h3>
             </div>
           </div>
           <CostBreakdown listing={listing} />
-          <div className="mt-5 flex flex-col gap-2 border-t border-border pt-4">
+          <div className="mt-4 flex flex-col gap-1.5 border-t border-border pt-3 sm:mt-5 sm:gap-2 sm:pt-4">
             <p className="text-caption text-muted">
               Cùng cách ghi này được dùng trên mọi thẻ tin và trang chi tiết.{' '}
               {listing.fixedCostBasis}.

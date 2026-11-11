@@ -18,7 +18,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
   return (
     <aside aria-label="Giá thuê và người đăng" className="min-w-0">
       <div className="space-y-4 lg:sticky lg:top-[80px]">
-        <div className="rounded-xl border border-border p-5">
+        <div className="hidden rounded-xl border border-border p-5 lg:block">
           <p className="text-label text-muted">Tiền thuê mỗi tháng</p>
           <p className="mt-2 text-[28px] leading-snug font-semibold tabular-nums text-navy">
             {formatMoney(room.basePriceMonthly)}
@@ -33,7 +33,9 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Lưu ý</dt>
-              <dd className="max-w-[200px] break-words text-right text-ink">{room.costNote}</dd>
+              <dd className="max-w-[65%] break-words text-right text-ink lg:max-w-[210px]">
+                {room.costNote}
+              </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Tiền cọc</dt>
@@ -52,32 +54,31 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
           <div className="mt-3">
             <ContactLandlord room={room} />
           </div>
-          <p className="mt-2 text-caption text-muted">
-            Chức năng nhắn tin trực tiếp đang được hoàn thiện.
-          </p>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <SaveListingButton id={room.id} title={room.title} listing={room} variant="outline" />
             <ShareListingButton id={room.id} title={room.title} />
           </div>
         </div>
-        <section id="nguoi-dang" className="rounded-xl border border-border p-5">
-          <div className="flex items-start gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-surface text-navy">
-              <UserRound size={21} />
+        <section id="nguoi-dang" className="rounded-xl border border-border p-3.5 sm:p-5">
+          <div className="flex items-start gap-2.5 sm:gap-3">
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-surface text-navy sm:size-11">
+              <UserRound size={18} className="sm:size-[21px]" />
             </span>
             <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-medium text-ink">
+              <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                <h2 className="text-[14px] font-medium text-ink sm:text-base">
                   {room.advertiser?.displayName ?? 'Người đăng tin'}
                 </h2>
                 <span className="rounded-md bg-info-soft px-2 py-0.5 text-caption text-info">
                   {room.advertiser?.roleLabel ?? 'Chưa cung cấp tư cách'}
                 </span>
               </div>
-              <p className="mt-1 text-label text-muted">Tư cách khai báo riêng cho tin đăng này</p>
+              <p className="mt-0.5 text-label text-muted sm:mt-1">
+                Tư cách khai báo riêng cho tin đăng này
+              </p>
             </div>
           </div>
-          <dl className="mt-4 space-y-2.5 border-t border-border pt-4 text-label">
+          <dl className="mt-3 space-y-2 border-t border-border pt-3 text-label sm:mt-4 sm:space-y-2.5 sm:pt-4">
             {[
               ['Số liên hệ', room.advertiser?.maskedPhone ?? 'Chưa cung cấp'],
               [
@@ -99,25 +100,25 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
               </div>
             ))}
           </dl>
-          <p className="mt-4 flex items-start gap-1.5 text-caption text-muted">
-            <LockKeyhole size={14} className="mt-1 shrink-0" />
+          <p className="mt-3 flex items-start gap-1.5 text-caption text-muted sm:mt-4">
+            <LockKeyhole size={14} className="mt-0.5 shrink-0 sm:mt-1" />
             Số liên hệ được che một phần. Thông tin liên hệ do người đăng cung cấp.
           </p>
         </section>
         {questions.length > 0 && (
-          <section className="rounded-xl border border-border p-5">
-            <h2 className="text-body font-semibold text-ink">
+          <section className="rounded-xl border border-border p-3.5 sm:p-5">
+            <h2 className="text-[14px] font-semibold text-ink sm:text-body">
               Còn {questions.length} điều nên hỏi trước
             </h2>
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-2.5 space-y-2 sm:mt-3 sm:space-y-2.5">
               {questions.map((question) => (
                 <li key={question} className="flex items-start gap-2 text-label text-muted">
-                  <CircleDashed size={15} className="mt-1 shrink-0" />
+                  <CircleDashed size={14} className="mt-0.5 shrink-0 sm:mt-1 sm:size-[15px]" />
                   {question}
                 </li>
               ))}
             </ul>
-            <p className="mt-3 text-caption text-muted">
+            <p className="mt-2.5 text-caption text-muted sm:mt-3">
               Gợi ý dựa trên phần thông tin người đăng còn để trống.
             </p>
           </section>
@@ -130,19 +131,26 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
 export function MobileRoomContact({ room }: { room: RentalListingDetail }) {
   return (
     <div
-      className="mobile-room-contact border-t border-border bg-white/95 backdrop-blur-md lg:hidden"
+      className="mobile-room-contact border-t border-border bg-white/95 shadow-[0_-6px_24px_rgb(14_33_64/0.08)] backdrop-blur-md lg:hidden"
       aria-label="Tiền thuê và liên hệ chủ nhà"
     >
-      <div className="page-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3">
+      <div className="page-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-2 sm:gap-3 sm:py-3">
         <div className="min-w-0">
-          <p className="text-[19px] leading-snug font-semibold tabular-nums text-navy sm:text-[22px]">
+          <p className="truncate text-[15.5px] leading-snug font-semibold tabular-nums text-navy sm:text-[20px]">
             {formatMoney(room.basePriceMonthly)}
+            <span className="ml-1 text-[11px] font-normal text-muted sm:text-caption">/tháng</span>
           </p>
-          <a href="#chi-phi" className="text-caption text-muted underline underline-offset-2">
-            Tiền thuê/tháng · Xem phí
+          <a
+            href="#chi-phi"
+            className="inline-block truncate text-[10.5px] text-muted underline underline-offset-2 sm:text-caption"
+          >
+            Chi phí cố định đã biết: {formatMoney(fixedMonthlyCost(room))}
           </a>
         </div>
-        <ContactLandlord room={room} compact />
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <SaveListingButton id={room.id} title={room.title} listing={room} variant="bar" />
+          <ContactLandlord room={room} compact />
+        </div>
       </div>
     </div>
   );

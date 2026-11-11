@@ -6,24 +6,15 @@ import type { WorkplaceListing, WorkplaceLocation } from './types';
 import 'leaflet/dist/leaflet.css';
 
 function shortPrice(n: number) {
-  return (n / 1000000).toFixed(1).replace('.0', '').replace('.', ',') + 'tr';
+  return (n / 1000000).toFixed(1).replace('.0', '').replace('.', ',') + ' tr';
 }
 
 function pinIcon(price: number, active: boolean) {
   return L.divIcon({
     className: `dwell-pin${active ? ' is-active' : ''}`,
     html: `<span class="pin-price">${shortPrice(price)}</span>`,
-    iconSize: [52, 26],
-    iconAnchor: [26, 13],
-  });
-}
-
-function clusterIcon(count: number) {
-  return L.divIcon({
-    className: 'dwell-pin pin-cluster',
-    html: `<span class="pin-price">+${count}</span>`,
-    iconSize: [44, 26],
-    iconAnchor: [22, 13],
+    iconSize: [64, 34],
+    iconAnchor: [32, 34],
   });
 }
 
@@ -32,11 +23,11 @@ function companyIcon() {
     className: 'dwell-pin',
     html: `
       <div class="flex flex-col items-center">
-        <span class="mb-1 whitespace-nowrap rounded-[4px] bg-[#193158] px-1.5 py-[2px] text-[10.5px] font-medium text-white shadow-sm">
-          Công ty của bạn
+        <span class="mb-1 whitespace-nowrap rounded-md bg-[#193158] px-2 py-0.5 text-[11px] font-semibold text-white shadow-md">
+          Vị trí đã chọn
         </span>
-        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#193158] text-white ring-2 ring-white shadow">
-          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <span class="flex h-8 w-8 items-center justify-center rounded-full bg-[#193158] text-[#FDCB27] ring-2 ring-white shadow-md">
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M6 22V4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v18Z"/>
             <path d="M6 12H4a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2h2"/>
             <path d="M18 9h2a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-2"/>
@@ -163,65 +154,44 @@ export default function WorkplaceMap({
     // Company marker
     const company = L.marker([place.lat, place.lng], {
       icon: companyIcon(),
-      zIndexOffset: -500,
+      zIndexOffset: -200,
       keyboard: false,
     }).addTo(group);
-    company.bindPopup(`<b>Công ty của bạn</b><br>${place.name}`);
+    company.bindPopup(`<b>Vị trí đã chọn</b><br>${place.name}`);
 
-    // Group close rooms into clusters
-    const clusters = new Map<string, WorkplaceListing[]>();
+    // Group only identical/near-identical coordinates so every room pin renders visually on the map
+    const sameSpotGroups = new Map<string, WorkplaceListing[]>();
     for (const room of rooms) {
       if (typeof room.facts.lat !== 'number' || typeof room.facts.lng !== 'number') continue;
-      const key = `${Math.floor(room.facts.lat / 0.006)},${Math.floor(room.facts.lng / 0.0065)}`;
-      clusters.set(key, [...(clusters.get(key) ?? []), room]);
+      const key = `${Math.round(room.facts.lat * 2500)},${Math.round(room.facts.lng * 2500)}`;
+      sameSpotGroups.set(key, [...(sameSpotGroups.get(key) ?? []), room]);
     }
 
-    for (const groupRooms of clusters.values()) {
-      const latlng: [number, number] =
-        groupRooms.length === 1
-          ? [groupRooms[0].facts.lat!, groupRooms[0].facts.lng!]
-          : [
-              groupRooms.reduce((s, x) => s + x.facts.lat!, 0) / groupRooms.length,
-              groupRooms.reduce((s, x) => s + x.facts.lng!, 0) / groupRooms.length,
-            ];
+    for (const groupRooms of sameSpotGroups.values()) {
+      groupRooms.forEach((room, index) => {
+        const baseLat = room.facts.lat!;
+        const baseLng = room.facts.lng!;
+        const angle = (2 * Math.PI * index) / groupRooms.length;
+        const offset = groupRooms.length > 1 ? 0.00038 : 0;
+        const latlng: [number, number] = [
+          baseLat + Math.sin(angle) * offset,
+          baseLng + Math.cos(angle) * offset,
+        ];
 
-      if (groupRooms.length > 1) {
-        const marker = L.marker(latlng, {
-          icon: clusterIcon(groupRooms.length),
-        }).addTo(group);
-
-        const container = document.createElement('div');
-        container.className = 'space-y-1.5 p-1 text-left';
-        for (const room of groupRooms) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'block w-full rounded-[6px] px-2 py-1.5 text-left hover:bg-[#F7F8FA]';
-          btn.innerHTML = `
-            <span class="num font-semibold text-[#193158]">${room.listing.basePriceMonthly.toLocaleString('vi-VN')} đ/tháng</span><br>
-            <span class="text-[12px] text-[#475467] line-clamp-1">${room.listing.title}</span><br>
-            <span class="num text-[11px] text-[#98A2B3]">${room.listing.id} · Cách công ty ${room.distance.toFixed(1).replace('.', ',')} km</span>
-          `;
-          btn.addEventListener('click', () => {
-            selectRef.current(room.listing.id);
-            instance.closePopup();
-          });
-          container.appendChild(btn);
-        }
-        marker.bindPopup(container, { maxWidth: 260 });
-      } else {
-        const room = groupRooms[0];
         const active = selectedId === room.listing.id;
         const marker = L.marker(latlng, {
           icon: pinIcon(room.listing.basePriceMonthly, active),
           riseOnHover: true,
-          zIndexOffset: active ? 800 : 0,
+          zIndexOffset: active ? 1000 : 100 + index,
         }).addTo(group);
 
         pinsRef.current[room.listing.id] = marker;
-        marker.on('click', () => {
+        marker.on('click', (event) => {
+          L.DomEvent.stopPropagation(event);
           selectRef.current(room.listing.id);
+          instance.panTo(latlng, { animate: true });
         });
-      }
+      });
     }
 
     // Pan to selected pin if any

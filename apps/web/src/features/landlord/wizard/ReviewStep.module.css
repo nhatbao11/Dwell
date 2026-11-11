@@ -405,3 +405,71 @@
 .photoFooter button {
   min-height: 36px;
 }
+@media (max-width: 639px) {
+  .review {
+    gap: 12px;
+  }
+  .heading {
+    padding: 10px 14px;
+  }
+  .cardBody {
+    padding: 4px 14px 12px;
+  }
+  .rows > div {
+    padding: 8px 0;
+  }
+  .fee {
+    padding: 8px 0;
+    align-items: center;
+  }
+  .fee > div:last-child {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tag {
+    margin-top: 0;
+  }
+  .tag[data-mode='UNKNOWN'],
+  .fee:has(strong[data-unknown]) small {
+    display: none;
+  }
+  .termsGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 12px;
+  }
+  .termsGrid > div {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+  .termsGrid dd {
+    text-align: left;
+    max-width: 100%;
+  }
+  .total p {
+    align-items: baseline;
+    white-space: nowrap;
+    gap: 8px;
+  }
+  .total strong {
+    font-size: 13px;
+  }
+  .total strong:last-child {
+    font-size: 14px;
+  }
+  .input {
+    height: 42px;
+    font-size: 14px;
+  }
+  .phone > svg {
+    top: 36px;
+  }
+  .heading button,
+  .photoFooter button {
+    min-height: 32px;
+  }
+  .consent {
+    padding: 12px 14px;
+  }
+}

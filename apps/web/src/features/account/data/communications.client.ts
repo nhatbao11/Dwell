@@ -8,7 +8,7 @@ import type {
   ViewingAppointment,
 } from '@dwell/types';
 import { io, type Socket } from 'socket.io-client';
-import { accessRequest } from '@/lib/auth-session';
+import { accessRequest, invalidateAccessCache } from '@/lib/auth-session';
 
 interface CursorResult<T> {
   items: T[];
@@ -29,12 +29,12 @@ export async function openConversation(listingId: string, initialMessage?: strin
   return response.data.conversation.id;
 }
 
-export async function getConversations() {
+export async function getConversations(options?: { cache?: boolean }) {
   const response = await accessRequest<CursorResult<ConversationSummary>>(
     '/conversations?limit=50',
     'GET',
     undefined,
-    { resource: 'communications', cache: false },
+    { resource: 'communications', cache: options?.cache ?? true },
   );
   return response.data?.items || [];
 }
@@ -83,12 +83,12 @@ export async function createAppointment(
   return response.data;
 }
 
-export async function getAppointments() {
+export async function getAppointments(options?: { cache?: boolean }) {
   const response = await accessRequest<CursorResult<ViewingAppointment>>(
     '/appointments?limit=100',
     'GET',
     undefined,
-    { resource: 'communications', cache: false },
+    { resource: 'communications', cache: options?.cache ?? true },
   );
   return response.data?.items || [];
 }
@@ -128,7 +128,7 @@ async function issueWebSocketTicket() {
 
 export async function connectCommunications(): Promise<Socket> {
   const base = process.env.NEXT_PUBLIC_API_WS_URL || 'http://127.0.0.1:4000';
-  return io(`${base.replace(/\/$/, '')}/communications`, {
+  const socket = io(`${base.replace(/\/$/, '')}/communications`, {
     transports: ['websocket'],
     auth: (callback) => {
       void issueWebSocketTicket()
@@ -137,4 +137,8 @@ export async function connectCommunications(): Promise<Socket> {
     },
     reconnection: true,
   });
+  socket.onAny(() => {
+    invalidateAccessCache();
+  });
+  return socket;
 }

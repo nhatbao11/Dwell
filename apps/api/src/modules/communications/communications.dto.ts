@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
 import {
+  IsBoolean,
   IsDateString,
   IsIn,
   IsInt,
@@ -92,4 +93,27 @@ export class AppointmentActionDto {
   @IsInt()
   @Min(1)
   version!: number;
+}
+
+export class AdminAppointmentCareDto {
+  @ApiProperty({ enum: ["unknown", "success", "unsuccessful"] })
+  @IsString()
+  @IsIn(["unknown", "success", "unsuccessful"])
+  outcome!: "unknown" | "success" | "unsuccessful";
+
+  @ApiPropertyOptional({ maxLength: 100 })
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  assignee?: string;
+
+  @ApiProperty()
+  @IsBoolean()
+  done!: boolean;
+
+  @ApiProperty({ minLength: 10, maxLength: 2000 })
+  @IsString()
+  @MinLength(10)
+  @MaxLength(2000)
+  note!: string;
 }
