@@ -1,26 +1,45 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { KeyRound } from '@/components/ui/icons';
 import { DialogAction } from '@/components/ui/DialogAction';
 import { Alert } from '@/components/ui/Alert';
+import { useToast } from '@/components/providers/ToastProvider';
+import { changePassword } from '@/lib/auth-session';
 import { PasswordField } from '@/features/auth/components/PasswordField';
 
-export function PasswordEditor() {
+export function PasswordEditor({ onUpdated }: { onUpdated?: () => void }) {
+  const { notify } = useToast();
   const [current, setCurrent] = useState('');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState('');
+  const [pending, setPending] = useState(false);
   const [complete, setComplete] = useState(false);
-  function submit(event: FormEvent<HTMLFormElement>) {
+  const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
+    };
+  }, []);
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (pending) return;
+    const dialog = event.currentTarget.closest('dialog');
+    if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     setComplete(false);
-    if (!current.trim()) {
+    if (!current) {
       setError('Nhập mật khẩu hiện tại.');
       return;
     }
-    if (password.length < 8 || !password.trim()) {
-      setError('Mật khẩu mới cần ít nhất 8 ký tự.');
+    if (password.length < 15) {
+      setError('Mật khẩu mới cần ít nhất 15 ký tự.');
+      return;
+    }
+    if (password.length > 128) {
+      setError('Mật khẩu mới không quá 128 ký tự.');
       return;
     }
     if (password === current) {
@@ -32,8 +51,33 @@ export function PasswordEditor() {
       return;
     }
     setError('');
-    setComplete(true);
+    setPending(true);
+    try {
+      await changePassword({
+        currentPassword: current,
+        newPassword: password,
+      });
+      setCurrent('');
+      setPassword('');
+      setConfirm('');
+      setComplete(true);
+      onUpdated?.();
+      notify({
+        id: 'password-updated',
+        tone: 'success',
+        message: 'Đã đổi mật khẩu thành công.',
+      });
+      closeTimerRef.current = setTimeout(() => {
+        setComplete(false);
+        dialog?.close();
+      }, 1200);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Không thể đổi mật khẩu.');
+    } finally {
+      setPending(false);
+    }
   }
+
   return (
     <DialogAction
       title="Đổi mật khẩu"
@@ -51,6 +95,7 @@ export function PasswordEditor() {
         noValidate
         onSubmit={submit}
         onChange={() => {
+          if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
           setError('');
           setComplete(false);
         }}
@@ -90,13 +135,12 @@ export function PasswordEditor() {
         />
         {error && <Alert tone="error">{error}</Alert>}
         {complete && (
-          <Alert>
-            Thông tin hợp lệ. Chưa kiểm tra mật khẩu hiện tại hoặc đổi mật khẩu thực tế vì đây là
-            bản dựng giao diện.
+          <Alert tone="success">
+            Mật khẩu mới đã được cập nhật. Các phiên đăng nhập trên thiết bị khác đã được thu hồi.
           </Alert>
         )}
-        <button type="submit" className="auth-submit">
-          Cập nhật mật khẩu
+        <button type="submit" disabled={pending || complete} className="auth-submit">
+          {pending ? 'Đang cập nhật mật khẩu…' : 'Đổi mật khẩu'}
         </button>
       </form>
     </DialogAction>

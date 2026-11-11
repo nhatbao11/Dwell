@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
 import type {
+  AdminAppointmentCareDto,
   AppointmentActionDto,
   CreateAppointmentDto,
   CreateConversationDto,
@@ -158,11 +159,10 @@ export class CommunicationsService {
           },
         },
         messages: {
-          where: { type: "TEXT" },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
           take: 1,
         },
-        appointments: { orderBy: { createdAt: "desc" }, take: 1 },
+        appointments: { orderBy: [{ createdAt: "asc" }, { id: "asc" }] },
       },
     });
     const hasMore = rows.length > page.limit;
@@ -233,12 +233,12 @@ export class CommunicationsService {
             published.expiresAt > new Date(),
         },
         lastMessage: row.messages[0],
-        latestAppointment: row.appointments[0],
+        latestAppointment: row.appointments.at(-1),
+        appointments: row.appointments,
         unreadCount: unreadByConversation.get(row.id) ?? 0,
         tenant: undefined,
         landlord: undefined,
         messages: undefined,
-        appointments: undefined,
       };
     });
     return { items, nextCursor: hasMore ? items.at(-1)?.id : undefined };
@@ -335,64 +335,37 @@ export class CommunicationsService {
   ) {
     const conversation = await this.participant(conversationId, userId);
     const scheduledAt = this.futureDate(input.scheduledAt);
-    const active = await this.db.roomViewingAppointment.findFirst({
-      where: {
-        conversationId,
-        status: { in: ["PENDING", "RESCHEDULE_PROPOSED", "CONFIRMED"] },
-      },
-      select: { id: true },
+    const appointment = await this.db.$transaction(async (tx) => {
+      const created = await tx.roomViewingAppointment.create({
+        data: {
+          conversationId,
+          listingId: conversation.listingId,
+          roomId: conversation.roomId,
+          tenantId: conversation.tenantId,
+          landlordId: conversation.landlordId,
+          proposedById: userId,
+          scheduledAt,
+          note: input.note?.trim() || null,
+        },
+      });
+      const event = await tx.conversationMessage.create({
+        data: {
+          conversationId,
+          senderId: userId,
+          type: "APPOINTMENT_EVENT",
+          content: JSON.stringify({
+            appointmentId: created.id,
+            action: "CREATED",
+            scheduledAt: created.scheduledAt,
+          }),
+        },
+      });
+      await tx.conversation.update({
+        where: { id: conversationId },
+        data: { lastMessageAt: event.createdAt },
+      });
+      return created;
     });
-    if (active)
-      throw new ConflictException({
-        code: "APPOINTMENT_ALREADY_ACTIVE",
-        message:
-          "Hội thoại đã có lịch đang hoạt động. Hãy xác nhận, từ chối hoặc đề xuất giờ khác.",
-      });
-    let appointment;
-    try {
-      appointment = await this.db.$transaction(async (tx) => {
-        const created = await tx.roomViewingAppointment.create({
-          data: {
-            conversationId,
-            listingId: conversation.listingId,
-            roomId: conversation.roomId,
-            tenantId: conversation.tenantId,
-            landlordId: conversation.landlordId,
-            proposedById: userId,
-            scheduledAt,
-            note: input.note?.trim() || null,
-          },
-        });
-        const event = await tx.conversationMessage.create({
-          data: {
-            conversationId,
-            senderId: userId,
-            type: "APPOINTMENT_EVENT",
-            content: JSON.stringify({
-              appointmentId: created.id,
-              action: "CREATED",
-              scheduledAt: created.scheduledAt,
-            }),
-          },
-        });
-        await tx.conversation.update({
-          where: { id: conversationId },
-          data: { lastMessageAt: event.createdAt },
-        });
-        return created;
-      });
-    } catch (error) {
-      if (
-        error instanceof Prisma.PrismaClientKnownRequestError &&
-        error.code === "P2002"
-      )
-        throw new ConflictException({
-          code: "APPOINTMENT_ALREADY_ACTIVE",
-          message:
-            "Hội thoại vừa có lịch mới. Hãy xác nhận, từ chối hoặc đề xuất giờ khác trên lịch đó.",
-        });
-      throw error;
-    }
     this.realtime.emitToParticipants(
       conversation.tenantId,
       conversation.landlordId,
@@ -550,5 +523,171 @@ export class CommunicationsService {
         message: "Thời gian hẹn phải ở tương lai.",
       });
     return date;
+  }
+
+  async adminAppointments() {
+    const [rows, admins] = await Promise.all([
+      this.db.roomViewingAppointment.findMany({
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        take: 300,
+        include: {
+          listing: { select: { id: true, draft: true } },
+          tenant: {
+            select: { id: true, fullName: true, email: true, phone: true },
+          },
+          landlord: {
+            select: { id: true, fullName: true, email: true, phone: true },
+          },
+          proposedBy: { select: { id: true, fullName: true } },
+          careEvents: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
+        },
+      }),
+      this.db.user.findMany({
+        where: {
+          disabledAt: null,
+          roles: { some: { roleCode: "ADMIN" } },
+        },
+        orderBy: { fullName: "asc" },
+        select: { id: true, fullName: true },
+      }),
+    ]);
+
+    return {
+      items: rows.map((row) => this.serializeAdminAppointment(row)),
+      admins: admins.map((a) => ({ id: a.id, fullName: a.fullName })),
+      snapshot: new Date().toISOString(),
+    };
+  }
+
+  async adminUpdateCare(
+    actor: { id: string; fullName: string },
+    appointmentId: string,
+    input: AdminAppointmentCareDto,
+  ) {
+    const note = input.note.trim();
+    if (note.length < 10) {
+      throw new BadRequestException(
+        "Nội dung trao đổi chăm sóc cần ít nhất 10 ký tự.",
+      );
+    }
+
+    const updated = await this.db.$transaction(async (tx) => {
+      const locked = await tx.$queryRaw<
+        Array<{ id: string }>
+      >`SELECT id FROM dwell.room_viewing_appointments WHERE id = ${appointmentId}::uuid FOR UPDATE`;
+      if (!locked.length) {
+        throw new NotFoundException("Không tìm thấy lịch hẹn xem phòng.");
+      }
+
+      await tx.appointmentCareEvent.create({
+        data: {
+          appointmentId,
+          actorId: actor.id,
+          author: actor.fullName,
+          body: note,
+        },
+      });
+
+      return tx.roomViewingAppointment.update({
+        where: { id: appointmentId },
+        data: {
+          careOutcome: input.outcome,
+          careAssignee: (input.assignee ?? "").trim(),
+          careDone: input.done,
+          careUpdatedAt: new Date(),
+        },
+        include: {
+          listing: { select: { id: true, draft: true } },
+          tenant: {
+            select: { id: true, fullName: true, email: true, phone: true },
+          },
+          landlord: {
+            select: { id: true, fullName: true, email: true, phone: true },
+          },
+          proposedBy: { select: { id: true, fullName: true } },
+          careEvents: { orderBy: [{ createdAt: "desc" }, { id: "desc" }] },
+        },
+      });
+    });
+
+    return this.serializeAdminAppointment(updated);
+  }
+
+  private serializeAdminAppointment(row: {
+    id: string;
+    conversationId: string;
+    listingId: string;
+    roomId: string;
+    tenantId: string;
+    landlordId: string;
+    proposedById: string;
+    scheduledAt: Date;
+    note: string | null;
+    status: string;
+    version: number;
+    confirmedAt: Date | null;
+    cancelledAt: Date | null;
+    completedAt: Date | null;
+    careOutcome: string;
+    careAssignee: string;
+    careDone: boolean;
+    careUpdatedAt: Date | null;
+    createdAt: Date;
+    updatedAt: Date;
+    listing: { id: string; draft: unknown };
+    tenant: { id: string; fullName: string; email: string; phone: string };
+    landlord: { id: string; fullName: string; email: string; phone: string };
+    proposedBy: { id: string; fullName: string };
+    careEvents: Array<{
+      id: string;
+      appointmentId: string;
+      actorId: string | null;
+      author: string;
+      body: string;
+      createdAt: Date;
+    }>;
+  }) {
+    const draft = (row.listing.draft ?? {}) as Partial<ListingDraftDto>;
+    const location = [draft.ward, draft.district, draft.province]
+      .filter(Boolean)
+      .join(", ");
+    return {
+      id: row.id,
+      conversationId: row.conversationId,
+      listingId: row.listingId,
+      roomId: row.roomId,
+      scheduledAt: row.scheduledAt.toISOString(),
+      note: row.note ?? "",
+      status: row.status,
+      version: row.version,
+      confirmedAt: row.confirmedAt ? row.confirmedAt.toISOString() : null,
+      cancelledAt: row.cancelledAt ? row.cancelledAt.toISOString() : null,
+      completedAt: row.completedAt ? row.completedAt.toISOString() : null,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+      listing: {
+        id: row.listing.id,
+        title: draft.title?.trim() || "Tin đăng phòng trọ",
+        locationLabel: location,
+        basePriceMonthly: Number(draft.rent || 0),
+      },
+      tenant: row.tenant,
+      landlord: row.landlord,
+      proposedBy: row.proposedBy,
+      care: {
+        outcome: row.careOutcome as "unknown" | "success" | "unsuccessful",
+        assignee: row.careAssignee,
+        done: row.careDone,
+        updatedAt: row.careUpdatedAt ? row.careUpdatedAt.toISOString() : null,
+      },
+      careEvents: row.careEvents.map((e) => ({
+        id: e.id,
+        recordId: e.appointmentId,
+        at: e.createdAt.toISOString(),
+        author: e.author,
+        kind: "note" as const,
+        body: e.body,
+      })),
+    };
   }
 }

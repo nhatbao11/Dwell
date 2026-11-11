@@ -1,12 +1,12 @@
 'use client';
+
 import Link from 'next/link';
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { CalendarDays, CheckCircle, Headphones, XCircle } from '@/components/ui/icons';
-import { AppointmentStatus, UserRole } from '@dwell/types';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
-import { useAdmin } from './components/AdminProvider';
-import { useOperations } from './components/OperationsProvider';
+import { accessRequest, useSession } from '@/lib/auth-session';
+import { formatMoney } from '@/lib/format';
 import {
   AdminDialog,
   Badge,
@@ -24,96 +24,206 @@ import {
   SearchBox,
   StateBadge,
 } from './components/OperationsUI';
-import { AppointmentBadge } from './components/UserConversations';
 import { adminDate, normalizeSearch } from './config';
 import { dueDate, inPeriod, OUTCOMES } from './operations-config';
-import type { AdminAppointment } from './types';
-import type { AppointmentCare } from './operations-types';
-const statuses = {
+import type { OperationEvent } from './operations-types';
+
+type CareOutcome = 'unknown' | 'success' | 'unsuccessful';
+
+interface AdminAppointmentRecord {
+  id: string;
+  conversationId: string;
+  listingId: string;
+  roomId: string;
+  scheduledAt: string;
+  note: string;
+  status: string;
+  version: number;
+  confirmedAt: string | null;
+  cancelledAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  listing: {
+    id: string;
+    title: string;
+    locationLabel: string;
+    basePriceMonthly: number;
+  };
+  tenant: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+  };
+  landlord: {
+    id: string;
+    fullName: string;
+    email: string;
+    phone: string;
+  };
+  proposedBy: {
+    id: string;
+    fullName: string;
+  };
+  care: {
+    outcome: CareOutcome;
+    assignee: string;
+    done: boolean;
+    updatedAt: string | null;
+  };
+  careEvents: OperationEvent[];
+}
+
+interface AdminAppointmentsPayload {
+  items: AdminAppointmentRecord[];
+  admins: { id: string; fullName: string }[];
+  snapshot: string;
+}
+
+const STATUS_LABELS: Record<string, string> = {
   PENDING: 'Chờ xác nhận',
+  RESCHEDULE_PROPOSED: 'Đề xuất đổi lịch',
   CONFIRMED: 'Đã xác nhận',
   COMPLETED: 'Đã hoàn thành',
+  DECLINED: 'Đã từ chối',
   CANCELLED: 'Đã hủy',
 };
+
+function RealAppointmentBadge({ status }: { status: string }) {
+  const tone =
+    status === 'CONFIRMED' || status === 'COMPLETED'
+      ? 'success'
+      : status === 'PENDING' || status === 'RESCHEDULE_PROPOSED'
+        ? 'warning'
+        : 'danger';
+  return <Badge tone={tone}>{STATUS_LABELS[status] ?? status}</Badge>;
+}
+
+function getOccurredAt(a: AdminAppointmentRecord, snapshotIso: string): string | null {
+  if (a.completedAt) return a.completedAt;
+  if (a.status === 'CONFIRMED' && Date.parse(a.scheduledAt) <= Date.parse(snapshotIso)) {
+    return a.scheduledAt;
+  }
+  return null;
+}
+
 export function AdminAppointmentsView() {
-  const { appointments, conversations, listings, users, snapshot } = useAdmin();
-  const { care, saveCare, events } = useOperations();
+  const { session } = useSession();
   const { notify } = useToast();
-  const [period, setPeriod] = useState('30'),
-    [query, setQuery] = useState(''),
-    [status, setStatus] = useState('all'),
-    [outcome, setOutcome] = useState('all'),
-    [careFilter, setCareFilter] = useState('all'),
-    [sort, setSort] = useState('new'),
-    [queueFilter, setQueueFilter] = useState('due');
-  const [detail, setDetail] = useState<AdminAppointment | null>(null),
-    [editing, setEditing] = useState(false),
-    [note, setNote] = useState(''),
-    [result, setResult] = useState<AppointmentCare['outcome']>('unknown'),
-    [assignee, setAssignee] = useState(''),
-    [done, setDone] = useState(false),
-    [error, setError] = useState('');
-  const related = (a: AdminAppointment) => {
-    const thread = conversations.find((c) => c.id === a.conversationId);
-    const listing = listings.find((l) => l.id === thread?.listingId);
-    const tenant = users.find(
-      (u) => u.id === (thread?.role === UserRole.TENANT ? thread.userId : thread?.otherUserId),
-    );
-    const owner = users.find((u) => u.id === listing?.ownerId);
-    return { thread, listing, tenant, owner };
+
+  const [appointments, setAppointments] = useState<AdminAppointmentRecord[]>([]);
+  const [admins, setAdmins] = useState<{ id: string; fullName: string }[]>([]);
+  const [snapshot, setSnapshot] = useState('1970-01-01T00:00:00.000Z');
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const [period, setPeriod] = useState('30');
+  const [query, setQuery] = useState('');
+  const [status, setStatus] = useState('all');
+  const [outcome, setOutcome] = useState('all');
+  const [careFilter, setCareFilter] = useState('all');
+  const [sort, setSort] = useState('new');
+  const [queueFilter, setQueueFilter] = useState('due');
+
+  const [detailId, setDetailId] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState('');
+  const [result, setResult] = useState<CareOutcome>('unknown');
+  const [assignee, setAssignee] = useState('');
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState('');
+
+  const loadData = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const response = await accessRequest<AdminAppointmentsPayload>(
+        '/admin/appointments',
+        'GET',
+        undefined,
+        { resource: 'communications', cache: false },
+      );
+      if (response.data) {
+        setAppointments(response.data.items);
+        setAdmins(response.data.admins);
+        setSnapshot(response.data.snapshot);
+      }
+    } catch (cause) {
+      setLoadError(cause instanceof Error ? cause.message : 'Không tải được danh sách lịch hẹn.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void loadData();
+    });
+  }, [loadData]);
+
+  const detail = appointments.find((item) => item.id === detailId) ?? null;
+
+  const isDue = (a: AdminAppointmentRecord) => {
+    const occurredAt = getOccurredAt(a, snapshot);
+    if (!occurredAt) return false;
+    const dueIso = dueDate(occurredAt);
+    return Boolean(dueIso && Date.parse(dueIso) <= Date.parse(snapshot));
   };
-  const careFor = (a: AdminAppointment) => care.find((c) => c.appointmentId === a.id)!;
-  const due = (c: AppointmentCare) =>
-    Boolean(c.occurredAt && Date.parse(dueDate(c.occurredAt)!) <= Date.parse(snapshot));
+
   const queue = usePage(
     appointments
       .filter((a) => {
-        const c = careFor(a);
+        const due = isDue(a);
         return (
-          due(c) &&
+          due &&
           (queueFilter === 'all' ||
-            (queueFilter === 'due' && !c.done) ||
-            (queueFilter === 'done' && c.done))
+            (queueFilter === 'due' && !a.care.done) ||
+            (queueFilter === 'done' && a.care.done))
         );
       })
-      .sort((a, b) => Date.parse(careFor(a).occurredAt!) - Date.parse(careFor(b).occurredAt!)),
+      .sort(
+        (a, b) => Date.parse(getOccurredAt(a, snapshot)!) - Date.parse(getOccurredAt(b, snapshot)!),
+      ),
     5,
   );
-  const metrics = appointments.filter((a) =>
-    inPeriod(careFor(a).createdAt, snapshot, Number(period)),
-  );
+
+  const metrics = appointments.filter((a) => inPeriod(a.createdAt, snapshot, Number(period)));
+
   const all = appointments
     .filter((a) => {
-      const r = related(a),
-        c = careFor(a);
+      const due = isDue(a);
       return (
         (status === 'all' || a.status === status) &&
-        (outcome === 'all' || c.outcome === outcome) &&
+        (outcome === 'all' || a.care.outcome === outcome) &&
         (careFilter === 'all' ||
-          (careFilter === 'due' && due(c) && !c.done) ||
-          (careFilter === 'done' && c.done) ||
-          (careFilter === 'not_due' && !due(c))) &&
+          (careFilter === 'due' && due && !a.care.done) ||
+          (careFilter === 'done' && a.care.done) ||
+          (careFilter === 'not_due' && !due)) &&
         normalizeSearch(
-          `${a.id} ${r.listing?.id} ${r.listing?.title} ${r.tenant?.id} ${r.tenant?.fullName} ${r.owner?.fullName}`,
+          `${a.id} ${a.listing.id} ${a.listing.title} ${a.tenant.id} ${a.tenant.fullName} ${a.tenant.phone} ${a.tenant.email} ${a.landlord.id} ${a.landlord.fullName} ${a.landlord.phone}`,
         ).includes(normalizeSearch(query))
       );
     })
     .sort((a, b) =>
       sort === 'new'
-        ? Date.parse(careFor(b).createdAt) - Date.parse(careFor(a).createdAt)
+        ? Date.parse(b.createdAt) - Date.parse(a.createdAt)
         : Date.parse(a.scheduledAt) - Date.parse(b.scheduledAt),
     );
+
   const page = usePage(all, 10);
-  function open(a: AdminAppointment, edit = false) {
-    const c = careFor(a);
-    setDetail(a);
+
+  function open(a: AdminAppointmentRecord, edit = false) {
+    setDetailId(a.id);
     setEditing(edit);
     setNote('');
-    setResult(c.outcome);
-    setAssignee(c.assignee);
-    setDone(c.done);
+    setResult(a.care.outcome);
+    setAssignee(a.care.assignee || (edit && session?.name ? session.name : ''));
+    setDone(a.care.done);
     setError('');
   }
+
   function reset() {
     setQuery('');
     setStatus('all');
@@ -122,27 +232,38 @@ export function AdminAppointmentsView() {
     setSort('new');
     page.setPage(1);
   }
-  const person = (id: string | undefined) => {
-    const u = users.find((u) => u.id === id);
-    return u ? (
-      <Link href={`/admin/users/${u.id}`}>
-        {u.fullName}
-        <p className="mt-1 text-xs text-muted">{u.id}</p>
-      </Link>
-    ) : (
-      'Chưa có'
-    );
-  };
+
+  const staffOptions = [
+    '',
+    ...new Set([
+      ...(session?.name ? [session.name] : []),
+      ...admins.map((a) => a.fullName),
+      ...(detail?.care.assignee ? [detail.care.assignee] : []),
+    ]),
+  ];
+
+  const renderPerson = (u: { id: string; fullName: string; phone: string }) => (
+    <Link href={`/admin/users/${u.id}`} className="block hover:underline">
+      <span className="font-medium text-navy">{u.fullName}</span>
+      <p className="mt-0.5 text-xs text-muted">{u.phone || u.id.slice(0, 8)}</p>
+    </Link>
+  );
+
   return (
     <div className="space-y-4">
       <OperationHeader
         title="Danh sách lịch hẹn"
-        description="Theo dõi lịch xem phòng, kết quả thuê và hoạt động chăm sóc khách hàng."
+        description="Theo dõi lịch xem phòng thực tế trên hệ thống, kết quả thuê và hoạt động chăm sóc khách hàng."
+        onRefresh={() => void loadData()}
+        refreshing={loading}
       />
+
+      {loadError && <Alert tone="error">{loadError}</Alert>}
+
       <div className="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
-        <p>Ba chỉ số đầu tính theo ngày tạo lịch hẹn.</p>
-        <label className="flex items-center gap-2">
-          Thời gian thống kê
+        <p>Ba chỉ số đầu tính theo ngày tạo lịch hẹn thực tế trên hệ thống.</p>
+        <label className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-start">
+          <span className="shrink-0">Thời gian thống kê</span>
           <select
             className="admin-input !w-auto"
             value={period}
@@ -156,6 +277,7 @@ export function AdminAppointmentsView() {
           </select>
         </label>
       </div>
+
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <StatCard
           label="Tổng lịch hẹn"
@@ -165,26 +287,27 @@ export function AdminAppointmentsView() {
         />
         <StatCard
           label="Thành công"
-          value={metrics.filter((a) => careFor(a).outcome === 'success').length}
+          value={metrics.filter((a) => a.care.outcome === 'success').length}
           icon={CheckCircle}
           note="Khách đã thuê phòng"
         />
         <StatCard
           label="Chưa thành công"
-          value={metrics.filter((a) => careFor(a).outcome === 'unsuccessful').length}
+          value={metrics.filter((a) => a.care.outcome === 'unsuccessful').length}
           icon={XCircle}
           note="Khách không thuê phòng"
         />
         <StatCard
           label="Cần chăm sóc"
-          value={care.filter((c) => due(c) && !c.done).length}
+          value={appointments.filter((a) => isDue(a) && !a.care.done).length}
           icon={Headphones}
-          note="Đã đến hạn, chưa hoàn tất · mọi thời gian"
+          note="Đã đến hạn D+5, chưa hoàn tất"
         />
       </div>
+
       <Panel
         title="Danh sách cần chăm sóc"
-        description="Khách thuê đến hạn liên hệ sau 5 ngày kể từ buổi xem phòng đã diễn ra."
+        description="Khách thuê đến hạn liên hệ hỏi thăm sau 5 ngày kể từ buổi xem phòng đã diễn ra."
         action={
           <FilterSelect
             label="Lọc công việc chăm sóc"
@@ -197,53 +320,64 @@ export function AdminAppointmentsView() {
             options={{ due: 'Cần chăm sóc', done: 'Đã hoàn tất' }}
           />
         }
-        footer="Không tính lịch tương lai, lịch hủy trước buổi xem hoặc lịch chưa có căn cứ buổi xem đã diễn ra vào mốc D+5."
+        footer="Chỉ tự động đưa vào danh sách đến hạn đối với các lịch đã hoàn thành hoặc lịch đã xác nhận có giờ xem cách hiện tại từ 5 ngày trở lên."
       >
         <DataTable
           rows={queue.rows}
           rowKey={(a) => a.id}
+          emptyTitle="Hiện chưa có lịch hẹn nào đến hạn chăm sóc D+5"
           columns={[
-            { key: 'tenant', label: 'Khách thuê', render: (a) => person(related(a).tenant?.id) },
+            { key: 'tenant', label: 'Khách thuê', render: (a) => renderPerson(a.tenant) },
             {
               key: 'listing',
               label: 'Phòng đã xem',
               render: (a) => (
                 <div className="max-w-60">
-                  <p className="truncate">{related(a).listing?.title}</p>
-                  <p className="text-xs text-muted">{related(a).listing?.id}</p>
+                  <Link
+                    href={`/rooms/${a.listing.id}`}
+                    className="block truncate font-medium text-navy hover:underline"
+                  >
+                    {a.listing.title}
+                  </Link>
+                  <p className="truncate text-xs text-muted">
+                    {a.listing.locationLabel || a.listing.id.slice(0, 8)}
+                  </p>
                 </div>
               ),
             },
             {
               key: 'date',
               label: 'Ngày xem',
-              render: (a) => adminDate(careFor(a).occurredAt, true),
+              render: (a) => adminDate(getOccurredAt(a, snapshot), true),
             },
             {
               key: 'due',
               label: 'Hạn chăm sóc',
-              render: (a) => adminDate(dueDate(careFor(a).occurredAt)),
+              render: (a) => adminDate(dueDate(getOccurredAt(a, snapshot))),
             },
             {
               key: 'state',
               label: 'Trạng thái',
               render: (a) => (
-                <Badge tone={careFor(a).done ? 'success' : 'danger'}>
-                  {careFor(a).done ? 'Đã hoàn tất' : 'Đến hạn / quá hạn'}
+                <Badge tone={a.care.done ? 'success' : 'danger'}>
+                  {a.care.done ? 'Đã hoàn tất' : 'Đến hạn / quá hạn'}
                 </Badge>
               ),
             },
             {
               key: 'staff',
               label: 'Phụ trách',
-              render: (a) =>
-                careFor(a).assignee || <span className="text-muted">Chưa phân công</span>,
+              render: (a) => a.care.assignee || <span className="text-muted">Chưa phân công</span>,
             },
             {
               key: 'action',
               label: 'Thao tác',
               render: (a) => (
-                <button className="admin-link whitespace-nowrap" onClick={() => open(a, true)}>
+                <button
+                  type="button"
+                  className="admin-link whitespace-nowrap"
+                  onClick={() => open(a, true)}
+                >
                   Chăm sóc
                 </button>
               ),
@@ -252,11 +386,16 @@ export function AdminAppointmentsView() {
         />
         <Pagination {...queue} onChange={queue.setPage} noun="công việc" />
       </Panel>
+
       <Panel
         title="Tất cả lịch hẹn"
-        description="Tra cứu lịch xem phòng, trạng thái cuộc hẹn và kết quả chăm sóc khách hàng."
-        action={<span className="text-xs text-muted">{appointments.length} lịch hẹn</span>}
-        footer="Lịch do hai bên tạo và xác nhận. Quản trị chỉ tra cứu, không xác nhận, đổi giờ hay hủy lịch thay hai bên."
+        description="Tra cứu toàn bộ lịch hẹn xem phòng giữa người thuê và chủ nhà trên Dwell."
+        action={
+          <span className="text-xs text-muted">
+            {loading ? 'Đang tải…' : `${appointments.length} lịch hẹn`}
+          </span>
+        }
+        footer="Lịch do người thuê và chủ nhà chủ động tạo và xác nhận trong hội thoại. Quản trị viên tra cứu và ghi nhận kết quả chăm sóc hậu kiểm."
       >
         <div className="flex flex-wrap gap-2 border-b border-border p-4">
           <SearchBox
@@ -265,7 +404,7 @@ export function AdminAppointmentsView() {
               setQuery(v);
               page.setPage(1);
             }}
-            placeholder="Tìm Appointment ID, Listing ID hoặc người thuê..."
+            placeholder="Tìm mã lịch hẹn, tên phòng, người thuê, SĐT hoặc chủ nhà..."
           />
           <FilterSelect
             label="Trạng thái lịch hẹn"
@@ -274,7 +413,7 @@ export function AdminAppointmentsView() {
               setStatus(v);
               page.setPage(1);
             }}
-            options={statuses}
+            options={STATUS_LABELS}
             all="Tất cả trạng thái"
           />
           <FilterSelect
@@ -313,22 +452,28 @@ export function AdminAppointmentsView() {
             <option value="new">Mới tạo gần đây</option>
             <option value="scheduled">Thời gian hẹn tăng dần</option>
           </select>
-          <button className="admin-link" onClick={reset}>
+          <button type="button" className="admin-link" onClick={reset}>
             Xóa bộ lọc
           </button>
         </div>
+
         <DataTable
           rows={page.rows}
           rowKey={(a) => a.id}
           minWidth="min-w-[1050px]"
+          emptyTitle={
+            loading
+              ? 'Đang tải danh sách lịch hẹn từ hệ thống…'
+              : 'Không tìm thấy lịch hẹn xem phòng nào phù hợp'
+          }
           columns={[
             {
               key: 'id',
               label: 'Lịch hẹn',
               render: (a) => (
                 <>
-                  {a.id}
-                  <p className="mt-1 text-xs text-muted">Tạo {adminDate(careFor(a).createdAt)}</p>
+                  <span className="font-mono text-xs">{a.id.slice(0, 8)}…</span>
+                  <p className="mt-1 text-xs text-muted">Tạo {adminDate(a.createdAt)}</p>
                 </>
               ),
             },
@@ -336,109 +481,195 @@ export function AdminAppointmentsView() {
               key: 'listing',
               label: 'Tin đăng',
               render: (a) => (
-                <Link
-                  href={`/admin/moderation/${related(a).listing?.id}`}
-                  className="block max-w-60"
-                >
-                  <p className="truncate">{related(a).listing?.title}</p>
-                  <p className="text-xs text-muted">{related(a).listing?.id}</p>
+                <Link href={`/admin/moderation/${a.listing.id}`} className="block max-w-60">
+                  <p className="truncate font-medium text-navy hover:underline">
+                    {a.listing.title}
+                  </p>
+                  <p className="truncate text-xs text-muted">
+                    {a.listing.basePriceMonthly > 0
+                      ? `${formatMoney(a.listing.basePriceMonthly)}/tháng`
+                      : a.listing.id.slice(0, 8)}
+                    {a.listing.locationLabel ? ` · ${a.listing.locationLabel}` : ''}
+                  </p>
                 </Link>
               ),
             },
-            { key: 'tenant', label: 'Người thuê', render: (a) => person(related(a).tenant?.id) },
-            { key: 'owner', label: 'Chủ nhà', render: (a) => person(related(a).owner?.id) },
+            { key: 'tenant', label: 'Người thuê', render: (a) => renderPerson(a.tenant) },
+            { key: 'owner', label: 'Chủ nhà', render: (a) => renderPerson(a.landlord) },
             {
               key: 'time',
               label: 'Thời gian hẹn',
-              render: (a) => (
-                <>
-                  {adminDate(a.scheduledAt, true)}
-                  <p className="mt-1 text-xs text-muted">
-                    {careFor(a).occurredAt
-                      ? 'Đã ghi nhận buổi xem'
-                      : a.status === AppointmentStatus.CONFIRMED
-                        ? 'Chưa xác minh buổi xem'
-                        : a.proposedTime
-                          ? 'Giờ đề xuất'
-                          : 'Theo lịch hẹn'}
-                  </p>
-                </>
-              ),
+              render: (a) => {
+                const occurred = getOccurredAt(a, snapshot);
+                return (
+                  <>
+                    {adminDate(a.scheduledAt, true)}
+                    <p className="mt-1 text-xs text-muted">
+                      {occurred
+                        ? 'Đã diễn ra / hoàn thành'
+                        : a.status === 'RESCHEDULE_PROPOSED'
+                          ? `Đề xuất bởi ${a.proposedBy.fullName}`
+                          : a.status === 'CONFIRMED'
+                            ? 'Sắp diễn ra'
+                            : 'Theo đề xuất'}
+                    </p>
+                  </>
+                );
+              },
             },
             {
               key: 'state',
               label: 'Trạng thái',
-              render: (a) => <AppointmentBadge appointment={a} />,
+              render: (a) => <RealAppointmentBadge status={a.status} />,
             },
             {
               key: 'outcome',
               label: 'Kết quả',
-              render: (a) => <StateBadge value={careFor(a).outcome} labels={OUTCOMES} />,
+              render: (a) => <StateBadge value={a.care.outcome} labels={OUTCOMES} />,
             },
             {
               key: 'action',
               label: 'Thao tác',
               render: (a) => (
-                <button className="admin-link whitespace-nowrap" onClick={() => open(a)}>
-                  Xem chi tiết
-                </button>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    className="admin-link whitespace-nowrap"
+                    onClick={() => open(a, false)}
+                  >
+                    Chi tiết
+                  </button>
+                  <button
+                    type="button"
+                    className="admin-link whitespace-nowrap"
+                    onClick={() => open(a, true)}
+                  >
+                    Chăm sóc
+                  </button>
+                </div>
               ),
             },
           ]}
         />
         <Pagination {...page} onChange={page.setPage} noun="lịch hẹn" />
       </Panel>
+
       {detail && (
         <AdminDialog
           open
           wide
-          title={`${editing ? 'Chăm sóc' : 'Chi tiết lịch hẹn'} · ${detail.id}`}
-          onClose={() => setDetail(null)}
+          title={`${editing ? 'Chăm sóc khách hàng' : 'Chi tiết lịch hẹn'} · ${detail.id.slice(0, 8)}`}
+          onClose={() => setDetailId(null)}
         >
           <DetailRows
             rows={[
-              ['Tin đăng', related(detail).listing?.title],
-              ['Người thuê', related(detail).tenant?.fullName],
-              ['Chủ nhà', related(detail).owner?.fullName],
-              ['Giờ hẹn', adminDate(detail.scheduledAt, true)],
-              ['Trạng thái', <AppointmentBadge key="state" appointment={detail} />],
+              [
+                'Mã lịch hẹn',
+                <span key="id" className="font-mono text-xs">
+                  {detail.id}
+                </span>,
+              ],
+              [
+                'Tin đăng',
+                <Link
+                  key="listing"
+                  href={`/rooms/${detail.listing.id}`}
+                  className="text-navy underline underline-offset-4"
+                >
+                  {detail.listing.title}
+                </Link>,
+              ],
+              [
+                'Người thuê',
+                `${detail.tenant.fullName} · ${detail.tenant.phone} · ${detail.tenant.email}`,
+              ],
+              [
+                'Chủ nhà',
+                `${detail.landlord.fullName} · ${detail.landlord.phone} · ${detail.landlord.email}`,
+              ],
+              ['Người đề xuất gần nhất', detail.proposedBy.fullName],
+              ['Giờ hẹn xem phòng', adminDate(detail.scheduledAt, true)],
+              ['Ghi chú lịch hẹn', detail.note || 'Không có ghi chú'],
+              ['Trạng thái lịch hẹn', <RealAppointmentBadge key="state" status={detail.status} />],
               [
                 'Buổi xem thực tế',
-                careFor(detail).occurredAt
-                  ? adminDate(careFor(detail).occurredAt, true)
-                  : 'Chưa ghi nhận',
+                getOccurredAt(detail, snapshot)
+                  ? adminDate(getOccurredAt(detail, snapshot), true)
+                  : 'Chưa diễn ra / chưa xác nhận hoàn thành',
               ],
               [
-                'Hạn chăm sóc',
-                dueDate(careFor(detail).occurredAt)
-                  ? adminDate(dueDate(careFor(detail).occurredAt))
+                'Hạn chăm sóc (D+5)',
+                dueDate(getOccurredAt(detail, snapshot))
+                  ? adminDate(dueDate(getOccurredAt(detail, snapshot)))
                   : 'Chưa đủ điều kiện',
               ],
-              ['Kết quả thuê', OUTCOMES[careFor(detail).outcome]],
+              ['Kết quả thuê', OUTCOMES[detail.care.outcome]],
+              ['Nhân sự phụ trách', detail.care.assignee || 'Chưa phân công'],
             ]}
           />
-          {editing && (
+
+          {!editing ? (
+            <div className="mt-4 flex justify-end">
+              <button
+                type="button"
+                className="admin-button admin-button-primary"
+                onClick={() => setEditing(true)}
+              >
+                Ghi nhận chăm sóc / kết quả thuê
+              </button>
+            </div>
+          ) : (
             <form
-              className="mt-5 space-y-4"
-              onSubmit={(e) => {
+              className="mt-5 space-y-4 border-t border-border pt-4"
+              onSubmit={async (e) => {
                 e.preventDefault();
+                if (saving) return;
                 if (note.trim().length < 10) {
                   setError('Ghi nội dung trao đổi ít nhất 10 ký tự.');
                   return;
                 }
-                saveCare(detail.id, result, assignee, done, note);
-                setDetail(null);
-                notify({ message: 'Đã lưu kết quả chăm sóc trong bản mẫu.' });
+                setSaving(true);
+                setError('');
+                try {
+                  const response = await accessRequest<AdminAppointmentRecord>(
+                    `/admin/appointments/${detail.id}/care`,
+                    'PATCH',
+                    {
+                      outcome: result,
+                      assignee,
+                      done,
+                      note: note.trim(),
+                    },
+                    { resource: 'communications' },
+                  );
+                  if (response.data) {
+                    setAppointments((current) =>
+                      current.map((item) => (item.id === detail.id ? response.data! : item)),
+                    );
+                  }
+                  setEditing(false);
+                  setNote('');
+                  notify({
+                    id: `care-${detail.id}`,
+                    tone: 'success',
+                    message: 'Đã lưu kết quả chăm sóc lịch hẹn vào hệ thống.',
+                  });
+                } catch (cause) {
+                  setError(
+                    cause instanceof Error ? cause.message : 'Không lưu được thông tin chăm sóc.',
+                  );
+                } finally {
+                  setSaving(false);
+                }
               }}
             >
-              <Alert>Ghi nhận trao đổi mẫu; không gửi cuộc gọi hay tin nhắn thật.</Alert>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="text-sm">
                   Kết quả thuê
                   <select
                     className="admin-input mt-2"
                     value={result}
-                    onChange={(e) => setResult(e.target.value as AppointmentCare['outcome'])}
+                    onChange={(e) => setResult(e.target.value as CareOutcome)}
                   >
                     {Object.entries(OUTCOMES).map(([k, v]) => (
                       <option key={k} value={k}>
@@ -454,7 +685,7 @@ export function AdminAppointmentsView() {
                     value={assignee}
                     onChange={(e) => setAssignee(e.target.value)}
                   >
-                    {['', 'Nguyễn Thu Trang', 'Lê Quốc Bảo', 'Phạm Ngọc Hà'].map((s) => (
+                    {staffOptions.map((s) => (
                       <option key={s} value={s}>
                         {s || 'Chưa phân công'}
                       </option>
@@ -463,25 +694,39 @@ export function AdminAppointmentsView() {
                 </label>
               </div>
               <label className="block text-sm">
-                Nội dung trao đổi *
+                Nội dung trao đổi chăm sóc *
                 <textarea
                   className="admin-input mt-2"
                   rows={3}
                   maxLength={2000}
+                  placeholder="Ghi lại kết quả liên hệ với khách thuê hoặc chủ nhà (tối thiểu 10 ký tự)..."
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
               </label>
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={done} onChange={(e) => setDone(e.target.checked)} />
-                Hoàn tất công việc chăm sóc
+                Hoàn tất công việc chăm sóc cho lịch hẹn này
               </label>
               {error && <Alert tone="error">{error}</Alert>}
-              <button className="admin-button admin-button-primary">Lưu kết quả chăm sóc</button>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  className="admin-button"
+                  disabled={saving}
+                  onClick={() => setEditing(false)}
+                >
+                  Hủy
+                </button>
+                <button className="admin-button admin-button-primary" disabled={saving}>
+                  {saving ? 'Đang lưu…' : 'Lưu kết quả chăm sóc'}
+                </button>
+              </div>
             </form>
           )}
+
           <h3 className="mt-6 border-t border-border pt-4 font-medium">Lịch sử chăm sóc</h3>
-          <EventList events={events.filter((e) => e.recordId === detail.id)} />
+          <EventList events={detail.careEvents} />
         </AdminDialog>
       )}
     </div>

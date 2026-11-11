@@ -18,6 +18,7 @@ export interface ListingDraft {
   poster: string;
   title: string;
   area: string;
+  bedrooms?: string;
   loft: string;
   loftArea: string;
   bathroom: string;

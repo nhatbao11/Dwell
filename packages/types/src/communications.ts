@@ -44,6 +44,7 @@ export interface ConversationSummary {
   };
   lastMessage?: ConversationMessage;
   latestAppointment?: ViewingAppointment;
+  appointments?: ViewingAppointment[];
 }
 
 export interface ViewingAppointment {

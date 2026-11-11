@@ -24,7 +24,7 @@ export function UserFeedbackDetail({ id, basePath }: { id: string; basePath: str
     return (
       <EmptyState
         title="Không tìm thấy phản hồi của bạn"
-        description="Bản ghi không thuộc tài khoản hiện tại hoặc không có trong phiên xem mẫu."
+        description="Phản hồi không tồn tại hoặc không thuộc tài khoản hiện tại."
         actions={
           <Link href={`${basePath}/mine`} className="ws-button">
             Về danh sách
@@ -40,8 +40,8 @@ export function UserFeedbackDetail({ id, basePath }: { id: string; basePath: str
     .filter((e) => e.recordId === id && e.kind === 'status')
     .slice()
     .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  function update(kind: 'supplement' | 'reopen' | 'rate') {
-    const error = userUpdate(
+  async function update(kind: 'supplement' | 'reopen' | 'rate') {
+    const error = await userUpdate(
       id,
       kind,
       kind === 'rate' ? comment : body,
@@ -54,7 +54,7 @@ export function UserFeedbackDetail({ id, basePath }: { id: string; basePath: str
     setError('');
     setBody('');
     setReopen(false);
-    notify({ message: 'Đã lưu cập nhật trong bản mẫu; không gửi thông báo thật.' });
+    notify({ tone: 'success', message: 'Đã cập nhật phản hồi thành công.' });
   }
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">

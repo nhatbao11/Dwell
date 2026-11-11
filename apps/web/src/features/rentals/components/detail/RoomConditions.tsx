@@ -25,11 +25,11 @@ export function RoomConditions({ room }: { room: RentalListingDetail }) {
           Do người đăng cung cấp · cập nhật {formatDate(room.updatedAt)}
         </p>
       </div>
-      <dl className="mt-5 grid gap-x-10 border-t border-border sm:grid-cols-2">
+      <dl className="mt-3 grid gap-x-8 border-t border-border sm:mt-5 sm:grid-cols-2 sm:gap-x-10">
         {rows.map(([label, value]) => (
           <div
             key={label}
-            className="flex items-baseline justify-between gap-4 border-b border-border py-3.5"
+            className="flex items-baseline justify-between gap-3 border-b border-border py-2.5 sm:gap-4 sm:py-3.5"
           >
             <dt className="text-label text-muted">{label}</dt>
             <dd
@@ -41,7 +41,7 @@ export function RoomConditions({ room }: { room: RentalListingDetail }) {
         ))}
         <div
           data-testid="room-house-rules"
-          className="flex flex-col gap-2 border-b border-border py-3.5 sm:col-span-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6"
+          className="flex flex-col gap-1.5 border-b border-border py-2.5 sm:col-span-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:py-3.5"
         >
           <dt className="shrink-0 text-label text-muted">Yêu cầu khác của chủ nhà</dt>
           <dd className="whitespace-pre-line text-label font-medium text-ink sm:text-right">

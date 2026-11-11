@@ -37,8 +37,10 @@ export function AppointmentBadge({ appointment }: { appointment: AdminAppointmen
         ? 'Chờ người thuê xác nhận giờ mới'
         : {
             PENDING: 'Chờ xác nhận',
+            RESCHEDULE_PROPOSED: 'Đề xuất đổi lịch',
             CONFIRMED: 'Đã xác nhận',
             COMPLETED: 'Đã hoàn thành',
+            DECLINED: 'Đã từ chối',
             CANCELLED: 'Đã hủy',
           }[appointment.status]}
     </Badge>

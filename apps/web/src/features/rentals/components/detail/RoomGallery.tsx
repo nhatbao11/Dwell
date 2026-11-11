@@ -29,12 +29,18 @@ function GalleryPhoto({
     <>
       <Image
         unoptimized
-        src={displayed.src}
+        src={displayed.src || '/images/listing-placeholder.svg'}
         alt={displayed.alt}
         fill
         priority
         sizes="(max-width: 767px) 100vw, 1168px"
         className={fit}
+        onError={() => {
+          setDisplayed((prev) => ({
+            ...prev,
+            src: '/images/listing-placeholder.svg',
+          }));
+        }}
       />
       {photo.src !== displayed.src && (
         <Image
@@ -76,6 +82,8 @@ export function RoomGallery({
 }) {
   const [viewerOpen, setViewerOpen] = useState(false);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const inlineTouchStart = useRef<{ x: number; y: number } | null>(null);
+  const inlineSwiped = useRef(false);
   const filmstrip = useRef<HTMLDivElement>(null);
   const [showVideo, setShowVideo] = useState(false);
   const [category, setCategory] = useState<RentalPhotoCategory | 'ALL' | 'VIDEO'>('ALL');
@@ -145,7 +153,7 @@ export function RoomGallery({
     <section className="mt-5" aria-label="Hình ảnh phòng">
       <div
         data-testid="room-gallery-stage"
-        className={`grid aspect-square gap-3 md:aspect-auto md:grid-rows-1 ${!isFiltered && secondary.length ? 'grid-rows-[minmax(0,3fr)_minmax(0,1fr)]' : 'grid-rows-1'} ${photos.length > 3 ? 'md:h-[460px] xl:h-[568px]' : 'md:h-[380px] xl:h-[468px]'} ${!isFiltered && secondary.length ? 'md:grid-cols-[minmax(0,2.04fr)_minmax(0,1fr)]' : ''}`}
+        className={`grid aspect-[4/3] gap-3 sm:aspect-square md:aspect-auto md:grid-rows-1 ${!isFiltered && secondary.length ? 'grid-rows-1 sm:grid-rows-[minmax(0,3fr)_minmax(0,1fr)]' : 'grid-rows-1'} ${photos.length > 3 ? 'md:h-[460px] xl:h-[568px]' : 'md:h-[380px] xl:h-[468px]'} ${!isFiltered && secondary.length ? 'md:grid-cols-[minmax(0,2.04fr)_minmax(0,1fr)]' : ''}`}
       >
         <div
           className={`relative h-full min-h-0 overflow-hidden rounded-xl bg-surface ${isFiltered ? 'md:h-full' : 'md:h-[380px] xl:h-[468px]'}`}
@@ -186,9 +194,35 @@ export function RoomGallery({
           ) : (
             <button
               type="button"
-              className="absolute inset-0 text-left"
+              className="absolute inset-0 touch-pan-y text-left"
               aria-label="Phóng to ảnh chính"
-              onClick={() => open(photo.id)}
+              onTouchStart={(event) => {
+                inlineSwiped.current = false;
+                const touch = event.touches[0];
+                inlineTouchStart.current = { x: touch.clientX, y: touch.clientY };
+              }}
+              onTouchCancel={() => {
+                inlineTouchStart.current = null;
+              }}
+              onTouchEnd={(event) => {
+                const start = inlineTouchStart.current;
+                inlineTouchStart.current = null;
+                if (!start || filtered.length <= 1) return;
+                const touch = event.changedTouches[0];
+                const dx = touch.clientX - start.x;
+                const dy = touch.clientY - start.y;
+                if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+                  inlineSwiped.current = true;
+                  move(dx < 0 ? 1 : -1);
+                }
+              }}
+              onClick={() => {
+                if (inlineSwiped.current) {
+                  inlineSwiped.current = false;
+                  return;
+                }
+                open(photo.id);
+              }}
             >
               <GalleryPhoto photo={photo} contain={isFiltered} />
               <span className="absolute top-3 right-3 inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-white/95 px-3 text-label font-medium text-navy shadow-sm">
@@ -224,7 +258,7 @@ export function RoomGallery({
         {!isFiltered && secondary.length > 0 && (
           <div
             data-testid="room-secondary-photos"
-            className={`grid grid-cols-4 gap-2 md:gap-3 md:h-full ${secondary.length === 1 ? 'md:grid-cols-1 md:grid-rows-1' : secondary.length === 2 ? 'md:grid-cols-1 md:grid-rows-2' : 'md:grid-cols-2 md:grid-rows-2'}`}
+            className={`hidden grid-cols-4 gap-2 sm:grid md:h-full md:gap-3 ${secondary.length === 1 ? 'md:grid-cols-1 md:grid-rows-1' : secondary.length === 2 ? 'md:grid-cols-1 md:grid-rows-2' : 'md:grid-cols-2 md:grid-rows-2'}`}
           >
             {secondary.map((item, index) => (
               <button
@@ -296,7 +330,7 @@ export function RoomGallery({
             </button>
           )}
         </div>
-        <p className="flex items-start gap-1.5 text-caption text-muted">
+        <p className="hidden items-start gap-1.5 text-caption text-muted sm:flex">
           <Info size={14} className="mt-1 shrink-0" />
           Nhãn khu vực do người đăng gắn, không phải Dwell kiểm tra.
         </p>

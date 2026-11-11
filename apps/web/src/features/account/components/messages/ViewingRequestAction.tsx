@@ -1,7 +1,6 @@
 'use client';
 
 import { useViewingRequests } from '../../hooks/useViewingRequests';
-import { updateAppointment } from '../../data/communications.client';
 import type { OverviewViewing } from '../../types';
 import { Alert } from '@/components/ui/Alert';
 
@@ -17,6 +16,8 @@ export function ViewingRequestAction({
   roomId,
   conversationId,
   appointment,
+  onConversationsRefresh,
+  onAppointmentProposed,
 }: {
   roomTitle: string;
   ownerName: string;
@@ -24,6 +25,8 @@ export function ViewingRequestAction({
   roomId?: string;
   conversationId?: string;
   appointment?: OverviewViewing;
+  onConversationsRefresh?: () => Promise<void>;
+  onAppointmentProposed?: (appointment: import('@dwell/types').ViewingAppointment) => void;
 }) {
   const { propose } = useViewingRequests();
   const { notify } = useToast();
@@ -51,30 +54,9 @@ export function ViewingRequestAction({
   function openDialog() {
     setFeedback('');
     setFeedbackTone('info');
-    if (hasActiveAppointment && appointment) {
-      const scheduled = new Date(appointment.scheduledAt);
-      setDate(
-        new Intl.DateTimeFormat('en-CA', {
-          timeZone: 'Asia/Ho_Chi_Minh',
-          year: 'numeric',
-          month: '2-digit',
-          day: '2-digit',
-        }).format(scheduled),
-      );
-      setTime(
-        new Intl.DateTimeFormat('en-GB', {
-          timeZone: 'Asia/Ho_Chi_Minh',
-          hour: '2-digit',
-          minute: '2-digit',
-          hourCycle: 'h23',
-        }).format(scheduled),
-      );
-      setNote(appointment.note || '');
-    } else {
-      setDate('');
-      setTime('15:00');
-      setNote('');
-    }
+    setDate('');
+    setTime('15:00');
+    setNote('');
     setOpen(true);
   }
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -85,34 +67,23 @@ export function ViewingRequestAction({
       setFeedback('Chọn thời gian trong tương lai để đề xuất lịch xem phòng.');
       return;
     }
-    if (hasActiveAppointment && appointment?.version) {
-      setSubmitting(true);
-      try {
-        await updateAppointment(appointment.id, {
-          action: 'RESCHEDULE',
-          version: appointment.version,
-          scheduledAt: new Date(proposedAt).toISOString(),
-          note: note.trim() || undefined,
-        });
-        setOpen(false);
-        notify({
-          message: `Đã gửi giờ mới. ${audience === 'landlord' ? 'Người thuê' : 'Chủ nhà'} cần xác nhận lại.`,
-        });
-      } catch (error) {
-        setFeedbackTone('error');
-        setFeedback(error instanceof Error ? error.message : 'Chưa thể đổi giờ hẹn.');
-      } finally {
-        setSubmitting(false);
-      }
-      return;
-    }
     if (roomId && conversationId) {
       setSubmitting(true);
       try {
-        await propose(roomId, ownerName, conversationId, new Date(proposedAt).toISOString(), note);
+        const result = await propose(
+          roomId,
+          ownerName,
+          conversationId,
+          new Date(proposedAt).toISOString(),
+          note,
+        );
         setOpen(false);
+        if (result && typeof result === 'object' && 'appointment' in result) {
+          onAppointmentProposed?.(result.appointment);
+        }
+        void onConversationsRefresh?.().catch(() => undefined);
         notify({
-          message: `Đã gửi đề xuất lịch xem cho ${audience === 'landlord' ? 'người thuê' : 'chủ nhà'}.`,
+          message: `Đã tạo lịch hẹn xem phòng mới và gửi cho ${audience === 'landlord' ? 'người thuê' : 'chủ nhà'}.`,
         });
       } catch (error) {
         setFeedbackTone('error');
@@ -122,26 +93,27 @@ export function ViewingRequestAction({
       }
       return;
     }
-    setFeedbackTone('info');
-    setFeedback(
-      `Đề xuất đã sẵn sàng để xem trước. Bản dựng chưa gửi đến ${audience === 'landlord' ? 'người thuê' : 'người đăng'}; ngày, giờ và ghi chú của bạn được giữ nguyên.`,
-    );
+    setFeedbackTone('error');
+    setFeedback('Chưa xác định được hội thoại liên kết để gửi đề xuất lịch hẹn.');
   }
   return (
     <>
       <button
         type="button"
         onClick={openDialog}
-        className="flex min-h-10 items-center gap-1.5 rounded-lg bg-navy px-3 py-2 text-[12.5px] font-semibold text-white transition-colors hover:bg-primary-hover"
+        className="flex min-h-8 shrink-0 items-center gap-1 rounded-lg bg-navy px-2.5 py-1.5 text-[11.5px] font-semibold text-white transition-colors hover:bg-primary-hover sm:min-h-10 sm:gap-1.5 sm:px-3 sm:py-2 sm:text-[12.5px]"
       >
-        <CalendarDays size={16} />
-        {hasActiveAppointment ? 'Đổi giờ hẹn' : 'Hẹn xem phòng'}
+        <CalendarDays size={14} className="shrink-0 sm:size-4" />
+        <span className="sm:hidden">{hasActiveAppointment ? 'Đổi lịch' : 'Hẹn xem'}</span>
+        <span className="hidden sm:inline">
+          {hasActiveAppointment ? 'Tạo lịch hẹn mới' : 'Hẹn xem phòng'}
+        </span>
       </button>
       <DialogSurface open={open} onClose={() => setOpen(false)} labelledBy={`${id}-title`}>
         <header className="flex items-start justify-between gap-3 border-b border-border p-4 sm:px-6">
           <div>
             <h2 id={`${id}-title`} className="text-lg font-semibold text-navy">
-              {hasActiveAppointment ? 'Đề xuất giờ khác' : 'Hẹn xem phòng'}
+              {hasActiveAppointment ? 'Tạo lịch hẹn xem phòng mới' : 'Hẹn xem phòng'}
             </h2>
             <p className="mt-1 text-sm text-muted">
               {roomTitle} · {ownerName}
@@ -206,20 +178,20 @@ export function ViewingRequestAction({
               className="auth-input mt-1 py-3"
             />
           </div>
-          <p className="flex gap-2 rounded-lg bg-surface p-3 text-sm text-muted">
-            <Info size={18} className="mt-1 shrink-0" />
+          <p className="flex gap-2 rounded-lg bg-surface p-3 text-xs text-muted">
+            <Info size={16} className="mt-0.5 shrink-0" />
             {hasActiveAppointment
-              ? `Giờ mới sẽ thay đề xuất hiện tại. ${audience === 'landlord' ? 'Người thuê' : 'Chủ nhà'} cần xác nhận lại trước khi lịch có hiệu lực.`
-              : `${audience === 'landlord' ? 'Người thuê' : 'Chủ nhà'} sẽ nhận đề xuất trong hội thoại và cần xác nhận. DWELL không xác nhận lịch thay hai bên.`}
+              ? `Lịch hẹn trước vẫn được giữ nguyên. ${audience === 'landlord' ? 'Người thuê' : 'Chủ trọ'} cần xác nhận riêng lịch mới này.`
+              : `${audience === 'landlord' ? 'Người thuê' : 'Chủ trọ'} sẽ nhận đề xuất và cần xác nhận để hoàn tất lịch hẹn.`}
           </p>
           {feedback && (
             <Alert tone={feedbackTone} className="mt-3">
               {feedback}
             </Alert>
           )}
-          <div className="flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+          <div className="flex flex-col-reverse gap-2.5 border-t border-border pt-4 sm:flex-row sm:flex-wrap sm:justify-end">
             <button type="button" onClick={() => setOpen(false)} className="button-outline">
-              Đóng
+              Hủy
             </button>
             <button
               type="submit"
@@ -230,10 +202,10 @@ export function ViewingRequestAction({
               {submitting
                 ? 'Đang gửi...'
                 : hasActiveAppointment
-                  ? 'Gửi giờ đề xuất mới'
+                  ? 'Tạo lịch hẹn mới'
                   : roomId && conversationId
-                    ? 'Gửi đề xuất lịch'
-                    : 'Xem trước đề xuất'}
+                    ? 'Gửi lịch hẹn'
+                    : 'Gửi đề xuất'}
             </button>
           </div>
         </form>

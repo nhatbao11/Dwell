@@ -48,7 +48,7 @@ export interface WebSession {
   name: string;
   email: string;
   phone: string;
-  role: WorkspaceRole;
+  role?: WorkspaceRole;
   roles: string[];
   sample: false;
   emailVerifiedAt: string | null;
@@ -59,19 +59,28 @@ export function roleHome(role: WorkspaceRole) {
   if (role === 'COLLABORATOR') return '/collaborator';
   return role === 'LANDLORD' ? '/landlord' : '/account';
 }
+export function roleSettings(role?: WorkspaceRole) {
+  if (!role) return '/settings';
+  if (role === 'ADMIN') return '/admin/settings';
+  if (role === 'COLLABORATOR') return '/collaborator/settings';
+  return role === 'LANDLORD' ? '/landlord/settings' : '/account/settings';
+}
+export function sessionHome(session: Pick<WebSession, 'role'>) {
+  return session.role ? roleHome(session.role) : '/settings';
+}
 export function toWebSession(user: AuthUser, preferred?: string | null): WebSession {
   const role =
     preferred &&
     user.roles.includes(preferred) &&
     (ROLE_PRIORITY as readonly string[]).includes(preferred)
       ? (preferred as WorkspaceRole)
-      : defaultWorkspaceRole(user.roles) || ('TENANT' as WorkspaceRole);
+      : defaultWorkspaceRole(user.roles);
   return {
     id: user.id,
     name: user.fullName,
     email: user.email,
     phone: user.phone,
-    role: role as WorkspaceRole,
+    role,
     roles: sortRoles(user.roles),
     sample: false,
     emailVerifiedAt: user.emailVerifiedAt,
@@ -80,10 +89,15 @@ export function toWebSession(user: AuthUser, preferred?: string | null): WebSess
 }
 export function safeDestination(next: string | null, session: WebSession) {
   const path = internalPath(next);
-  if (!path || !next) return roleHome(session.role);
+  if (!path || !next) return sessionHome(session);
   const role = workspaceRoleForPath(next);
-  if (role) return session.roles.includes(role) ? next : roleHome(session.role);
-  return path === '/search' || /^\/rooms\/[a-z0-9-]+$/i.test(path) ? next : roleHome(session.role);
+  if (role) return session.roles.includes(role) ? next : sessionHome(session);
+  return path === '/settings' ||
+    path === '/dashboard' ||
+    path === '/search' ||
+    /^\/rooms\/[a-z0-9-]+$/i.test(path)
+    ? next
+    : sessionHome(session);
 }
 export function initials(name: string) {
   return (

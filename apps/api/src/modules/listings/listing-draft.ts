@@ -1,6 +1,7 @@
 import type { ListingDraftDto } from "./listings.dto.js";
 
 const OPTIONAL_TEXT = [
+  "bedrooms",
   "loftArea",
   "curfewNote",
   "closeTime",

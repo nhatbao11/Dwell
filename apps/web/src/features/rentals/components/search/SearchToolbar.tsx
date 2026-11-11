@@ -33,6 +33,7 @@ export function SearchToolbar({
       maxPrice={query.maxPrice ? String(query.maxPrice) : ''}
       minPrice={query.minPrice ? String(query.minPrice) : ''}
       areas={areas}
+      collapsibleOnMobile
     >
       <SearchQueryInputs
         query={query}

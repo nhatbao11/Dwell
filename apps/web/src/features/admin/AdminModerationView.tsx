@@ -131,7 +131,10 @@ export function AdminModerationView() {
         </p>
         <button
           type="button"
-          className="admin-link"
+          disabled={moderationLoading}
+          aria-label="Làm mới hàng đợi"
+          title="Làm mới hàng đợi"
+          className="admin-icon-button"
           onClick={() => {
             reset();
             refreshModeration();
@@ -141,8 +144,7 @@ export function AdminModerationView() {
             });
           }}
         >
-          <RotateCcw size={14} />
-          Làm mới hàng đợi
+          <RotateCcw size={15} className={moderationLoading ? 'animate-spin' : ''} />
         </button>
       </div>
       {moderationError && <Alert tone="warning">{moderationError}</Alert>}
@@ -181,8 +183,8 @@ export function AdminModerationView() {
       </div>
       <section aria-label="Bộ lọc kiểm duyệt" className="admin-panel p-4">
         <div className="flex flex-wrap gap-2">
-          <div className="relative min-w-52 flex-1">
-            <Search size={16} className="absolute top-3.5 left-3 text-muted" />
+          <div className="relative w-full sm:w-auto sm:min-w-52 sm:flex-1">
+            <Search size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
             <input
               aria-label="Tìm tin kiểm duyệt"
               className="admin-input !pl-9"

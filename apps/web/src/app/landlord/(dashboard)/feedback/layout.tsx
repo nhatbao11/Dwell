@@ -1,3 +1,5 @@
+// Client session UI resolves after hydration.
+export const instant = false;
 import type { ReactNode } from 'react';
 import { FeedbackProvider } from '@/features/feedback/components/FeedbackProvider';
 import { getFeedbackPreview } from '@/features/feedback/data/feedback.server';

@@ -74,22 +74,29 @@ function Radios({
   segmented?: boolean;
 }) {
   const name = useId();
+  const compactSegmentText: Record<string, string> = {
+    'Tự do giờ giấc': 'Tự do',
+    'Có quy định giờ giấc': 'Có quy định',
+    'Cần trao đổi trước': 'Cần trao đổi',
+  };
   return (
     <fieldset className={segmented ? styles.segments : styles.radios} aria-label={label}>
       {options.map((o) => {
         const v = typeof o === 'string' ? o : o.value,
-          text = typeof o === 'string' ? o : o.label;
+          text = typeof o === 'string' ? o : o.label,
+          display = segmented ? (compactSegmentText[text] ?? text) : text;
         return (
           <label key={v}>
             <input
               type="radio"
               name={name}
+              aria-label={text}
               checked={value === v}
               value={v}
               onChange={() => onChange(v)}
             />
             <span className={segmented ? styles.segment : styles.radioDot}>
-              {segmented ? text : null}
+              {segmented ? display : null}
             </span>
             {!segmented && <span>{text}</span>}
           </label>

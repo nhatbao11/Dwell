@@ -84,8 +84,8 @@ export function SearchInput({
   placeholder?: string;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 sm:min-w-56">
-      <Search size={16} className="absolute top-3.5 left-3 text-muted" />
+    <div className="relative w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1">
+      <Search size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
       <input
         aria-label={placeholder}
         className="ws-input !pl-9"

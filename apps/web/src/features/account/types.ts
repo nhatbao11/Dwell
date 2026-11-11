@@ -30,6 +30,7 @@ export interface OverviewViewing extends Pick<
   version?: number;
   communicationStatus?: import('@dwell/types').ViewingAppointmentStatus;
   note?: string;
+  createdAt?: string;
   ownerName: string;
   ownerRoleLabel?: string;
   proposedChange?: { originalTimeLabel: string; proposedTimeLabel: string };
@@ -64,6 +65,7 @@ export interface ContactMessage {
   text: string;
   dayLabel: string;
   timeLabel: string;
+  createdAt?: string;
   delivery?: 'preview';
 }
 export interface ContactThreadSource extends OverviewConversation {
@@ -81,6 +83,7 @@ export interface ContactThread extends ContactThreadSource {
     isActive?: boolean;
   };
   viewing?: OverviewViewing;
+  viewings?: OverviewViewing[];
 }
 
 export interface ViewingAppointmentItem extends OverviewViewing {

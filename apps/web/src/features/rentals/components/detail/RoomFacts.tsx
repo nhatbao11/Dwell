@@ -10,9 +10,11 @@ export function RoomFacts({ room }: { room: RentalListingDetail }) {
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
       {facts.map((fact) => (
-        <div key={fact.label} className="bg-white px-4 py-3.5">
-          <dt className="text-label text-muted">{fact.label}</dt>
-          <dd className="mt-1 text-base font-medium text-ink">{fact.value}</dd>
+        <div key={fact.label} className="min-w-0 bg-white px-3 py-2.5 sm:px-4 sm:py-3.5">
+          <dt className="text-[11.5px] text-muted sm:text-label">{fact.label}</dt>
+          <dd className="mt-0.5 break-words text-[13.5px] font-medium text-ink sm:mt-1 sm:text-base">
+            {fact.value}
+          </dd>
         </div>
       ))}
     </dl>

@@ -143,7 +143,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
           ← Quay lại Dịch vụ
         </button>
       </div>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold">
             {original ? 'Chi tiết gói dịch vụ' : 'Tạo gói dịch vụ'}
@@ -288,7 +288,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                       ))}
                     </select>
                   </Field>
-                  <div />
+                  <div className="hidden sm:block" />
                   <Field label="Ngày bắt đầu cung cấp">{input('startsOn', '', 'date')}</Field>
                   <Field
                     label="Ngày kết thúc cung cấp"
@@ -540,7 +540,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                 </p>
                 {error && <Alert tone="error">{error}</Alert>}
                 <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-                  <span className="mr-auto text-xs text-muted">
+                  <span className="w-full text-xs text-muted sm:mr-auto sm:w-auto">
                     {locked ? 'Chỉ đọc' : dirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}
                   </span>
                   <button

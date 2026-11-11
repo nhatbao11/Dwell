@@ -5,13 +5,14 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
 import { X } from '@/components/ui/icons';
-import { Alert, type FeedbackTone } from '@/components/ui/Alert';
+import { FEEDBACK_APPEARANCE, type FeedbackTone } from '@/config/feedback';
 
 interface ToastInput {
   message: string;
@@ -56,6 +57,9 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: stri
       remaining.current = Math.max(0, remaining.current - (Date.now() - started));
     };
   }, [toast.id, toast.duration, dismiss, hovered, focused, visible]);
+
+  const { icon: Icon, alert: colors } = FEEDBACK_APPEARANCE[toast.tone];
+
   return (
     <li
       data-tone={toast.tone}
@@ -65,21 +69,24 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: stri
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
-      className="toast-notification pointer-events-auto rounded-2xl shadow-[0_12px_36px_-8px_rgba(25,49,88,0.25)]"
+      className="toast-notification pointer-events-auto max-w-full rounded-full shadow-[0_10px_28px_-6px_rgba(25,49,88,0.24)]"
     >
-      <Alert tone={toast.tone} announce={false} className="toast-content backdrop-blur-md">
-        <div className="flex items-start justify-between gap-3">
-          <p className="py-0.5 font-medium">{toast.message}</p>
-          <button
-            type="button"
-            aria-label={`Đóng thông báo: ${toast.message}`}
-            className="-my-2 -mr-2 flex size-11 shrink-0 items-center justify-center rounded-lg hover:bg-black/5"
-            onClick={() => dismiss(toast.id)}
-          >
-            <X size={18} aria-hidden="true" />
-          </button>
-        </div>
-      </Alert>
+      <div
+        className={`toast-content flex max-w-full items-center gap-2 rounded-full border py-1.5 pr-2 pl-3 text-xs leading-5 backdrop-blur-md sm:text-[13px] ${colors}`}
+      >
+        <Icon size={15} className="shrink-0" aria-hidden="true" />
+        <p className="min-w-0 flex-1 truncate font-medium whitespace-nowrap" title={toast.message}>
+          {toast.message}
+        </p>
+        <button
+          type="button"
+          aria-label={`Đóng thông báo: ${toast.message}`}
+          className="flex size-6 shrink-0 items-center justify-center rounded-full opacity-75 transition-opacity hover:bg-black/5 hover:opacity-100"
+          onClick={() => dismiss(toast.id)}
+        >
+          <X size={14} aria-hidden="true" />
+        </button>
+      </div>
     </li>
   );
 }
@@ -98,15 +105,16 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       id: input.id || `toast-${next}`,
       message: input.message,
       tone,
-      duration: input.duration ?? (tone === 'error' ? 6000 : 5000),
+      duration: input.duration ?? (tone === 'error' ? 4500 : 3200),
       sequence: next,
     };
-    setMessages((current) => [...current.filter((item) => item.id !== toast.id), toast].slice(-3));
+    setMessages((current) => [...current.filter((item) => item.id !== toast.id), toast].slice(-2));
     setAnnouncement(toast);
     return toast.id;
   }, []);
+  const contextValue = useMemo(() => ({ notify, dismiss }), [notify, dismiss]);
   return (
-    <ToastContext.Provider value={{ notify, dismiss }}>
+    <ToastContext.Provider value={contextValue}>
       {children}
       <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
         {announcement && announcement.tone !== 'error' && (
@@ -121,9 +129,9 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {messages.length > 0 && (
         <section
           aria-label="Thông báo"
-          className="pointer-events-none fixed top-[max(1rem,env(safe-area-inset-top))] right-4 left-4 z-[200] ml-auto max-w-sm sm:top-6 sm:right-6 sm:left-auto sm:w-96"
+          className="pointer-events-none fixed top-[calc(3.5rem+env(safe-area-inset-top))] right-3 left-3 z-[200] mx-auto max-w-[calc(100vw-1.5rem)] sm:top-4 sm:right-5 sm:left-auto sm:mx-0 sm:w-auto sm:max-w-md"
         >
-          <ul className="space-y-3">
+          <ul className="flex flex-col items-center gap-1.5 sm:items-end sm:gap-2">
             {messages.map((toast) => (
               <ToastItem key={toast.sequence} toast={toast} dismiss={dismiss} />
             ))}

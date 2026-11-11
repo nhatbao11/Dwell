@@ -3,8 +3,10 @@ export function listingSearchHref(
   district?: string,
   propertyType?: string,
   typeLabel?: string,
+  province?: string,
 ): string {
   const params = new URLSearchParams();
+  if (province) params.set('province', province);
   if (district) params.set('district', district);
   if (propertyType) params.set('propertyType', propertyType);
   if (typeLabel) params.set('typeLabel', typeLabel);

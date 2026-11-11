@@ -252,16 +252,20 @@ export class PublicListingsService {
     }
     if (q.ward) {
       const trimmed = q.ward.trim();
-      const core = trimmed.replace(/^(phường|xã|thị trấn)\s+/i, "").trim();
+      const core = trimmed
+        .replace(/^(phường|xã|thị trấn|quận|huyện|tp\.?)\s+/i, "")
+        .trim();
       const variants = [
         trimmed,
         core,
         `Phường ${core}`,
         `Xã ${core}`,
         `Thị trấn ${core}`,
+        `Quận ${core}`,
+        `TP. ${core}`,
       ];
       conditions.push(
-        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${"%" + core + "%"})`,
+        Prisma.sql`(r.draft->>'ward' IN (${Prisma.join(variants)}) OR r.draft->>'ward' ILIKE ${"%" + core + "%"} OR r.draft->>'district' IN (${Prisma.join(variants)}) OR r.draft->>'district' ILIKE ${"%" + core + "%"})`,
       );
     }
     if (q.district) {
@@ -269,12 +273,24 @@ export class PublicListingsService {
         Prisma.sql`(r.draft->>'province'=${q.district} OR r.draft->>'district'=${q.district} OR r.draft->>'ward'=${q.district})`,
       );
     }
-    if (q.typeLabel)
-      conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
-    if (q.propertyType)
-      conditions.push(
-        Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' ELSE 'APARTMENT' END)=${q.propertyType}`,
-      );
+    if (q.types) {
+      const typesList = q.types
+        .split(",")
+        .map((t) => t.trim())
+        .filter(Boolean);
+      if (typesList.length > 0) {
+        conditions.push(
+          Prisma.sql`r.draft->>'type' IN (${Prisma.join(typesList)})`,
+        );
+      }
+    } else {
+      if (q.typeLabel)
+        conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
+      if (q.propertyType)
+        conditions.push(
+          Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' ELSE 'APARTMENT' END)=${q.propertyType}`,
+        );
+    }
     for (const [field, min, max] of [
       [Prisma.sql`(r.draft->>'rent')::numeric`, q.minPrice, q.maxPrice],
       [Prisma.sql`(r.draft->>'area')::numeric`, q.minArea, q.maxArea],
@@ -314,17 +330,6 @@ export class PublicListingsService {
         );
       }
     }
-    if (q.types) {
-      const typesList = q.types
-        .split(",")
-        .map((t) => t.trim())
-        .filter(Boolean);
-      if (typesList.length > 0) {
-        conditions.push(
-          Prisma.sql`r.draft->>'type' IN (${Prisma.join(typesList)})`,
-        );
-      }
-    }
     if (q.furnishing) {
       const furnishingMap: Record<string, string> = {
         none: "Không nội thất",
@@ -338,12 +343,14 @@ export class PublicListingsService {
     }
     if (q.bedrooms) {
       conditions.push(
-        Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
+        q.bedrooms >= 3
+          ? Prisma.sql`(r.draft->>'bedrooms')::numeric >= ${q.bedrooms}`
+          : Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
       );
     }
     if (q.availableBy)
       conditions.push(
-        Prisma.sql`r.draft->>'availability'='now' OR (r.draft->>'availability'='date' AND r.draft->>'availableDate'<=${q.availableBy})`,
+        Prisma.sql`(r.draft->>'availability'='now' OR (r.draft->>'availability'='date' AND r.draft->>'availableDate'<=${q.availableBy}))`,
       );
     const geo = [q.latitude, q.longitude, q.radiusKm].filter(
       (v) => v !== undefined,
@@ -471,7 +478,7 @@ export class PublicListingsService {
       this.db.$queryRaw<
         { district: string; province: string; listingCount: number }[]
       >(
-        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC`,
+        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC LIMIT 10`,
       ),
     );
   }
@@ -482,7 +489,7 @@ export class PublicListingsService {
   }
   private async loadFacets(q: PublicQueryDto) {
     const rows = await this.db.$queryRaw<{ label: string; count: number }[]>(
-      Prisma.sql`SELECT r.draft->>'type' AS label,count(*)::int AS count ${this.from(this.conditions({ ...q, types: undefined, typeLabel: undefined }))} GROUP BY r.draft->>'type'`,
+      Prisma.sql`SELECT r.draft->>'type' AS label,count(*)::int AS count ${this.from(this.conditions({ ...q, types: undefined, typeLabel: undefined, propertyType: undefined }))} GROUP BY r.draft->>'type'`,
     );
     return Object.fromEntries(rows.map((r) => [r.label, r.count]));
   }

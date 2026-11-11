@@ -2,6 +2,7 @@
 
 import { useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import { RefreshCw } from '@/components/ui/icons';
 import { EmptyState } from '@/components/ui/EmptyState';
 
 export function RentalUnavailable() {
@@ -14,11 +15,13 @@ export function RentalUnavailable() {
       actions={
         <button
           type="button"
-          className="button-outline"
+          className="button-outline inline-flex size-10 items-center justify-center !p-0"
           disabled={pending}
+          aria-label="Tải lại"
+          title="Tải lại"
           onClick={() => startTransition(() => router.refresh())}
         >
-          {pending ? 'Đang tải lại…' : 'Thử lại'}
+          <RefreshCw size={16} className={pending ? 'animate-spin' : ''} />
         </button>
       }
     />

@@ -1,3 +1,5 @@
+// Client session UI resolves after hydration.
+export const instant = false;
 import { Suspense } from 'react';
 import { FeedbackPage } from '@/features/feedback/FeedbackPage';
 export const metadata = { title: 'Dwell' };

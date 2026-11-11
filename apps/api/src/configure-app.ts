@@ -7,7 +7,7 @@ export function configureApp(
   app: INestApplication,
   environment: ApiEnvironment,
 ): void {
-  app.setGlobalPrefix("api/v1");
+  app.setGlobalPrefix("api/v1", { exclude: ["/"] });
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -16,7 +16,7 @@ export function configureApp(
     }),
   );
   app.enableCors({ origin: environment.webOrigins, credentials: false });
-  app.enableShutdownHooks();
+  app.enableShutdownHooks(undefined, { useProcessExit: true });
   const config = new DocumentBuilder()
     .setTitle("Dwell API")
     .setDescription(

@@ -69,9 +69,9 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
         />
       </div>
       <Panel>
-        <div className="flex flex-wrap gap-2 border-b border-border p-4">
+        <div className="grid grid-cols-2 gap-2 border-b border-border p-4 sm:flex sm:flex-wrap">
           <input
-            className="ws-input sm:!w-auto sm:flex-1"
+            className="ws-input col-span-2 sm:!w-auto sm:flex-1"
             aria-label="Tìm Feedback ID hoặc tiêu đề"
             placeholder="Tìm Feedback ID hoặc tiêu đề..."
             value={query}
@@ -93,7 +93,7 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
           ].map(([label, value, setter, options, all]) => (
             <select
               key={String(label)}
-              className="ws-input sm:!w-auto"
+              className="ws-input min-w-0 sm:!w-auto"
               aria-label={String(label)}
               value={String(value)}
               onChange={(e) => {
@@ -111,7 +111,7 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
           ))}
           <select
             aria-label="Thời gian phản hồi"
-            className="ws-input sm:!w-auto"
+            className="ws-input min-w-0 sm:!w-auto"
             value={period}
             onChange={(e) => {
               setPeriod(e.target.value);
@@ -124,7 +124,10 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
               </option>
             ))}
           </select>
-          <button className="ws-link text-sm" onClick={reset}>
+          <button
+            className="ws-link col-span-2 justify-self-start text-sm sm:self-center"
+            onClick={reset}
+          >
             Xóa bộ lọc
           </button>
         </div>
@@ -149,51 +152,83 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
             }
           />
         ) : (
-          <DataTable
-            rows={page.rows}
-            rowKey={(f) => f.id}
-            minWidth="min-w-[900px]"
-            columns={[
-              {
-                key: 'subject',
-                label: 'Phản hồi',
-                render: (f) => (
-                  <>
+          <>
+            <div className="divide-y divide-border md:hidden">
+              {page.rows.map((f) => (
+                <article key={f.id} className="space-y-2 p-4">
+                  <div className="flex items-start justify-between gap-2">
                     <p className="text-xs text-muted">
                       {f.id} · {f.role === 'tenant' ? 'Bên đi thuê' : 'Bên cho thuê'}
                     </p>
-                    <p className="mt-1 max-w-72 text-sm font-medium">{f.subject}</p>
-                  </>
-                ),
-              },
-              {
-                key: 'category',
-                label: 'Nhóm',
-                render: (f) =>
-                  FEEDBACK_CATEGORIES[f.category as keyof typeof FEEDBACK_CATEGORIES] ?? f.category,
-              },
-              { key: 'date', label: 'Ngày gửi', render: (f) => feedbackDate(f.createdAt, false) },
-              {
-                key: 'updated',
-                label: 'Cập nhật gần nhất',
-                render: (f) => feedbackDate(f.updatedAt),
-              },
-              {
-                key: 'status',
-                label: 'Trạng thái',
-                render: (f) => <FeedbackStatus value={f.status} />,
-              },
-              {
-                key: 'action',
-                label: 'Thao tác',
-                render: (f) => (
-                  <Link href={`${basePath}/${f.id}`} className="ws-link whitespace-nowrap">
-                    Xem chi tiết
-                  </Link>
-                ),
-              },
-            ]}
-          />
+                    <FeedbackStatus value={f.status} />
+                  </div>
+                  <h3 className="text-sm font-semibold text-navy">{f.subject}</h3>
+                  <p className="text-xs text-muted">
+                    {FEEDBACK_CATEGORIES[f.category as keyof typeof FEEDBACK_CATEGORIES] ??
+                      f.category}{' '}
+                    · Cập nhật {feedbackDate(f.updatedAt)}
+                  </p>
+                  <div className="pt-1">
+                    <Link href={`${basePath}/${f.id}`} className="ws-link text-sm">
+                      Xem chi tiết →
+                    </Link>
+                  </div>
+                </article>
+              ))}
+            </div>
+            <div className="hidden md:block">
+              <DataTable
+                rows={page.rows}
+                rowKey={(f) => f.id}
+                minWidth="min-w-[820px]"
+                columns={[
+                  {
+                    key: 'subject',
+                    label: 'Phản hồi',
+                    render: (f) => (
+                      <>
+                        <p className="text-xs text-muted">
+                          {f.id} · {f.role === 'tenant' ? 'Bên đi thuê' : 'Bên cho thuê'}
+                        </p>
+                        <p className="mt-1 max-w-72 text-sm font-medium">{f.subject}</p>
+                      </>
+                    ),
+                  },
+                  {
+                    key: 'category',
+                    label: 'Nhóm',
+                    render: (f) =>
+                      FEEDBACK_CATEGORIES[f.category as keyof typeof FEEDBACK_CATEGORIES] ??
+                      f.category,
+                  },
+                  {
+                    key: 'date',
+                    label: 'Ngày gửi',
+                    render: (f) => feedbackDate(f.createdAt, false),
+                  },
+                  {
+                    key: 'updated',
+                    label: 'Cập nhật gần nhất',
+                    render: (f) => feedbackDate(f.updatedAt),
+                  },
+                  {
+                    key: 'status',
+                    label: 'Trạng thái',
+                    render: (f) => <FeedbackStatus value={f.status} />,
+                  },
+                  {
+                    key: 'action',
+                    label: 'Thao tác',
+                    render: (f) => (
+                      <Link href={`${basePath}/${f.id}`} className="ws-link whitespace-nowrap">
+                        Xem chi tiết
+                      </Link>
+                    ),
+                  },
+                ]}
+              />
+            </div>
+          </>
         )}
         <Pagination {...page} onChange={page.setPage} noun="phản hồi" />
       </Panel>

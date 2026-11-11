@@ -7,7 +7,7 @@ import { SectionHeading } from '@/components/ui/SectionHeading';
 
 export function RelatedRooms({ listings, area }: { listings: RentalListing[]; area: string }) {
   return (
-    <section className="mt-10 border-t border-border py-10 sm:mt-14 sm:py-12">
+    <section className="mt-7 border-t border-border py-6 sm:mt-12 sm:py-10 lg:mt-14 lg:py-12">
       <SectionHeading
         title={`Tin khác ở ${area}`}
         description="Các tin đang hiển thị trong cùng khu vực."
@@ -18,11 +18,11 @@ export function RelatedRooms({ listings, area }: { listings: RentalListing[]; ar
         }
       />
       {!listings.length && (
-        <p className="mt-6 rounded-xl border border-dashed border-border bg-surface p-6 text-label text-muted">
+        <p className="mt-4 rounded-xl border border-dashed border-border bg-surface p-4 text-label text-muted sm:mt-6 sm:p-6">
           Chưa có tin khác đang hiển thị trong khu vực này.
         </p>
       )}
-      <div className="mt-6 grid gap-6 md:grid-cols-2 xl:grid-cols-3">
+      <div className="mt-4 grid grid-cols-1 gap-3.5 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
         {listings.map((item) => (
           <RoomCard key={item.id} listing={item} />
         ))}

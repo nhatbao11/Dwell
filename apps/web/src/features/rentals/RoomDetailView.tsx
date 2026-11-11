@@ -36,7 +36,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
           title={room.title}
           video={room.video}
         />
-        <div className="mt-8 grid gap-8 lg:grid-cols-[minmax(0,2.1fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
+        <div className="mt-4 grid gap-5 sm:mt-6 sm:gap-7 lg:mt-8 lg:grid-cols-[minmax(0,2.1fr)_minmax(300px,1fr)] lg:gap-8 xl:gap-10">
           <div className="room-detail-sections min-w-0">
             <div data-testid="room-detail-facts">
               <RoomFacts room={room} />

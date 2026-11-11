@@ -21,10 +21,12 @@ export enum PropertyType {
 }
 
 export enum AppointmentStatus {
-  PENDING = 'PENDING',       // Chờ chủ trọ xác nhận
-  CONFIRMED = 'CONFIRMED',   // Đã xác nhận lịch
-  CANCELLED = 'CANCELLED',   // Đã hủy lịch
-  COMPLETED = 'COMPLETED',   // Đã hoàn thành xem phòng
+  PENDING = 'PENDING',                       // Chờ xác nhận lần đầu
+  RESCHEDULE_PROPOSED = 'RESCHEDULE_PROPOSED', // Đề xuất đổi lịch, chờ xác nhận
+  CONFIRMED = 'CONFIRMED',                   // Đã xác nhận lịch
+  DECLINED = 'DECLINED',                     // Đã từ chối đề xuất
+  CANCELLED = 'CANCELLED',                   // Đã hủy lịch
+  COMPLETED = 'COMPLETED',                   // Đã hoàn thành xem phòng
 }
 
 export enum ContractStatus {

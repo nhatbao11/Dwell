@@ -83,7 +83,7 @@ export function SubmissionResult({
       notify({
         id: 'wizard-status-error',
         tone: 'error',
-        message: 'Không cập nhật được trạng thái tin đăng. Vui lòng thử lại.',
+        message: 'Không cập nhật được trạng thái tin đăng.',
       });
     } finally {
       refreshLock.current = false;
@@ -100,7 +100,7 @@ export function SubmissionResult({
         renew: false,
       });
       if (response.data) setListing(response.data);
-      notify({ message: 'Tin đã được công khai và bắt đầu thời hạn hiển thị 30 ngày.' });
+      notify({ message: 'Đã công khai tin đăng (hiển thị 30 ngày).' });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Không thể công khai tin.';
       setError(message);
@@ -214,7 +214,19 @@ export function SubmissionResult({
               <div className={styles.cardBody}>
                 <div className={styles.statusRow}>
                   <span>Trạng thái hiện tại</span>
-                  <StateBadge state={listing.state} />
+                  <div className={styles.statusActions}>
+                    <StateBadge state={listing.state} />
+                    <button
+                      type="button"
+                      className={styles.refresh}
+                      disabled={refreshing}
+                      aria-label="Cập nhật trạng thái"
+                      title={refreshing ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}
+                      onClick={refresh}
+                    >
+                      <RefreshCw size={14} className={refreshing ? 'animate-spin' : ''} />
+                    </button>
+                  </div>
                 </div>
                 <p className={styles.statusDescription}>
                   {published
@@ -228,15 +240,6 @@ export function SubmissionResult({
                           : listing.reason ||
                             'Kiểm tra trạng thái và hướng dẫn xử lý trong Tin đăng của tôi.'}
                 </p>
-                <button
-                  type="button"
-                  className={styles.refresh}
-                  disabled={refreshing}
-                  onClick={refresh}
-                >
-                  <RefreshCw size={12} />
-                  {refreshing ? 'Đang cập nhật…' : 'Cập nhật trạng thái'}
-                </button>
                 {error && (
                   <p role="alert" className={styles.error}>
                     {error}

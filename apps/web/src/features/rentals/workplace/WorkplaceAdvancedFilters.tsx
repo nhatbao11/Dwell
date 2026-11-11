@@ -78,10 +78,14 @@ export function WorkplaceAdvancedFilters({
         onClick={onClose}
       />
 
-      {/* Drawer */}
-      <aside className="fixed top-0 right-0 z-[1300] flex h-full w-[480px] max-w-full flex-col border-l border-[#E5E7EB] bg-white shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
+      {/* Drawer / Mobile Bottom Sheet */}
+      <aside className="fixed inset-x-0 bottom-0 z-[1300] flex max-h-[88dvh] w-full flex-col rounded-t-2xl border-t border-[#E5E7EB] bg-white shadow-[0_-16px_48px_rgba(16,33,64,0.28)] sm:inset-x-auto sm:top-0 sm:right-0 sm:h-dvh sm:max-h-none sm:w-[480px] sm:max-w-full sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
+        <div
+          aria-hidden="true"
+          className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#D4DAE3] sm:hidden"
+        />
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EDF0F4] px-5 py-4">
+        <div className="flex items-center justify-between border-b border-[#EDF0F4] px-4 py-3 sm:px-5 sm:py-4">
           <div>
             <h2 className="text-[16px] font-semibold text-[#193158]">Bộ lọc tìm phòng</h2>
             <p className="num mt-0.5 text-[12px] text-[#667085]">
@@ -91,7 +95,7 @@ export function WorkplaceAdvancedFilters({
           <button
             type="button"
             aria-label="Đóng bộ lọc"
-            className="flex h-9 w-9 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA]"
+            className="flex h-10 w-10 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA]"
             onClick={onClose}
           >
             <X size={17} />
@@ -101,7 +105,7 @@ export function WorkplaceAdvancedFilters({
         {/* Body Form */}
         <form
           onSubmit={handleApply}
-          className="scrollbar-thin flex flex-1 flex-col overflow-y-auto px-5 py-4"
+          className="scrollbar-thin flex flex-1 flex-col overflow-y-auto px-4 pt-4 sm:px-5"
         >
           {/* Ngân sách */}
           <section className="border-b border-[#EDF0F4] pb-4">
@@ -114,7 +118,7 @@ export function WorkplaceAdvancedFilters({
                 value={draft.minPrice}
                 onChange={(e) => patch({ minPrice: e.target.value })}
                 placeholder="Tối thiểu"
-                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-base text-[#202938] focus:border-[#193158] focus:outline-none sm:text-[12.5px]"
               />
               <span className="text-[12px] text-[#98A2B3]">–</span>
               <input
@@ -124,7 +128,7 @@ export function WorkplaceAdvancedFilters({
                 value={draft.maxPrice}
                 onChange={(e) => patch({ maxPrice: e.target.value })}
                 placeholder="Tối đa"
-                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-base text-[#202938] focus:border-[#193158] focus:outline-none sm:text-[12.5px]"
               />
             </div>
             <p className="mt-1.5 text-[11.5px] text-[#98A2B3]">
@@ -170,7 +174,7 @@ export function WorkplaceAdvancedFilters({
                 value={draft.minSize}
                 onChange={(e) => patch({ minSize: e.target.value })}
                 placeholder="Tối thiểu"
-                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-base text-[#202938] focus:border-[#193158] focus:outline-none sm:text-[12.5px]"
               />
               <span className="text-[12px] text-[#98A2B3]">–</span>
               <input
@@ -179,7 +183,7 @@ export function WorkplaceAdvancedFilters({
                 value={draft.maxSize}
                 onChange={(e) => patch({ maxSize: e.target.value })}
                 placeholder="Tối đa"
-                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-[12.5px] text-[#202938] focus:border-[#193158] focus:outline-none"
+                className="num h-10 w-full rounded-[8px] border border-[#D4DAE3] px-3 text-base text-[#202938] focus:border-[#193158] focus:outline-none sm:text-[12.5px]"
               />
             </div>
             <p className="mt-1.5 text-[11.5px] text-[#98A2B3]">
@@ -247,7 +251,7 @@ export function WorkplaceAdvancedFilters({
               <select
                 value={draft.people}
                 onChange={(e) => patch({ people: e.target.value })}
-                className="h-9 rounded-[8px] border border-[#D4DAE3] bg-white px-2 text-[12.5px] text-[#344054] focus:border-[#193158] focus:outline-none"
+                className="h-10 rounded-[8px] border border-[#D4DAE3] bg-white px-2.5 text-base text-[#344054] focus:border-[#193158] focus:outline-none sm:h-9 sm:text-[12.5px]"
               >
                 <option value="">Không giới hạn</option>
                 <option value="1">1 người</option>
@@ -325,11 +329,11 @@ export function WorkplaceAdvancedFilters({
           </section>
 
           {/* Footer Actions */}
-          <div className="mt-auto flex items-center justify-between gap-3 border-t border-[#EDF0F4] pt-4">
+          <div className="sticky bottom-0 -mx-4 mt-auto flex items-center justify-between gap-3 border-t border-[#EDF0F4] bg-white px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] sm:-mx-5 sm:px-5">
             <button
               type="button"
               onClick={handleReset}
-              className="text-[12.5px] text-[#667085] hover:text-[#B42318]"
+              className="min-h-10 text-[12.5px] text-[#667085] hover:text-[#B42318]"
             >
               Xóa bộ lọc
             </button>

@@ -24,14 +24,14 @@ export function FeedbackPage({
     <div className="feedback-workspace space-y-5 text-navy">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="section-title">
             {view === 'list'
               ? 'Phản hồi của tôi'
               : view === 'detail'
                 ? 'Chi tiết phản hồi'
                 : 'Gửi phản hồi'}
           </h1>
-          <p className="mt-1.5 text-sm text-muted">
+          <p className="mt-1.5 hidden text-sm text-muted sm:block">
             Chia sẻ trải nghiệm, báo cáo vấn đề hoặc góp ý để DWELL hỗ trợ bạn tốt hơn.
           </p>
         </div>
@@ -77,10 +77,6 @@ export function FeedbackPage({
       ) : (
         <UserFeedbackDetail id={id ?? ''} basePath={basePath} />
       )}
-      <p className="text-xs leading-5 text-muted">
-        Bản dựng giao diện. Phản hồi chỉ lưu trong bộ nhớ của phiên xem mẫu, chưa gửi đến DWELL. Tải
-        lại trang sẽ khôi phục dữ liệu ban đầu.
-      </p>
     </div>
   );
 }

@@ -121,3 +121,17 @@ export interface ForgotPasswordRequest { email: string; }
 export interface ForgotPasswordResult { message: string; }
 export interface ResetPasswordRequest { token: string; password: string; }
 export interface ResetPasswordResult { reset: boolean; }
+
+export interface UpdateProfileRequest {
+  fullName: string;
+  phone: string;
+}
+
+export interface ChangePasswordRequest {
+  currentPassword: string;
+  newPassword: string;
+}
+
+export interface ChangePasswordResult {
+  changed: boolean;
+}

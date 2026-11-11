@@ -9,10 +9,14 @@ export function OperationHeader({
   title,
   description,
   action,
+  onRefresh,
+  refreshing = false,
 }: {
   title: string;
   description: string;
   action?: ReactNode;
+  onRefresh?: () => void;
+  refreshing?: boolean;
 }) {
   const { snapshot } = useAdmin();
   const [refreshOpen, setRefreshOpen] = useState(false);
@@ -22,9 +26,18 @@ export function OperationHeader({
         <p className="text-muted">
           Quản trị / <span className="text-navy">{title}</span>
         </p>
-        <button className="admin-link" onClick={() => setRefreshOpen(true)}>
-          <RefreshCw size={14} />
-          Làm mới dữ liệu
+        <button
+          type="button"
+          disabled={refreshing}
+          aria-label="Làm mới dữ liệu"
+          title="Làm mới dữ liệu"
+          className="admin-icon-button"
+          onClick={() => {
+            if (onRefresh) onRefresh();
+            else setRefreshOpen(true);
+          }}
+        >
+          <RefreshCw size={15} className={refreshing ? 'animate-spin' : ''} />
         </button>
       </div>
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
@@ -97,7 +110,7 @@ export function SearchBox({
   placeholder: string;
 }) {
   return (
-    <div className="relative min-w-0 flex-1 sm:min-w-56">
+    <div className="relative w-full min-w-0 sm:w-auto sm:min-w-56 sm:flex-1">
       <Search size={16} className="pointer-events-none absolute top-3.5 left-3 text-muted" />
       <input
         className="admin-input !pl-9"
@@ -137,9 +150,9 @@ export function EventList({ events }: { events: OperationEvent[] }) {
             <p className="text-xs text-muted">
               {e.author} · {adminDate(e.at, true)} ·{' '}
               {e.kind === 'reply'
-                ? 'Phản hồi mẫu'
+                ? 'Phản hồi người dùng'
                 : e.kind === 'note'
-                  ? 'Ghi chú nội bộ'
+                  ? 'Ghi chú chăm sóc / nội bộ'
                   : 'Thay đổi trạng thái'}
             </p>
             <p className="mt-1 whitespace-pre-wrap break-words text-sm leading-6">{e.body}</p>

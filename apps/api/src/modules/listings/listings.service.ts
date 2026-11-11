@@ -120,9 +120,14 @@ export class ListingsService {
       throw new BadRequestException(
         "Có tệp chưa sẵn sàng hoặc không thuộc tài khoản này.",
       );
-    if (requireReady && rows.some((row) => !row.mediaKey))
+    if (
+      requireReady &&
+      rows.some(
+        (row) => !row.mediaKey || (row.kind === "IMAGE" && !row.thumbnailKey),
+      )
+    )
       throw new BadRequestException(
-        "Media thuộc cấu hình lưu trữ cũ. Tải lại tệp trước khi gửi duyệt.",
+        "Media chưa được tối ưu hoặc chưa tạo thumbnail hoàn tất. Vui lòng đợi worker xử lý trước khi thực hiện.",
       );
     for (const ref of refs) {
       const row = rows.find((r) => r.id === ref.assetId)!;
@@ -332,10 +337,20 @@ export class ListingsService {
         ).size !== assets.filter((a) => a.kind === "IMAGE").length
       )
         throw new BadRequestException("Các góc ảnh phải khác nhau.");
+      const latestRevision = await tx.listingRevision.findFirst({
+        where: { listingId: id },
+        orderBy: { revision: "desc" },
+        select: { revision: true },
+      });
+      const nextRevision = Math.max(
+        version,
+        (latestRevision?.revision ?? 0) + 1,
+      );
+      const nextVersion = Math.max(version + 1, nextRevision + 1);
       await tx.listingRevision.create({
         data: {
           listingId: id,
-          revision: version,
+          revision: nextRevision,
           draft: json(storedDraft(draft)),
           media: json(row.media),
           cover: row.cover,
@@ -344,7 +359,7 @@ export class ListingsService {
       });
       await tx.listing.update({
         where: { id },
-        data: { version: { increment: 1 } },
+        data: { version: nextVersion },
       });
     });
     return this.detail(ownerId, id);

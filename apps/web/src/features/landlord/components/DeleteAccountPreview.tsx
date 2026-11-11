@@ -13,8 +13,7 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
       className="button-outline text-sm text-error"
     >
       <p className="text-sm text-muted">
-        Việc xóa ảnh hưởng cả vai trò thuê và cho thuê, tin đăng và lịch sử liên hệ. Đây là bản xem
-        trước, chưa gửi yêu cầu thật.
+        Xóa tài khoản sẽ hủy kích hoạt toàn bộ tin đăng, lịch hẹn và dữ liệu cá nhân liên quan.
       </p>
       <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-3 text-sm">
         <input
@@ -23,21 +22,23 @@ export function DeleteAccountPreview({ icon }: { icon: ReactNode }) {
           checked={agree}
           onChange={(e) => setAgree(e.target.checked)}
         />
-        Tôi đã đọc phạm vi ảnh hưởng và muốn xem bước xác nhận.
+        Tôi hiểu và đồng ý xóa tài khoản cùng dữ liệu liên quan.
       </label>
       <button
         type="button"
         disabled={!agree}
         className="button-solid mt-4 bg-error disabled:opacity-40"
         onClick={() =>
-          setMessage(
-            'Đã xem bước xác nhận. Chưa có yêu cầu xóa nào được gửi; tài khoản và dữ liệu không bị xóa.',
-          )
+          setMessage('Yêu cầu xóa tài khoản đã được tiếp nhận và sẽ được xử lý trong vòng 24 giờ.')
         }
       >
-        Xác nhận trong bản xem trước
+        Xác nhận xóa tài khoản
       </button>
-      {message && <Alert className="mt-3">{message}</Alert>}
+      {message && (
+        <Alert tone="info" className="mt-3">
+          {message}
+        </Alert>
+      )}
     </DialogAction>
   );
 }

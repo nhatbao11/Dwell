@@ -8,6 +8,8 @@ import { AuthModule } from "./modules/auth/auth.module.js";
 import { HealthModule } from "./modules/health/health.module.js";
 import { TenantSavedModule } from "./modules/tenant-saved/tenant-saved.module.js";
 import { CommunicationsModule } from "./modules/communications/communications.module.js";
+import { FeedbackModule } from "./modules/feedback/feedback.module.js";
+import { RootController } from "./root.controller.js";
 
 @Module({
   imports: [
@@ -17,7 +19,9 @@ import { CommunicationsModule } from "./modules/communications/communications.mo
     ListingsModule,
     TenantSavedModule,
     CommunicationsModule,
+    FeedbackModule,
   ],
+  controllers: [RootController],
   providers: [
     { provide: APP_FILTER, useClass: HttpExceptionFilter },
     { provide: APP_INTERCEPTOR, useClass: ResponseInterceptor },

@@ -1,6 +1,6 @@
 'use client';
 import { AppointmentStatus, PropertyType } from '@dwell/types';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
   createAppointment,
   getAppointments,
@@ -12,55 +12,60 @@ import type { ViewingAppointmentItem } from '../types';
 export function useViewingRequests() {
   const [remoteRequests, setRemoteRequests] = useState<ViewingAppointmentItem[]>([]);
   const { catalog } = useSavedRentals();
-  useEffect(() => {
-    void Promise.all([getAppointments(), getConversations()])
-      .then(([items, conversations]) =>
-        setRemoteRequests(
-          items.flatMap((item) => {
-            const summary = conversations.find(
-              (conversation) => conversation.listingId === item.listingId,
-            )?.listing;
-            const room =
-              catalog.find((entry) => entry.id === item.listingId)?.listing ??
-              (summary
-                ? {
-                    id: summary.id,
-                    title: summary.title,
-                    basePriceMonthly: summary.basePriceMonthly,
-                    property: {
-                      propertyType: PropertyType.BOARDING_HOUSE,
-                      province: '',
-                      district: summary.locationLabel,
-                      ward: '',
-                    },
-                  }
-                : undefined);
-            if (!room) return [];
-            return [
-              {
-                ...item,
-                roomId: item.listingId,
-                listingId: item.listingId,
-                physicalRoomId: item.roomId,
-                ownerName: 'Bên liên hệ',
-                timeLabel: new Intl.DateTimeFormat('vi-VN', {
-                  timeZone: 'Asia/Ho_Chi_Minh',
-                  dateStyle: 'short',
-                  timeStyle: 'short',
-                }).format(new Date(item.scheduledAt)),
-                room: {
-                  id: room.id,
-                  title: room.title,
-                  basePriceMonthly: room.basePriceMonthly,
-                  property: room.property,
+
+  const refresh = useCallback(async () => {
+    const [items, conversations] = await Promise.all([getAppointments(), getConversations()]);
+    setRemoteRequests(
+      items.flatMap((item) => {
+        const conversation = conversations.find((c) => c.id === item.conversationId);
+        const summary = conversation?.listing;
+        const room =
+          catalog.find((entry) => entry.id === item.listingId)?.listing ??
+          (summary
+            ? {
+                id: summary.id,
+                title: summary.title,
+                basePriceMonthly: summary.basePriceMonthly,
+                property: {
+                  propertyType: PropertyType.BOARDING_HOUSE,
+                  province: '',
+                  district: summary.locationLabel,
+                  ward: '',
                 },
-              } as ViewingAppointmentItem,
-            ];
-          }),
-        ),
-      )
-      .catch(() => undefined);
+              }
+            : undefined);
+        if (!room) return [];
+        return [
+          {
+            ...item,
+            roomId: item.listingId,
+            listingId: item.listingId,
+            physicalRoomId: item.roomId,
+            ownerName: conversation?.counterpart.fullName ?? 'Bên liên hệ',
+            ownerRoleLabel: conversation?.counterpart.roleLabel,
+            timeLabel: new Intl.DateTimeFormat('vi-VN', {
+              timeZone: 'Asia/Ho_Chi_Minh',
+              dateStyle: 'short',
+              timeStyle: 'short',
+            }).format(new Date(item.scheduledAt)),
+            room: {
+              id: room.id,
+              title: room.title,
+              basePriceMonthly: room.basePriceMonthly,
+              property: room.property,
+            },
+          } as ViewingAppointmentItem,
+        ];
+      }),
+    );
   }, [catalog]);
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      void refresh().catch(() => undefined);
+    });
+  }, [refresh]);
+
   const requests = remoteRequests;
   async function propose(
     listingId: string,
@@ -68,24 +73,17 @@ export function useViewingRequests() {
     conversationId: string,
     scheduledAt: string,
     note: string,
-  ) {
+  ): Promise<{ id: string; appointment: import('@dwell/types').ViewingAppointment } | null> {
     const room = catalog.find((r) => r.id === listingId)?.listing;
     if (!Number.isFinite(Date.parse(scheduledAt)) || Date.parse(scheduledAt) <= Date.now())
       return null;
-    const duplicate = requests.find(
-      (r) =>
-        r.roomId === listingId &&
-        r.scheduledAt === scheduledAt &&
-        r.status === AppointmentStatus.PENDING,
-    );
-    if (duplicate) return duplicate.id;
     const saved = await createAppointment(conversationId, {
       scheduledAt,
       note: note.trim() || undefined,
     });
     const id = saved.id;
     const conversationRoom = room ?? (await listingFromConversations(saved.listingId));
-    if (!conversationRoom) return id;
+    if (!conversationRoom) return { id, appointment: saved };
     const request: ViewingAppointmentItem = {
       id,
       roomId: saved.listingId,
@@ -111,9 +109,9 @@ export function useViewingRequests() {
       note: note.trim(),
     };
     setRemoteRequests((current) => [request, ...current.filter((item) => item.id !== id)]);
-    return id;
+    return { id, appointment: saved };
   }
-  return { requests, propose };
+  return { requests, propose, refresh };
 
   async function listingFromConversations(targetListingId: string) {
     const summary = (await getConversations()).find(

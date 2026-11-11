@@ -1,3 +1,5 @@
+// Client session UI resolves after hydration.
+export const instant = false;
 import type { ReactNode } from 'react';
 import { CollaborationProvider } from '@/features/collaborator/components/CollaborationProvider';
 import { getCollaborationPreview } from '@/features/collaborator/data/collaboration.server';

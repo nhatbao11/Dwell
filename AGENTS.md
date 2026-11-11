@@ -57,3 +57,40 @@ Hệ thống phải hỗ trợ tối thiểu 4 nhóm quyền chính:
   - Variables, Functions, Methods: `camelCase` (vd: `calculateMonthlyBill`, `findRoomsByRadius`).
   - Constants: `UPPER_SNAKE_CASE` (vd: `DEFAULT_SEARCH_RADIUS_KM`).
 - **Git Commit Convention:** Conventional Commits (`feat:`, `fix:`, `docs:`, `refactor:`, `chore:`).
+
+---
+
+## 5. QUY TRÌNH PHÁT TRIỂN & QUY ƯỚC GIT (GIT WORKFLOW FOR AI & DEVELOPERS)
+Mọi AI assistant (Codex, Antigravity, Claude, Cursor) và developer khi thực hiện tính năng hoặc sửa lỗi bắt buộc phải tuân thủ nghiêm ngặt quy trình dưới đây:
+
+### 5.1. Hai nhánh dài hạn duy nhất (Long-lived Branches)
+1. **`staging`**: Nhánh phát triển chính tích hợp code. Tất cả các nhánh tính năng (`feat/*`), sửa lỗi (`fix/*`) đều phải checkout từ `staging` và tạo PR/merge về lại `staging`.
+2. **`production`**: Nhánh sản phẩm chính thức chạy live (`dwell.vn`). Chỉ nhận code gộp từ `staging` khi phiên bản đã kiểm thử ổn định 100%. **Tuyệt đối không commit trực tiếp lên `production`.**
+
+### 5.2. Quy ước đặt tên nhánh ngắn hạn (Short-lived Branch Naming)
+Tạo nhánh mới từ `staging`:
+- Tính năng mới: `feat/<scope>-<mo-ta-ngan>` (vd: `feat/chat-realtime`, `feat/web-appointment-ui`)
+- Sửa lỗi: `fix/<scope>-<mo-ta-ngan>` (vd: `fix/api-jwt-expiration`, `fix/web-mobile-drawer`)
+- Tối ưu hiệu năng: `perf/<scope>-<mo-ta-ngan>` (vd: `perf/api-geo-radius-query`)
+- Cấu hình hạ tầng/CI-CD: `chore/<mo-ta-ngan>` (vd: `chore/docker-compose-ports`)
+
+### 5.3. Quy trình làm việc bắt buộc trước khi Commit
+1. **Kiểm tra trạng thái & chạy lệnh tại local:**
+   - Dùng `npm run docker:infra` để bật DB, Redis, Mailpit.
+   - Không được để tồn tại lỗi cú pháp hay cảnh báo type:
+     ```bash
+     npm run lint:all && npm run typecheck --workspaces --if-present
+     ```
+2. **Format code tự động:**
+   ```bash
+   npm run format:check --workspaces --if-present
+   ```
+3. **Quy tắc Commit Message (Conventional Commits):**
+   Cú pháp: `<type>(<scope>): <mô tả ngắn bằng tiếng Anh hoặc tiếng Việt rõ ràng>`
+   - `feat(api): add radius search for industrial zones`
+   - `fix(web): prevent duplicate click on appointment booking`
+   - `chore(deps): upgrade prisma to 7.10.1`
+   - `docs: update git workflow guidelines`
+4. **Quy tắc hoàn thành:**
+   - Sau khi merge vào `staging`, xóa ngay nhánh tạm `feat/*` hoặc `fix/*` để giữ sạch Git tree.
+   - Tuyệt đối không bao giờ commit các file bí mật (`.env`, `.env.local`, credentials). Luôn giữ các file này trong `.gitignore`.

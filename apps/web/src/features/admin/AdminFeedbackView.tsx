@@ -135,7 +135,7 @@ export function AdminFeedbackView() {
         <div
           role="tablist"
           aria-label="Phản hồi người dùng"
-          className="flex max-w-full gap-1 overflow-x-auto border-b border-border"
+          className="quick-areas flex max-w-full gap-1 overflow-x-auto border-b border-border"
         >
           {tabs.map((label, i) => (
             <button
@@ -542,7 +542,7 @@ export function AdminFeedbackView() {
                     value={kind}
                     onChange={(e) => setKind(e.target.value as typeof kind)}
                   >
-                    <option value="reply">Trả lời người dùng (mẫu)</option>
+                    <option value="reply">Trả lời người dùng</option>
                     <option value="note">Ghi chú nội bộ</option>
                     <option value="status">Lý do cập nhật trạng thái</option>
                   </select>
@@ -562,9 +562,6 @@ export function AdminFeedbackView() {
                   />
                 </label>
                 {error && <Alert tone="error">{error}</Alert>}
-                <p className="text-xs text-muted">
-                  Câu trả lời được lưu trong dữ liệu mẫu; không gửi tin nhắn hoặc thông báo thật.
-                </p>
                 <button className="admin-button admin-button-primary">Lưu cập nhật phản hồi</button>
               </form>
             )}

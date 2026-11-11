@@ -1,3 +1,5 @@
+// Client session UI resolves after hydration.
+export const instant = false;
 import { WorkplaceSearchView } from '@/features/rentals/workplace/WorkplaceSearchView';
 import { getWorkplaceSearchPreview } from '@/features/rentals/data/rentals.server';
 import '@/features/rentals/workplace/workplace.css';

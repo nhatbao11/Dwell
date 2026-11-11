@@ -37,7 +37,10 @@ export function Field({
     : children;
   return (
     <div className="min-w-0">
-      <label htmlFor={controlId} className="mb-1.5 block text-sm font-medium text-navy">
+      <label
+        htmlFor={controlId}
+        className="mb-1 block text-[13.5px] font-medium text-navy sm:mb-1.5 sm:text-sm"
+      >
         {label}
         {required && <span className="ml-1 text-error">*</span>}
       </label>

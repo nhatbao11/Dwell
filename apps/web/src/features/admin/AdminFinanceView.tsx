@@ -194,10 +194,13 @@ export function AdminFinanceView({ data }: { data: FinancePreviewData }) {
             </div>
           )}
           <button
+            type="button"
+            className="finance-icon-button"
+            aria-label="Làm mới dữ liệu"
+            title="Làm mới dữ liệu"
             onClick={() => notify({ tone: 'success', message: 'Đã đọc lại dữ liệu tài chính' })}
           >
-            <RotateCcw size={13} />
-            Làm mới dữ liệu
+            <RotateCcw size={14} />
           </button>
           <button className="finance-primary" disabled={!range.valid} onClick={() => openExport()}>
             <Download size={13} />

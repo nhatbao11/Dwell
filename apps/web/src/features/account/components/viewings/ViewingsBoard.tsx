@@ -1,16 +1,20 @@
 'use client';
 
 import { useViewingRequests } from '../../hooks/useViewingRequests';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AppointmentStatus } from '@dwell/types';
+import type { ViewingAppointment } from '@dwell/types';
 import { Info, MessageSquare } from '@/components/ui/icons';
 import { contactMessagesHref, viewingAppointmentsHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';
 import type { ViewingAppointmentItem, ViewingAppointmentsData, ViewingFilter } from '../../types';
 import { ViewingAppointmentCard } from './ViewingAppointmentCard';
 import { ViewingsEmptyState } from './ViewingsEmptyState';
+import { connectCommunications } from '../../data/communications.client';
+import { useToast } from '@/components/providers/ToastProvider';
+import { useSession } from '@/lib/auth-session';
 
 const filterOptions: { value: ViewingFilter; label: string }[] = [
   { value: 'all', label: 'Tất cả' },
@@ -19,12 +23,14 @@ const filterOptions: { value: ViewingFilter; label: string }[] = [
   { value: 'completed', label: 'Đã hoàn thành' },
   { value: 'cancelled', label: 'Đã hủy' },
 ];
+
 function groupItems(items: ViewingAppointmentItem[]) {
   const groups = new Map<string, ViewingAppointmentItem[]>();
   const rank = (item: ViewingAppointmentItem) =>
     item.status === AppointmentStatus.CONFIRMED
       ? 0
-      : item.status === AppointmentStatus.PENDING
+      : item.status === AppointmentStatus.PENDING ||
+          item.status === AppointmentStatus.RESCHEDULE_PROPOSED
         ? 1
         : item.status === AppointmentStatus.COMPLETED
           ? 2
@@ -35,41 +41,110 @@ function groupItems(items: ViewingAppointmentItem[]) {
   );
   for (const item of sorted) {
     const label =
-      item.status === AppointmentStatus.PENDING
-        ? item.proposedChange
-          ? 'Đề xuất đổi lịch'
-          : 'Chờ xác nhận'
-        : item.status === AppointmentStatus.COMPLETED
-          ? 'Đã hoàn thành'
-          : item.status === AppointmentStatus.CANCELLED
-            ? 'Đã hủy'
-            : `${new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(item.scheduledAt))}, ${formatDate(item.scheduledAt)}`;
+      item.status === AppointmentStatus.RESCHEDULE_PROPOSED
+        ? 'Đề xuất đổi lịch'
+        : item.status === AppointmentStatus.PENDING
+          ? 'Chờ xác nhận'
+          : item.status === AppointmentStatus.COMPLETED
+            ? 'Đã hoàn thành'
+            : item.status === AppointmentStatus.CANCELLED ||
+                item.status === AppointmentStatus.DECLINED
+              ? 'Đã hủy / Từ chối'
+              : `${new Intl.DateTimeFormat('vi-VN', { weekday: 'long', timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date(item.scheduledAt))}, ${formatDate(item.scheduledAt)}`;
     const group = groups.get(label) || [];
     group.push(item);
     groups.set(label, group);
   }
   return [...groups.entries()];
 }
+
 export function ViewingsBoard({ items: initialItems, snapshotAt }: ViewingAppointmentsData) {
-  const { requests } = useViewingRequests();
+  const { requests, refresh } = useViewingRequests();
+  const { session } = useSession();
+  const { notify } = useToast();
+  const [liveUpdates, setLiveUpdates] = useState<Map<string, ViewingAppointment>>(new Map());
+  const [nowMs, setNowMs] = useState(() => new Date(snapshotAt).getTime());
+
+  useEffect(() => {
+    queueMicrotask(() => {
+      setNowMs(Date.now());
+    });
+  }, [requests]);
+
+  // Merge live WS updates into items
   const items = [
     ...requests,
     ...initialItems.filter((item) => !requests.some((r) => r.id === item.id)),
-  ];
+  ].map((item) => {
+    const live = liveUpdates.get(item.id);
+    if (!live) return item;
+    return {
+      ...item,
+      status: live.status as AppointmentStatus,
+      scheduledAt: live.scheduledAt,
+      version: live.version,
+    };
+  });
+
+  // WebSocket realtime
+  useEffect(() => {
+    let active = true;
+    let socket: Awaited<ReturnType<typeof connectCommunications>> | undefined;
+    void connectCommunications()
+      .then((connected) => {
+        if (!active) return connected.disconnect();
+        socket = connected;
+        connected.on('message.created', () => void 0); // keep alive
+        const handleUpdate = (appointment: ViewingAppointment) => {
+          if (appointment.updatedById && appointment.updatedById !== session?.id) {
+            notify({
+              id: `apt-${appointment.id}-${appointment.version}`,
+              message:
+                appointment.status === 'CONFIRMED'
+                  ? 'Chủ nhà đã xác nhận lịch xem phòng.'
+                  : appointment.status === 'DECLINED'
+                    ? 'Lịch hẹn đã bị từ chối.'
+                    : appointment.status === 'CANCELLED'
+                      ? 'Lịch xem phòng đã bị hủy.'
+                      : appointment.status === 'RESCHEDULE_PROPOSED'
+                        ? 'Chủ nhà đề xuất đổi giờ hẹn.'
+                        : 'Lịch hẹn vừa được cập nhật.',
+              tone: ['DECLINED', 'CANCELLED'].includes(appointment.status) ? 'warning' : 'info',
+            });
+          }
+          setLiveUpdates((current) => new Map(current).set(appointment.id, appointment));
+          if (refresh) void refresh().catch(() => undefined);
+        };
+        connected.on('appointment.created', handleUpdate);
+        connected.on('appointment.updated', handleUpdate);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+      socket?.disconnect();
+    };
+  }, [session?.id, notify, refresh]);
+
   const params = useSearchParams();
   const requested = params.get('status');
   const active: ViewingFilter =
     filterOptions.find((option) => option.value === requested)?.value || 'all';
   const selectedId = params.get('viewing');
   const isUpcoming = (item: ViewingAppointmentItem) =>
-    item.status === AppointmentStatus.CONFIRMED &&
-    new Date(item.scheduledAt).getTime() >= new Date(snapshotAt).getTime();
+    item.status === AppointmentStatus.CONFIRMED && new Date(item.scheduledAt).getTime() >= nowMs;
   const byFilter: Record<ViewingFilter, ViewingAppointmentItem[]> = {
     all: items,
     upcoming: items.filter(isUpcoming),
-    pending: items.filter((item) => item.status === AppointmentStatus.PENDING),
+    pending: items.filter(
+      (item) =>
+        item.status === AppointmentStatus.PENDING ||
+        item.status === AppointmentStatus.RESCHEDULE_PROPOSED,
+    ),
     completed: items.filter((item) => item.status === AppointmentStatus.COMPLETED),
-    cancelled: items.filter((item) => item.status === AppointmentStatus.CANCELLED),
+    cancelled: items.filter(
+      (item) =>
+        item.status === AppointmentStatus.CANCELLED || item.status === AppointmentStatus.DECLINED,
+    ),
   };
   const visible = byFilter[active];
   useEffect(() => {
@@ -85,39 +160,47 @@ export function ViewingsBoard({ items: initialItems, snapshotAt }: ViewingAppoin
   }
   return (
     <>
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div>
           <h1 className="section-title">Lịch xem phòng</h1>
-          <p className="mt-2 text-body text-muted">
+          <p className="mt-2 hidden text-body text-muted sm:block">
             Theo dõi lịch hẹn và cập nhật từ người cho thuê.
           </p>
         </div>
-        <Link href={contactMessagesHref()} className="button-outline shrink-0">
+        <Link
+          href={contactMessagesHref()}
+          className="button-outline hidden w-full shrink-0 justify-center sm:inline-flex sm:w-auto"
+        >
           <MessageSquare size={16} />
-          Xem tin nhắn liên hệ
+          Xem tin nhắn
         </Link>
       </div>
       <div
-        className="mt-6 flex gap-1 overflow-x-auto border-b border-border"
+        className="quick-areas mt-3.5 flex gap-1 overflow-x-auto border-b border-border sm:mt-6"
         role="group"
         aria-label="Lọc lịch xem phòng"
       >
-        {filterOptions.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            aria-pressed={active === option.value}
-            onClick={() => chooseFilter(option.value)}
-            className={`relative flex min-h-12 shrink-0 items-center gap-2 px-3 pb-3 text-sm transition-colors ${active === option.value ? 'font-medium text-navy after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-gold' : 'text-muted hover:text-navy'}`}
-          >
-            {option.label}
-            <span
-              className={`rounded-md px-2 py-0.5 text-caption tabular-nums ${active === option.value ? 'bg-[#e9eef7] text-navy' : 'bg-white text-muted'}`}
+        {filterOptions.map((option) => {
+          const count = byFilter[option.value].length;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              aria-pressed={active === option.value}
+              onClick={() => chooseFilter(option.value)}
+              className={`relative flex min-h-12 shrink-0 items-center gap-2 px-3 pb-3 text-sm transition-colors ${active === option.value ? 'font-medium text-navy after:absolute after:inset-x-3 after:bottom-0 after:h-0.5 after:bg-gold' : 'text-muted hover:text-navy'}`}
             >
-              {byFilter[option.value].length}
-            </span>
-          </button>
-        ))}
+              {option.label}
+              {count > 0 && (
+                <span
+                  className={`rounded-md px-2 py-0.5 text-caption tabular-nums ${active === option.value ? 'bg-[#e9eef7] text-navy' : 'bg-surface text-muted'}`}
+                >
+                  {count}
+                </span>
+              )}
+            </button>
+          );
+        })}
       </div>
       <p role="status" className="sr-only">
         {visible.length} lịch trong bộ lọc{' '}
@@ -148,16 +231,12 @@ export function ViewingsBoard({ items: initialItems, snapshotAt }: ViewingAppoin
           <ViewingsEmptyState filter={active} onReset={() => chooseFilter('all')} />
         )}
       </div>
-      <p className="mt-5 flex items-start gap-2 text-sm leading-6 text-muted">
+      <p className="mt-5 hidden items-start gap-2 text-sm leading-6 text-muted sm:flex">
         <Info size={16} className="mt-1 shrink-0" />
         <span>
           Lịch do bạn hoặc người đăng đề xuất trong hội thoại. DWELL không tự xác nhận lịch thay hai
           bên.
         </span>
-      </p>
-      <p className="mt-3 text-caption text-muted">
-        Bản dựng giao diện · Lịch hẹn mẫu, chưa được xác minh. Mốc dữ liệu: {formatDate(snapshotAt)}
-        .
       </p>
     </>
   );

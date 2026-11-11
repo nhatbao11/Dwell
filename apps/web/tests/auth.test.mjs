@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { validateAuthForm, normalizePhone } from '../src/features/auth/utils/validation.ts';
-import { toWebSession, safeDestination, workspaceRoleForPath } from '../src/lib/auth-navigation.ts';
+import {
+  toWebSession,
+  safeDestination,
+  workspaceRoleForPath,
+  roleSettings,
+} from '../src/lib/auth-navigation.ts';
 
 const user = {
   id: 'account-1',
@@ -43,6 +48,20 @@ test('preferred workspace cannot grant a role missing from the backend account',
     toWebSession({ ...user, roles: ['TENANT', 'LANDLORD'] }, 'LANDLORD').role,
     'LANDLORD',
   );
+});
+test('accounts without roles stay in the common account space', () => {
+  const session = toWebSession({ ...user, roles: [] });
+  assert.equal(session.role, undefined);
+  assert.deepEqual(session.roles, []);
+  assert.equal(safeDestination(null, session), '/settings');
+  assert.equal(safeDestination('/settings', session), '/settings');
+  assert.equal(safeDestination('/account', session), '/settings');
+  assert.equal(safeDestination('/landlord', session), '/settings');
+  assert.equal(roleSettings(undefined), '/settings');
+  assert.equal(roleSettings('TENANT'), '/account/settings');
+  assert.equal(roleSettings('LANDLORD'), '/landlord/settings');
+  assert.equal(roleSettings('ADMIN'), '/admin/settings');
+  assert.equal(roleSettings('COLLABORATOR'), '/collaborator/settings');
 });
 test('return navigation rejects external URLs and unauthorized workspaces', () => {
   const session = toWebSession(user);

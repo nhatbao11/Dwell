@@ -1,3 +1,5 @@
+// Client session UI resolves after hydration.
+export const instant = false;
 import { RequireSession } from '@/components/session/RequireSession';
 import { UserRole } from '@dwell/types';
 import type { Metadata } from 'next';

@@ -1,6 +1,6 @@
 'use client';
 
-import Image from 'next/image';
+import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
 import {
   ArrowUpDown,
@@ -40,11 +40,14 @@ export function SavedListingCard({
   const { listing, savedAt, fixedCostMonthly, costNote, hasUnknownFeeIcon, changeAlert } = item;
 
   return (
-    <article className="flex flex-col overflow-hidden rounded-[12px] border border-border bg-white transition-colors hover:border-[#C6CDD9]">
+    <article
+      className={`flex flex-col overflow-hidden rounded-[12px] border bg-white transition-colors ${
+        isSelected ? 'border-navy ring-1 ring-navy/20' : 'border-border hover:border-[#C6CDD9]'
+      }`}
+    >
       {/* Listing image container */}
-      <div className="relative aspect-[4/3] shrink-0 overflow-hidden bg-[#EEF1F5]">
-        <Image
-          unoptimized
+      <div className="relative aspect-[2/1] shrink-0 overflow-hidden bg-[#EEF1F5] sm:aspect-[4/3]">
+        <RentalImage
           src={listing.image.src}
           alt={listing.image.alt}
           fill
@@ -58,10 +61,10 @@ export function SavedListingCard({
           aria-label={`${isSelected ? 'Bỏ chọn' : 'Chọn'} so sánh: ${listing.title}`}
           aria-pressed={isSelected}
           onClick={onToggleCompare}
-          className="absolute top-3 left-3 flex min-h-11 items-center gap-1.5 rounded-[6px] bg-white/90 px-2 py-1.5 shadow-xs backdrop-blur-xs transition hover:bg-white"
+          className="absolute top-2.5 left-2.5 flex min-h-9 items-center gap-1.5 rounded-[6px] bg-white/90 px-2 py-1 shadow-xs backdrop-blur-xs transition hover:bg-white sm:top-3 sm:left-3 sm:min-h-10 sm:py-1.5"
         >
           <span
-            className={`flex h-[18px] w-[18px] items-center justify-center rounded-[4px] border ${
+            className={`flex h-4 w-4 items-center justify-center rounded-[4px] border sm:h-[18px] sm:w-[18px] ${
               isSelected ? 'border-navy bg-navy text-white' : 'border-[#C6CDD9] bg-white'
             }`}
           >
@@ -80,14 +83,14 @@ export function SavedListingCard({
           aria-label={`Bỏ lưu tin: ${listing.title}`}
           aria-pressed="true"
           onClick={onUnsave}
-          className="absolute top-3 right-3 flex h-11 w-11 items-center justify-center rounded-full bg-navy text-white shadow-xs transition hover:scale-105 hover:bg-info"
+          className="absolute top-2.5 right-2.5 flex h-9 w-9 items-center justify-center rounded-full bg-navy text-white shadow-xs transition hover:scale-105 hover:bg-info sm:top-3 sm:right-3 sm:h-10 sm:w-10"
         >
-          <Bookmark size={16} fill="white" className="text-white" />
+          <Bookmark size={15} fill="white" className="text-white" />
         </button>
       </div>
 
       {/* Listing details container */}
-      <div className="flex flex-1 flex-col p-4">
+      <div className="flex flex-1 flex-col p-3.5 sm:p-4">
         {/* Listing price */}
         <p className="tabular-nums text-price font-semibold leading-none text-navy">
           {formatMoney(listing.basePriceMonthly)}
@@ -95,7 +98,7 @@ export function SavedListingCard({
         </p>
 
         {/* Listing title */}
-        <h2 className="mt-2 text-body font-medium leading-[22px] text-ink">
+        <h2 className="mt-1.5 line-clamp-2 text-[14.5px] font-medium leading-[20px] text-ink sm:mt-2 sm:text-body sm:leading-[22px]">
           <Link
             href={`/rooms/${listing.id}`}
             className="transition hover:text-navy hover:underline"
@@ -105,22 +108,22 @@ export function SavedListingCard({
         </h2>
 
         {/* Listing location line */}
-        <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted">
-          <MapPin size={14} className="shrink-0" />
-          <span>{publicAreaLabel(listing.property)}</span>
+        <p className="mt-1 flex min-w-0 items-center gap-1 text-[12.5px] text-muted sm:mt-1.5 sm:gap-1.5 sm:text-sm">
+          <MapPin size={13} className="shrink-0" />
+          <span className="truncate">{publicAreaLabel(listing.property)}</span>
         </p>
 
         {/* Listing specs row */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-2.5 text-sm text-[#475467]">
+        <div className="mt-2 flex flex-wrap items-center gap-2 text-[12.5px] text-[#475467] sm:mt-2.5 sm:gap-2.5 sm:text-sm">
           <span className="tabular-nums">{listing.areaSqm} m²</span>
           <span className="h-3 w-px bg-border" />
           <span>{listing.typeLabel}</span>
-          <span className="h-3 w-px bg-border" />
-          <span>Tối đa {listing.maxTenants} người</span>
+          <span className="hidden h-3 w-px bg-border sm:inline" />
+          <span className="hidden sm:inline">Tối đa {listing.maxTenants} người</span>
         </div>
 
         {/* Listing amenities row */}
-        <div className="mt-2.5 flex flex-wrap items-center gap-3.5 text-sm text-[#475467]">
+        <div className="mt-2 hidden flex-wrap items-center gap-2.5 text-[12.5px] text-[#475467] sm:mt-2.5 sm:flex sm:gap-3.5 sm:text-sm">
           {hasAmenity(listing.amenities, 'wifi') && (
             <span className="flex items-center gap-1.5">
               <Wifi size={14} className="text-muted" />
@@ -148,7 +151,7 @@ export function SavedListingCard({
         </div>
 
         {/* Listing fixed cost row */}
-        <div className="mt-3 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-2.5">
+        <div className="mt-2.5 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-border pt-2 sm:mt-3 sm:pt-2.5">
           <span className="text-caption text-muted">Chi phí cố định đã biết</span>
           <span className="tabular-nums text-sm font-semibold text-navy">
             {formatMoney(fixedCostMonthly)}/tháng
@@ -156,7 +159,7 @@ export function SavedListingCard({
         </div>
 
         {/* Cost note */}
-        <p className="mt-1 flex items-center gap-1.5 text-caption text-muted">
+        <p className="mt-1 hidden items-center gap-1.5 text-caption text-muted sm:flex">
           {hasUnknownFeeIcon && <CircleDashed size={12} className="shrink-0" />}
           <span>{costNote}</span>
         </p>
@@ -164,7 +167,7 @@ export function SavedListingCard({
         {/* Price/Fee change alert */}
         {changeAlert && (
           <div
-            className={`mt-2.5 flex items-start gap-1.5 rounded-[6px] px-2.5 py-2 text-caption leading-[17px] ${
+            className={`mt-2 flex items-start gap-1.5 rounded-[6px] px-2.5 py-1.5 text-caption leading-[17px] sm:mt-2.5 sm:py-2 ${
               changeAlert.type === 'price_increased'
                 ? 'bg-warning-soft text-warning'
                 : changeAlert.type === 'fee_added'
@@ -184,8 +187,8 @@ export function SavedListingCard({
         )}
 
         {/* Listing card footer bar */}
-        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 border-t border-[#EDF0F4] pt-3">
-          <span className="flex items-center gap-1.5 text-caption text-muted">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-t border-[#EDF0F4] pt-2.5 sm:pt-3">
+          <span className="flex items-center gap-1 text-caption text-muted">
             <Clock size={12} />
             Đã lưu {savedAt}
           </span>
@@ -193,7 +196,7 @@ export function SavedListingCard({
             <button
               type="button"
               onClick={onUnsave}
-              className="flex min-h-11 items-center gap-1.5 text-sm text-muted transition-colors hover:text-error"
+              className="hidden min-h-9 items-center gap-1 text-[13px] text-muted transition-colors hover:text-error sm:flex sm:min-h-10 sm:text-sm"
             >
               <BookmarkMinus size={13} />
               Bỏ lưu
@@ -201,7 +204,7 @@ export function SavedListingCard({
             <button
               type="button"
               onClick={onContact}
-              className="min-h-11 text-sm font-medium text-navy underline decoration-[#C6CDD9] underline-offset-4 transition-colors hover:decoration-[#193158]"
+              className="min-h-9 text-[13px] font-medium text-navy underline decoration-[#C6CDD9] underline-offset-4 transition-colors hover:decoration-[#193158] sm:min-h-10 sm:text-sm"
             >
               Liên hệ chủ nhà
             </button>

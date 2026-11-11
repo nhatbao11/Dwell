@@ -69,8 +69,8 @@
 }
 .admin-workspace .admin-page {
   display: flex;
-  min-width: 34px;
-  min-height: 34px;
+  min-width: 38px;
+  min-height: 38px;
   align-items: center;
   justify-content: center;
   border-radius: 6px;
@@ -142,10 +142,11 @@
   border-radius: 8px;
 }
 .admin-workspace .admin-check-button {
+  min-height: 34px;
   border: 1px solid var(--color-border-strong);
-  border-radius: 5px;
-  padding: 5px 7px;
-  font-size: 11px;
+  border-radius: 6px;
+  padding: 6px 10px;
+  font-size: 12px;
 }
 .admin-workspace .admin-check-button[aria-pressed='true'] {
   background: var(--color-info-soft);
@@ -167,4 +168,49 @@
   opacity: 0.45;
   cursor: not-allowed;
   text-decoration: none;
+}
+
+.admin-workspace .admin-icon-button {
+  display: inline-flex;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  padding: 0;
+  background: #fff;
+  color: var(--color-navy);
+}
+.admin-workspace .admin-button.admin-icon-button {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+}
+.admin-workspace .admin-icon-button:hover:not(:disabled) {
+  background: var(--color-surface);
+  border-color: var(--color-navy);
+}
+.admin-workspace .admin-icon-button:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 639px) {
+  .admin-workspace .admin-input {
+    font-size: 16px;
+  }
+  .admin-workspace .admin-stat {
+    padding: 13px;
+  }
+  .admin-workspace .admin-icon-button:not(.admin-button) {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
+  }
 }

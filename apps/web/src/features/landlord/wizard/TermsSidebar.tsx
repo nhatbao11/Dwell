@@ -69,11 +69,7 @@ export function TermsSidebar({
           ))}
         </dl>
         <div className={terms.total}>
-          <span>
-            Chi phí cố định
-            <br />
-            đã biết
-          </span>
+          <span>Chi phí cố định đã biết</span>
           <strong>{d.rent ? `${formatAmount(String(fixedPreview(d)))} đ` : 'Chưa cung cấp'}</strong>
         </div>
         <p className={terms.note}>

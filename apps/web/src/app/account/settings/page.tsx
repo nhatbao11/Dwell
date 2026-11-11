@@ -7,7 +7,9 @@ import { getAccountProfile } from '@/features/account/data/account.server';
 export const metadata: Metadata = {
   title: 'Dwell',
   description: 'Thông tin cá nhân, bảo mật, thông báo và quyền riêng tư trên Dwell.',
+  robots: { index: false, follow: false },
 };
+
 export default async function Page() {
   return <AccountSettingsView profile={await getAccountProfile()} />;
 }

@@ -16,16 +16,19 @@ interface CompareModalProps {
 }
 
 export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
+  const stickyRowHeaderClass =
+    'sticky left-0 z-10 w-[108px] border-r border-border/80 bg-white py-3 pr-2.5 text-xs font-medium text-muted shadow-[2px_0_6px_-2px_rgb(14_33_64/0.06)] sm:w-36 sm:pr-3 sm:text-sm';
+
   return (
     <DialogSurface open={isOpen} onClose={onClose} labelledBy="compare-modal-title" wide>
       <div className="flex max-h-[calc(100dvh-2rem)] flex-col">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border px-4 py-4 sm:px-6">
-          <div>
-            <h2 id="compare-modal-title" className="text-lg font-semibold text-navy">
+          <div className="min-w-0 pr-2">
+            <h2 id="compare-modal-title" className="text-base font-semibold text-navy sm:text-lg">
               So sánh {items.length} căn đã chọn
             </h2>
-            <p className="text-xs text-muted">
+            <p className="mt-0.5 text-xs text-muted">
               Đối chiếu chi phí cố định, diện tích và tiện nghi cơ bản.
             </p>
           </div>
@@ -39,9 +42,8 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
           </button>
         </div>
 
-        <p className="px-4 py-3 text-caption text-muted sm:px-6">
-          Vuốt ngang để đối chiếu các căn. Chi phí cố định chưa bao gồm tiền cọc; khoản thiếu dữ
-          liệu không được tính là 0 đồng.
+        <p className="px-4 py-2.5 text-xs text-muted sm:px-6">
+          Kéo ngang để xem chi tiết từng căn. Chi phí hiển thị chưa bao gồm tiền đặt cọc.
         </p>
         {/* Comparison Content */}
         <div
@@ -50,24 +52,30 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
           aria-label="Bảng so sánh phòng, vuốt ngang để xem các căn"
           tabIndex={0}
         >
-          <table className="w-full min-w-[820px] table-fixed border-collapse text-left text-sm">
+          <table
+            className={`w-full table-fixed border-collapse text-left text-sm ${
+              items.length <= 2
+                ? 'min-w-[540px] sm:min-w-[680px]'
+                : 'min-w-[740px] sm:min-w-[840px]'
+            }`}
+          >
             <thead>
               <tr className="border-b border-border">
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 w-32 bg-white py-4 pr-3 font-normal text-muted"
+                  className="sticky left-0 z-10 w-[108px] border-r border-border/80 bg-white py-4 pr-2.5 text-xs font-normal text-muted shadow-[2px_0_6px_-2px_rgb(14_33_64/0.06)] sm:w-36 sm:pr-3 sm:text-sm"
                 >
                   Thông tin phòng
                 </th>
                 {items.map(({ listing }) => (
-                  <th scope="col" key={listing.id} className="pb-4 pl-3 pr-4">
+                  <th scope="col" key={listing.id} className="pb-4 pl-3 pr-3 sm:pr-4">
                     <div className="relative aspect-video w-full overflow-hidden rounded-lg bg-[#EEF1F5]">
                       <Image
                         unoptimized
                         src={listing.image?.src || '/images/studio-loft.jpg'}
                         alt={listing.title}
                         fill
-                        sizes="(max-width: 640px) 280px, 320px"
+                        sizes="(max-width: 640px) 220px, 320px"
                         className="object-cover"
                       />
                     </div>
@@ -84,14 +92,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
             <tbody className="divide-y divide-[#E5E7EB] text-sm">
               {/* Giá thuê cơ bản */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Giá thuê/tháng
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 font-semibold text-navy">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 font-semibold text-navy sm:pr-4">
                     {formatMoney(listing.basePriceMonthly)}
                   </td>
                 ))}
@@ -99,14 +104,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Tiền đặt cọc */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Tiền đặt cọc
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 text-ink">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 text-ink sm:pr-4">
                     {listing.depositAmount == null
                       ? 'Chưa cung cấp'
                       : formatMoney(listing.depositAmount)}
@@ -116,14 +118,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Chi phí cố định đã biết */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Chi phí cố định đã biết
                 </th>
                 {items.map((item) => (
-                  <td key={item.id} className="py-3 pl-3 pr-4 font-semibold text-info">
+                  <td key={item.id} className="py-3 pl-3 pr-3 font-semibold text-info sm:pr-4">
                     {formatMoney(item.fixedCostMonthly)}
                     <p className="mt-1 text-caption font-normal text-muted">{item.costNote}</p>
                   </td>
@@ -132,14 +131,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Diện tích */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Diện tích
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 text-ink">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 text-ink sm:pr-4">
                     {listing.areaSqm} m²
                   </td>
                 ))}
@@ -147,14 +143,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Loại hình */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Loại phòng
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 text-ink">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 text-ink sm:pr-4">
                     {listing.typeLabel}
                   </td>
                 ))}
@@ -162,14 +155,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Số người ở tối đa */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Sức chứa
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 text-ink">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 text-ink sm:pr-4">
                     Tối đa {listing.maxTenants} người
                   </td>
                 ))}
@@ -177,14 +167,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Khu vực */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Khu vực
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4 text-[#475467]">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 text-[#475467] sm:pr-4">
                     {publicAreaLabel(listing.property)}
                   </td>
                 ))}
@@ -192,14 +179,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Wifi / Internet */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Internet
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {hasAmenity(listing.amenities, 'wifi') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
@@ -213,14 +197,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Máy lạnh */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Máy lạnh
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {hasAmenity(listing.amenities, 'air_conditioner') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
@@ -234,14 +215,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Máy giặt */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Máy giặt
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {hasAmenity(listing.amenities, 'washing_machine') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
@@ -255,14 +233,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
 
               {/* Thang máy */}
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Thang máy
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {hasAmenity(listing.amenities, 'elevator') ? (
                       <span className="inline-flex items-center gap-1 text-success">
                         <Check size={15} /> Có
@@ -274,14 +249,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 ))}
               </tr>
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Thời điểm vào ở
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {listing.availableFrom
                       ? `Từ ${formatDate(listing.availableFrom)}`
                       : 'Chưa cung cấp'}
@@ -289,14 +261,11 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 ))}
               </tr>
               <tr>
-                <th
-                  scope="row"
-                  className="sticky left-0 z-10 bg-white py-3 pr-3 font-medium text-muted"
-                >
+                <th scope="row" className={stickyRowHeaderClass}>
                   Cập nhật gần nhất
                 </th>
                 {items.map(({ listing }) => (
-                  <td key={listing.id} className="py-3 pl-3 pr-4">
+                  <td key={listing.id} className="py-3 pl-3 pr-3 sm:pr-4">
                     {formatDate(listing.updatedAt)}
                   </td>
                 ))}
@@ -306,8 +275,8 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
         </div>
 
         {/* Footer */}
-        <div className="flex justify-end border-t border-border bg-canvas px-6 py-3">
-          <button type="button" onClick={onClose} className="button-outline">
+        <div className="flex justify-end border-t border-border bg-canvas px-4 py-3 sm:px-6">
+          <button type="button" onClick={onClose} className="button-outline w-full sm:w-auto">
             Đóng
           </button>
         </div>

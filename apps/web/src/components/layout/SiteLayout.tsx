@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { Footer } from './Footer';
 import { Header } from './Header';
+import { MobileBottomNav } from './MobileBottomNav';
 
 interface SiteLayoutProps {
   children: ReactNode;
@@ -17,10 +18,11 @@ export function SiteLayout({
   wideChrome = false,
 }: SiteLayoutProps) {
   return (
-    <div>
+    <div className="has-mobile-bottom-nav flex min-h-dvh flex-col">
       <Header activeNav={activeNav} wide={wideChrome} />
-      {children}
+      <div className="flex flex-1 flex-col">{children}</div>
       {footerVariant !== 'none' && <Footer variant={footerVariant} wide={wideChrome} />}
+      <MobileBottomNav />
     </div>
   );
 }

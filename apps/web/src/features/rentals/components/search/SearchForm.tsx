@@ -5,7 +5,13 @@ import { SearchFormFields } from './SearchFormFields';
 
 export { SearchFormFields } from './SearchFormFields';
 
-export async function SearchForm({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
+export async function SearchForm({
+  searchParams,
+  stickyOnScroll = false,
+}: {
+  searchParams: Promise<RentalSearchParams>;
+  stickyOnScroll?: boolean;
+}) {
   const query = parseRentalSearchParams(await searchParams);
   let areas: { district: string; province: string }[] = [];
   try {
@@ -22,6 +28,7 @@ export async function SearchForm({ searchParams }: { searchParams: Promise<Renta
       maxPrice={query.maxPrice ? String(query.maxPrice) : ''}
       minPrice={query.minPrice ? String(query.minPrice) : ''}
       areas={areas}
+      stickyOnScroll={stickyOnScroll}
     />
   );
 }

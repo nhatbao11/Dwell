@@ -11,7 +11,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         <AuthBrandPanel />
       </div>
       <div className="min-w-0">
-        <header className="flex min-h-20 items-center justify-between gap-4 border-b border-border px-5 sm:px-8 lg:hidden">
+        <header className="flex min-h-16 items-center justify-between gap-4 border-b border-border px-4 sm:min-h-20 sm:px-8 lg:hidden">
           <Link href="/" aria-label="Dwell — Trang chủ">
             <Image
               src="/brand/logo-color.png"
@@ -19,7 +19,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
               width={88}
               height={40}
               priority
-              className="h-9 w-auto"
+              className="h-8 w-auto sm:h-9"
             />
           </Link>
           <Link href="/search" className="text-link text-sm text-navy">
@@ -29,12 +29,11 @@ export function AuthLayout({ children }: { children: ReactNode }) {
         </header>
         <main
           id="noi-dung"
-          className="mx-auto flex w-full max-w-[560px] flex-col justify-center px-5 py-8 sm:px-10 sm:py-12 lg:min-h-dvh xl:px-14"
+          className="mx-auto flex w-full max-w-[560px] flex-col justify-center px-4 py-6 sm:px-10 sm:py-12 lg:min-h-dvh xl:px-14"
         >
           {children}
           <p className="mt-8 border-t border-border pt-4 text-sm leading-relaxed text-muted">
-            Tài khoản và tin đăng được lưu qua hệ thống DWELL. Tin nhắn và thanh toán chưa được kết
-            nối.
+            Tài khoản, tin đăng, tin nhắn và lịch hẹn được đồng bộ và bảo mật trên hệ thống DWELL.
           </p>
         </main>
       </div>

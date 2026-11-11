@@ -7,8 +7,8 @@
 x-api-env: &api-common-env
   HOST: 0.0.0.0
   PORT: 4000
-  WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3000}
-  PASSWORD_RESET_WEB_ORIGIN: ${PASSWORD_RESET_WEB_ORIGIN:-http://localhost:3000}
+  WEB_ORIGINS: ${WEB_ORIGINS:-http://localhost:3001,http://127.0.0.1:3001,http://localhost:3000,http://127.0.0.1:3000}
+  PASSWORD_RESET_WEB_ORIGIN: ${PASSWORD_RESET_WEB_ORIGIN:-http://localhost:3001}
   DATABASE_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
   DIRECT_URL: ${DOCKER_DATABASE_URL:-postgresql://dwell:change_me@postgres:5432/dwell}
   DATABASE_CA_CERT: ""
@@ -30,7 +30,11 @@ services:
     volumes:
       - dwell-postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-dwell} -d $${POSTGRES_DB:-dwell}"]
+      test:
+        [
+          "CMD-SHELL",
+          "pg_isready -U $${POSTGRES_USER:-dwell} -d $${POSTGRES_DB:-dwell}",
+        ]
       interval: 5s
       timeout: 5s
       retries: 10
@@ -41,7 +45,14 @@ services:
     container_name: dwell-redis
     ports:
       - "127.0.0.1:${REDIS_PORT:-6380}:6379"
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    command:
+      [
+        "redis-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+      ]
     volumes:
       - dwell-redis-data:/data
     healthcheck:
@@ -74,15 +85,19 @@ services:
         required: false
     environment:
       <<: *api-common-env
+      CHOKIDAR_USEPOLLING: "true"
     ports:
       - "127.0.0.1:4000:4000"
+    volumes:
+      - ./apps/api:/app/apps/api
+      - ./packages/types/dist:/app/packages/types/dist
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     command: >
-      sh -c "npx prisma migrate deploy && node dist/main.js"
+      sh -c "npx prisma generate && npx prisma migrate deploy && npx nest start --watch --preserveWatchOutput --path tsconfig.dev.json"
     healthcheck:
       test:
         [
@@ -144,10 +159,15 @@ services:
         NEXT_PUBLIC_API_WS_URL: ${NEXT_PUBLIC_API_WS_URL:-http://localhost:4000}
     container_name: dwell-web
     environment:
-      NODE_ENV: production
+      NODE_ENV: development
       RENTALS_DATA_SOURCE: api
       API_BASE_URL: http://api:4000/api/v1
       NEXT_PUBLIC_API_WS_URL: ${NEXT_PUBLIC_API_WS_URL:-http://localhost:4000}
+      WATCHPACK_POLLING: "true"
+    volumes:
+      - ./apps/web:/app/apps/web
+      - ./packages/types/dist:/app/packages/types/dist
+    command: ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
     ports:
       - "127.0.0.1:${WEB_PORT:-3001}:3000"
     depends_on:

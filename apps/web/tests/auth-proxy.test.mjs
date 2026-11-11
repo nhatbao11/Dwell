@@ -106,6 +106,21 @@ test('password recovery transport preserves accepted response and clears cookies
       403,
     );
     assert.equal(calls.length, 0);
+
+    // Port-mapped / reverse proxy host header matching origin
+    const portMappedReq = new NextRequest('http://127.0.0.1:3000/api/auth/forgot-password', {
+      method: 'POST',
+      headers: {
+        Host: '127.0.0.1:3001',
+        Origin: 'http://127.0.0.1:3001',
+        'Content-Type': 'application/json',
+        'X-Dwell-Auth': '1',
+      },
+      body: JSON.stringify({ email: 'person@example.com' }),
+    });
+    const portMappedAccepted = await handleAuth(portMappedReq, 'forgot-password');
+    assert.equal(portMappedAccepted.status, 202);
+
     const accepted = await handleAuth(request('forgot-password'), 'forgot-password');
     assert.equal(accepted.status, 202);
     assert.equal(accepted.headers.get('set-cookie'), null);
@@ -117,7 +132,104 @@ test('password recovery transport preserves accepted response and clears cookies
     assert.equal(reset.status, 200);
     assert.match(reset.headers.get('set-cookie'), /dwell_access=;/);
     assert.match(reset.headers.get('set-cookie'), /dwell_refresh=;/);
-    assert.deepEqual(calls, ['/api/v1/auth/forgot-password', '/api/v1/auth/reset-password']);
+    assert.deepEqual(calls, [
+      '/api/v1/auth/forgot-password',
+      '/api/v1/auth/forgot-password',
+      '/api/v1/auth/reset-password',
+    ]);
+  } finally {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});
+
+test('profile and change-password transport forwards authenticated mutations and rotates expired access cookies', async () => {
+  const calls = [];
+  const server = createServer((req, res) => {
+    calls.push(`${req.method} ${req.url}`);
+    res.setHeader('Content-Type', 'application/json');
+    if (req.url === '/api/v1/auth/refresh') {
+      res.end(
+        JSON.stringify({
+          success: true,
+          data: {
+            accessToken: 'fresh-access',
+            refreshToken: 'rotated-refresh',
+            expiresIn: 900,
+            refreshExpiresAt: new Date(Date.now() + 86400000).toISOString(),
+          },
+        }),
+      );
+      return;
+    }
+    if (req.headers.authorization === 'Bearer expired') {
+      res.statusCode = 401;
+      res.end(
+        JSON.stringify({ success: false, error: { code: 'UNAUTHORIZED', message: 'expired' } }),
+      );
+      return;
+    }
+    res.end(
+      JSON.stringify({
+        success: true,
+        data:
+          req.url === '/api/v1/auth/profile'
+            ? {
+                id: 'u1',
+                fullName: 'Nguyễn Văn Bảo',
+                email: 'bao@example.com',
+                phone: '0987654321',
+                roles: ['TENANT'],
+                createdAt: '2026-11-04T00:00:00Z',
+              }
+            : { changed: true },
+      }),
+    );
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  try {
+    const profileReq = new NextRequest('http://localhost/api/auth/profile', {
+      method: 'PATCH',
+      headers: {
+        Origin: 'http://localhost',
+        'Content-Type': 'application/json',
+        'X-Dwell-Auth': '1',
+        Cookie: 'dwell_access=expired; dwell_refresh=old-refresh',
+      },
+      body: JSON.stringify({ fullName: 'Nguyễn Văn Bảo', phone: '0987654321' }),
+    });
+    const profileRes = await handleAuth(profileReq, 'profile');
+    assert.equal(profileRes.status, 200);
+    assert.ok(profileRes.headers.get('set-cookie').includes('dwell_access=fresh-access'));
+    const profileJson = await profileRes.json();
+    assert.equal(profileJson.data.fullName, 'Nguyễn Văn Bảo');
+    assert.equal(profileJson.data.phone, '0987654321');
+
+    const pwReq = new NextRequest('http://localhost/api/auth/change-password', {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost',
+        'Content-Type': 'application/json',
+        'X-Dwell-Auth': '1',
+        Cookie: 'dwell_access=fresh-access; dwell_refresh=rotated-refresh',
+      },
+      body: JSON.stringify({
+        currentPassword: 'Old password 2026',
+        newPassword: 'Brand new password 2026',
+      }),
+    });
+    const pwRes = await handleAuth(pwReq, 'change-password');
+    assert.equal(pwRes.status, 200);
+    assert.deepEqual(await pwRes.json(), { success: true, data: { changed: true } });
+    assert.deepEqual(calls, [
+      'PATCH /api/v1/auth/profile',
+      'POST /api/v1/auth/refresh',
+      'PATCH /api/v1/auth/profile',
+      'POST /api/v1/auth/change-password',
+    ]);
   } finally {
     if (previous === undefined) delete process.env.API_BASE_URL;
     else process.env.API_BASE_URL = previous;

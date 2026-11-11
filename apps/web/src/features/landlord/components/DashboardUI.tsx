@@ -32,13 +32,16 @@ export function PageHeading({
   action?: boolean;
 }) {
   return (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
+    <div className="flex flex-col justify-between gap-3.5 sm:flex-row sm:items-start sm:gap-4">
+      <div className="min-w-0">
         <h1 className="section-title">{title}</h1>
-        <p className="mt-2 text-body text-muted">{description}</p>
+        <p className="mt-1.5 hidden text-body text-muted sm:mt-2 sm:block">{description}</p>
       </div>
       {action && (
-        <Link href="/landlord/listings/new" className="button-solid">
+        <Link
+          href="/landlord/listings/new"
+          className="button-solid hidden shrink-0 sm:inline-flex sm:w-auto"
+        >
           <Plus size={17} />
           Đăng tin mới
         </Link>
@@ -61,16 +64,18 @@ export function Panel({
 }) {
   return (
     <section className="overflow-hidden rounded-xl border border-border bg-white">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
-        <div>
-          <h2 className="text-base font-semibold text-navy">{title}</h2>
-          {description && <p className="mt-1 text-sm text-muted">{description}</p>}
+      <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-border px-3.5 py-3 sm:gap-3 sm:px-5 sm:py-4">
+        <div className="min-w-0">
+          <h2 className="text-[14.5px] font-semibold text-navy sm:text-base">{title}</h2>
+          {description && (
+            <p className="mt-0.5 text-[12.5px] text-muted sm:mt-1 sm:text-sm">{description}</p>
+          )}
         </div>
         {action}
       </div>
       {children}
       {note && (
-        <p className="flex gap-2 border-t border-border bg-surface/40 px-5 py-3 text-caption text-muted">
+        <p className="flex gap-2 border-t border-border bg-surface/40 px-4 py-3 text-caption text-muted sm:px-5">
           <Info size={14} className="mt-1 shrink-0" />
           {note}
         </p>

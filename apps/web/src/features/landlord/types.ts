@@ -39,11 +39,17 @@ export interface LandlordThread {
   name: string;
   initials: string;
   unread: boolean;
+  needsReply?: boolean;
+  lastMessageAt?: string;
+  previewText?: string;
   messages: ContactMessage[];
   viewing?: Partial<ViewingAppointment> & Pick<ViewingAppointment, 'id' | 'scheduledAt' | 'status'>;
+  viewings?: (Partial<ViewingAppointment> &
+    Pick<ViewingAppointment, 'id' | 'scheduledAt' | 'status'>)[];
 }
 export interface LandlordData {
   listings: ManagedListing[];
   threads: LandlordThread[];
+  appointments?: ViewingAppointment[];
   snapshot: string;
 }

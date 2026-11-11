@@ -59,6 +59,7 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
     poster: room?.advertiser?.roleLabel || '',
     title: room?.title || '',
     area: room ? String(room.areaSqm) : '',
+    bedrooms: '',
     loft: 'Không',
     loftArea: '',
     bathroom: 'Riêng',
@@ -190,6 +191,8 @@ export function validateStep(
       errors.title = 'Tiêu đề cần từ 15 đến 100 ký tự.';
     if (!Number.isFinite(Number(d.area)) || Number(d.area) <= 0)
       errors.area = 'Nhập diện tích lớn hơn 0.';
+    if ((d.type === 'Căn hộ' || d.type === 'Căn hộ dịch vụ') && !d.bedrooms)
+      errors.bedrooms = 'Chọn số phòng ngủ.';
     if (d.loft === 'Có' && (!(Number(d.loftArea) > 0) || Number(d.loftArea) > Number(d.area)))
       errors.loftArea = 'Diện tích gác phải lớn hơn 0 và không vượt diện tích sử dụng.';
     if (d.description.trim().length < 50) errors.description = 'Mô tả cần ít nhất 50 ký tự.';
@@ -270,6 +273,7 @@ const STEP_ERROR_SUMMARY: Record<string, string> = {
   poster: 'chọn tư cách người đăng',
   title: 'nhập tiêu đề 15–100 ký tự hợp lệ',
   area: 'nhập diện tích sử dụng',
+  bedrooms: 'chọn số phòng ngủ',
   loftArea: 'kiểm tra diện tích gác',
   description: 'nhập mô tả ít nhất 50 ký tự hợp lệ',
   availableDate: 'chọn ngày có thể nhận phòng',

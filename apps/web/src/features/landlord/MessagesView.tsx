@@ -22,7 +22,8 @@ import { PageHeading } from './components/DashboardUI';
 import { LoadingState } from '@/components/ui/LoadingState';
 
 export function MessagesView() {
-  const { threads, threadsLoading, setThreads, listings, markThreadRead } = useLandlord();
+  const { threads, threadsLoading, setThreads, listings, markThreadRead, refreshThreads } =
+    useLandlord();
   const { session } = useSession();
   const sessionId = session?.id;
   const searchParams = useSearchParams();
@@ -36,11 +37,55 @@ export function MessagesView() {
   const [feedback, setFeedback] = useState('');
   const [sending, setSending] = useState(false);
   const readIds = new Set(threads.filter((thread) => !thread.unread).map((thread) => thread.id));
+
+  function mapViewingItem(
+    v: NonNullable<(typeof threads)[number]['viewing']>,
+    thread: (typeof threads)[number],
+  ) {
+    return {
+      id: v.id,
+      roomId: thread.listingId || thread.roomId,
+      listingId: thread.listingId || thread.roomId,
+      physicalRoomId: thread.physicalRoomId,
+      proposedById: v.proposedById,
+      version: v.version,
+      communicationStatus: v.status,
+      note: v.note,
+      createdAt: v.createdAt,
+      scheduledAt: v.scheduledAt,
+      status: v.status as AppointmentStatus,
+      ownerName: thread.name,
+      ownerRoleLabel: 'Người thuê' as const,
+      timeLabel: new Intl.DateTimeFormat('vi-VN', {
+        timeZone: 'Asia/Ho_Chi_Minh',
+        dateStyle: 'full',
+        timeStyle: 'short',
+      }).format(new Date(v.scheduledAt)),
+      ...(v.status === 'RESCHEDULE_PROPOSED'
+        ? {
+            proposedChange: {
+              originalTimeLabel: '',
+              proposedTimeLabel: new Intl.DateTimeFormat('vi-VN', {
+                timeZone: 'Asia/Ho_Chi_Minh',
+                dateStyle: 'short',
+                timeStyle: 'short',
+              }).format(new Date(v.scheduledAt)),
+            },
+          }
+        : {}),
+    };
+  }
+
   const contactThreads: ContactThread[] = threads.flatMap((thread) => {
     const managed = listings.find((item) => item.id === thread.roomId);
     const listing = thread.listing;
     if (!listing && !managed) return [];
     const last = thread.messages.at(-1);
+    const rawViewings = thread.viewings?.length
+      ? thread.viewings
+      : thread.viewing
+        ? [thread.viewing]
+        : [];
     return [
       {
         id: thread.id,
@@ -53,46 +98,10 @@ export function MessagesView() {
         kind: 'message',
         timeLabel: last ? `${last.dayLabel} · ${last.timeLabel}` : 'Hội thoại mới',
         listTimeLabel: last?.timeLabel || 'Mới',
-        content: last?.text || 'Chưa có tin nhắn',
+        content: thread.previewText || last?.text || 'Chưa có tin nhắn',
         messages: thread.messages,
-        viewing: thread.viewing
-          ? {
-              id: thread.viewing.id,
-              roomId: thread.listingId || thread.roomId,
-              listingId: thread.listingId || thread.roomId,
-              physicalRoomId: thread.physicalRoomId,
-              proposedById: thread.viewing.proposedById,
-              version: thread.viewing.version,
-              communicationStatus: thread.viewing.status,
-              note: thread.viewing.note,
-              scheduledAt: thread.viewing.scheduledAt,
-              status:
-                thread.viewing.status === 'RESCHEDULE_PROPOSED'
-                  ? AppointmentStatus.PENDING
-                  : thread.viewing.status === 'DECLINED'
-                    ? AppointmentStatus.CANCELLED
-                    : (thread.viewing.status as AppointmentStatus),
-              ownerName: thread.name,
-              ownerRoleLabel: 'Người thuê',
-              timeLabel: new Intl.DateTimeFormat('vi-VN', {
-                timeZone: 'Asia/Ho_Chi_Minh',
-                dateStyle: 'full',
-                timeStyle: 'short',
-              }).format(new Date(thread.viewing.scheduledAt)),
-              ...(thread.viewing.status === 'RESCHEDULE_PROPOSED'
-                ? {
-                    proposedChange: {
-                      originalTimeLabel: '',
-                      proposedTimeLabel: new Intl.DateTimeFormat('vi-VN', {
-                        timeZone: 'Asia/Ho_Chi_Minh',
-                        dateStyle: 'short',
-                        timeStyle: 'short',
-                      }).format(new Date(thread.viewing.scheduledAt)),
-                    },
-                  }
-                : {}),
-            }
-          : undefined,
+        viewing: thread.viewing ? mapViewingItem(thread.viewing, thread) : undefined,
+        viewings: rawViewings.map((v) => mapViewingItem(v, thread)),
         room: {
           id: thread.listingId || thread.roomId,
           title: listing?.title || managed!.room.title,
@@ -121,13 +130,24 @@ export function MessagesView() {
   const unreadCount = threads.filter((thread) => thread.unread).length;
 
   useEffect(() => {
+    if (!mobileOpen) return;
+    const isBelowLg = window.matchMedia('(max-width: 1023px)').matches;
+    if (!isBelowLg) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
     if (!activeId || !activeThread?.unread) return;
     markThreadRead(activeId);
     void markConversationRead(activeId).catch(() => undefined);
   }, [activeId, activeThread?.unread, markThreadRead]);
 
   useEffect(() => {
-    if (!activeId || !sessionId) return;
+    if (!activeId || !sessionId || threadsLoading) return;
     let active = true;
     void getMessages(activeId)
       .then((messages) => {
@@ -143,6 +163,7 @@ export function MessagesView() {
                       id: message.id,
                       sender: message.senderId === sessionId ? 'owner' : 'tenant',
                       text: message.content,
+                      createdAt: message.createdAt,
                       dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
                       timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
                         hour: '2-digit',
@@ -158,7 +179,7 @@ export function MessagesView() {
     return () => {
       active = false;
     };
-  }, [activeId, sessionId, setThreads]);
+  }, [activeId, sessionId, threadsLoading, setThreads]);
 
   function select(id: string) {
     const url = new URL(window.location.href);
@@ -195,6 +216,7 @@ export function MessagesView() {
           thread.id === activeId
             ? {
                 ...thread,
+                previewText: `Bạn: ${saved.content}`,
                 messages: thread.messages.some((message) => message.id === saved.id)
                   ? thread.messages
                   : [
@@ -203,6 +225,7 @@ export function MessagesView() {
                         id: saved.id,
                         sender: 'owner',
                         text: saved.content,
+                        createdAt: saved.createdAt,
                         dayLabel: new Date(saved.createdAt).toLocaleDateString('vi-VN'),
                         timeLabel: new Date(saved.createdAt).toLocaleTimeString('vi-VN', {
                           hour: '2-digit',
@@ -230,11 +253,11 @@ export function MessagesView() {
           description="Trao đổi với người quan tâm đến từng tin đăng của bạn."
         />
         {threadsLoading ? (
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="hidden text-sm text-muted sm:block">
             Đang tải hội thoại…
           </p>
         ) : (
-          <p role="status" className="text-sm text-muted">
+          <p role="status" className="hidden text-sm text-muted sm:block">
             <strong className="font-medium text-navy">{threads.length}</strong> hội thoại
             <span className="mx-2 text-border" aria-hidden="true">
               |
@@ -243,7 +266,7 @@ export function MessagesView() {
           </p>
         )}
       </div>
-      <div className="message-inbox mt-5 grid overflow-hidden rounded-xl border border-border bg-white lg:grid-cols-[minmax(280px,34%)_minmax(0,1fr)]">
+      <div className="message-inbox mt-3 grid overflow-hidden rounded-xl border border-border bg-white sm:mt-5 lg:grid-cols-[minmax(280px,34%)_minmax(0,1fr)]">
         <div
           className={`${mobileOpen ? 'hidden lg:flex' : 'flex'} min-h-0 min-w-0 flex-col lg:border-r lg:border-border`}
         >
@@ -261,7 +284,7 @@ export function MessagesView() {
           />
         </div>
         <div
-          className={`${mobileOpen ? 'fixed inset-0 z-40 flex bg-white lg:static lg:z-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+          className={`${mobileOpen ? 'fixed inset-0 z-50 flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
         >
           {threadsLoading ? (
             <LoadingState label="Đang tải nội dung hội thoại…" className="flex-1" />
@@ -275,6 +298,23 @@ export function MessagesView() {
               onBack={back}
               audience="landlord"
               sending={sending}
+              onConversationsRefresh={refreshThreads}
+              onAppointmentProposed={(newAppointment) => {
+                setThreads((current) =>
+                  current.map((t) => {
+                    if (t.id !== activeId) return t;
+                    const prevList = t.viewings ?? (t.viewing ? [t.viewing] : []);
+                    return {
+                      ...t,
+                      viewing: newAppointment,
+                      viewings: [
+                        ...prevList.filter((v) => v.id !== newAppointment.id),
+                        newAppointment,
+                      ],
+                    };
+                  }),
+                );
+              }}
             />
           ) : (
             <div className="flex flex-1 flex-col items-center justify-center gap-4 p-8 text-center text-muted">

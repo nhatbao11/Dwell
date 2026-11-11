@@ -59,15 +59,20 @@ export function SavedPageView() {
     <>
       <div>
         {/* TITLE */}
-        <div>
-          <h1 className="section-title">Đã lưu</h1>
-          <p className="mt-2 max-w-[640px] text-body text-muted">
+        <div className="flex items-center justify-between gap-2 sm:block">
+          <div className="flex items-center gap-2">
+            <h1 className="section-title">Đã lưu</h1>
+            <span className="rounded-[6px] bg-info-soft px-2 py-0.5 text-caption font-semibold tabular-nums text-info sm:hidden">
+              {savedTotal}
+            </span>
+          </div>
+          <p className="mt-1.5 hidden max-w-[640px] text-body text-muted sm:mt-2 sm:block">
             Tin bạn giữ lại để xem sau. Giá và phí có thể đã thay đổi kể từ lần bạn lưu.
           </p>
         </div>
 
-        <div className="mt-7 flex items-center gap-4 border-b border-border">
-          <div className="relative flex min-h-12 items-center gap-2 pb-3.5 text-sm font-medium text-navy">
+        <div className="mt-4 hidden items-center gap-4 border-b border-border sm:mt-7 sm:flex">
+          <div className="relative flex min-h-10 items-center gap-2 pb-2.5 text-sm font-medium text-navy sm:min-h-12 sm:pb-3.5">
             Tin đã lưu
             <span className="rounded-[6px] bg-info-soft px-1.5 py-0.5 text-caption font-medium text-info tabular-nums">
               {savedTotal}
@@ -93,7 +98,7 @@ export function SavedPageView() {
           )}
           {/* SAVED LISTINGS GRID */}
           {listings.length > 0 ? (
-            <div className="mt-5 grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
+            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
               {listings.map((item) => (
                 <SavedListingCard
                   key={item.id}
@@ -120,7 +125,10 @@ export function SavedPageView() {
             </div>
           )}
           {savedPageCount > 1 && (
-            <nav aria-label="Phân trang tin đã lưu" className="mt-7 flex justify-center gap-2">
+            <nav
+              aria-label="Phân trang tin đã lưu"
+              className="mt-7 flex flex-wrap justify-center gap-2"
+            >
               {Array.from({ length: savedPageCount }, (_, index) => index + 1).map((page) => (
                 <button
                   key={page}

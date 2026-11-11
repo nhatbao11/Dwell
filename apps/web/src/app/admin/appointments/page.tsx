@@ -3,7 +3,7 @@ import { AdminAppointmentsView } from '@/features/admin/AdminAppointmentsView';
 export const instant = false;
 export const metadata = {
   title: 'Dwell',
-  description: 'Theo dõi lịch hẹn xem phòng trong bản mẫu quản trị Dwell.',
+  description: 'Theo dõi lịch hẹn xem phòng và chăm sóc khách hàng trên Dwell.',
 };
 export default function AppointmentsPage() {
   return <AdminAppointmentsView />;

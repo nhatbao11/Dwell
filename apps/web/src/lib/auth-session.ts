@@ -21,9 +21,12 @@ import type {
   ForgotPasswordResult,
   ResetPasswordRequest,
   ResetPasswordResult,
+  UpdateProfileRequest,
+  ChangePasswordRequest,
+  ChangePasswordResult,
 } from '@dwell/types';
 import { toWebSession, type WebSession, type WorkspaceRole } from './auth-navigation';
-export { initials, roleHome, safeDestination } from './auth-navigation';
+export { initials, roleHome, roleSettings, safeDestination, sessionHome } from './auth-navigation';
 export type { WebSession, WorkspaceRole } from './auth-navigation';
 
 let state: { session: WebSession | null; ready: boolean; error: string | null } = {
@@ -201,7 +204,7 @@ export async function login(input: LoginRequest, preferredRole?: string | null) 
       invalidateAccessCache();
       const session = toWebSession(user, preferredRole || preference(user.id));
       try {
-        sessionStorage.setItem(`dwell:workspace:${session.id}`, session.role);
+        if (session.role) sessionStorage.setItem(`dwell:workspace:${session.id}`, session.role);
       } catch {
         /* UI preference only. */
       }
@@ -308,7 +311,12 @@ export function accessRequest<T>(
     signal?: AbortSignal;
     cache?: boolean;
     resource?:
-      'users' | 'landlord/listings' | 'landlord/media' | 'admin/listings' | 'communications';
+      | 'users'
+      | 'landlord/listings'
+      | 'landlord/media'
+      | 'admin/listings'
+      | 'communications'
+      | 'feedback';
   },
 ): Promise<ApiResponse<T>> {
   if (method !== 'GET') {
@@ -418,5 +426,22 @@ export function resetPassword(input: ResetPasswordRequest) {
     return result;
   }).finally(() => {
     transitioning = Math.max(0, transitioning - 1);
+  });
+}
+
+export function updateProfile(input: UpdateProfileRequest): Promise<WebSession> {
+  return exclusive(async () => {
+    const user = await request<AuthUser>('profile', input);
+    const preferred = state.session?.role || preference(user.id);
+    const nextSession = toWebSession(user, preferred);
+    emit({ session: nextSession, ready: true, error: null });
+    broadcast('session-changed');
+    return nextSession;
+  });
+}
+
+export function changePassword(input: ChangePasswordRequest): Promise<ChangePasswordResult> {
+  return exclusive(async () => {
+    return await request<ChangePasswordResult>('change-password', input);
   });
 }

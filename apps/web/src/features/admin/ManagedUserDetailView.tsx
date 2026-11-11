@@ -167,33 +167,35 @@ export function ManagedUserDetailView({ userId }: { userId: string }) {
   ];
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
-        <p className="text-muted">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm sm:gap-3">
+        <p className="min-w-0 text-muted">
           <Link href="/admin/users" className="hover:underline">
             Quản lý người dùng
           </Link>
           <span className="mx-2 text-border">/</span>
-          <span className="font-medium text-navy">{user.id}</span>
+          <span className="inline-block max-w-[180px] truncate align-bottom font-medium text-navy sm:max-w-none">
+            {user.id}
+          </span>
         </p>
-        <Link href="/admin/users" className="admin-link">
+        <Link href="/admin/users" className="admin-link shrink-0">
           <ArrowLeft size={14} />
           Quay lại danh sách
         </Link>
       </div>
-      <section className="admin-panel p-5">
+      <section className="admin-panel p-4 sm:p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="flex min-w-0 items-center gap-4">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-info-soft text-lg font-semibold text-info">
+          <div className="flex min-w-0 items-center gap-3.5 sm:gap-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-info-soft text-base font-semibold text-info sm:size-14 sm:text-lg">
               {initials(user.fullName)}
             </span>
             <div className="min-w-0">
-              <h1 className="text-xl font-semibold sm:text-2xl">{user.fullName}</h1>
-              <div className="mt-1 flex items-center gap-2 break-all text-sm text-muted">
-                {user.id}
+              <h1 className="text-lg font-semibold sm:text-2xl">{user.fullName}</h1>
+              <div className="mt-1 flex items-center gap-1.5 break-all text-xs text-muted sm:gap-2 sm:text-sm">
+                <span>{user.id}</span>
                 <button
                   type="button"
                   onClick={copy}
-                  className="admin-page"
+                  className="admin-page shrink-0"
                   aria-label="Sao chép User ID"
                 >
                   <Copy size={15} />
@@ -203,7 +205,7 @@ export function ManagedUserDetailView({ userId }: { userId: string }) {
           </div>
           <UserManagementActions user={user} onChanged={reload} label />
         </div>
-        <dl className="mt-5 grid grid-cols-2 gap-4 border-t border-border pt-4 lg:grid-cols-4">
+        <dl className="mt-4 grid grid-cols-2 gap-3.5 border-t border-border pt-4 sm:mt-5 sm:gap-4 lg:grid-cols-4">
           <div>
             <dt className="text-xs text-muted">Vai trò</dt>
             <dd className="mt-1 text-sm font-medium">
@@ -231,7 +233,7 @@ export function ManagedUserDetailView({ userId }: { userId: string }) {
       <div
         role="tablist"
         aria-label="Thông tin người dùng"
-        className="flex overflow-x-auto border-b border-border"
+        className="quick-areas flex overflow-x-auto border-b border-border"
       >
         {tabs.map(([value, label], i) => (
           <button

@@ -96,22 +96,22 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
         </Link>
       </div>
       <Panel>
-        <div className="flex items-start gap-4 p-5">
+        <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-start sm:gap-4 sm:p-5">
           <Image
             unoptimized
             src={listing.image.src}
             alt={listing.image.alt}
             width={86}
             height={64}
-            className="h-16 w-20 rounded-lg object-cover"
+            className="h-20 w-28 shrink-0 rounded-lg object-cover sm:h-16 sm:w-20"
           />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h1 className="text-xl font-semibold">{listing.title}</h1>
+              <h1 className="text-lg font-semibold sm:text-xl">{listing.title}</h1>
               <ListingBadge value={listing.status} />
             </div>
             <button
-              className="admin-link text-sm text-muted"
+              className="admin-link break-all text-left text-xs text-muted sm:text-sm"
               aria-label="Sao chép mã tin"
               onClick={async () => {
                 try {
@@ -123,11 +123,11 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
               }}
             >
               {listing.id}
-              <Copy size={15} />
+              <Copy size={15} className="shrink-0" />
             </button>
           </div>
         </div>
-        <div className="mx-5 grid grid-cols-2 gap-4 border-t border-border py-5 text-sm xl:grid-cols-4">
+        <div className="mx-4 grid grid-cols-2 gap-4 border-t border-border py-4 text-sm sm:mx-5 sm:py-5 xl:grid-cols-4">
           {[
             ['Ngày gửi', adminDate(listing.submittedAt, true)],
             ['Chủ nhà', owner?.fullName ?? ''],
@@ -210,8 +210,8 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                   </button>
                 ))}
               </div>
-              <div className="flex items-center gap-3 rounded-lg border border-border p-3">
-                <div className="relative flex h-16 w-24 items-center justify-center overflow-hidden rounded bg-slate-100">
+              <div className="flex flex-col gap-3 rounded-lg border border-border p-3 sm:flex-row sm:items-center">
+                <div className="relative flex h-36 w-full shrink-0 items-center justify-center overflow-hidden rounded bg-slate-100 sm:h-16 sm:w-24">
                   {video?.url ? (
                     <video src={video.url} controls preload="none" className="h-full w-full" />
                   ) : (
@@ -336,11 +336,11 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             </div>
           </Panel>
         </div>
-        <aside className="admin-panel p-5 xl:sticky xl:top-5">
+        <aside className="admin-panel p-4 sm:p-5 xl:sticky xl:top-5">
           <h2 className="font-semibold">Checklist kiểm duyệt</h2>
           <p className="mt-1 text-sm text-muted">Đánh dấu từng nhóm trước khi ra quyết định.</p>
           <div className="my-4 text-xs text-muted">
-            <p className="mb-2 flex justify-between gap-2">
+            <p className="mb-2 flex flex-wrap justify-between gap-2">
               <span>{passed}/6 nhóm đạt</span>
               <span>
                 {unchecked} chưa kiểm tra · {changes} cần chỉnh sửa
@@ -355,9 +355,16 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           </div>
           <fieldset disabled={!editable} className="min-w-0 divide-y divide-border">
             {REVIEW_GROUPS.map((g, i) => (
-              <div key={g} className="flex flex-wrap items-center justify-between gap-2 py-3">
-                <p className="text-[13px]">{g}</p>
-                <div role="group" aria-label={g} className="flex gap-1">
+              <div
+                key={g}
+                className="flex flex-col items-start gap-2 py-3 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <p className="text-[13px] font-medium sm:font-normal">{g}</p>
+                <div
+                  role="group"
+                  aria-label={g}
+                  className="grid w-full grid-cols-3 gap-1.5 sm:flex sm:w-auto sm:gap-1"
+                >
                   {(['unchecked', 'pass', 'changes'] as const).map((s, j) => (
                     <button
                       type="button"
@@ -426,10 +433,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           onClose={() => setDecision(null)}
         >
           <form className="space-y-4" onSubmit={submit}>
-            <Alert>
-              Quyết định và checklist được lưu vào phiên bản gửi duyệt. Chủ nhà công khai tin sau
-              khi được phê duyệt.
-            </Alert>
+            <Alert>Quyết định kiểm duyệt và nhận xét sẽ được gửi thông báo đến chủ trọ.</Alert>
             <label className="block text-sm">
               Nhận xét / lý do *
               <textarea

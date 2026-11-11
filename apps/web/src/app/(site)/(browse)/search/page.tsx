@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
-import { SearchPageView } from '@/features/rentals/SearchPageView';
+import { Suspense } from 'react';
+import { SearchPageSkeleton, SearchPageView } from '@/features/rentals/SearchPageView';
 import type { RentalSearchParams } from '@/features/rentals/types';
 
 export function generateMetadata(): Metadata {
@@ -21,5 +22,9 @@ export default function SearchPage({
 }: {
   searchParams: Promise<RentalSearchParams>;
 }) {
-  return <SearchPageView searchParams={searchParams} />;
+  return (
+    <Suspense fallback={<SearchPageSkeleton />}>
+      <SearchPageView searchParams={searchParams} />
+    </Suspense>
+  );
 }

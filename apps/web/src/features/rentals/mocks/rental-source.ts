@@ -29,7 +29,9 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
         listing.property.province.toLowerCase().includes(query.province.toLowerCase())) &&
       (!query.ward ||
         listing.property.ward === query.ward ||
-        listing.property.ward.toLowerCase().includes(query.ward.toLowerCase())) &&
+        listing.property.ward.toLowerCase().includes(query.ward.toLowerCase()) ||
+        listing.property.district === query.ward ||
+        listing.property.district.toLowerCase().includes(query.ward.toLowerCase())) &&
       (!query.district ||
         listing.property.district === query.district ||
         listing.property.province === query.district ||
