@@ -22,6 +22,8 @@ Tài liệu đối chiếu code và workflow ngày 12/11/2026. Merge vào `stagi
 | Media      | API và media worker bật `MEDIA_ENABLED=true`, dùng cùng DB/Redis và các biến `R2_*`; public origin HTTPS; media worker có FFmpeg/FFprobe và Sharp                                                                                       |
 | Định vị    | `PHOTON_BASE_URL` truy cập được từ API; với tải production cần xác nhận năng lực/quota của endpoint geocoding đang dùng                                                                                                                 |
 
+Đặt cùng `PROXY_SHARED_SECRET` trên Web và API để BFF ký đúng IP người dùng cho rate limit; nếu thiếu/sai, nhiều người có thể bị tính chung theo IP proxy. Script Vercel hiện tự tạo và đồng bộ biến này từ access secret. Với hosting tự quản lý, inject cùng giá trị vào hai dịch vụ, không dùng biến `NEXT_PUBLIC_*` cho secret.
+
 Giữ API, Web và DB gần nhau để hạn chế độ trễ. Redis cho BullMQ cần cấu hình giữ dữ liệu queue; hướng dẫn chính thức khuyến nghị `maxmemory-policy=noeviction`: [BullMQ production](https://docs.bullmq.io/guide/going-to-production).
 
 ### Chat realtime
@@ -29,6 +31,8 @@ Giữ API, Web và DB gần nhau để hạn chế độ trễ. Redis cho BullMQ
 `NEXT_PUBLIC_API_WS_URL` mặc định trong code là localhost, nên bắt buộc đặt lại khi build production. Namespace là `/communications`, đường transport mặc định `/socket.io/`, client dùng `transports: ['websocket']`. Reverse proxy phải chuyển tiếp WebSocket upgrade và cho phép origin Web.
 
 Gateway hiện dùng Socket.IO adapter bộ nhớ. Nếu nhiều API instance hoặc deployment chồng lấn, kết nối của hai người có thể nằm khác instance; REST ghi thành công không bảo đảm bên kia nhận sự kiện. Trước khi scale cần thêm adapter/pub-sub dùng chung và kiểm thử tải lại dữ liệu khi reconnect. Khi giữ kiến trúc hiện tại, một API instance chạy lâu dài là phương án ít thay đổi nhất; Web có thể ở Vercel, còn API và worker ở container/VPS.
+
+Nếu chuyển API sang container/VPS, đặt `VERCEL_API_DEPLOY_ENABLED=false`, tự quản lý migration/release của API và cấu hình `API_BASE_URL`/`NEXT_PUBLIC_API_WS_URL` của Web về host đó. Nếu vẫn bật job API Vercel, bước `connect-web` sẽ ghi đè REST URL của Web về API Vercel ở mỗi lần release. Không thay cờ triển khai trước khi API thay thế đã sẵn sàng.
 
 Vercel hiện hỗ trợ WebSocket/Socket.IO. Tài liệu cũng yêu cầu xử lý reconnect khi function hết thời lượng và chia sẻ trạng thái giữa các instance. Repo chưa kiểm chứng đầy đủ đường Socket.IO trên deployment Vercel thực tế, nên health check REST đạt chưa đủ kết luận realtime đạt: [Vercel WebSockets](https://vercel.com/docs/functions/websockets).
 
