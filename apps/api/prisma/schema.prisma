@@ -36,6 +36,7 @@ model User {
   landlordAppointments RoomViewingAppointment[] @relation("AppointmentLandlord")
   proposedAppointments RoomViewingAppointment[] @relation("AppointmentProposer")
   feedbacks Feedback[]
+  serviceSubscriptions ServiceSubscription[]
 
   @@index([createdAt(sort: Desc), id(sort: Desc)])
   @@map("users")
@@ -418,5 +419,131 @@ model FeedbackEvent {
 
  @@index([recordId, createdAt(sort: Asc), id(sort: Asc)])
  @@map("feedback_events")
+ @@schema("dwell")
+}
+
+model ServicePackage {
+ id String @id @db.VarChar(40)
+ name String @db.VarChar(100)
+ reference String @default("") @db.VarChar(40)
+ audience String @default("landlord") @db.VarChar(20)
+ group String @default("") @db.VarChar(60)
+ description String @default("") @db.VarChar(200)
+ free Boolean @default(false)
+ price Int @default(0)
+ duration Int @default(30)
+ startsOn String @default("") @map("starts_on") @db.VarChar(20)
+ endsOn String @default("") @map("ends_on") @db.VarChar(20)
+ benefits Json @default("[]")
+ once Boolean @default(false)
+ conditions String @default("") @db.VarChar(1000)
+ displayName String @default("") @map("display_name") @db.VarChar(100)
+ badge String @default("") @db.VarChar(40)
+ details String @default("") @db.VarChar(2000)
+ highlights Json @default("[]")
+ order Int @default(0) @map("display_order")
+ status String @default("draft") @db.VarChar(20)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+ events ServicePackageEvent[]
+ subscriptions ServiceSubscription[]
+
+ @@index([status, order(sort: Asc), updatedAt(sort: Desc)])
+ @@map("service_packages")
+ @@schema("dwell")
+}
+
+model ServicePackageEvent {
+ id String @id @default(uuid()) @db.Uuid
+ packageId String @map("package_id") @db.VarChar(40)
+ actorId String? @map("actor_id") @db.Uuid
+ author String @db.VarChar(100)
+ kind String @default("status") @db.VarChar(20)
+ body String @db.VarChar(500)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ pkg ServicePackage @relation(fields: [packageId], references: [id], onDelete: Cascade)
+
+ @@index([packageId, createdAt(sort: Desc), id(sort: Desc)])
+ @@map("service_package_events")
+ @@schema("dwell")
+}
+
+model ServiceSubscription {
+ id String @id @db.VarChar(40)
+ userId String @map("user_id") @db.Uuid
+ packageId String @map("package_id") @db.VarChar(40)
+ packageName String @map("package_name") @db.VarChar(100)
+ price Int @default(0)
+ startsAt DateTime? @map("starts_at") @db.Timestamptz(3)
+ endsAt DateTime? @map("ends_at") @db.Timestamptz(3)
+ status String @default("active") @db.VarChar(20)
+ benefits Json @default("[]")
+ remaining Int @default(0)
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+ pkg ServicePackage @relation(fields: [packageId], references: [id], onDelete: Restrict)
+
+ @@index([userId, createdAt(sort: Desc)])
+ @@index([packageId, status])
+ @@map("service_subscriptions")
+ @@schema("dwell")
+}
+
+model FinanceSession {
+ sid String @id @db.VarChar(40)
+ at DateTime @db.Timestamptz(3)
+ userId String @map("user_id") @db.VarChar(60)
+ userName String @default("") @map("user_name") @db.VarChar(120)
+ packageId String @map("package_id") @db.VarChar(40)
+ packageName String @map("package_name") @db.VarChar(100)
+ packagePrice Int @default(0) @map("package_price")
+ packageCredits Int @default(1) @map("package_credits")
+ packageTerm Int @default(30) @map("package_term")
+ packageGroup String @default("Gói đăng tin") @map("package_group") @db.VarChar(60)
+ packageStatus String @default("Đang bán") @map("package_status") @db.VarChar(30)
+ orderId String @default("") @map("order_id") @db.VarChar(40)
+ stoppedAt Int @default(5) @map("stopped_at")
+ payStatus String @default("") @map("pay_status") @db.VarChar(40)
+ verified Int?
+ refund Int @default(0)
+ recon String @default("") @db.VarChar(40)
+ activation String @default("") @db.VarChar(40)
+ invoice String @default("") @db.VarChar(40)
+ expired Boolean @default(false)
+ used Int @default(0)
+ expected Int?
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+ updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+ @@index([at(sort: Desc), sid(sort: Desc)])
+ @@index([userId, at(sort: Desc)])
+ @@index([packageId, payStatus])
+ @@map("finance_sessions")
+ @@schema("dwell")
+}
+
+model UserSearchLog {
+ id String @id @default(uuid()) @db.Uuid
+ userId String? @map("user_id") @db.VarChar(60)
+ visitorId String @default("") @map("visitor_id") @db.VarChar(60)
+ userName String @default("Khách vãng lai") @map("user_name") @db.VarChar(120)
+ userRole String @default("GUEST") @map("user_role") @db.VarChar(30)
+ searchMode String @default("filter") @map("search_mode") @db.VarChar(30)
+ keyword String @default("") @db.VarChar(200)
+ province String @default("") @db.VarChar(100)
+ district String @default("") @db.VarChar(100)
+ propertyType String @default("") @map("property_type") @db.VarChar(60)
+ minPrice Int? @map("min_price")
+ maxPrice Int? @map("max_price")
+ radiusKm Float? @map("radius_km")
+ amenities Json @default("[]")
+ resultsCount Int @default(0) @map("results_count")
+ createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+ @@index([createdAt(sort: Desc), id(sort: Desc)])
+ @@index([searchMode, createdAt(sort: Desc)])
+ @@index([userRole, createdAt(sort: Desc)])
+ @@index([province, district])
+ @@map("user_search_logs")
  @@schema("dwell")
 }

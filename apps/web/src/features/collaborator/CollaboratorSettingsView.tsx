@@ -76,7 +76,7 @@ export function CollaboratorSettingsView() {
                 return;
               }
               setError('');
-              notify({ message: 'Đã lưu lịch sẵn sàng và khu vực trong bản mẫu.' });
+              notify({ message: 'Đã lưu lịch và khu vực mẫu.' });
             }}
           >
             <fieldset disabled={locked} className="min-w-0 divide-y divide-border px-5">
@@ -270,7 +270,7 @@ export function CollaboratorSettingsView() {
               onClick={() => {
                 const error = run({ type: 'readiness', ready });
                 if (error) setError(error);
-                else notify({ message: 'Đã lưu trạng thái nhận việc trong bản mẫu.' });
+                else notify({ message: 'Đã lưu trạng thái nhận việc mẫu.' });
               }}
             >
               Lưu trạng thái

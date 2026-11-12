@@ -140,7 +140,7 @@ export function AdminModerationView() {
             refreshModeration();
             notify({
               tone: 'info',
-              message: 'Đang tải lại hàng đợi kiểm duyệt.',
+              message: 'Đang tải lại hàng đợi.',
             });
           }}
         >

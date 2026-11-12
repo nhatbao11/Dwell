@@ -16,7 +16,8 @@ export function configureApp(
     }),
   );
   app.enableCors({ origin: environment.webOrigins, credentials: false });
-  app.enableShutdownHooks(undefined, { useProcessExit: true });
+  // Keep the Nest watcher from orphaning the previous child process on reload.
+  app.enableShutdownHooks();
   const config = new DocumentBuilder()
     .setTitle("Dwell API")
     .setDescription(

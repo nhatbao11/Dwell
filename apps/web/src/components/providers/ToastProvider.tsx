@@ -15,6 +15,7 @@ import { X } from '@/components/ui/icons';
 import { FEEDBACK_APPEARANCE, type FeedbackTone } from '@/config/feedback';
 
 interface ToastInput {
+  /** One short outcome or next action. Keep names, identifiers and detail on the page. */
   message: string;
   tone?: FeedbackTone;
   /** Milliseconds; 0 keeps the message visible until dismissed. */
@@ -69,13 +70,13 @@ function ToastItem({ toast, dismiss }: { toast: ToastMessage; dismiss: (id: stri
       onBlurCapture={(event) => {
         if (!event.currentTarget.contains(event.relatedTarget)) setFocused(false);
       }}
-      className="toast-notification pointer-events-auto max-w-full rounded-full shadow-[0_10px_28px_-6px_rgba(25,49,88,0.24)]"
+      className="toast-notification pointer-events-auto min-w-0 max-w-full rounded-2xl shadow-[0_10px_28px_-6px_rgba(25,49,88,0.24)]"
     >
       <div
-        className={`toast-content flex max-w-full items-center gap-2 rounded-full border py-1.5 pr-2 pl-3 text-xs leading-5 backdrop-blur-md sm:text-[13px] ${colors}`}
+        className={`toast-content flex max-w-full items-center gap-2 border py-1.5 pr-2 pl-3 text-xs leading-5 backdrop-blur-md sm:text-[13px] ${colors}`}
       >
         <Icon size={15} className="shrink-0" aria-hidden="true" />
-        <p className="min-w-0 flex-1 truncate font-medium whitespace-nowrap" title={toast.message}>
+        <p className="min-w-0 flex-1 font-medium whitespace-normal [overflow-wrap:anywhere]">
           {toast.message}
         </p>
         <button

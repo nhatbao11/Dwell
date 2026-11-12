@@ -652,7 +652,7 @@ export function AdminAppointmentsView() {
                   notify({
                     id: `care-${detail.id}`,
                     tone: 'success',
-                    message: 'Đã lưu kết quả chăm sóc lịch hẹn vào hệ thống.',
+                    message: 'Đã lưu kết quả chăm sóc.',
                   });
                 } catch (cause) {
                   setError(

@@ -119,7 +119,9 @@ Build dùng TypeScript compiler để giữ decorator metadata cho DI. `dist/` l
 
 10. [Kiểm tra luồng đăng tin với API đã deploy](../../docs/backend/10-test-deployed-listings.md).
 
-11. [Lưu tin và tìm kiếm của người thuê](../../docs/backend/11-tenant-saved.md).
+11. [Hội thoại, lịch xem phòng và kiểm tra thu hồi phiên realtime](../../docs/backend/12-communications.md).
+
+12. [Lưu tin và tìm kiếm của người thuê](../../docs/backend/11-tenant-saved.md).
 
 `npm run perf:listings --workspace=@dwell/api -- --seed` tạo fixture benchmark trên database local riêng được chỉ định bằng `TEST_DATABASE_URL`; bỏ `--seed` để đo lại. Lệnh này tự build trước, không dùng DATABASE_URL ứng dụng và không chấp nhận URL cloud. Không dùng chung DB fixture với integration tests. Xem bài 09 để đọc cách đo và giới hạn.
 

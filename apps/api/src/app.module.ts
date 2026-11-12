@@ -9,6 +9,8 @@ import { HealthModule } from "./modules/health/health.module.js";
 import { TenantSavedModule } from "./modules/tenant-saved/tenant-saved.module.js";
 import { CommunicationsModule } from "./modules/communications/communications.module.js";
 import { FeedbackModule } from "./modules/feedback/feedback.module.js";
+import { ServicesModule } from "./modules/services/services.module.js";
+import { FinanceModule } from "./modules/finance/finance.module.js";
 import { RootController } from "./root.controller.js";
 
 @Module({
@@ -20,6 +22,8 @@ import { RootController } from "./root.controller.js";
     TenantSavedModule,
     CommunicationsModule,
     FeedbackModule,
+    ServicesModule,
+    FinanceModule,
   ],
   controllers: [RootController],
   providers: [

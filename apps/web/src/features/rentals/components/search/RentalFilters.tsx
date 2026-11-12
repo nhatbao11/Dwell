@@ -83,7 +83,7 @@ export function RentalFilters({
       <div
         aria-hidden="true"
         onClick={handleClose}
-        className={`fixed inset-0 z-50 bg-navy/45 backdrop-blur-[1px] transition-opacity duration-300 ease-out sm:hidden ${
+        className={`fixed inset-0 z-[9980] bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:hidden ${
           isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
       />
@@ -92,10 +92,10 @@ export function RentalFilters({
       <aside
         aria-label="Bộ lọc tìm phòng nâng cao"
         aria-hidden={!isOpen}
-        className={`search-filter fixed inset-x-0 bottom-0 z-[60] max-h-[88dvh] w-full overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-white px-4 pt-2.5 pb-0 shadow-2xl will-change-[transform,opacity] transition-[transform,opacity] duration-300 ease-out sm:inset-x-auto sm:top-[82px] sm:right-2 sm:bottom-auto sm:z-30 sm:max-h-[calc(100vh-96px)] sm:w-[330px] sm:rounded-xl sm:border sm:px-5 sm:pt-3.5 sm:pb-5 sm:shadow-xl ${
+        className={`search-filter fixed inset-x-0 bottom-0 z-[9985] max-h-[88dvh] w-full overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-white px-4 pt-2.5 pb-0 shadow-[0_-14px_42px_rgba(14,33,64,0.26)] will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:inset-x-auto sm:top-[82px] sm:right-2 sm:bottom-auto sm:z-30 sm:max-h-[calc(100vh-96px)] sm:w-[330px] sm:rounded-xl sm:border sm:px-5 sm:pt-3.5 sm:pb-5 sm:shadow-xl ${
           isOpen
             ? 'pointer-events-auto translate-y-0 opacity-100 sm:translate-x-0'
-            : 'pointer-events-none translate-y-full opacity-0 sm:translate-x-[calc(100%+1.5rem)] sm:translate-y-0'
+            : 'pointer-events-none translate-y-full opacity-100 sm:translate-x-[calc(100%+1.5rem)] sm:translate-y-0 sm:opacity-0'
         }`}
       >
         <div

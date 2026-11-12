@@ -245,6 +245,27 @@ export class SessionsService {
     return this.authenticateClaims(claims);
   }
 
+  /** Tickets authorize joining; delivery still requires a live session. */
+  async activeWebSocketSessions(
+    principals: AuthPrincipal[],
+  ): Promise<Set<string>> {
+    if (!principals.length) return new Set();
+    const unique = new Map(principals.map((p) => [p.sessionId, p]));
+    const sessions = await this.prisma.authSession.findMany({
+      where: {
+        OR: [...unique.values()].map((p) => ({
+          id: p.sessionId,
+          userId: p.user.id,
+        })),
+        revokedAt: null,
+        expiresAt: { gt: new Date() },
+        user: { disabledAt: null },
+      },
+      select: { id: true },
+    });
+    return new Set(sessions.map((s) => s.id));
+  }
+
   async refresh(rawToken: string) {
     const claims = await this.verify(rawToken, "refresh");
     const result = await this.prisma.$transaction(async (tx) => {

@@ -69,13 +69,13 @@ export function OwnerPreferences() {
                 window.dispatchEvent(new Event(event));
                 notify({
                   id: 'notification-preferences',
-                  message: 'Đã lưu lựa chọn trên trình duyệt này.',
+                  message: 'Đã lưu cài đặt trên máy.',
                 });
               } catch {
                 notify({
                   id: 'notification-preferences',
                   tone: 'error',
-                  message: 'Trình duyệt không cho phép lưu lựa chọn.',
+                  message: 'Không lưu được cài đặt.',
                 });
               }
             }}

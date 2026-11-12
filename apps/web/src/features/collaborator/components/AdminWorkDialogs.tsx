@@ -33,7 +33,7 @@ export function AdminDecisionDialog({
             setError(error);
             return;
           }
-          notify({ message: 'Đã ghi nhận quyết định quản trị trong bản mẫu.' });
+          notify({ message: 'Đã lưu quyết định mẫu.' });
           onClose();
         }}
       >
@@ -118,7 +118,7 @@ export function AssignWorkDialog({
             return;
           }
           onClose();
-          notify({ message: 'Đã phân công trong bản mẫu. CTV cần nhận việc để mở liên hệ.' });
+          notify({ message: 'Đã phân công mẫu. Chờ CTV nhận.' });
         }}
       >
         <Field label="Nhu cầu đủ điều kiện *">

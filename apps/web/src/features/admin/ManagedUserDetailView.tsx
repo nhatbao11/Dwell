@@ -126,7 +126,7 @@ export function ManagedUserDetailView({ userId }: { userId: string }) {
       await navigator.clipboard.writeText(userId);
       notify({ message: 'Đã sao chép User ID.' });
     } catch {
-      notify({ tone: 'warning', message: `Chưa thể sao chép tự động. User ID: ${userId}` });
+      notify({ tone: 'warning', message: 'Không sao chép được User ID.' });
     }
   }
   const auditColumns: AdminColumn<RoleAuditEntry>[] = [

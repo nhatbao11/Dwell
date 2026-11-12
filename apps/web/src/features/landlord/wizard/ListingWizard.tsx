@@ -36,7 +36,6 @@ import {
   createDraft,
   fixedPreview,
   validateStep,
-  summarizeStepErrors,
   STEPS,
   type ListingDraft,
   type LocalPhoto,
@@ -97,7 +96,7 @@ export function ListingWizard() {
           notify({
             id: 'wizard-error',
             tone: 'error',
-            message: 'Không tải được bản nháp tin đăng.',
+            message: 'Không tải được bản nháp.',
           });
         }
       });
@@ -366,7 +365,7 @@ function WizardEditor({
           notify({
             id: 'wizard-error',
             tone: 'error',
-            message: 'Không tải được trạng thái ảnh/video.',
+            message: 'Không tải được trạng thái media.',
           });
         }
       });
@@ -431,7 +430,7 @@ function WizardEditor({
       notify({
         id: 'wizard-error',
         tone: 'error',
-        message: 'Không lưu được bản nháp trên thiết bị.',
+        message: 'Không lưu được nháp trên máy.',
       });
       return false;
     }
@@ -547,7 +546,7 @@ function WizardEditor({
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: 'Không xóa được bản nháp trên thiết bị.',
+          message: 'Không xóa được nháp trên máy.',
         });
         return;
       }
@@ -581,7 +580,7 @@ function WizardEditor({
       notify({
         id: 'wizard-error',
         tone: 'error',
-        message: summarizeStepErrors(current, next),
+        message: `Bước ${current}: Kiểm tra mục báo lỗi.`,
       });
       setTimeout(() => {
         formRef.current
@@ -634,7 +633,7 @@ function WizardEditor({
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: summarizeStepErrors(current, next),
+          message: `Bước ${current}: Kiểm tra mục báo lỗi.`,
         });
         return;
       }
@@ -692,14 +691,14 @@ function WizardEditor({
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: 'Bước 1: Vui lòng xác nhận vị trí trên bản đồ.',
+          message: 'Bước 1: Xác nhận vị trí.',
         });
       } else {
         setFeedback(message);
         notify({
           id: 'wizard-error',
           tone: 'error',
-          message: 'Chưa gửi được tin. Vui lòng kiểm tra mục báo lỗi.',
+          message: 'Chưa gửi được tin. Kiểm tra lỗi.',
         });
       }
     } finally {
@@ -738,7 +737,7 @@ function WizardEditor({
       notify({
         id: 'wizard-error',
         tone: 'warning',
-        message: 'Bước 2: Không nhập SĐT/liên kết trong mô tả.',
+        message: 'Bước 2: Bỏ SĐT, liên kết khỏi mô tả.',
       });
     }
     prevContactError.current = hasContactError;

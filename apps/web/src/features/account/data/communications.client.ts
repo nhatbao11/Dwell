@@ -9,11 +9,7 @@ import type {
 } from '@dwell/types';
 import { io, type Socket } from 'socket.io-client';
 import { accessRequest, invalidateAccessCache } from '@/lib/auth-session';
-
-interface CursorResult<T> {
-  items: T[];
-  nextCursor?: string;
-}
+import { collectCursorPages, type CursorResult } from './cursor-pages';
 
 export async function openConversation(listingId: string, initialMessage?: string) {
   const response = await accessRequest<{ conversation: { id: string } }>(
@@ -30,23 +26,31 @@ export async function openConversation(listingId: string, initialMessage?: strin
 }
 
 export async function getConversations(options?: { cache?: boolean }) {
-  const response = await accessRequest<CursorResult<ConversationSummary>>(
-    '/conversations?limit=50',
-    'GET',
-    undefined,
-    { resource: 'communications', cache: options?.cache ?? true },
-  );
-  return response.data?.items || [];
+  return collectCursorPages<ConversationSummary>(async (cursor) => {
+    const response = await accessRequest<CursorResult<ConversationSummary>>(
+      `/conversations?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      'GET',
+      undefined,
+      { resource: 'communications', cache: options?.cache ?? true },
+    );
+    if (!response.data) throw new Error('Không tải được hội thoại.');
+    return response.data;
+  });
 }
 
-export async function getMessages(conversationId: string) {
+export async function getMessagePage(
+  conversationId: string,
+  cursor?: string,
+  signal?: AbortSignal,
+) {
   const response = await accessRequest<CursorResult<ConversationMessage>>(
-    `/conversations/${conversationId}/messages?limit=100`,
+    `/conversations/${conversationId}/messages?limit=50${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
     'GET',
     undefined,
-    { resource: 'communications', cache: false },
+    { resource: 'communications', cache: false, signal },
   );
-  return (response.data?.items || []).reverse();
+  if (!response.data) throw new Error('Không tải được tin nhắn.');
+  return { ...response.data, items: [...response.data.items].reverse() };
 }
 
 export async function sendMessage(conversationId: string, content: string) {
@@ -84,13 +88,16 @@ export async function createAppointment(
 }
 
 export async function getAppointments(options?: { cache?: boolean }) {
-  const response = await accessRequest<CursorResult<ViewingAppointment>>(
-    '/appointments?limit=100',
-    'GET',
-    undefined,
-    { resource: 'communications', cache: options?.cache ?? true },
-  );
-  return response.data?.items || [];
+  return collectCursorPages<ViewingAppointment>(async (cursor) => {
+    const response = await accessRequest<CursorResult<ViewingAppointment>>(
+      `/appointments?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ''}`,
+      'GET',
+      undefined,
+      { resource: 'communications', cache: options?.cache ?? true },
+    );
+    if (!response.data) throw new Error('Không tải được lịch hẹn.');
+    return response.data;
+  });
 }
 
 export async function updateAppointment(

@@ -45,7 +45,7 @@ export function ReportListingButton({
           notify({
             id: 'report-auth',
             tone: 'info',
-            message: 'Vui lòng đăng nhập để gửi báo cáo tin đăng tới DWELL.',
+            message: 'Đăng nhập để báo cáo tin.',
           });
           router.push(`/login?next=${encodeURIComponent(`/account/feedback?${query}`)}`);
           return;
@@ -64,7 +64,7 @@ export function ReportListingButton({
           notify({
             id: 'report-role',
             tone: 'info',
-            message: 'Đăng ký tài khoản Người thuê để gửi báo cáo tin đăng.',
+            message: 'Đăng ký Người thuê để báo cáo.',
           });
           router.push(
             `/register?role=${UserRole.TENANT}&next=${encodeURIComponent(`/account/feedback?${query}`)}`,

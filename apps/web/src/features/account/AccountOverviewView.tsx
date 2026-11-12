@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useSavedRentals } from '@/features/rentals/components/state/SavedDataProvider';
 import { useSession } from '@/lib/auth-session';
 import Link from 'next/link';
-import { Search, ArrowRight } from '@/components/ui/icons';
+import { Search, ArrowRight, CalendarDays, MessageSquare } from '@/components/ui/icons';
 import type { ConversationSummary, ViewingAppointment } from '@dwell/types';
 import type { AccountActivityData, OverviewActivity } from './types';
 import { OverviewStats } from './components/OverviewStats';
@@ -181,6 +181,32 @@ export function AccountOverviewView({
         }
         activity={liveActivity}
       />
+
+      {/* Mobile quick-action bar for Tenant workspace */}
+      <div className="mt-3 grid grid-cols-3 gap-2 sm:hidden">
+        <Link
+          href="/search"
+          className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-navy px-2.5 py-2 text-xs font-semibold text-white shadow-2xs transition-colors active:bg-navy/90"
+        >
+          <Search size={14} className="shrink-0 text-gold" />
+          <span className="truncate">Tìm phòng</span>
+        </Link>
+        <Link
+          href="/account/viewings"
+          className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
+        >
+          <CalendarDays size={14} className="shrink-0 text-navy" />
+          <span className="truncate">Lịch xem ({liveActivity.confirmedCount})</span>
+        </Link>
+        <Link
+          href="/account/feedback"
+          className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
+        >
+          <MessageSquare size={14} className="shrink-0 text-navy" />
+          <span className="truncate">Phản hồi</span>
+        </Link>
+      </div>
+
       <AttentionSection items={liveActivity.attention} />
       <section className="mt-6 sm:mt-8" aria-labelledby="interested-heading">
         <div className="flex flex-wrap items-end justify-between gap-3">

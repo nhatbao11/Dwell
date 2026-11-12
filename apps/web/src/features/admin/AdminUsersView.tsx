@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AccessUser, AccountSummary, PaginationMeta } from '@dwell/types';
@@ -175,12 +176,12 @@ export function AdminUsersView() {
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       notify({
         tone: 'success',
-        message: `Đã xuất ${rows.length} tài khoản theo bộ lọc hiện tại.`,
+        message: 'Đã xuất danh sách tài khoản.',
       });
     } catch (error) {
       notify({
         tone: 'error',
-        message: error instanceof Error ? error.message : 'Không xuất được danh sách.',
+        message: getErrorMessage(error, 'Không xuất được danh sách.'),
       });
     } finally {
       setExporting(false);

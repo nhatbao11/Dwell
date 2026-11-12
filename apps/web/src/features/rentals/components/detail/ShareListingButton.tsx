@@ -26,7 +26,7 @@ export function ShareListingButton({ id, title }: { id: string; title: string })
       await navigator.clipboard.writeText(url);
       setCopied(true);
       setManualLink('');
-      notify({ id: `share:${id}`, message: 'Đã sao chép liên kết tin đăng.' });
+      notify({ id: `share:${id}`, message: 'Đã sao chép liên kết.' });
     } catch {
       setCopied(false);
       setManualLink(url);

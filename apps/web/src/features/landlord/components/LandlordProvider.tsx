@@ -79,7 +79,9 @@ export function LandlordProvider({
   useEffect(() => {
     if (
       pathname !== '/landlord/listings' ||
-      !listings.some((l) => l.server?.moderationStatus === 'processing')
+      !listings.some((l) =>
+        ['uploading', 'processing', 'pending'].includes(l.server?.moderationStatus || ''),
+      )
     )
       return;
     const timer = setInterval(() => {
@@ -152,9 +154,10 @@ export function LandlordProvider({
         getAppointments(),
       ]);
       setAppointments(rawAppointments);
-      setThreads((current) =>
-        conversations.map((conversation) => {
-          const existing = current.find((item) => item.id === conversation.id);
+      setThreads((current) => {
+        const existingById = new Map(current.map((thread) => [thread.id, thread]));
+        return conversations.map((conversation) => {
+          const existing = existingById.get(conversation.id);
           return {
             id: conversation.id,
             listingId: conversation.listingId,
@@ -169,6 +172,7 @@ export function LandlordProvider({
               .join('')
               .toUpperCase(),
             unread: conversation.unreadCount > 0,
+            unreadCount: conversation.unreadCount,
             needsReply: Boolean(
               conversation.lastMessage && conversation.lastMessage.senderId !== sessionId,
             ),
@@ -215,8 +219,8 @@ export function LandlordProvider({
               ),
             ],
           };
-        }),
-      );
+        });
+      });
     } finally {
       setThreadsLoading(false);
     }
@@ -250,24 +254,54 @@ export function LandlordProvider({
             void refreshThreads().catch(() => undefined);
             return;
           }
+          const isIncoming = message.senderId !== currentUserId;
+          const isOnMessagesPage =
+            typeof window !== 'undefined' &&
+            window.location.pathname.startsWith('/landlord/messages');
+          const isDesktop =
+            typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+          const urlConversationId =
+            typeof window !== 'undefined'
+              ? new URLSearchParams(window.location.search).get('conversation')
+              : null;
+          const isActivelyViewing =
+            isOnMessagesPage &&
+            message.conversationId === urlConversationId &&
+            (isDesktop || Boolean(urlConversationId));
+
           let conversationExists = false;
           setThreads((current) =>
             current.map((thread) => {
               if (thread.id !== message.conversationId) return thread;
               conversationExists = true;
+              const isUnreadNow = isIncoming && !isActivelyViewing;
               return {
                 ...thread,
-                unread: message.senderId !== currentUserId,
-                needsReply: message.senderId !== currentUserId,
+                unread: isUnreadNow,
+                unreadCount: isUnreadNow ? (thread.unreadCount || 0) + 1 : 0,
+                needsReply: isIncoming,
                 lastMessageAt: message.createdAt,
                 previewText:
                   message.senderId === currentUserId ? `Bạn: ${message.content}` : message.content,
                 messages: thread.messages.some((item) => item.id === message.id)
                   ? thread.messages
-                  : [...thread.messages, toLandlordMessage(message, currentUserId)],
+                  : [
+                      ...thread.messages,
+                      {
+                        ...toLandlordMessage(message, currentUserId),
+                        isNew: isIncoming,
+                      },
+                    ],
               };
             }),
           );
+          if (isIncoming && !isActivelyViewing) {
+            notify({
+              id: `msg-${message.id}`,
+              message: 'Bạn có tin nhắn mới.',
+              tone: 'info',
+            });
+          }
           if (!conversationExists) void refreshThreads().catch(() => undefined);
         });
         const updateAppointment = (appointment: ViewingAppointment) => {
@@ -276,12 +310,12 @@ export function LandlordProvider({
               id: `appointment-${appointment.id}-${appointment.version}`,
               message:
                 appointment.status === 'CONFIRMED'
-                  ? 'Người thuê đã xác nhận lịch xem phòng.'
+                  ? 'Người thuê đã xác nhận lịch.'
                   : appointment.status === 'DECLINED'
-                    ? 'Người thuê đã từ chối đề xuất lịch.'
+                    ? 'Người thuê đã từ chối lịch.'
                     : appointment.status === 'CANCELLED'
-                      ? 'Người thuê đã hủy lịch xem phòng.'
-                      : 'Người thuê vừa cập nhật lịch xem phòng.',
+                      ? 'Người thuê đã hủy lịch.'
+                      : 'Người thuê đã cập nhật lịch.',
               tone: appointment.status === 'DECLINED' ? 'warning' : 'info',
             });
           setThreads((current) =>
@@ -312,7 +346,9 @@ export function LandlordProvider({
   }, [sessionId, isWizardRoute, setThreads, notify, refreshThreads]);
   const markThreadRead = useCallback(
     (id: string) =>
-      setThreads((old) => old.map((t) => (t.id === id && t.unread ? { ...t, unread: false } : t))),
+      setThreads((old) =>
+        old.map((t) => (t.id === id && t.unread ? { ...t, unread: false, unreadCount: 0 } : t)),
+      ),
     [setThreads],
   );
   const contextValue = useMemo<PreviewContext>(

@@ -1,5 +1,7 @@
-import { Search, SearchX, X } from '@/components/ui/icons';
+import { CalendarDays, Search, SearchX, X } from '@/components/ui/icons';
 import { LoadingState } from '@/components/ui/LoadingState';
+import { useSession } from '@/lib/auth-session';
+import { getViewingStatus } from '../../config/viewing-status';
 import type { ContactThread } from '../../types';
 
 export type MessageFilter = 'all' | 'unread';
@@ -26,6 +28,7 @@ export function ConversationList({
   loading?: boolean;
   audience?: 'tenant' | 'landlord';
 }) {
+  const { session } = useSession();
   const normalize = (value: string) =>
     value
       .normalize('NFD')
@@ -34,14 +37,17 @@ export function ConversationList({
       .replace(/Đ/g, 'D')
       .toLowerCase();
   const unread = (thread: ContactThread) => thread.unread && !readIds.has(thread.id);
+  const unreadTotal = threads.filter(unread).length;
   const options: { value: MessageFilter; label: string; count: number }[] = [
     { value: 'all', label: 'Tất cả', count: threads.length },
-    { value: 'unread', label: 'Chưa đọc', count: threads.filter(unread).length },
+    { value: 'unread', label: 'Chưa đọc', count: unreadTotal },
   ];
   const visible = threads.filter(
     (thread) =>
       (filter === 'all' || unread(thread)) &&
-      normalize(`${thread.ownerName} ${thread.room.title}`).includes(normalize(query.trim())),
+      normalize(`${thread.ownerName} ${thread.room.title} ${thread.content}`).includes(
+        normalize(query.trim()),
+      ),
   );
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -77,74 +83,155 @@ export function ConversationList({
           )}
         </div>
         <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Lọc hội thoại">
-          {options.map((option) => (
-            <button
-              key={option.value}
-              type="button"
-              aria-pressed={filter === option.value}
-              onClick={() => onFilterChange(option.value)}
-              className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs transition-colors ${filter === option.value ? 'bg-navy font-semibold text-white' : 'bg-surface/80 text-muted hover:bg-surface hover:text-navy'}`}
-            >
-              {option.label}
-              <span
-                className={`rounded-full px-1.5 text-[11px] tabular-nums ${
-                  filter === option.value ? 'bg-white/20 text-white' : 'bg-white text-navy'
+          {options.map((option) => {
+            const isSelected = filter === option.value;
+            return (
+              <button
+                key={option.value}
+                type="button"
+                aria-pressed={isSelected}
+                onClick={() => onFilterChange(option.value)}
+                className={`flex items-center gap-1.5 rounded-full px-3 py-1 text-xs transition-colors ${
+                  isSelected
+                    ? 'bg-navy font-semibold text-white shadow-2xs'
+                    : 'bg-surface/80 font-medium text-muted hover:bg-surface hover:text-navy'
                 }`}
               >
-                {option.count}
-              </span>
-            </button>
-          ))}
+                {option.label}
+                <span
+                  className={`rounded-full px-1.5 py-0.5 text-[10.5px] leading-none font-bold tabular-nums ${
+                    isSelected
+                      ? option.value === 'unread' && option.count > 0
+                        ? 'bg-gold text-navy'
+                        : 'bg-white/20 text-white'
+                      : option.value === 'unread' && option.count > 0
+                        ? 'bg-error text-white'
+                        : 'bg-white text-navy'
+                  }`}
+                >
+                  {option.count}
+                </span>
+              </button>
+            );
+          })}
         </div>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto" aria-label="Danh sách hội thoại">
         {loading ? (
           <LoadingState label="Đang tải hội thoại…" className="h-full" />
         ) : visible.length ? (
-          <ul className="divide-y divide-border">
+          <ul className="divide-y divide-border/80">
             {visible.map((thread) => {
               const isUnread = unread(thread);
+              const isSelected = activeId === thread.id;
+              const badgeCount = Math.max(thread.unreadCount || 1, 1);
+              const activeViewing =
+                thread.viewing &&
+                !['CANCELLED', 'DECLINED', 'COMPLETED'].includes(
+                  (thread.viewing.communicationStatus ?? thread.viewing.status) as string,
+                )
+                  ? getViewingStatus(thread.viewing, session?.id)
+                  : null;
+
               return (
                 <li key={thread.id}>
                   <button
                     type="button"
                     onClick={() => onSelect(thread.id)}
-                    aria-current={activeId === thread.id ? 'true' : undefined}
-                    className={`flex w-full gap-3 border-l-2 px-3.5 py-3 text-left transition-colors active:bg-surface sm:px-4 sm:py-3.5 ${activeId === thread.id ? 'border-transparent hover:bg-surface/60 lg:border-navy lg:bg-info-soft' : 'border-transparent hover:bg-surface/60'}`}
+                    aria-current={isSelected ? 'true' : undefined}
+                    className={`flex w-full gap-3 border-l-[3.5px] px-3.5 py-3 text-left transition-colors active:bg-surface sm:px-4 sm:py-3.5 ${
+                      isUnread
+                        ? isSelected
+                          ? 'border-l-[#1D4ED8] bg-[#E2EDFF] lg:border-l-navy'
+                          : 'border-l-[#1D4ED8] bg-[#EFF6FF] hover:bg-[#E4EFFF]'
+                        : isSelected
+                          ? 'border-l-transparent bg-white hover:bg-surface/60 lg:border-l-gold lg:bg-surface/90'
+                          : 'border-l-transparent bg-white hover:bg-surface/60'
+                    }`}
                   >
-                    <span
-                      className={`mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-full text-[11.5px] font-semibold ${isUnread ? 'bg-navy text-white' : 'bg-info-soft text-[#254E8C]'}`}
-                    >
-                      {thread.ownerInitials}
+                    <span className="relative mt-0.5 shrink-0">
+                      <span
+                        className={`flex size-10 items-center justify-center rounded-full text-xs font-bold transition-colors ${
+                          isUnread
+                            ? 'bg-navy text-white shadow-2xs'
+                            : 'border border-border bg-surface text-muted'
+                        }`}
+                      >
+                        {thread.ownerInitials}
+                      </span>
+                      {isUnread && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute -top-0.5 -right-0.5 size-3 rounded-full bg-error ring-2 ring-white"
+                        />
+                      )}
                     </span>
+
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center justify-between gap-2">
-                        <span
-                          className={`truncate text-sm text-ink ${isUnread ? 'font-semibold' : 'font-medium'}`}
-                        >
-                          {thread.ownerName}
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          <span
+                            className={`truncate text-[14px] ${
+                              isUnread ? 'font-bold text-navy' : 'font-medium text-ink/90'
+                            }`}
+                          >
+                            {thread.ownerName}
+                          </span>
+                          {isUnread && (
+                            <span
+                              aria-label="Chưa đọc"
+                              className="shrink-0 rounded-full bg-[#1D4ED8] px-1.5 py-0.5 text-[10px] leading-none font-bold text-white"
+                            >
+                              {badgeCount > 1 ? `${badgeCount} mới` : 'Tin mới'}
+                            </span>
+                          )}
                         </span>
-                        <span className="shrink-0 text-caption text-muted">
+                        <span
+                          className={`shrink-0 text-[11.5px] tabular-nums ${
+                            isUnread ? 'font-bold text-[#1D4ED8]' : 'text-muted'
+                          }`}
+                        >
                           {thread.listTimeLabel}
                         </span>
                       </span>
-                      <span className="mt-0.5 block truncate text-[12px] leading-[17px] text-[#475467]">
+
+                      <span
+                        className={`mt-0.5 block truncate text-[12px] leading-[17px] ${
+                          isUnread ? 'font-medium text-navy/85' : 'text-[#667085]'
+                        }`}
+                      >
                         {thread.room.title}
                       </span>
-                      <span className="mt-1 flex items-center gap-2">
+
+                      <span className="mt-1 flex items-center justify-between gap-2">
                         <span
-                          className={`block min-w-0 flex-1 truncate text-[12px] ${isUnread ? 'font-medium text-ink' : 'text-muted'}`}
+                          className={`block min-w-0 flex-1 truncate text-[12.5px] ${
+                            isUnread ? 'font-semibold text-ink' : 'font-normal text-muted'
+                          }`}
                         >
                           {thread.content || 'Chưa gửi tin nhắn'}
                         </span>
-                        {isUnread && (
-                          <span
-                            aria-label="Chưa đọc"
-                            className="flex size-4 shrink-0 items-center justify-center rounded-full bg-navy text-[10px] font-semibold text-white"
-                          >
-                            1
-                          </span>
-                        )}
+                        <span className="flex shrink-0 items-center gap-1">
+                          {activeViewing && (
+                            <span
+                              className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium ${activeViewing.className}`}
+                            >
+                              <CalendarDays size={10} className="shrink-0" />
+                              <span>{activeViewing.shortLabel}</span>
+                            </span>
+                          )}
+                          {!isUnread && !activeViewing && (
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-medium ${
+                                thread.needsReply
+                                  ? 'bg-warning-soft text-[#92400E]'
+                                  : 'text-muted/80'
+                              }`}
+                            >
+                              {thread.needsReply ? 'Chờ trả lời' : 'Đã xem'}
+                            </span>
+                          )}
+                        </span>
                       </span>
                     </span>
                   </button>

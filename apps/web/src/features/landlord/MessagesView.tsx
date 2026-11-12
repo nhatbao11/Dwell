@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Alert } from '@/components/ui/Alert';
 import { MessageSquare } from '@/components/ui/icons';
@@ -9,14 +9,11 @@ import {
   type MessageFilter,
 } from '@/features/account/components/messages/ConversationList';
 import { ConversationPanel } from '@/features/account/components/messages/ConversationPanel';
-import {
-  getMessages,
-  markConversationRead,
-  sendMessage,
-} from '@/features/account/data/communications.client';
+import { markConversationRead, sendMessage } from '@/features/account/data/communications.client';
 import type { ContactThread } from '@/features/account/types';
 import { useSession } from '@/lib/auth-session';
-import { AppointmentStatus } from '@dwell/types';
+import { useMessageHistory } from '@/features/account/hooks/useMessageHistory';
+import { AppointmentStatus, type ConversationMessage } from '@dwell/types';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading } from './components/DashboardUI';
 import { LoadingState } from '@/components/ui/LoadingState';
@@ -94,7 +91,8 @@ export function MessagesView() {
         ownerInitials: thread.initials,
         ownerRoleLabel: 'Người thuê',
         unread: thread.unread,
-        needsReply: last?.sender === 'tenant',
+        unreadCount: thread.unreadCount,
+        needsReply: thread.needsReply ?? last?.sender === 'tenant',
         kind: 'message',
         timeLabel: last ? `${last.dayLabel} · ${last.timeLabel}` : 'Hội thoại mới',
         listTimeLabel: last?.timeLabel || 'Mới',
@@ -142,44 +140,46 @@ export function MessagesView() {
 
   useEffect(() => {
     if (!activeId || !activeThread?.unread) return;
+    const isDesktop =
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+    if (!mobileOpen && !isDesktop) return;
     markThreadRead(activeId);
     void markConversationRead(activeId).catch(() => undefined);
-  }, [activeId, activeThread?.unread, markThreadRead]);
+  }, [activeId, mobileOpen, activeThread?.unread, markThreadRead]);
 
-  useEffect(() => {
-    if (!activeId || !sessionId || threadsLoading) return;
-    let active = true;
-    void getMessages(activeId)
-      .then((messages) => {
-        if (!active) return;
-        setThreads((current) =>
-          current.map((thread) =>
-            thread.id === activeId
-              ? {
-                  ...thread,
-                  messages: messages
-                    .filter((message) => message.type === 'TEXT')
-                    .map((message) => ({
-                      id: message.id,
-                      sender: message.senderId === sessionId ? 'owner' : 'tenant',
-                      text: message.content,
-                      createdAt: message.createdAt,
-                      dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
-                      timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
-                        hour: '2-digit',
-                        minute: '2-digit',
-                      }),
-                    })),
-                }
-              : thread,
-          ),
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [activeId, sessionId, threadsLoading, setThreads]);
+  const applyMessagePage = useCallback(
+    (messages: ConversationMessage[]) => {
+      setThreads((current) =>
+        current.map((thread) => {
+          if (thread.id !== activeId) return thread;
+          const merged = new Map(thread.messages.map((message) => [message.id, message]));
+          for (const message of messages.filter((message) => message.type === 'TEXT')) {
+            if (merged.has(message.id)) continue;
+            merged.set(message.id, {
+              id: message.id,
+              sender: message.senderId === sessionId ? 'owner' : 'tenant',
+              text: message.content,
+              createdAt: message.createdAt,
+              dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
+              timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
+                hour: '2-digit',
+                minute: '2-digit',
+              }),
+            });
+          }
+          return {
+            ...thread,
+            messages: [...merged.values()].sort(
+              (a, b) =>
+                (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id),
+            ),
+          };
+        }),
+      );
+    },
+    [activeId, sessionId, setThreads],
+  );
+  const history = useMessageHistory(threadsLoading ? '' : activeId, applyMessagePage);
 
   function select(id: string) {
     const url = new URL(window.location.href);
@@ -284,13 +284,14 @@ export function MessagesView() {
           />
         </div>
         <div
-          className={`${mobileOpen ? 'fixed inset-0 z-50 flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+          className={`${mobileOpen ? 'fixed inset-0 z-[9990] flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
         >
           {threadsLoading ? (
             <LoadingState label="Đang tải nội dung hội thoại…" className="flex-1" />
           ) : activeThread ? (
             <ConversationPanel
               thread={activeThread}
+              history={history}
               mobileOpen={mobileOpen}
               draft={drafts[activeId] || ''}
               onDraftChange={(value) => setDrafts((current) => ({ ...current, [activeId]: value }))}

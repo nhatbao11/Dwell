@@ -16,6 +16,7 @@ export const FINANCE_REPORTS = {
   orders: 'Báo cáo đơn hàng',
   customers: 'Báo cáo khách hàng tổng hợp',
   recon: 'Báo cáo đối soát',
+  searches: 'Báo cáo hành vi tìm kiếm người dùng',
 };
 export type FinanceReport = keyof typeof FINANCE_REPORTS;
 export const financeMoney = (value: number) => `${Math.round(value).toLocaleString('vi-VN')} đ`;

@@ -141,7 +141,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
           >
             <form
               ref={form}
-              className="space-y-6 p-5"
+              className="space-y-4 p-3.5 sm:space-y-6 sm:p-5"
               noValidate
               onSubmit={async (e) => {
                 e.preventDefault();
@@ -173,7 +173,7 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                   notify({
                     id: `feedback-${result.id}`,
                     tone: 'success',
-                    message: 'Đã gửi phản hồi tới hệ thống DWELL.',
+                    message: 'Đã gửi phản hồi.',
                   });
                   window.scrollTo({ top: 0, behavior: 'instant' });
                 } else
@@ -187,14 +187,14 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                 aria-invalid={Boolean(errors.category)}
                 aria-describedby="feedback-category-error"
               >
-                <legend className="mb-3 text-sm font-semibold">Nhóm phản hồi *</legend>
+                <legend className="mb-2.5 text-sm font-semibold sm:mb-3">Nhóm phản hồi *</legend>
                 <div className="grid gap-2 sm:grid-cols-2">
                   {Object.entries(FEEDBACK_CATEGORIES).map(([value, label]) => {
                     const Icon = icons[value as keyof typeof icons];
                     return (
                       <label
                         key={value}
-                        className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 ${category === value ? 'border-navy bg-info-soft/50' : 'border-border hover:bg-slate-50'}`}
+                        className={`flex cursor-pointer items-start gap-2.5 rounded-lg border p-2.5 sm:gap-3 sm:p-3 ${category === value ? 'border-navy bg-info-soft/50' : 'border-border hover:bg-slate-50'}`}
                       >
                         <input
                           className="mt-1 accent-navy"
@@ -207,10 +207,10 @@ function FeedbackFormContent({ basePath }: { basePath: string }) {
                             setExternal('');
                           }}
                         />
-                        <Icon size={17} className="mt-1 shrink-0" />
-                        <span>
-                          <strong className="text-sm font-medium">{label}</strong>
-                          <span className="mt-1 block text-xs leading-5 text-muted">
+                        <Icon size={16} className="mt-0.5 shrink-0 sm:mt-1 sm:size-[17px]" />
+                        <span className="min-w-0">
+                          <strong className="text-[13.5px] font-medium sm:text-sm">{label}</strong>
+                          <span className="mt-0.5 block text-xs leading-5 text-muted sm:mt-1">
                             {CATEGORY_HINTS[value as keyof typeof CATEGORY_HINTS]}
                           </span>
                         </span>

@@ -15,12 +15,14 @@ export function useViewingRequests() {
 
   const refresh = useCallback(async () => {
     const [items, conversations] = await Promise.all([getAppointments(), getConversations()]);
+    const conversationsById = new Map(conversations.map((item) => [item.id, item]));
+    const catalogById = new Map(catalog.map((item) => [item.id, item.listing]));
     setRemoteRequests(
       items.flatMap((item) => {
-        const conversation = conversations.find((c) => c.id === item.conversationId);
+        const conversation = conversationsById.get(item.conversationId);
         const summary = conversation?.listing;
         const room =
-          catalog.find((entry) => entry.id === item.listingId)?.listing ??
+          catalogById.get(item.listingId) ??
           (summary
             ? {
                 id: summary.id,

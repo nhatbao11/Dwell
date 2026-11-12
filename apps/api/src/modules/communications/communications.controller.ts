@@ -10,7 +10,12 @@ import {
   Query,
   UseGuards,
 } from "@nestjs/common";
-import { ApiBearerAuth, ApiOperation, ApiTags } from "@nestjs/swagger";
+import {
+  ApiBearerAuth,
+  ApiOperation,
+  ApiResponse,
+  ApiTags,
+} from "@nestjs/swagger";
 import type { AuthPrincipal } from "../auth/auth.interface.js";
 import { CurrentUser } from "../auth/decorators/current-user.decorator.js";
 import { Roles } from "../auth/decorators/roles.decorator.js";
@@ -35,6 +40,16 @@ export class CommunicationsController {
 
   @Post("conversations")
   @ApiOperation({ summary: "Tạo hoặc mở lại hội thoại theo tin cho thuê" })
+  @ApiResponse({
+    status: 404,
+    description:
+      "Tin đã ẩn/hết hạn, phòng không còn trống hoặc chủ tin bị khóa",
+  })
+  @ApiResponse({
+    status: 409,
+    description:
+      "Hội thoại đã đóng hoặc clientMessageId đã dùng cho nội dung/hội thoại khác",
+  })
   create(
     @CurrentUser() actor: AuthPrincipal,
     @Body() input: CreateConversationDto,
@@ -58,6 +73,14 @@ export class CommunicationsController {
   }
 
   @Post("conversations/:conversationId/messages")
+  @ApiOperation({
+    summary:
+      "Gửi tin nhắn; retry cùng clientMessageId và nội dung không phát sự kiện trùng",
+  })
+  @ApiResponse({
+    status: 409,
+    description: "CONVERSATION_NOT_ACTIVE hoặc MESSAGE_ID_CONFLICT",
+  })
   send(
     @CurrentUser() actor: AuthPrincipal,
     @Param("conversationId", new ParseUUIDPipe()) conversationId: string,
@@ -77,6 +100,11 @@ export class CommunicationsController {
 
   @Post("conversations/:conversationId/appointments")
   @ApiOperation({ summary: "Tenant hoặc landlord tạo đề xuất lịch xem phòng" })
+  @ApiResponse({
+    status: 404,
+    description: "Tin không còn nhận lịch xem hoặc phòng đã được thuê",
+  })
+  @ApiResponse({ status: 409, description: "Hội thoại đã đóng" })
   createAppointment(
     @CurrentUser() actor: AuthPrincipal,
     @Param("conversationId", new ParseUUIDPipe()) conversationId: string,
@@ -100,6 +128,14 @@ export class CommunicationsController {
   @Patch("appointments/:appointmentId")
   @ApiOperation({
     summary: "Xác nhận, đổi giờ, từ chối, hủy hoặc hoàn thành lịch",
+  })
+  @ApiResponse({
+    status: 400,
+    description: "SCHEDULE_IN_PAST: không xác nhận đề xuất đã qua giờ",
+  })
+  @ApiResponse({
+    status: 409,
+    description: "Version/trạng thái đã thay đổi; tải lại trước khi thao tác",
   })
   appointmentAction(
     @CurrentUser() actor: AuthPrincipal,
