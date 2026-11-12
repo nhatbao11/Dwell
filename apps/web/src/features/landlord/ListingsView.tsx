@@ -131,12 +131,12 @@ export function ListingsView() {
         tone: 'success',
         message:
           action === 'copy'
-            ? 'Đã nhân bản tin đăng thành công.'
+            ? 'Đã nhân bản tin.'
             : action === 'publish'
-              ? 'Tin đăng đã được công khai.'
+              ? 'Đã công khai tin.'
               : action === 'resume'
-                ? 'Đã bật hiển thị lại tin đăng.'
-                : 'Đã tạm ẩn tin đăng.',
+                ? 'Đã hiện lại tin.'
+                : 'Đã ẩn tin.',
       });
     } catch (cause) {
       setFeedbackError(cause instanceof Error ? cause.message : 'Không cập nhật được tin.');
@@ -248,7 +248,7 @@ export function ListingsView() {
           <div
             role="group"
             aria-label="Lọc trạng thái tin đăng"
-            className="quick-areas flex gap-1 overflow-x-auto border-b border-border px-3 pt-2 sm:px-5 xl:border-b-0"
+            className="quick-areas flex gap-1 overflow-x-auto border-b border-border px-2.5 pt-1.5 sm:px-5 sm:pt-2 xl:border-b-0"
           >
             {FILTER_TABS.map(({ value, label }) => {
               const active = status === value;
@@ -259,7 +259,7 @@ export function ListingsView() {
                   key={value}
                   aria-pressed={active}
                   onClick={() => filter(value)}
-                  className={`relative flex min-h-11 shrink-0 items-center gap-2 px-3 pb-2.5 text-sm transition-colors ${active ? 'font-semibold text-navy after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-gold' : 'text-muted hover:text-navy'}`}
+                  className={`relative flex min-h-10 shrink-0 items-center gap-1.5 px-2.5 pb-2 text-[13px] transition-colors sm:min-h-11 sm:gap-2 sm:px-3 sm:pb-2.5 sm:text-sm ${active ? 'font-semibold text-navy after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-gold' : 'text-muted hover:text-navy'}`}
                 >
                   <span>{label}</span>
                   <span
@@ -320,110 +320,119 @@ export function ListingsView() {
               return (
                 <article
                   key={l.id}
-                  className="flex min-w-0 flex-col rounded-xl border border-border bg-white transition-shadow hover:border-navy/30 hover:shadow-sm"
+                  className="flex min-w-0 flex-col rounded-xl border border-border bg-white p-3 transition-shadow hover:border-navy/30 hover:shadow-sm sm:p-0"
                 >
-                  <div className="relative aspect-[2/1] overflow-hidden rounded-t-xl bg-surface sm:aspect-[16/10]">
-                    {l.state === 'draft' && l.issue === 'photos' ? (
-                      <div className="flex h-full flex-col items-center justify-center gap-1 text-caption text-muted">
-                        <span>Chưa tải ảnh phòng</span>
+                  <div className="flex gap-3 sm:block">
+                    <div className="relative h-[100px] w-[108px] shrink-0 overflow-hidden rounded-lg bg-surface sm:h-auto sm:w-full sm:aspect-[16/10] sm:rounded-none sm:rounded-t-xl">
+                      {l.state === 'draft' && l.issue === 'photos' ? (
+                        <div className="flex h-full flex-col items-center justify-center gap-1 px-2 text-center text-[11px] text-muted sm:text-caption">
+                          <span>Chưa tải ảnh phòng</span>
+                        </div>
+                      ) : (
+                        <Image
+                          unoptimized
+                          src={l.room.image.src}
+                          alt={l.room.image.alt}
+                          fill
+                          sizes="(max-width: 639px) 108px, (max-width: 1279px) 48vw, 350px"
+                          className="object-cover"
+                        />
+                      )}
+                      <div className="hidden rounded-md bg-white/95 p-0.5 shadow-xs backdrop-blur-xs sm:absolute sm:top-3 sm:left-3 sm:block">
+                        <StateBadge state={l.state} />
                       </div>
-                    ) : (
-                      <Image
-                        unoptimized
-                        src={l.room.image.src}
-                        alt={l.room.image.alt}
-                        fill
-                        sizes="(max-width: 767px) calc(100vw - 32px), (max-width: 1279px) 48vw, 350px"
-                        className="object-cover"
-                      />
-                    )}
-                    <div className="absolute top-2.5 left-2.5 rounded-md bg-white/95 p-0.5 shadow-xs backdrop-blur-xs sm:top-3 sm:left-3">
-                      <StateBadge state={l.state} />
+                      {contactCount > 0 && (
+                        <Link
+                          href="/landlord/messages"
+                          className="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 rounded-md bg-navy/90 px-1.5 py-0.5 text-[11px] font-medium text-white backdrop-blur-xs hover:bg-navy sm:bottom-3 sm:left-3 sm:gap-1.5 sm:px-2.5 sm:py-1 sm:text-caption"
+                        >
+                          <MessageSquare size={12} className="sm:size-[13px]" />
+                          {contactCount} liên hệ
+                        </Link>
+                      )}
                     </div>
-                    {contactCount > 0 && (
-                      <Link
-                        href="/landlord/messages"
-                        className="absolute bottom-2.5 left-2.5 inline-flex items-center gap-1.5 rounded-md bg-navy/90 px-2.5 py-1 text-caption font-medium text-white backdrop-blur-xs hover:bg-navy sm:bottom-3 sm:left-3"
-                      >
-                        <MessageSquare size={13} />
-                        {contactCount} liên hệ
-                      </Link>
-                    )}
+
+                    <div className="flex min-w-0 flex-1 flex-col sm:p-4 sm:pb-0">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="mb-1 sm:hidden">
+                            <StateBadge state={l.state} />
+                          </div>
+                          <p className="text-[15.5px] font-semibold tabular-nums text-navy sm:text-price">
+                            {formatMoney(l.room.basePriceMonthly)}
+                            <span className="ml-1 text-xs font-normal text-muted sm:text-label">
+                              /tháng
+                            </span>
+                          </p>
+                          <p className="mt-0.5 text-xs text-muted sm:text-caption">
+                            {l.room.areaSqm} m²
+                            <span className="mx-1.5 text-border" aria-hidden="true">
+                              ·
+                            </span>
+                            {l.room.typeLabel}
+                          </p>
+                        </div>
+
+                        <div className="relative shrink-0" data-listing-menu>
+                          <button
+                            type="button"
+                            aria-label={`Thao tác với ${l.room.title}`}
+                            aria-expanded={menu === l.id}
+                            disabled={isBusy}
+                            onClick={() => {
+                              if (menu === l.id) {
+                                setMenu(null);
+                              } else {
+                                setSheetListing(l);
+                                setMenu(l.id);
+                              }
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Escape') setMenu(null);
+                            }}
+                            className="flex size-9 items-center justify-center rounded-lg border border-border text-navy transition-colors hover:bg-surface"
+                          >
+                            <MoreHorizontal size={17} />
+                          </button>
+                          {menu === l.id && (
+                            <div className="absolute right-0 top-full z-20 mt-1.5 hidden w-52 rounded-xl border border-border bg-white p-1.5 shadow-xl sm:block">
+                              {buildActions(l).map(({ label, icon: Icon, danger, run }) => (
+                                <button
+                                  key={label}
+                                  type="button"
+                                  onClick={run}
+                                  className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-surface ${danger ? 'text-error' : 'text-navy'}`}
+                                >
+                                  <Icon size={15} />
+                                  {label}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </div>
+
+                      <h2 className="mt-1.5 line-clamp-2 text-[14px] leading-[1.35] font-semibold text-ink sm:mt-2.5 sm:text-card-title">
+                        {l.room.title}
+                      </h2>
+
+                      <p className="mt-1 flex items-start gap-1 text-xs text-muted sm:mt-1.5 sm:gap-1.5 sm:text-label">
+                        <MapPin size={13} className="mt-0.5 shrink-0 sm:mt-1 sm:size-[14px]" />
+                        <span className="line-clamp-1">{publicAreaLabel(l.room.property)}</span>
+                      </p>
+                    </div>
                   </div>
 
-                  <div className="flex flex-1 flex-col p-3.5 sm:p-4">
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <p className="text-price font-semibold tabular-nums text-navy">
-                          {formatMoney(l.room.basePriceMonthly)}
-                          <span className="ml-1 text-label font-normal text-muted">/tháng</span>
-                        </p>
-                        <p className="mt-0.5 text-caption text-muted">
-                          {l.room.areaSqm} m²
-                          <span className="mx-1.5 text-border" aria-hidden="true">
-                            ·
-                          </span>
-                          {l.room.typeLabel}
-                        </p>
-                      </div>
-
-                      <div className="relative shrink-0" data-listing-menu>
-                        <button
-                          type="button"
-                          aria-label={`Thao tác với ${l.room.title}`}
-                          aria-expanded={menu === l.id}
-                          disabled={isBusy}
-                          onClick={() => {
-                            if (menu === l.id) {
-                              setMenu(null);
-                            } else {
-                              setSheetListing(l);
-                              setMenu(l.id);
-                            }
-                          }}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Escape') setMenu(null);
-                          }}
-                          className="flex size-10 items-center justify-center rounded-lg border border-border text-navy transition-colors hover:bg-surface sm:size-9"
-                        >
-                          <MoreHorizontal size={17} />
-                        </button>
-                        {menu === l.id && (
-                          <div className="absolute right-0 top-full z-20 mt-1.5 hidden w-52 rounded-xl border border-border bg-white p-1.5 shadow-xl sm:block">
-                            {buildActions(l).map(({ label, icon: Icon, danger, run }) => (
-                              <button
-                                key={label}
-                                type="button"
-                                onClick={run}
-                                className={`flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-sm transition-colors hover:bg-surface ${danger ? 'text-error' : 'text-navy'}`}
-                              >
-                                <Icon size={15} />
-                                {label}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <h2 className="mt-2.5 line-clamp-2 text-card-title font-semibold text-ink">
-                      {l.room.title}
-                    </h2>
-
-                    <p className="mt-1.5 flex items-start gap-1.5 text-label text-muted">
-                      <MapPin size={14} className="mt-1 shrink-0" />
-                      <span className="line-clamp-1">{publicAreaLabel(l.room.property)}</span>
-                    </p>
-
-                    <div className="mt-2 sm:mt-3">
+                  <div className="flex flex-1 flex-col sm:px-4 sm:pb-4">
+                    <div className="mt-2.5 sm:mt-3">
                       {statusNote ? (
                         <p
-                          className={`rounded-lg px-3 py-2 text-xs leading-5 ${l.issue || l.state === 'expired' ? 'bg-warning-soft/80 text-warning' : 'bg-surface text-muted'}`}
+                          className={`rounded-lg px-2.5 py-1.5 text-xs leading-5 sm:px-3 sm:py-2 ${l.issue || l.state === 'expired' ? 'bg-warning-soft/80 text-warning' : 'bg-surface text-muted'}`}
                         >
                           {statusNote}
                         </p>
                       ) : canPublishNow ? (
-                        <div className="flex items-center justify-between gap-2 rounded-lg bg-success-soft px-3 py-2 text-xs text-success">
+                        <div className="flex items-center justify-between gap-2 rounded-lg bg-success-soft px-2.5 py-1.5 text-xs text-success sm:px-3 sm:py-2">
                           <span className="font-medium">Đã duyệt · sẵn sàng công khai</span>
                           <button
                             type="button"
@@ -442,10 +451,10 @@ export function ListingsView() {
                     </div>
 
                     <div className="mt-auto pt-2.5 sm:pt-4">
-                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-3">
+                      <div className="grid grid-cols-2 gap-2 border-t border-border pt-2.5 sm:pt-3">
                         <Link
                           href={`/landlord/listings/new?edit=${l.id}`}
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-navy transition-colors hover:border-navy hover:bg-surface"
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg border border-border px-2.5 text-[13px] font-medium text-navy transition-colors hover:border-navy hover:bg-surface sm:min-h-10 sm:px-3 sm:text-sm"
                         >
                           <Pencil size={14} />
                           Sửa tin
@@ -456,7 +465,7 @@ export function ListingsView() {
                               ? `/rooms/${l.id}`
                               : `/landlord/listings/new?edit=${l.id}&step=6`
                           }
-                          className="inline-flex min-h-10 items-center justify-center gap-1.5 rounded-lg bg-surface px-3 text-sm font-medium text-navy transition-colors hover:bg-info-soft"
+                          className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-surface px-2.5 text-[13px] font-medium text-navy transition-colors hover:bg-info-soft sm:min-h-10 sm:px-3 sm:text-sm"
                         >
                           <Eye size={14} />
                           {isPublished ? 'Xem tin' : 'Xem trước'}
@@ -671,7 +680,7 @@ export function ListingsView() {
                   notify({
                     id: `listing-archive-${target.id}`,
                     tone: 'success',
-                    message: 'Đã gỡ tin đăng khỏi danh sách.',
+                    message: 'Đã gỡ tin.',
                   });
                 } catch (cause) {
                   setDeleting(null);

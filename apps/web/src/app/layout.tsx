@@ -3,6 +3,7 @@ import localFont from 'next/font/local';
 import { Suspense, type ReactNode } from 'react';
 import './globals.css';
 import { SessionLifecycle } from '@/components/session/SessionLifecycle';
+import { BehaviorTracker } from '@/components/analytics/BehaviorTracker';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
 import { getSavedRentalCatalog } from '@/features/rentals/data/rentals.server';
@@ -47,6 +48,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <SavedDataProvider catalog={catalog}>
             <Suspense fallback={null}>
               <SessionLifecycle />
+              <BehaviorTracker />
             </Suspense>
             {children}
           </SavedDataProvider>

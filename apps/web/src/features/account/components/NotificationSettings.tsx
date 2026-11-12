@@ -100,13 +100,13 @@ export function NotificationSettings() {
         window.dispatchEvent(new Event(changedEvent));
         notify({
           id: 'notification-preferences',
-          message: 'Đã lưu tùy chọn thông báo.',
+          message: 'Đã lưu cài đặt thông báo.',
         });
       } catch {
         notify({
           id: 'notification-preferences',
           tone: 'error',
-          message: 'Trình duyệt không cho phép lưu lựa chọn.',
+          message: 'Không lưu được cài đặt.',
         });
       }
     },
@@ -124,13 +124,16 @@ export function NotificationSettings() {
         {options.map(({ label, description }, index) => (
           <div
             key={label}
-            className="flex items-center justify-between gap-3.5 px-4 py-3 sm:gap-4 sm:px-5"
+            className="flex items-center justify-between gap-3 px-3.5 py-2.5 sm:gap-4 sm:px-5 sm:py-3"
           >
             <div className="min-w-0">
-              <p id={`notification-label-${index}`} className="text-body sm:text-sm font-medium">
+              <p
+                id={`notification-label-${index}`}
+                className="text-[13.5px] font-medium text-ink sm:text-sm"
+              >
                 {label}
               </p>
-              <p className="mt-1 text-sm text-muted">{description}</p>
+              <p className="mt-0.5 text-xs text-muted sm:mt-1 sm:text-sm">{description}</p>
             </div>
             <button
               type="button"

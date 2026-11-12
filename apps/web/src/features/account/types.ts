@@ -14,6 +14,7 @@ export interface OverviewConversation {
   roomId: string;
   ownerName: string;
   unread: boolean;
+  unreadCount?: number;
   needsReply: boolean;
   kind: 'message' | 'reschedule';
   timeLabel: string;
@@ -67,6 +68,7 @@ export interface ContactMessage {
   timeLabel: string;
   createdAt?: string;
   delivery?: 'preview';
+  isNew?: boolean;
 }
 export interface ContactThreadSource extends OverviewConversation {
   ownerInitials: string;

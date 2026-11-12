@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -176,7 +177,7 @@ export function AccountMenu() {
             setPending(true);
             try {
               await logout();
-              notify({ id: 'auth-logout', tone: 'success', message: 'Đã đăng xuất tài khoản.' });
+              notify({ id: 'auth-logout', tone: 'success', message: 'Đã đăng xuất.' });
               close();
               router.replace('/');
               router.refresh();
@@ -184,7 +185,7 @@ export function AccountMenu() {
               notify({
                 id: 'auth-logout',
                 tone: 'error',
-                message: error instanceof Error ? error.message : 'Không thể đăng xuất.',
+                message: getErrorMessage(error, 'Không đăng xuất được.'),
               });
             } finally {
               setPending(false);

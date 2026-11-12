@@ -27,7 +27,14 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
     isPartOf: { '@type': 'WebSite', name: 'Dwell' },
   };
   return (
-    <div className="room-page">
+    <div
+      className="room-page"
+      data-dwell-room-title={room.title}
+      data-dwell-room-province={room.property.province || ''}
+      data-dwell-room-district={room.property.ward || room.property.district || ''}
+      data-dwell-room-type={room.typeLabel || ''}
+      data-dwell-room-price={String(room.basePriceMonthly || 0)}
+    >
       <main id="noi-dung" className="page-container">
         <RoomHeading key={`heading-${room.id}`} room={room} />
         <RoomGallery

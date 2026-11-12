@@ -12,18 +12,21 @@ import type { FinancePackageRow, FinanceSummary } from '../finance-model';
 import { financeMoney, financePercent } from '../finance-model';
 import { FinanceCard, FinanceKpi } from './FinanceUI';
 import { FinanceChart } from './FinanceChart';
+
 export function FinanceOverview({
   current,
   previous,
   rows,
   points,
   end,
+  onSelectTab,
 }: {
   current: FinanceSummary;
   previous: FinanceSummary;
   rows: FinancePackageRow[];
   points: { label: string; value: number; previous: number }[];
   end: number;
+  onSelectTab?: (tabIndex: number) => void;
 }) {
   const growth = previous.gross ? ((current.gross - previous.gross) / previous.gross) * 100 : null;
   const alerts = [
@@ -32,24 +35,28 @@ export function FinanceOverview({
       count: current.list.filter((s) => s.payStatus === 'Cần đối soát').length,
       high: true,
       target: 'payments',
+      tabIndex: 3,
     },
     {
       title: 'Thanh toán thành công nhưng chưa kích hoạt',
       count: current.paid.filter((s) => s.activation === 'Kích hoạt lỗi').length,
       high: true,
       target: 'payments',
+      tabIndex: 3,
     },
     {
       title: 'Khoản hoàn tiền cần theo dõi',
       count: current.paid.filter((s) => s.refund > 0).length,
       high: false,
       target: 'payments',
+      tabIndex: 3,
     },
     {
       title: 'Hóa đơn phát hành lỗi',
       count: current.paid.filter((s) => s.invoice === 'Phát hành lỗi').length,
       high: true,
       target: 'invoices',
+      tabIndex: 3,
     },
     {
       title: 'Hóa đơn chờ phát hành quá 2 giờ',
@@ -58,8 +65,10 @@ export function FinanceOverview({
       ).length,
       high: false,
       target: 'invoices',
+      tabIndex: 3,
     },
   ].filter((a) => a.count > 0);
+
   return (
     <>
       <div className="finance-kpis">
@@ -95,6 +104,7 @@ export function FinanceOverview({
           note={`Doanh số − hoàn tiền thực tế ${financeMoney(current.refunds)} · chưa trừ phí`}
         />
       </div>
+
       <div className="finance-charts">
         <FinanceCard
           title="Xu hướng doanh số"
@@ -119,13 +129,52 @@ export function FinanceOverview({
           />
         </FinanceCard>
       </div>
+
       <div className="finance-bottom-grid">
         <FinanceCard
           title="Gói dịch vụ bán chạy"
           description="Sắp xếp theo doanh số giảm dần"
-          caption={`${rows.filter((r) => r.orders).length} gói có doanh số`}
+          caption={`${rows.filter((r) => r.orders > 0).length} gói có doanh số`}
         >
-          <div className="finance-table-scroll">
+          {/* Mobile Card List */}
+          <div className="space-y-2.5 md:hidden">
+            {rows.map((r, idx) => (
+              <div
+                key={r.id}
+                className="rounded-xl border border-border bg-surface/40 p-3.5 transition-colors hover:bg-surface"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="flex items-center gap-1.5">
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-navy/10 text-[11px] font-bold text-navy">
+                        {idx + 1}
+                      </span>
+                      <span className="font-semibold text-navy">{r.name}</span>
+                    </div>
+                    <span className="mt-0.5 block font-mono text-[11px] text-muted">
+                      {r.id} · {r.credits} lượt · {r.term} ngày
+                    </span>
+                  </div>
+                  <div className="text-right">
+                    <strong className="block text-sm font-bold text-navy">
+                      {financeMoney(r.gross)}
+                    </strong>
+                    <span className="text-[11px] text-muted">
+                      {r.orders} đơn · {financePercent(r.share)}
+                    </span>
+                  </div>
+                </div>
+                <progress value={r.share} max={100} className="!mt-2.5" />
+                <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
+                  <span>Đơn giá: {financeMoney(r.price)}</span>
+                  <span>TB/đơn: {financeMoney(r.aov)}</span>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="finance-table-scroll hidden md:block">
             <table className="finance-sales">
               <thead>
                 <tr>
@@ -138,11 +187,13 @@ export function FinanceOverview({
                 {rows.map((r) => (
                   <tr key={r.id}>
                     <td>
-                      {r.name}
-                      <small>{r.id}</small>
+                      <span className="font-medium text-navy">{r.name}</span>
+                      <small>
+                        {r.id} · {r.credits} lượt
+                      </small>
                     </td>
                     <td>{r.orders}</td>
-                    <td className="font-medium">{financeMoney(r.gross)}</td>
+                    <td className="font-semibold text-navy">{financeMoney(r.gross)}</td>
                     <td>{financePercent(r.share)}</td>
                     <td>{financeMoney(r.aov)}</td>
                   </tr>
@@ -151,23 +202,35 @@ export function FinanceOverview({
             </table>
           </div>
         </FinanceCard>
+
         <FinanceCard
           title="Cần chú ý"
-          description="Tổng hợp cảnh báo, không xử lý giao dịch tại tab này"
+          description="Tổng hợp cảnh báo giao dịch & hóa đơn cần kiểm tra trong kỳ"
         >
           {alerts.map((a) => (
             <div className="finance-alert" key={a.title}>
               <div>
-                <p>{a.title}</p>
+                <p className="font-medium text-navy">{a.title}</p>
                 <small>Nguồn: dữ liệu thanh toán và hóa đơn trong kỳ</small>
               </div>
               <strong>{a.count}</strong>
               <StatusBadge tone={a.high ? 'error' : 'warning'} dot>
                 {a.high ? 'Cao' : 'Trung bình'}
               </StatusBadge>
-              <Link href={`/admin/${a.target}`} aria-label={`${a.title} — Mở tab`}>
-                Mở tab
-              </Link>
+              <div className="flex items-center gap-1.5">
+                {onSelectTab && (
+                  <button
+                    type="button"
+                    onClick={() => onSelectTab(a.tabIndex)}
+                    className="rounded-md border border-border bg-surface px-2.5 py-1 text-[11.5px] font-medium text-navy hover:border-navy"
+                  >
+                    Đối soát
+                  </button>
+                )}
+                <Link href={`/admin/${a.target}`} aria-label={`${a.title} — Mở tab`}>
+                  Mở tab
+                </Link>
+              </div>
             </div>
           ))}
           {!alerts.length && (
@@ -175,9 +238,10 @@ export function FinanceOverview({
           )}
         </FinanceCard>
       </div>
+
       <p className="finance-footnote">
-        Chỉ nhóm Gói đăng tin phát sinh doanh số trong dữ liệu minh họa. DWELL chưa mở bán dịch vụ
-        gia tăng nên không hiển thị nhóm đó.
+        Số liệu doanh số được tổng hợp trực tiếp từ các phiên thanh toán đã xác minh và các gói dịch
+        vụ trả phí đang hoạt động trên DWELL.
       </p>
     </>
   );

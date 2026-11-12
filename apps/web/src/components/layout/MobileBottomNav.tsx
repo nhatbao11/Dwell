@@ -39,33 +39,39 @@ function useUnreadConversationsCount(overrideCount?: number, enabled = true) {
     if (!enabled || typeof overrideCount === 'number' || !session?.id) return;
     if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) return;
     let active = true;
-    void accessRequest<{ items?: { id?: string; unreadCount?: number }[] }>(
-      '/conversations?limit=50',
-      'GET',
-      undefined,
-      { resource: 'communications' },
-    )
-      .then((payload) => {
-        if (!active) return;
-        const items = Array.isArray(payload?.data?.items) ? payload.data.items : [];
-        let readSet = new Set<string>();
-        try {
-          const raw = localStorage.getItem('dwell:read-conversations');
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (Array.isArray(parsed)) readSet = new Set(parsed);
+    const readKey = `dwell:messages:read-ids:${session.id}`;
+    const check = () => {
+      void accessRequest<{ items?: { id?: string; unreadCount?: number }[] }>(
+        '/conversations?limit=50',
+        'GET',
+        undefined,
+        { resource: 'communications' },
+      )
+        .then((payload) => {
+          if (!active) return;
+          const items = Array.isArray(payload?.data?.items) ? payload.data.items : [];
+          let readSet = new Set<string>();
+          try {
+            const raw = localStorage.getItem(readKey);
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              if (Array.isArray(parsed)) readSet = new Set(parsed);
+            }
+          } catch {
+            // ignore storage errors
           }
-        } catch {
-          // ignore storage errors
-        }
-        const count = items.filter(
-          (item) => (item.unreadCount ?? 0) > 0 && item.id && !readSet.has(item.id),
-        ).length;
-        setFetchedUnread(count);
-      })
-      .catch(() => undefined);
+          const count = items.filter(
+            (item) => (item.unreadCount ?? 0) > 0 && item.id && !readSet.has(item.id),
+          ).length;
+          setFetchedUnread(count);
+        })
+        .catch(() => undefined);
+    };
+    check();
+    window.addEventListener('dwell:messages:read', check);
     return () => {
       active = false;
+      window.removeEventListener('dwell:messages:read', check);
     };
   }, [enabled, overrideCount, session?.id]);
 
@@ -100,7 +106,7 @@ const ADMIN_ALL_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
 
 const LANDLORD_ACCOUNT_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/landlord', label: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/landlord/plans', label: 'Gói tin đang dùng', icon: Gift },
+  { href: '/landlord/plans', label: 'Mua gói & thanh toán', icon: Gift },
   { href: '/landlord/guide', label: 'Hướng dẫn đăng tin', icon: BookOpen },
   { href: '/landlord/feedback', label: 'Gửi phản hồi', icon: Flag },
   { href: '/landlord/settings', label: 'Cài đặt tài khoản', icon: Settings },
@@ -472,14 +478,14 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
         activeRole === UserRole.TENANT) && (
         <div
           aria-hidden={!sheetOpen}
-          className={`fixed inset-0 z-50 transition-[visibility] duration-300 lg:hidden ${
+          className={`fixed inset-0 z-[9980] transition-[visibility] duration-300 lg:hidden ${
             sheetOpen ? 'visible pointer-events-auto' : 'invisible pointer-events-none'
           }`}
         >
           <div
             aria-hidden="true"
             onClick={() => setSheetOpen(false)}
-            className={`absolute inset-0 bg-navy/45 backdrop-blur-[1px] transition-opacity duration-280 ease-out ${
+            className={`absolute inset-0 bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] ${
               sheetOpen ? 'opacity-100' : 'opacity-0'
             }`}
           />
@@ -493,7 +499,7 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
                   ? 'Danh mục tài khoản chủ nhà'
                   : 'Danh mục tài khoản người thuê'
             }
-            className={`absolute inset-x-0 bottom-0 max-h-[82dvh] overflow-y-auto rounded-t-2xl bg-white p-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-2xl transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            className={`absolute inset-x-0 bottom-0 max-h-[84dvh] overflow-y-auto overscroll-contain rounded-t-2xl bg-white p-4 pt-2.5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-[0_-14px_42px_rgba(14,33,64,0.26)] will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] ${
               sheetOpen ? 'translate-y-0' : 'translate-y-full'
             }`}
           >

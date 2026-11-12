@@ -315,6 +315,8 @@ export function accessRequest<T>(
       | 'landlord/listings'
       | 'landlord/media'
       | 'admin/listings'
+      | 'admin/services'
+      | 'admin/finance'
       | 'communications'
       | 'feedback';
   },

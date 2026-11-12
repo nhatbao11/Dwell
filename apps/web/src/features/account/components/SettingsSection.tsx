@@ -52,9 +52,11 @@ export function SettingsSection({
 }
 export function AccountDetailRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="grid min-w-0 gap-1 border-b border-border px-4 py-3 last:border-b-0 sm:grid-cols-[176px_minmax(0,1fr)] sm:items-center sm:gap-4 sm:px-5 sm:py-2.5">
-      <dt className="text-sm text-muted">{label}</dt>
-      <dd className="min-w-0 break-words text-body sm:text-sm text-ink">{children}</dd>
+    <div className="grid min-w-0 gap-0.5 border-b border-border px-3.5 py-2.5 last:border-b-0 sm:grid-cols-[176px_minmax(0,1fr)] sm:items-center sm:gap-4 sm:px-5 sm:py-2.5">
+      <dt className="text-xs text-muted sm:text-sm">{label}</dt>
+      <dd className="min-w-0 break-words text-[13.5px] font-medium text-ink sm:text-sm sm:font-normal">
+        {children}
+      </dd>
     </div>
   );
 }

@@ -42,7 +42,7 @@ export function RoleLink({
           notify({
             id: `role-register-${targetRole}`,
             tone: 'info',
-            message: `Tài khoản hiện tại chưa có vai trò ${roleName}. Vui lòng đăng ký tài khoản ${roleName} để tiếp tục.`,
+            message: `Cần tài khoản ${roleName}.`,
           });
           router.push(`/register?role=${targetRole}&next=${encodeURIComponent(href)}`);
           return;

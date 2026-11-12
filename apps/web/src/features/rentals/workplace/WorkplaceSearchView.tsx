@@ -212,7 +212,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
     setFitAll(true);
     setRecenter((n) => n + 1);
     setAttempt((n) => n + 1);
-    notify({ message: `Đang tìm quanh: ${p.name}` });
+    notify({ message: 'Đang tìm quanh vị trí đã chọn.' });
   };
 
   const openLocationPicker = () => {
@@ -261,7 +261,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
 
   const clearAllFilters = () => {
     setFilters(emptyWorkplaceFilters());
-    notify({ message: 'Đã đặt lại bộ lọc trên bản đồ.' });
+    notify({ message: 'Đã đặt lại bộ lọc.' });
   };
 
   const toggleQuickFilter = (key: string) => {
@@ -285,7 +285,12 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
   }, []);
 
   return (
-    <div className="workplace-workspace flex flex-col">
+    <div
+      className="workplace-workspace flex flex-col"
+      data-dwell-workplace-place={place.name}
+      data-dwell-workplace-radius={String(radiusKm)}
+      data-dwell-workplace-total={roomsLoading ? '' : String(rooms.length)}
+    >
       {/* Compact Header & Map Filter Toolbar */}
       <section className="rounded-xl border border-[#E5E7EB] bg-white p-2.5 shadow-2xs sm:p-3.5">
         <div className="flex items-center justify-between gap-2">
@@ -369,17 +374,17 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             <div
               aria-hidden="true"
               onClick={() => setTypeMenuOpen(false)}
-              className={`fixed inset-0 z-[75] bg-navy/45 backdrop-blur-[1px] transition-opacity duration-250 ease-out sm:hidden ${
+              className={`fixed inset-0 z-[9980] bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:hidden ${
                 typeMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
               }`}
             />
             <div
               id="typeMenu"
               aria-hidden={!typeMenuOpen}
-              className={`fixed inset-x-0 bottom-0 z-[80] w-full rounded-t-2xl border-t border-[#E5E7EB] bg-white px-4 pt-2.5 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(16,33,64,0.22)] transition-[transform,opacity] duration-300 ease-out sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-40 sm:mt-1 sm:w-[210px] sm:rounded-xl sm:border sm:p-2 sm:shadow-[0_12px_32px_-12px_rgba(16,33,64,0.35)] ${
+              className={`fixed inset-x-0 bottom-0 z-[9985] w-full rounded-t-2xl border-t border-[#E5E7EB] bg-white px-4 pt-2.5 pb-[max(1.1rem,env(safe-area-inset-bottom))] shadow-[0_-14px_42px_rgba(14,33,64,0.26)] will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-40 sm:mt-1 sm:w-[210px] sm:rounded-xl sm:border sm:p-2 sm:shadow-[0_12px_32px_-12px_rgba(16,33,64,0.35)] ${
                 typeMenuOpen
                   ? 'pointer-events-auto translate-y-0 opacity-100'
-                  : 'pointer-events-none translate-y-full opacity-0 sm:translate-y-1'
+                  : 'pointer-events-none translate-y-full opacity-100 sm:translate-y-1 sm:opacity-0'
               }`}
             >
               <div
@@ -593,7 +598,12 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
       {/* Location Picker Modal / Bottom Sheet */}
       <div
         aria-hidden={!pickerOpen}
-        className={`fixed inset-0 z-[1400] flex items-end justify-center bg-[#0E2140]/50 p-0 backdrop-blur-[1px] transition-opacity duration-280 ease-out sm:items-center sm:p-6 ${
+        onClick={(event) => {
+          if (event.target === event.currentTarget) {
+            setPickerOpen(false);
+          }
+        }}
+        className={`fixed inset-0 z-[9990] flex items-end justify-center bg-[#0E2140]/50 p-0 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:items-center sm:p-6 ${
           pickerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
         }`}
         role="dialog"
@@ -601,7 +611,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
         aria-labelledby="locationPickerTitle"
       >
         <div
-          className={`flex h-[86dvh] w-full max-w-[860px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_24px_80px_-24px_rgba(16,33,64,0.65)] transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[min(700px,88dvh)] sm:rounded-2xl ${
+          className={`flex h-[86dvh] w-full max-w-[860px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_-14px_48px_rgba(14,33,64,0.32)] will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[min(700px,88dvh)] sm:rounded-2xl sm:shadow-[0_24px_80px_-24px_rgba(16,33,64,0.65)] ${
             pickerOpen
               ? 'translate-y-0 sm:scale-100'
               : 'translate-y-full sm:translate-y-4 sm:scale-98'

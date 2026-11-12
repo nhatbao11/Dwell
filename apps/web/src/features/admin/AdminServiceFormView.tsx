@@ -15,8 +15,9 @@ import {
   packageChecks,
   PACKAGE_STATES,
 } from './operations-config';
-import { adminMoney } from './config';
+import { adminDate, adminMoney } from './config';
 import type { Audience, BenefitKind, ServicePackage } from './operations-types';
+
 function Field({
   label,
   children,
@@ -28,8 +29,10 @@ function Field({
 }) {
   const id = useId();
   return (
-    <div className="block min-w-0 space-y-2 text-sm font-medium">
-      <label htmlFor={id}>{label}</label>
+    <div className="block min-w-0 space-y-1.5 text-sm font-medium sm:space-y-2">
+      <label htmlFor={id} className="text-[13.5px] text-navy sm:text-sm">
+        {label}
+      </label>
       {cloneElement(children, { id, 'aria-describedby': hint ? `${id}-hint` : undefined })}
       {hint && (
         <span id={`${id}-hint`} className="block text-xs font-normal leading-5 text-muted">
@@ -39,20 +42,37 @@ function Field({
     </div>
   );
 }
+
 const durations = [0, 14, 30, 60, 90, 180, 365];
+
 export function AdminServiceFormView({ packageId }: { packageId?: string }) {
-  const { packages, subscriptions, savePackage, events } = useOperations();
+  const { packages, subscriptions, savePackage, events, servicesLoading } = useOperations();
   const original = packages.find((p) => p.id === packageId);
   const [form, setForm] = useState<ServicePackage>(() =>
     original ? structuredClone(original) : emptyPackage(),
   );
   const [baseline, setBaseline] = useState(() => JSON.stringify(original ?? emptyPackage()));
-  const [confirm, setConfirm] = useState<'publish' | 'cancel' | null>(null),
-    [error, setError] = useState('');
+  const [confirm, setConfirm] = useState<'publish' | 'cancel' | null>(null);
+  const [error, setError] = useState('');
+  const [saving, setSaving] = useState(false);
   const { notify } = useToast();
   const router = useRouter();
-  const locked = Boolean(original && subscriptions.some((s) => s.packageId === original.id));
+
+  // Sync form if packages load asynchronously from DB and user hasn't edited yet
+  useEffect(() => {
+    if (packageId && original && form.id !== original.id) {
+      const cloned = structuredClone(original);
+      setForm(cloned);
+      setBaseline(JSON.stringify(cloned));
+    }
+  }, [packageId, original, form.id]);
+
+  const locked = Boolean(
+    original &&
+    subscriptions.some((s) => s.packageId === original.id && !s.id.startsWith('SUB-GRANT-')),
+  );
   const dirty = JSON.stringify(form) !== baseline;
+
   useEffect(() => {
     const handler = (e: BeforeUnloadEvent) => {
       if (dirty && !locked) e.preventDefault();
@@ -60,11 +80,12 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
     window.addEventListener('beforeunload', handler);
     return () => window.removeEventListener('beforeunload', handler);
   }, [dirty, locked]);
-  if (packageId && !original)
+
+  if (packageId && !original && !servicesLoading)
     return (
       <EmptyState
         title="Không tìm thấy gói dịch vụ"
-        description="Gói tạo trong bản mẫu sẽ được khôi phục về dữ liệu ban đầu khi tải lại trang."
+        description="Gói dịch vụ không tồn tại hoặc đã được thay đổi trên hệ thống."
         actions={
           <Link href="/admin/services" className="admin-button">
             Quay lại Dịch vụ
@@ -72,17 +93,21 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
         }
       />
     );
-  const checks = packageChecks(form),
-    missing = checks.filter(([, ok]) => !ok);
+
+  const checks = packageChecks(form);
+  const missing = checks.filter(([, ok]) => !ok);
+  const passedCount = checks.length - missing.length;
   const groups =
     form.audience === 'landlord'
       ? ['Đăng tin', 'Tin nổi bật', 'Quản lý nhiều tin']
       : ['Tìm phòng', 'Tư vấn thuê nhà', 'Hỗ trợ sau thuê'];
+
   const patch = (value: Partial<ServicePackage>) => {
     setForm((f) => ({ ...f, ...value }));
     setError('');
   };
-  function save(status: ServicePackage['status']) {
+
+  async function save(status: ServicePackage['status']) {
     if (!form.name.trim()) {
       setError('Nhập tên gói trước khi lưu bản nháp.');
       return;
@@ -92,22 +117,34 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
       setConfirm(null);
       return;
     }
-    const id = savePackage({ ...form, status });
-    if (!id) {
-      setError('Không thể lưu cấu hình này. Kiểm tra thông tin và trạng thái đăng ký của gói.');
+    setSaving(true);
+    setError('');
+    try {
+      const id = await savePackage({ ...form, status });
+      if (!id) {
+        setError('Không thể lưu cấu hình này. Kiểm tra thông tin và trạng thái đăng ký của gói.');
+        setConfirm(null);
+        return;
+      }
+      setBaseline(JSON.stringify({ ...form, id, status }));
       setConfirm(null);
-      return;
+      notify({
+        tone: 'success',
+        message: status === 'active' ? 'Đã công bố gói dịch vụ.' : 'Đã lưu bản nháp.',
+      });
+      router.push('/admin/services');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'Không thể lưu gói dịch vụ.');
+      setConfirm(null);
+    } finally {
+      setSaving(false);
     }
-    setBaseline(JSON.stringify({ ...form, id, status }));
-    setConfirm(null);
-    notify({
-      message: status === 'active' ? 'Đã công bố gói trong danh mục mẫu.' : 'Đã lưu bản nháp.',
-    });
-    router.push('/admin/services');
   }
+
   function benefitPatch(id: string, value: Partial<ServicePackage['benefits'][number]>) {
     patch({ benefits: form.benefits.map((b) => (b.id === id ? { ...b, ...value } : b)) });
   }
+
   const input = (
     key:
       | 'name'
@@ -132,35 +169,54 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
       onChange={(e) => patch({ [key]: e.target.value })}
     />
   );
+
+  const packageEvents = original ? events.filter((e) => e.recordId === original.id) : [];
+
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap justify-between gap-3 text-sm">
-        <p className="text-muted">Quản trị / Dịch vụ / {original ? form.id : 'Tạo gói dịch vụ'}</p>
+    <div className="space-y-4 sm:space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs sm:gap-3 sm:text-sm">
+        <p className="text-muted">
+          Quản trị /{' '}
+          <Link href="/admin/services" className="hover:underline">
+            Dịch vụ
+          </Link>{' '}
+          / <span className="font-medium text-navy">{original ? form.id : 'Tạo gói dịch vụ'}</span>
+        </p>
         <button
-          className="admin-link"
+          type="button"
+          className="admin-link text-xs sm:text-sm"
           onClick={() => (dirty && !locked ? setConfirm('cancel') : router.push('/admin/services'))}
         >
           ← Quay lại Dịch vụ
         </button>
       </div>
+
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold">
+          <h1 className="text-xl font-semibold text-navy sm:text-2xl">
             {original ? 'Chi tiết gói dịch vụ' : 'Tạo gói dịch vụ'}
           </h1>
-          <p className="mt-1 text-sm text-muted">
-            Thiết lập thông tin, giá bán và quyền lợi cho gói dịch vụ.
+          <p className="mt-1 text-xs text-muted sm:text-sm">
+            Thiết lập thông tin, giá bán, thời hạn và quyền lợi cho gói dịch vụ trên DWELL.
           </p>
         </div>
-        <Badge>{PACKAGE_STATES[form.status]}</Badge>
+        <Badge
+          tone={
+            form.status === 'active' ? 'success' : form.status === 'stopped' ? 'danger' : 'neutral'
+          }
+        >
+          {PACKAGE_STATES[form.status]}
+        </Badge>
       </div>
+
       {locked && (
         <Alert>
           Gói đã có người đăng ký. Giá và quyền lợi được giữ nguyên; dùng “Nhân bản” tại danh sách
           để tạo cấu hình mới.
         </Alert>
       )}
-      <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_340px]">
+
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px] xl:gap-6">
         <div className="min-w-0">
           <form
             onSubmit={(e) => {
@@ -171,16 +227,16 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
             className="space-y-4"
             noValidate
           >
-            <fieldset disabled={locked} className="min-w-0 space-y-4 disabled:opacity-80">
+            <fieldset disabled={locked || saving} className="min-w-0 space-y-4 disabled:opacity-80">
               <Panel
                 title="Thông tin cơ bản"
                 description="Xác định tên, đối tượng và nhóm dịch vụ."
               >
-                <div className="space-y-5 p-5">
+                <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-5">
                   <Field label="Tên gói dịch vụ *" hint={`${form.name.length}/100`}>
                     {input('name', 'Ví dụ: Gói đăng tin Tiết kiệm', 'text', 100)}
                   </Field>
-                  <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
                     <Field label="Mã gói" hint="Hệ thống cấp khi lưu; không thể thay đổi.">
                       <input
                         className="admin-input !bg-slate-50"
@@ -244,17 +300,19 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                       className="admin-input"
                       rows={3}
                       maxLength={200}
+                      placeholder="Tóm tắt ngắn gọn lợi ích của gói dịch vụ..."
                       value={form.description}
                       onChange={(e) => patch({ description: e.target.value })}
                     />
                   </Field>
                 </div>
               </Panel>
+
               <Panel
                 title="Giá bán và thời hạn"
                 description="Thời hạn gói được tính từ ngày kích hoạt cho từng đăng ký."
               >
-                <div className="grid gap-5 p-5 sm:grid-cols-2">
+                <div className="grid gap-4 p-3.5 sm:grid-cols-2 sm:gap-5 sm:p-5">
                   <Field label="Loại giá *">
                     <select
                       className="admin-input"
@@ -272,6 +330,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                       min={0}
                       value={form.price || ''}
                       disabled={form.free}
+                      placeholder={form.free ? '0 (Miễn phí)' : 'Ví dụ: 500000'}
                       onChange={(e) => patch({ price: Number(e.target.value) })}
                     />
                   </Field>
@@ -296,12 +355,13 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                   >
                     {input('endsOn', '', 'date')}
                   </Field>
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs leading-6 text-muted sm:col-span-2">
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-muted sm:col-span-2 sm:leading-6">
                     Lịch cung cấp là khoảng thời gian mở đăng ký mới. Thời hạn gói và số ngày hiển
                     thị mỗi tin là các cấu hình riêng.
                   </p>
                 </div>
               </Panel>
+
               <Panel
                 title="Cấu hình quyền lợi"
                 description="Xác định quyền lợi nhận được khi sử dụng gói."
@@ -331,13 +391,17 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                 }
                 footer="Quyền lợi tính theo lượt cần số nguyên dương. Lượt đăng chỉ trừ khi tin được duyệt và xuất bản."
               >
-                <div className="space-y-3 p-5">
+                <div className="space-y-3 p-3.5 sm:p-5">
                   {form.benefits.map((b, i) => (
-                    <details key={b.id} open className="rounded-lg border border-border">
-                      <summary className="cursor-pointer bg-slate-50 p-3 text-sm font-medium">
+                    <details
+                      key={b.id}
+                      open
+                      className="overflow-hidden rounded-xl border border-border"
+                    >
+                      <summary className="cursor-pointer bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-navy sm:p-3">
                         {i + 1}. {BENEFITS[b.kind]} · {b.quantity || 'Chưa cấu hình'} lượt
                       </summary>
-                      <div className="grid gap-4 p-4 sm:grid-cols-2">
+                      <div className="grid gap-3.5 p-3.5 sm:grid-cols-2 sm:gap-4 sm:p-4">
                         <Field label="Loại quyền lợi">
                           <select
                             className="admin-input"
@@ -365,6 +429,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                             type="number"
                             min={1}
                             step={1}
+                            placeholder="Ví dụ: 5"
                             value={b.quantity || ''}
                             onChange={(e) =>
                               benefitPatch(b.id, { quantity: Number(e.target.value) })
@@ -399,6 +464,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                           <input
                             className="admin-input"
                             value={b.description}
+                            placeholder="Ví dụ: Hiển thị 30 ngày kể từ lúc công khai"
                             onChange={(e) => benefitPatch(b.id, { description: e.target.value })}
                           />
                         </Field>
@@ -417,19 +483,20 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                   ))}
                 </div>
               </Panel>
+
               <Panel
                 title="Điều kiện áp dụng"
                 description="Giới hạn đối tượng nhận gói và lưu ý khi sử dụng."
               >
-                <div className="space-y-5 p-5">
+                <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-5">
                   <Field label="Phạm vi người dùng">
                     <input
-                      className="admin-input"
+                      className="admin-input !bg-slate-50"
                       readOnly
                       value={`Tất cả tài khoản ${AUDIENCES[form.audience]}`}
                     />
                   </Field>
-                  <label className="flex items-center gap-3 text-sm">
+                  <label className="flex items-center gap-3 text-sm text-navy">
                     <input
                       type="checkbox"
                       checked={form.once}
@@ -441,22 +508,24 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                     <textarea
                       className="admin-input"
                       rows={3}
+                      placeholder="Ghi chú điều kiện sử dụng hoặc quy định bảo lưu lượt..."
                       value={form.conditions}
                       onChange={(e) => patch({ conditions: e.target.value })}
                     />
                   </Field>
-                  <p className="rounded-lg bg-slate-50 p-3 text-xs leading-6 text-muted">
+                  <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-muted sm:leading-6">
                     Gói miễn phí mặc định 3 lượt là quyền lợi riêng cấp một lần cho mỗi tài khoản.
                     Tạo gói ở đây không cấp lại hay khấu trừ quyền lợi này.
                   </p>
                 </div>
               </Panel>
+
               <Panel
                 title="Nội dung hiển thị"
                 description="Chuẩn bị thông tin giới thiệu gói cho người dùng."
               >
-                <div className="space-y-5 p-5">
-                  <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-4 p-3.5 sm:space-y-5 sm:p-5">
+                  <div className="grid gap-3.5 sm:grid-cols-2 sm:gap-4">
                     <Field label="Tên hiển thị">
                       {input('displayName', 'Lấy theo tên gói dịch vụ')}
                     </Field>
@@ -478,46 +547,52 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                     <textarea
                       className="admin-input"
                       rows={4}
+                      placeholder="Giới thiệu chi tiết ưu điểm của gói dịch vụ..."
                       value={form.details}
                       onChange={(e) => patch({ details: e.target.value })}
                     />
                   </Field>
-                  <p className="text-sm font-medium">Điểm nổi bật · {form.highlights.length}/5</p>
-                  {form.highlights.map((h, i) => (
-                    <div key={i} className="flex gap-2">
-                      <input
-                        aria-label={`Điểm nổi bật ${i + 1}`}
-                        className="admin-input"
-                        value={h}
-                        onChange={(e) =>
-                          patch({
-                            highlights: form.highlights.map((v, j) =>
-                              i === j ? e.target.value : v,
-                            ),
-                          })
-                        }
-                      />
-                      <button
-                        type="button"
-                        aria-label={`Xóa điểm nổi bật ${i + 1}`}
-                        className="admin-button"
-                        onClick={() =>
-                          patch({ highlights: form.highlights.filter((_, j) => j !== i) })
-                        }
-                      >
-                        <Trash2 size={14} />
-                      </button>
-                    </div>
-                  ))}
-                  <button
-                    type="button"
-                    className="admin-link"
-                    disabled={form.highlights.length >= 5}
-                    onClick={() => patch({ highlights: [...form.highlights, ''] })}
-                  >
-                    + Thêm điểm nổi bật
-                  </button>
-                  <Field label="Thứ tự hiển thị" hint="Số nguyên không âm.">
+                  <div className="space-y-2.5">
+                    <p className="text-sm font-medium text-navy">
+                      Điểm nổi bật · {form.highlights.length}/5
+                    </p>
+                    {form.highlights.map((h, i) => (
+                      <div key={i} className="flex gap-2">
+                        <input
+                          aria-label={`Điểm nổi bật ${i + 1}`}
+                          className="admin-input"
+                          placeholder={`Điểm nổi bật ${i + 1}...`}
+                          value={h}
+                          onChange={(e) =>
+                            patch({
+                              highlights: form.highlights.map((v, j) =>
+                                i === j ? e.target.value : v,
+                              ),
+                            })
+                          }
+                        />
+                        <button
+                          type="button"
+                          aria-label={`Xóa điểm nổi bật ${i + 1}`}
+                          className="admin-button shrink-0"
+                          onClick={() =>
+                            patch({ highlights: form.highlights.filter((_, j) => j !== i) })
+                          }
+                        >
+                          <Trash2 size={14} />
+                        </button>
+                      </div>
+                    ))}
+                    <button
+                      type="button"
+                      className="admin-link text-xs sm:text-sm"
+                      disabled={form.highlights.length >= 5}
+                      onClick={() => patch({ highlights: [...form.highlights, ''] })}
+                    >
+                      + Thêm điểm nổi bật
+                    </button>
+                  </div>
+                  <Field label="Thứ tự hiển thị" hint="Số nguyên không âm (số nhỏ hiển thị trước).">
                     <input
                       className="admin-input"
                       type="number"
@@ -530,52 +605,110 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
                 </div>
               </Panel>
             </fieldset>
+
             <Panel
               title="Xác nhận và công bố"
-              description="Kiểm tra lại cấu hình và chọn cách lưu gói."
+              description="Kiểm tra lại cấu hình và chọn cách lưu gói vào hệ thống."
             >
-              <div className="space-y-4 p-5">
-                <p className="text-sm leading-6 text-muted">
-                  Bản nháp chỉ cần tên gói. Công bố cần cấu hình hợp lệ và xác nhận.
+              <div className="space-y-4 p-3.5 sm:p-5">
+                <p className="text-xs leading-5 text-muted sm:text-sm sm:leading-6">
+                  Bản nháp chỉ cần tên gói. Công bố cần hoàn tất đủ 8 mục kiểm tra hợp lệ và xác
+                  nhận.
                 </p>
                 {error && <Alert tone="error">{error}</Alert>}
-                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-border pt-4">
-                  <span className="w-full text-xs text-muted sm:mr-auto sm:w-auto">
-                    {locked ? 'Chỉ đọc' : dirty ? 'Có thay đổi chưa lưu' : 'Chưa có thay đổi'}
+                <div className="flex flex-col gap-2 border-t border-border pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-end sm:pt-4">
+                  <span className="text-xs text-muted sm:mr-auto">
+                    {locked
+                      ? 'Chỉ đọc (đã có đăng ký)'
+                      : dirty
+                        ? 'Có thay đổi chưa lưu'
+                        : 'Chưa có thay đổi'}
                   </span>
-                  <button
-                    type="button"
-                    className="admin-button"
-                    onClick={() =>
-                      dirty && !locked ? setConfirm('cancel') : router.push('/admin/services')
-                    }
-                  >
-                    Hủy
-                  </button>
-                  <button
-                    disabled={locked}
-                    type="button"
-                    className="admin-button"
-                    onClick={() => save('draft')}
-                  >
-                    Lưu bản nháp
-                  </button>
-                  <button
-                    disabled={locked}
-                    type="submit"
-                    className="admin-button admin-button-primary"
-                  >
-                    Công bố gói
-                  </button>
+                  <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
+                    <button
+                      type="button"
+                      disabled={saving}
+                      className="admin-button"
+                      onClick={() =>
+                        dirty && !locked ? setConfirm('cancel') : router.push('/admin/services')
+                      }
+                    >
+                      Hủy
+                    </button>
+                    <button
+                      disabled={locked || saving}
+                      type="button"
+                      className="admin-button"
+                      onClick={() => void save('draft')}
+                    >
+                      {saving ? 'Đang lưu…' : 'Lưu bản nháp'}
+                    </button>
+                    <button
+                      disabled={locked || saving}
+                      type="submit"
+                      className="admin-button admin-button-primary"
+                    >
+                      {saving ? 'Đang xử lý…' : 'Công bố gói'}
+                    </button>
+                  </div>
                 </div>
-                <p className="rounded-lg bg-slate-50 p-3 text-xs leading-5 text-muted">
-                  Thao tác chỉ cập nhật danh mục mẫu, không tạo đăng ký hoặc giao dịch thanh toán.
-                </p>
               </div>
             </Panel>
           </form>
         </div>
+
         <aside className="space-y-4 xl:sticky xl:top-5">
+          {/* Live Card Preview */}
+          <Panel title="Xem trước thẻ gói" description="Giao diện hiển thị tóm tắt cho người dùng.">
+            <div className="p-4">
+              <div className="rounded-xl border border-navy/20 bg-slate-50/70 p-3.5">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <span className="text-[11px] font-medium uppercase tracking-wide text-muted">
+                      {AUDIENCES[form.audience]} {form.group ? `· ${form.group}` : ''}
+                    </span>
+                    <h3 className="mt-0.5 text-base font-semibold text-navy">
+                      {form.displayName.trim() || form.name.trim() || 'Tên gói dịch vụ'}
+                    </h3>
+                  </div>
+                  {form.badge && (
+                    <span className="shrink-0 rounded-md bg-navy px-2 py-0.5 text-[11px] font-medium text-gold">
+                      {form.badge}
+                    </span>
+                  )}
+                </div>
+                <p className="mt-2.5 text-xl font-bold tabular-nums text-navy">
+                  {form.free ? 'Miễn phí' : form.price ? adminMoney(form.price) : '0 đ'}
+                  <span className="ml-1.5 text-xs font-normal text-muted">
+                    / {form.duration ? `${form.duration} ngày` : 'Không thời hạn'}
+                  </span>
+                </p>
+                {form.description && (
+                  <p className="mt-2 text-xs leading-5 text-muted">{form.description}</p>
+                )}
+                <ul className="mt-3 space-y-1.5 border-t border-border pt-2.5 text-xs text-navy">
+                  {form.benefits.map((b) => (
+                    <li key={b.id} className="flex items-center gap-1.5 font-medium">
+                      <CheckCircle2 size={13} className="shrink-0 text-success" />
+                      <span>
+                        {b.quantity || 0} {BENEFITS[b.kind].toLowerCase()}
+                        {['listing', 'featured'].includes(b.kind) ? ` (${b.days} ngày/lượt)` : ''}
+                      </span>
+                    </li>
+                  ))}
+                  {form.highlights
+                    .filter((h) => h.trim())
+                    .map((h, idx) => (
+                      <li key={`hl-${idx}`} className="flex items-center gap-1.5 text-muted">
+                        <CheckCircle2 size={13} className="shrink-0 text-navy" />
+                        <span>{h}</span>
+                      </li>
+                    ))}
+                </ul>
+              </div>
+            </div>
+          </Panel>
+
           <Panel title="Tóm tắt gói dịch vụ" description="Cập nhật theo dữ liệu đang nhập.">
             <DetailRows
               rows={[
@@ -597,32 +730,54 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
               ]}
             />
           </Panel>
+
           <Panel title="Kiểm tra trước khi công bố">
-            <div className="space-y-4 p-4">
-              <Badge tone={missing.length ? 'warning' : 'success'}>
-                {missing.length ? `Cần bổ sung ${missing.length} mục` : 'Đã đủ thông tin'}
-              </Badge>
-              {checks.map(([label, ok]) => (
-                <p key={label} className="flex items-center gap-2 text-xs leading-5">
-                  {ok ? (
-                    <CheckCircle2 size={16} className="shrink-0 text-success" />
-                  ) : (
-                    <Circle size={16} className="shrink-0 text-muted" />
-                  )}
-                  {label}
-                </p>
-              ))}
+            <div className="space-y-3.5 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <Badge tone={missing.length ? 'warning' : 'success'}>
+                  {missing.length ? `Cần bổ sung ${missing.length} mục` : 'Đã đủ thông tin'}
+                </Badge>
+                <span className="text-xs font-medium tabular-nums text-muted">
+                  {passedCount}/{checks.length} đạt
+                </span>
+              </div>
+              <progress
+                className="admin-progress"
+                value={passedCount}
+                max={checks.length}
+                aria-label="Tiến độ hoàn thiện cấu hình gói"
+              />
+              <div className="space-y-2 pt-1">
+                {checks.map(([label, ok]) => (
+                  <p key={label} className="flex items-center gap-2 text-xs leading-5">
+                    {ok ? (
+                      <CheckCircle2 size={16} className="shrink-0 text-success" />
+                    ) : (
+                      <Circle size={16} className="shrink-0 text-muted" />
+                    )}
+                    <span className={ok ? 'text-navy' : 'text-muted'}>{label}</span>
+                  </p>
+                ))}
+              </div>
             </div>
           </Panel>
+
           {original && (
             <Panel title="Lịch sử gói">
-              <div className="space-y-2 p-4 text-xs text-muted">
-                {events
-                  .filter((e) => e.recordId === original.id)
-                  .map((e) => (
-                    <p key={e.id}>{e.body}</p>
-                  ))}
-                <Link className="admin-link" href="/admin/services">
+              <div className="space-y-2.5 p-4 text-xs text-muted">
+                {packageEvents.length > 0 ? (
+                  packageEvents.map((e) => (
+                    <div key={e.id} className="border-b border-border/60 pb-2 last:border-b-0">
+                      <p className="font-medium text-navy">{e.body}</p>
+                      <p className="mt-0.5 text-[11px] text-muted">
+                        {e.author} · {adminDate(e.at, true)}
+                      </p>
+                    </div>
+                  ))
+                ) : (
+                  <p>Chưa có lịch sử cập nhật cho gói này.</p>
+                )}
+                <Link className="admin-link pt-1" href="/admin/services">
                   Xem đăng ký trong Dịch vụ →
                 </Link>
               </div>
@@ -630,6 +785,7 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
           )}
         </aside>
       </div>
+
       {confirm && (
         <AdminDialog
           open
@@ -639,16 +795,18 @@ export function AdminServiceFormView({ packageId }: { packageId?: string }) {
           <p className="text-sm leading-6">
             {confirm === 'cancel'
               ? 'Những thay đổi chưa lưu sẽ bị bỏ.'
-              : `Gói “${form.name}” sẽ chuyển sang Đang cung cấp trong danh mục mẫu.`}
+              : `Gói “${form.name}” sẽ được lưu và chuyển sang trạng thái Đang cung cấp trên hệ thống.`}
           </p>
-          <div className="mt-5 flex justify-end gap-2">
-            <button className="admin-button" onClick={() => setConfirm(null)}>
+          <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <button type="button" className="admin-button" onClick={() => setConfirm(null)}>
               Quay lại
             </button>
             <button
+              type="button"
+              disabled={saving}
               className="admin-button admin-button-primary"
               onClick={() =>
-                confirm === 'cancel' ? router.push('/admin/services') : save('active')
+                confirm === 'cancel' ? router.push('/admin/services') : void save('active')
               }
             >
               {confirm === 'cancel' ? 'Bỏ thay đổi' : 'Xác nhận công bố'}

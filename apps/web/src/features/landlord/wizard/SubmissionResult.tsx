@@ -83,7 +83,7 @@ export function SubmissionResult({
       notify({
         id: 'wizard-status-error',
         tone: 'error',
-        message: 'Không cập nhật được trạng thái tin đăng.',
+        message: 'Không tải được trạng thái tin.',
       });
     } finally {
       refreshLock.current = false;
@@ -100,11 +100,11 @@ export function SubmissionResult({
         renew: false,
       });
       if (response.data) setListing(response.data);
-      notify({ message: 'Đã công khai tin đăng (hiển thị 30 ngày).' });
+      notify({ message: 'Đã công khai tin trong 30 ngày.' });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Không thể công khai tin.';
       setError(message);
-      notify({ id: 'wizard-publish-error', tone: 'error', message });
+      notify({ id: 'wizard-publish-error', tone: 'error', message: 'Chưa công khai được tin.' });
     } finally {
       setPublishing(false);
     }

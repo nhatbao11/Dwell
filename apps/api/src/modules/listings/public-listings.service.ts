@@ -203,11 +203,12 @@ export class PublicListingsService {
         return snapshot;
       },
     );
-    return this.record({
+    const detailedRecord = this.record({
       ...row,
       ownerCreatedAt: visible.ownerCreatedAt,
       activeListingsCount: visible.activeListingsCount,
     });
+    return detailedRecord;
   }
   private conditions(q: PublicQueryDto) {
     const conditions: Prisma.Sql[] = [];

@@ -172,7 +172,7 @@ export function ProposalDialog({
             setError(error);
             return;
           }
-          notify({ message: 'Đã tạo lịch đề xuất, chờ người thuê và chủ nhà xác nhận.' });
+          notify({ message: 'Đã đề xuất lịch. Chờ xác nhận.' });
           onClose();
         }}
       >
@@ -265,7 +265,7 @@ export function ResultDialog({
             return;
           }
           onClose();
-          notify({ message: 'Đã gửi báo cáo mẫu, chờ Admin xác minh.' });
+          notify({ message: 'Đã gửi báo cáo mẫu.' });
         }}
       >
         <p className="text-sm text-muted">

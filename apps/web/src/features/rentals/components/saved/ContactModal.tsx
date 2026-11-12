@@ -1,4 +1,5 @@
 'use client';
+import { useState } from 'react';
 import Link from 'next/link';
 import { X, ArrowUpRight, Info } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
@@ -11,15 +12,21 @@ export function ContactModal({
   item: SavedListingItem | null;
   onClose: () => void;
 }) {
+  const [cachedItem, setCachedItem] = useState<SavedListingItem | null>(item);
+  if (item && item !== cachedItem) {
+    setCachedItem(item);
+  }
+  const activeItem = item ?? cachedItem;
+
   return (
     <DialogSurface open={Boolean(item)} onClose={onClose} labelledBy="contact-modal-title">
-      <div className="p-5 sm:p-6">
+      <div className="p-4 sm:p-6">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 id="contact-modal-title" className="text-lg font-semibold text-navy">
+            <h2 id="contact-modal-title" className="text-base font-semibold text-navy sm:text-lg">
               Liên hệ người đăng
             </h2>
-            <p className="mt-2 text-sm text-muted">{item?.listing.title}</p>
+            <p className="mt-1.5 text-sm text-muted">{activeItem?.listing.title}</p>
           </div>
           <button
             type="button"
@@ -38,9 +45,9 @@ export function ContactModal({
           <button type="button" onClick={onClose} className="button-outline w-full sm:w-auto">
             Đóng
           </button>
-          {item && (
+          {activeItem && (
             <Link
-              href={roomDetailsHref(item.listing.id)}
+              href={roomDetailsHref(activeItem.listing.id)}
               className="button-primary w-full justify-center sm:w-auto"
             >
               Xem chi tiết phòng

@@ -35,6 +35,9 @@ export interface ServicePackage {
 export interface Subscription {
   id: string;
   userId: string;
+  userName?: string;
+  userEmail?: string;
+  userPhone?: string;
   packageId: string;
   packageName: string;
   price: number;
@@ -44,6 +47,13 @@ export interface Subscription {
   status: 'active' | 'pending' | 'expired';
   benefits: PackageBenefit[];
   remaining: number;
+}
+export interface ServiceUserSummary {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string;
+  roles: string[];
 }
 export type PaymentState = 'paid' | 'pending' | 'verifying' | 'reconcile' | 'expired' | 'cancelled';
 export type ActivationState = 'active' | 'pending' | 'processing' | 'error' | 'none';

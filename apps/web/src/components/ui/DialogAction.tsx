@@ -1,7 +1,8 @@
 'use client';
 
-import { useId, useRef, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { X } from '@/components/ui/icons';
+import { DialogSurface } from './DialogSurface';
 
 interface DialogActionProps {
   label: ReactNode;
@@ -15,46 +16,29 @@ export function DialogAction({
   children,
   className = 'text-link',
 }: DialogActionProps) {
-  const ref = useRef<HTMLDialogElement>(null);
+  const [open, setOpen] = useState(false);
   const titleId = useId();
   return (
     <>
-      <button type="button" className={className} onClick={() => ref.current?.showModal()}>
+      <button type="button" className={className} onClick={() => setOpen(true)}>
         {label}
       </button>
-      <dialog
-        ref={ref}
-        aria-labelledby={titleId}
-        className="preview-dialog"
-        onClick={(event) => {
-          if (event.target === event.currentTarget) {
-            const bounds = event.currentTarget.getBoundingClientRect();
-            if (
-              event.clientX < bounds.left ||
-              event.clientX > bounds.right ||
-              event.clientY < bounds.top ||
-              event.clientY > bounds.bottom
-            )
-              ref.current?.close();
-          }
-        }}
-      >
-        <div className="flex items-start justify-between gap-5 border-b border-border p-5 sm:p-7">
-          <h2 id={titleId} className="text-lg font-semibold text-navy">
+      <DialogSurface open={open} onClose={() => setOpen(false)} labelledBy={titleId}>
+        <div className="flex items-start justify-between gap-5 border-b border-border p-4 sm:p-6">
+          <h2 id={titleId} className="text-base font-semibold text-navy sm:text-lg">
             {title}
           </h2>
           <button
             type="button"
-            autoFocus
             aria-label="Đóng"
-            className="icon-button -mt-2 -mr-2 shrink-0"
-            onClick={() => ref.current?.close()}
+            className="icon-button -mt-1 -mr-1 shrink-0"
+            onClick={() => setOpen(false)}
           >
             <X size={20} />
           </button>
         </div>
-        <div className="p-5 sm:p-7">{children}</div>
-      </dialog>
+        <div className="p-4 sm:p-6">{children}</div>
+      </DialogSurface>
     </>
   );
 }

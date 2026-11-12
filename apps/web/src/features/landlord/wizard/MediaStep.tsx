@@ -97,7 +97,11 @@ export function MediaStep({
       const message = (error as Error).message;
       setFeedbackError(true);
       setFeedback(message);
-      notify({ id: 'wizard-media-error', tone: 'error', message });
+      notify({
+        id: 'wizard-media-error',
+        tone: 'error',
+        message: 'Tệp chưa hợp lệ. Kiểm tra lại.',
+      });
     } finally {
       setBusy(false);
     }
@@ -119,7 +123,11 @@ export function MediaStep({
       const message = (error as Error).message;
       setFeedbackError(true);
       setFeedback(message);
-      notify({ id: 'wizard-media-error', tone: 'error', message });
+      notify({
+        id: 'wizard-media-error',
+        tone: 'error',
+        message: 'Tệp chưa hợp lệ. Kiểm tra lại.',
+      });
     } finally {
       setExtras(next);
       setBusy(false);
@@ -142,7 +150,11 @@ export function MediaStep({
       const message = (error as Error).message;
       setFeedbackError(true);
       setFeedback(message);
-      notify({ id: 'wizard-media-error', tone: 'error', message });
+      notify({
+        id: 'wizard-media-error',
+        tone: 'error',
+        message: 'Tệp chưa hợp lệ. Kiểm tra lại.',
+      });
     } finally {
       setBusy(false);
     }
@@ -420,7 +432,7 @@ export function MediaStep({
                     notify({
                       id: 'wizard-media-error',
                       tone: 'error',
-                      message: metadata.validationError,
+                      message: 'Video chưa hợp lệ. Kiểm tra lại.',
                     });
                   }
                   if (

@@ -47,10 +47,10 @@ export function MyFeedbackList({ basePath }: { basePath: string }) {
   }
   return (
     <div className="space-y-5">
-      <p className="text-sm text-muted">
+      <p className="text-xs text-muted sm:text-sm">
         Phản hồi do {user?.name ?? 'bạn'} gửi, gồm cả vai trò Bên đi thuê và Bên cho thuê.
       </p>
-      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 xl:grid-cols-4">
         <StatCard label="Tổng phản hồi" value={mine.length} icon={Inbox} />
         <StatCard
           label="Đang xử lý"

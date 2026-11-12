@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
@@ -27,7 +28,7 @@ export function ForgotPasswordView() {
     if (!isValidEmail(email) || email.trim().length > 254) {
       setFieldError('Nhập địa chỉ email hợp lệ.');
       event.currentTarget.querySelector<HTMLInputElement>('input')?.focus();
-      notify({ id: 'auth-forgot-password', tone: 'error', message: 'Vui lòng nhập email hợp lệ.' });
+      notify({ id: 'auth-forgot-password', tone: 'error', message: 'Nhập email hợp lệ.' });
       return;
     }
     busy.current = true;
@@ -37,7 +38,11 @@ export function ForgotPasswordView() {
       const result = await forgotPassword({ email: email.trim().toLowerCase() });
       setMessage(result.message);
       setCooldown(60);
-      notify({ id: 'auth-forgot-password', tone: 'success', message: result.message });
+      notify({
+        id: 'auth-forgot-password',
+        tone: 'success',
+        message: 'Đã tiếp nhận yêu cầu đặt lại.',
+      });
     } catch (cause) {
       const text =
         cause instanceof AuthRequestError && (cause.status >= 500 || cause.status === 0)
@@ -45,7 +50,12 @@ export function ForgotPasswordView() {
           : cause instanceof Error
             ? cause.message
             : 'Chưa gửi được yêu cầu. Vui lòng thử lại.';
-      notify({ id: 'auth-forgot-password', tone: 'error', message: text });
+      setFieldError(text);
+      notify({
+        id: 'auth-forgot-password',
+        tone: 'error',
+        message: getErrorMessage(cause, 'Chưa gửi được yêu cầu.'),
+      });
     } finally {
       busy.current = false;
       setPending(false);

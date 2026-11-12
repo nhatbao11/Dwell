@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import { useId, useRef, useState, type FormEvent } from 'react';
 import type {
   AccessUser,
@@ -120,19 +121,19 @@ export function UserManagementActions({
         tone: 'success',
         message:
           action === 'role'
-            ? 'Đã cập nhật vai trò nội bộ; tài khoản cần đăng nhập lại.'
+            ? 'Đã đổi vai trò. Cần đăng nhập lại.'
             : action === 'status'
               ? selected.disabledAt
                 ? 'Đã mở khóa tài khoản.'
-                : 'Đã khóa tài khoản và thu hồi các phiên đăng nhập.'
-              : 'Đã thu hồi các phiên đăng nhập.',
+                : 'Đã khóa tài khoản và các phiên.'
+              : 'Đã thu hồi phiên đăng nhập.',
       });
       await onChanged();
       await refreshSession();
     } catch (error) {
       notify({
         tone: 'error',
-        message: error instanceof Error ? error.message : 'Không thực hiện được thao tác.',
+        message: getErrorMessage(error, 'Không thực hiện được thao tác.'),
       });
     } finally {
       setPassword('');

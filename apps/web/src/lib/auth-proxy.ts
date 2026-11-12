@@ -151,9 +151,11 @@ async function backend(
     throw new AuthProxyError(
       res.ok ? 502 : res.status,
       envelope.error?.code || 'API_ERROR',
-      res.status >= 500
-        ? 'Dịch vụ đăng nhập tạm thời gián đoạn.'
-        : envelope.error?.message || 'Không thể hoàn thành yêu cầu.',
+      res.status >= 500 && !path.startsWith('auth/') && envelope.error?.message
+        ? envelope.error.message
+        : res.status >= 500
+          ? 'Dịch vụ đăng nhập tạm thời gián đoạn.'
+          : envelope.error?.message || 'Không thể hoàn thành yêu cầu.',
     );
   return options.envelope ? envelope : envelope.data;
 }
@@ -358,6 +360,8 @@ export async function handleAccess(
     | 'landlord/listings'
     | 'landlord/media'
     | 'admin/listings'
+    | 'admin/services'
+    | 'admin/finance'
     | 'tenant/saved'
     | 'communications'
     | 'feedback' = 'users',
@@ -370,6 +374,17 @@ export async function handleAccess(
   if (request.method !== 'GET' && !isTrustedOrigin(request))
     return fail(403, 'FORBIDDEN', 'Nguồn gửi yêu cầu không hợp lệ.');
   const valid =
+    (resource === 'admin/finance' &&
+      ((request.method === 'GET' && segments.length === 0) ||
+        (request.method === 'POST' &&
+          segments.length === 1 &&
+          ['sessions', 'search-logs'].includes(segments[0])) ||
+        (request.method === 'PATCH' && segments.length === 2 && segments[0] === 'sessions'))) ||
+    (resource === 'admin/services' &&
+      ((request.method === 'GET' && segments.length === 0) ||
+        (request.method === 'POST' &&
+          (segments.length === 0 || (segments.length === 1 && segments[0] === 'subscriptions'))) ||
+        (request.method === 'PATCH' && segments.length === 2 && segments[1] === 'status'))) ||
     (resource === 'feedback' &&
       ((['GET', 'POST'].includes(request.method) && segments.length === 0) ||
         (request.method === 'PATCH' &&
@@ -414,6 +429,8 @@ export async function handleAccess(
         (request.method === 'PATCH' && segments.length === 2 && segments[1] === 'status') ||
         (request.method === 'POST' && segments.length === 2 && segments[1] === 'revoke-sessions')
       : resource !== 'tenant/saved' &&
+        resource !== 'admin/services' &&
+        resource !== 'admin/finance' &&
         ((request.method === 'GET' && segments.length <= 1) ||
           (request.method === 'POST' &&
             segments.length === 0 &&

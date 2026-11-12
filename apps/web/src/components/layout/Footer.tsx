@@ -21,23 +21,25 @@ export function Footer({
           className={`mx-auto w-full border-t border-border ${wide ? 'max-w-[1352px]' : 'max-w-[76rem]'}`}
         >
           <div
-            className={`page-container flex flex-col justify-between gap-3 py-4 lg:flex-row lg:items-center ${wide ? 'max-w-[1352px]' : ''}`}
+            className={`page-container flex flex-col justify-between gap-1.5 py-3 sm:gap-3 sm:py-4 lg:flex-row lg:items-center ${wide ? 'max-w-[1352px]' : ''}`}
           >
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
-              <Link href="/" aria-label="Dwell — Trang chủ" className="shrink-0">
-                <Image
-                  src="/brand/logo-color.png"
-                  alt="DWELL"
-                  width={79}
-                  height={36}
-                  className="block h-8 w-auto"
-                />
-              </Link>
-              <p className="text-label text-muted">An cư bắt đầu từ sự an tâm.</p>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 sm:justify-start sm:gap-x-4 sm:gap-y-1.5">
+              <div className="flex items-center gap-2.5 sm:gap-4">
+                <Link href="/" aria-label="Dwell — Trang chủ" className="shrink-0">
+                  <Image
+                    src="/brand/logo-color.png"
+                    alt="DWELL"
+                    width={79}
+                    height={36}
+                    className="block h-6 w-auto sm:h-8"
+                  />
+                </Link>
+                <p className="text-xs text-muted sm:text-label">An cư bắt đầu từ sự an tâm.</p>
+              </div>
+              <span className="text-[11px] text-muted sm:hidden">© 2026 DWELL</span>
             </div>
-            <p className="text-caption text-muted lg:text-right lg:whitespace-nowrap">
-              Nền tảng kết nối người thuê và chủ nhà minh bạch. Hãy kiểm tra kỹ thực tế căn nhà, chi
-              phí và hợp đồng trước khi đặt cọc.
+            <p className="text-[11px] leading-relaxed text-muted sm:text-caption lg:text-right lg:whitespace-nowrap">
+              Kiểm tra kỹ thực tế căn nhà, chi phí và hợp đồng trước khi đặt cọc.
             </p>
           </div>
         </div>
@@ -45,36 +47,43 @@ export function Footer({
     );
 
   return (
-    <footer className="mt-12 border-t border-border sm:mt-16 xl:mt-24">
-      <div className="page-container pt-10 pb-7 sm:pt-16">
-        <div className="grid grid-cols-2 gap-x-5 gap-y-8 sm:gap-x-8 sm:gap-y-10 md:grid-cols-4 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
-          <div className="col-span-2 md:col-span-4 xl:col-span-1">
-            <Link href="/" aria-label="Dwell — Trang chủ" className="inline-block">
-              <Image
-                src="/brand/logo-color.png"
-                alt="DWELL"
-                width={106}
-                height={48}
-                className="block h-11 w-auto -mt-1.5"
-              />
-            </Link>
-            <p className="mt-3 text-label font-semibold text-navy sm:whitespace-nowrap">
-              An cư bắt đầu từ sự an tâm.
-            </p>
-            <p className="mt-1.5 max-w-[310px] text-label leading-relaxed text-muted">
+    <footer className="mt-8 border-t border-border sm:mt-16 xl:mt-24">
+      <div className="page-container pt-6 pb-5 sm:pt-16 sm:pb-7">
+        <div className="grid grid-cols-2 gap-x-4 gap-y-5 sm:gap-x-8 sm:gap-y-10 md:grid-cols-4 xl:grid-cols-[2fr_1fr_1fr_1fr_1fr]">
+          <div className="col-span-2 border-b border-border/70 pb-4 sm:border-b-0 sm:pb-0 md:col-span-4 xl:col-span-1">
+            <div className="flex items-center justify-between gap-3 sm:block">
+              <Link href="/" aria-label="Dwell — Trang chủ" className="inline-block shrink-0">
+                <Image
+                  src="/brand/logo-color.png"
+                  alt="DWELL"
+                  width={106}
+                  height={48}
+                  className="block h-8 w-auto sm:-mt-1.5 sm:h-11"
+                />
+              </Link>
+              <p className="text-xs font-semibold text-navy sm:mt-3 sm:text-label sm:whitespace-nowrap">
+                An cư bắt đầu từ sự an tâm.
+              </p>
+            </div>
+            <p className="mt-1.5 max-w-[340px] text-xs leading-relaxed text-muted sm:max-w-[310px] sm:text-label">
               Nền tảng cho thuê nhà có thông tin chi phí và điều kiện thuê rõ ràng.
             </p>
-            <div className="mt-5 space-y-2.5 text-label text-muted" aria-label="Thông tin liên hệ">
-              <p className="flex items-start gap-2.5">
-                <Phone size={15} className="mt-1 shrink-0" />
-                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="whitespace-nowrap tabular-nums">1900 6789</span>
+            <div
+              className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted sm:mt-5 sm:block sm:space-y-2.5 sm:text-label"
+              aria-label="Thông tin liên hệ"
+            >
+              <p className="flex items-center gap-1.5 sm:items-start sm:gap-2.5">
+                <Phone size={14} className="shrink-0 sm:mt-1 sm:size-[15px]" />
+                <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:gap-x-2 sm:gap-y-1">
+                  <span className="font-medium text-ink whitespace-nowrap tabular-nums sm:font-normal sm:text-muted">
+                    1900 6789
+                  </span>
                   <span aria-hidden="true" className="h-3 border-l border-border" />
-                  <span>8:00–18:00 hằng ngày</span>
+                  <span>8:00–18:00</span>
                 </span>
               </p>
-              <p className="flex items-center gap-2.5">
-                <Mail size={15} className="shrink-0" />
+              <p className="flex items-center gap-1.5 sm:gap-2.5">
+                <Mail size={14} className="shrink-0 sm:size-[15px]" />
                 <span className="break-all">hotro@dwell.vn</span>
               </p>
             </div>
@@ -202,9 +211,11 @@ export function Footer({
             </ul>
           </div>
         </div>
-        <div className="mt-12 flex flex-col justify-between gap-4 border-t border-border pt-6 sm:flex-row sm:items-center">
-          <p className="shrink-0 text-caption text-muted">© 2026 DWELL · Find Your Place</p>
-          <p className="text-caption leading-relaxed text-muted sm:text-right lg:whitespace-nowrap">
+        <div className="mt-6 flex flex-col justify-between gap-1.5 border-t border-border pt-4 sm:mt-12 sm:flex-row sm:items-center sm:gap-4 sm:pt-6">
+          <p className="shrink-0 text-[11.5px] font-medium text-muted sm:text-caption sm:font-normal">
+            © 2026 DWELL · Find Your Place
+          </p>
+          <p className="text-[11px] leading-relaxed text-muted sm:text-right sm:text-caption lg:whitespace-nowrap">
             Nền tảng kết nối người thuê và chủ nhà minh bạch. Hãy kiểm tra kỹ thực tế căn nhà, chi
             phí và hợp đồng trước khi đặt cọc.
           </p>

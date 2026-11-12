@@ -1,12 +1,25 @@
 const ERROR_MESSAGES: Record<string, string> = {
-  UNAUTHORIZED: 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',
-  FORBIDDEN: 'Bạn không có quyền thực hiện thao tác này.',
-  NOT_FOUND: 'Nội dung bạn tìm không còn tồn tại.',
-  ROOM_NOT_FOUND: 'Tin đăng này không còn tồn tại hoặc đã được gỡ.',
-  ROOM_ALREADY_RESERVED: 'Phòng này vừa được giữ chỗ. Bạn hãy chọn phòng khác.',
-  VALIDATION_ERROR: 'Vui lòng kiểm tra lại thông tin đã nhập.',
-  RATE_LIMIT_EXCEEDED: 'Bạn thao tác quá nhanh. Vui lòng đợi một lát rồi thử lại.',
-  CLIPBOARD_UNAVAILABLE: 'Chưa thể sao chép tự động. Bạn có thể sao chép liên kết bên dưới.',
+  UNAUTHORIZED: 'Phiên hết hạn. Hãy đăng nhập lại.',
+  FORBIDDEN: 'Bạn chưa có quyền thao tác.',
+  NOT_FOUND: 'Không tìm thấy nội dung.',
+  ROOM_NOT_FOUND: 'Tin không còn hiển thị.',
+  ROOM_ALREADY_RESERVED: 'Phòng vừa được giữ chỗ.',
+  VALIDATION_ERROR: 'Kiểm tra các mục báo lỗi.',
+  RATE_LIMIT_EXCEEDED: 'Thao tác quá nhanh. Đợi một lát.',
+  CLIPBOARD_UNAVAILABLE: 'Không sao chép được liên kết.',
+  INVALID_CREDENTIALS: 'Email hoặc mật khẩu chưa đúng.',
+  EMAIL_ALREADY_EXISTS: 'Email đã được đăng ký.',
+  INVALID_RESET_TOKEN: 'Liên kết đặt lại đã hết hiệu lực.',
+  INVALID_REFRESH_TOKEN: 'Phiên hết hạn. Hãy đăng nhập lại.',
+  EMAIL_NOT_FOUND: 'Email chưa được đăng ký.',
+  ACCOUNT_UNAVAILABLE: 'Tài khoản đang bị khóa.',
+  INVALID_CURRENT_PASSWORD: 'Mật khẩu hiện tại chưa đúng.',
+  PASSWORD_UNCHANGED: 'Mật khẩu mới phải khác mật khẩu cũ.',
+  REAUTHENTICATION_REQUIRED: 'Mật khẩu xác nhận chưa đúng.',
+  LAST_ACTIVE_ADMIN: 'Cần giữ ít nhất một quản trị viên.',
+  SELF_ADMIN_CHANGE: 'Không thể tự đổi quyền hoặc khóa.',
+  USE_ACCOUNT_STATUS: 'Hãy đổi vai trò hoặc khóa tài khoản.',
+  ACCOUNT_CONVERSION_CONFIRMATION: 'Nhập đúng email để đổi vai trò.',
 };
 
 const STATUS_CODES: Record<number, string> = {
@@ -21,10 +34,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 /** Only allow known messages; never expose server messages, stack traces or request data. */
-export function getErrorMessage(
-  error: unknown,
-  fallback = 'Đã có lỗi xảy ra. Vui lòng thử lại sau.',
-): string {
+export function getErrorMessage(error: unknown, fallback = 'Có lỗi. Vui lòng thử lại.'): string {
   if (!isRecord(error)) return fallback;
   if (error.name === 'AbortError') return 'Thao tác đã được hủy.';
   if (typeof error.status === 'number' && error.status >= 500) return fallback;

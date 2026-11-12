@@ -65,7 +65,7 @@ export function PasswordEditor({ onUpdated }: { onUpdated?: () => void }) {
       notify({
         id: 'password-updated',
         tone: 'success',
-        message: 'Đã đổi mật khẩu thành công.',
+        message: 'Đã đổi mật khẩu.',
       });
       closeTimerRef.current = setTimeout(() => {
         setComplete(false);

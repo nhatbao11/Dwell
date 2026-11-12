@@ -169,7 +169,7 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
 
   if (!result.listings.length) {
     return (
-      <>
+      <div data-dwell-search-total="0">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-2.5">
           <p role="status" className="text-label text-muted">
             0 tin phù hợp
@@ -187,22 +187,24 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
             </Link>
           }
         />
-      </>
+      </div>
     );
   }
 
   return (
-    <RentalListingFeed
-      key={rentalSearchHref(query)}
-      initialListings={result.listings}
-      total={result.total}
-      query={query}
-      sortSlot={
-        <SearchSort key="search-sort" value={query.sort}>
-          <SearchQueryInputs query={query} exclude={['sort', 'page']} />
-        </SearchSort>
-      }
-    />
+    <div data-dwell-search-total={String(result.total)}>
+      <RentalListingFeed
+        key={rentalSearchHref(query)}
+        initialListings={result.listings}
+        total={result.total}
+        query={query}
+        sortSlot={
+          <SearchSort key="search-sort" value={query.sort}>
+            <SearchQueryInputs query={query} exclude={['sort', 'page']} />
+          </SearchSort>
+        }
+      />
+    </div>
   );
 }
 

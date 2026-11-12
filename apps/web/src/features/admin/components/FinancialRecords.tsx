@@ -478,7 +478,7 @@ export function FinancialRecords({ mode }: { mode: 'payments' | 'invoices' }) {
                 handleRecord(selected.id, handling, note);
                 setNote('');
                 setError('');
-                notify({ message: 'Đã lưu xử lý nội bộ. Trạng thái giao dịch giữ nguyên.' });
+                notify({ message: 'Đã lưu ghi chú xử lý nội bộ.' });
               }}
             >
               <h3 className="font-medium">Theo dõi xử lý nội bộ</h3>

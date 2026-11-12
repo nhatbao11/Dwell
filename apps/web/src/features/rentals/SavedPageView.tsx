@@ -98,7 +98,7 @@ export function SavedPageView() {
           )}
           {/* SAVED LISTINGS GRID */}
           {listings.length > 0 ? (
-            <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
+            <div className="mt-4 grid grid-cols-1 gap-3.5 sm:mt-5 sm:grid-cols-2 sm:gap-5 xl:grid-cols-3">
               {listings.map((item) => (
                 <SavedListingCard
                   key={item.id}

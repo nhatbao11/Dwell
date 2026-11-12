@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import { workspaceRoleForPath } from '@/lib/auth-navigation';
 import { useRef, useState, type FormEvent, type FocusEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -57,7 +58,7 @@ export function useAuthForm(mode: AuthMode) {
       notify({
         id: `auth-${mode}`,
         tone: 'error',
-        message: 'Vui lòng kiểm tra và điền đầy đủ thông tin được đánh dấu.',
+        message: 'Kiểm tra các mục báo lỗi.',
       });
       requestAnimationFrame(() =>
         form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
@@ -86,7 +87,7 @@ export function useAuthForm(mode: AuthMode) {
         notify({
           id: 'auth-register',
           tone: 'success',
-          message: 'Đăng ký thành công! Đăng nhập để bắt đầu sử dụng Dwell.',
+          message: 'Đã đăng ký. Hãy đăng nhập.',
         });
         router.replace(`/login?${query}`);
       } else {
@@ -98,7 +99,7 @@ export function useAuthForm(mode: AuthMode) {
         notify({
           id: 'auth-login',
           tone: 'success',
-          message: 'Đăng nhập thành công. Chào mừng bạn trở lại!',
+          message: 'Đăng nhập thành công.',
         });
         router.replace(safeDestination(params.get('next'), session));
       }
@@ -108,7 +109,10 @@ export function useAuthForm(mode: AuthMode) {
           ...current,
           email: 'Thử email khác hoặc đăng nhập với email này.',
         }));
-      const message = cause instanceof Error ? cause.message : 'Không thể hoàn thành yêu cầu.';
+      const message = getErrorMessage(
+        cause,
+        mode === 'login' ? 'Không đăng nhập được.' : 'Không đăng ký được.',
+      );
       notify({ id: `auth-${mode}`, tone: 'error', message });
     } finally {
       submitting.current = false;

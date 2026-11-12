@@ -71,7 +71,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'error',
-            message: 'Không tải được danh mục tỉnh/thành.',
+            message: 'Không tải được tỉnh/thành.',
           });
         }
       });
@@ -98,7 +98,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'error',
-            message: 'Không tải được danh mục phường/xã.',
+            message: 'Không tải được phường/xã.',
           });
         }
       });
@@ -158,7 +158,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           notify({
             id: 'wizard-location',
             tone: 'warning',
-            message: 'Chưa định vị được, hãy chạm bản đồ chọn vị trí.',
+            message: 'Chọn vị trí trên bản đồ.',
           });
           setStatus(
             hasPin
@@ -243,7 +243,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         notify({
           id: 'wizard-location',
           tone: 'error',
-          message: 'Chưa xác định được khu vực tại vị trí ghim.',
+          message: 'Chưa xác định được khu vực ghim.',
         });
       }
     } finally {
@@ -282,7 +282,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         notify({
           id: 'wizard-location',
           tone: 'error',
-          message: 'Ghim chưa thuộc phường/xã đã chọn.',
+          message: 'Ghim nằm ngoài phường/xã đã chọn.',
         });
       }
     } finally {
