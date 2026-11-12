@@ -149,7 +149,7 @@ export function SavedDataProvider({
         notify({
           id: 'saved-data',
           tone: 'warning',
-          message: 'Không thể lưu thay đổi trên thiết bị này.',
+          message: 'Không lưu được trên thiết bị.',
         });
       }
     },
@@ -240,7 +240,7 @@ export function SavedDataProvider({
           notify({
             id: 'saved-sync',
             tone: 'warning',
-            message: 'Chưa tải được danh sách tin đã lưu.',
+            message: 'Không tải được tin đã lưu.',
           });
       } finally {
         if (requestSequence.current === requestId) setSavedLoading(false);
@@ -312,7 +312,7 @@ export function SavedDataProvider({
           notify({
             id: 'saved-sync-partial',
             tone: 'warning',
-            message: 'Một số tin lưu tạm chưa thể đồng bộ.',
+            message: 'Một số tin chưa đồng bộ được.',
           });
       }
       await loadPage(1, true);
@@ -342,7 +342,7 @@ export function SavedDataProvider({
         notify({
           id: 'saved-data',
           tone: 'warning',
-          message: 'Chưa tải đủ thông tin để lưu tin này.',
+          message: 'Chưa đủ thông tin để lưu tin.',
         });
         return;
       }
@@ -366,7 +366,7 @@ export function SavedDataProvider({
         id: 'saved-data',
         message:
           saved && isTenant && !uuid.test(id)
-            ? 'Đã lưu bản xem trước trên thiết bị này.'
+            ? 'Đã lưu bản xem trước trên máy.'
             : saved
               ? 'Đã lưu tin.'
               : 'Đã bỏ lưu tin.',
@@ -400,7 +400,7 @@ export function SavedDataProvider({
             notify({
               id: 'saved-data',
               tone: 'warning',
-              message: 'Chưa đồng bộ được thay đổi, vui lòng thử lại.',
+              message: 'Chưa đồng bộ được. Hãy thử lại.',
             });
           }
         } finally {

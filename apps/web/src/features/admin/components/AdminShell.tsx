@@ -76,6 +76,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
     path.startsWith('/admin/settings') ||
     path.startsWith('/admin/moderation') ||
     path.startsWith('/admin/appointments') ||
+    path.startsWith('/admin/services') ||
+    path.startsWith('/admin/finance') ||
     path.startsWith('/admin/feedback');
 
   return (

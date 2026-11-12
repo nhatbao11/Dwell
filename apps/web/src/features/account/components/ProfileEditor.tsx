@@ -74,7 +74,7 @@ export function ProfileEditor({
       notify({
         id: 'profile-updated',
         tone: 'success',
-        message: 'Đã cập nhật thông tin cá nhân.',
+        message: 'Đã cập nhật hồ sơ.',
       });
       closeTimerRef.current = setTimeout(() => {
         setComplete(false);

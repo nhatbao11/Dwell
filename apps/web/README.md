@@ -113,6 +113,9 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - `/login`, `/register` dùng route group `(auth)`; form và validation UX nằm trong `features/auth`.
 - Đăng ký gửi tên, email, điện thoại đã chuẩn hóa, password và initialRole TENANT/LANDLORD tới Nest; thành công chuyển về đăng nhập. Mật khẩu tối thiểu 15 ký tự, tối đa 128; không trim mật khẩu.
 - Đăng nhập dùng email/password. Lỗi tài khoản đã tồn tại, sai mật khẩu, rate limit hoặc mất kết nối lấy từ API và hiển thị bằng bộ phản hồi chung. Nút submit có trạng thái chờ và chống gửi trùng.
+
+Toast dùng một câu ngắn nêu kết quả hoặc việc cần làm, thường tối đa 36 ký tự. Tên người, mã giao dịch, tên gói và nội dung chat nằm ở màn hình liên quan; lỗi chi tiết của form hiển thị ngay trong form. Thông báo lỗi API dùng câu ngắn theo mã lỗi đã biết. Toast không dùng ellipsis; trường hợp nội dung ngoài dự kiến, màn hình hẹp hoặc phóng to chữ được xuống dòng để đọc đầy đủ. Khi Web chạy tại cổng 3001, chạy `node apps/web/tests/toast-notifications.browser.mjs` từ root để kiểm tra thông báo một dòng ở 320/375/768/1440px và khả năng hiển thị nội dung dài; đổi cổng bằng `WEB_TEST_URL`.
+
 - Quên mật khẩu đã nối API, gửi liên kết qua hàng đợi SMTP. Xem [hướng dẫn thử Mailpit/Gmail](../../docs/backend/07-password-reset.md). Không triển khai tính năng gửi mã qua SIM SMS/OTP (số điện thoại chỉ lưu làm thông tin liên hệ).
 - Quyền truy cập lấy từ `/auth/me`; chọn khu vực không tự cấp vai trò mới. Chi tiết transport cookie, refresh và triển khai nằm ở mục Kết nối auth bên dưới.
 
@@ -122,7 +125,7 @@ Logo lấy từ mẫu thiết kế được cung cấp. Ảnh minh họa Pexels 
 - `/account/settings`: giao diện thông tin cá nhân, bảo mật, thông báo và quyền riêng tư theo mẫu. Dùng chung shell/sidebar trong `features/account`; trang và layout vẫn là Server Components.
 - Avatar trên header mẫu mở menu Tổng quan / Cài đặt tài khoản / Đã lưu. Menu và sidebar có bố cục cho mobile.
 - Hồ sơ, phiên và ngày đổi mật khẩu là dữ liệu minh họa từ `features/account/data/account.server.ts`, chưa lấy từ phiên xác thực.
-- Form chỉnh sửa tên và mật khẩu chỉ kiểm tra đầu vào, không gửi dữ liệu, cập nhật tài khoản hay xác minh mật khẩu hiện tại. Tin nhắn và lịch hẹn có trang riêng; các thao tác mới hiện là bản xem trước.
+- Form chỉnh sửa tên và mật khẩu chỉ kiểm tra đầu vào, không gửi dữ liệu, cập nhật tài khoản hay xác minh mật khẩu hiện tại. Tin nhắn và lịch hẹn có trang riêng, đọc/ghi qua REST API.
 - Ba lựa chọn thông báo lưu vào localStorage của trình duyệt, đồng bộ giữa các tab; chưa đồng bộ tài khoản và chưa gửi email/thông báo thật.
 
 ### Tổng quan người thuê
@@ -133,18 +136,18 @@ Ba chỉ số gồm tin đã lưu, hội thoại chưa đọc và lịch sắp t
 
 ### Tin nhắn liên hệ
 
-- `/account/messages` có 4 hội thoại minh họa, tìm theo người đăng/tên tin (không phân biệt dấu), lọc tất cả/chưa đọc/chờ phản hồi. “Chờ phản hồi” nghĩa là tin thực gửi cuối cùng do người thuê gửi, đang chờ chủ nhà.
-- Desktop có danh sách và nội dung song song; mobile chuyển qua lại giữa hai phần. URL `?conversation=<id>` mở đúng hội thoại từ Tổng quan; sidebar và các nút Xem hội thoại đã nối sang trang này.
-- Trạng thái đọc chỉ lưu ID hội thoại trên trình duyệt, dùng chung cho badge sidebar, Tổng quan và danh sách. Chưa đồng bộ Backend. Nội dung tin nhắn và mật khẩu không được ghi vào bộ lưu này.
-- Nội dung soạn được giữ theo từng hội thoại trong phiên trang. Enter thêm tin minh họa; Shift+Enter xuống dòng và hỗ trợ nhập bằng IME. Tin mới được ghi rõ **chưa gửi**, không tạo request mạng hoặc giả lập phản hồi của chủ nhà. Hội thoại/tin minh họa giữ theo tài khoản trên tab; nội dung đang soạn chưa gửi vẫn chỉ nằm trong component.
-- Lịch hẹn trong hội thoại lấy chung fixtures lịch của Tổng quan; nút Hẹn xem phòng mở form ngày, giờ Việt Nam và ghi chú. Form kiểm tra thời gian tương lai, giữ dữ liệu để xem trước và chưa gửi yêu cầu thực tế.
+- `/account/messages` tải hội thoại qua REST API, hỗ trợ tìm theo người đăng/tên tin và lọc tất cả/chưa đọc/chờ phản hồi. Danh sách duyệt các trang cursor, không dừng ở 50 hội thoại.
+- Desktop có danh sách và nội dung song song; mobile chuyển qua lại giữa hai phần. URL `?conversation=<id>` mở đúng hội thoại.
+- Tin nhắn và trạng thái đã đọc đồng bộ Backend. Nội dung đang soạn được giữ theo hội thoại trong component; gửi dùng API và nhận cập nhật WebSocket.
+- Mở chat tải 50 tin gần nhất. Nút **Tải tin nhắn cũ hơn** tải tiếp, loại trùng và giữ vị trí cuộn; lỗi tải có nút thử lại.
+- Nút Hẹn xem phòng tạo đề xuất giờ tương lai qua API. Tin không còn hợp lệ không hiển thị nút hẹn; Backend kiểm tra lại khi tạo/xác nhận/đổi lịch.
 
 ### Lịch xem phòng
 
-- `/account/viewings` trình bày lịch theo ngày/trạng thái, với bộ lọc Tất cả, Sắp tới, Chờ xác nhận, Đã hoàn thành và Đã hủy. URL `?status=...` giữ bộ lọc khi tải lại; `?viewing=<id>` đánh dấu và cuộn tới lịch từ Tổng quan/Tin nhắn.
-- Dữ liệu lịch dùng chung qua `account.server.ts`. Mẫu hiện có 2 lịch đã xác nhận sắp tới, 1 đề xuất đổi lịch đang chờ thống nhất và 1 buổi đã hoàn thành; chưa có lịch đã hủy. Trạng thái đổi lịch dùng `PENDING` của `@dwell/types` cùng thông tin đề xuất, không giả lập xác nhận hai bên.
-- Sidebar, thống kê Tổng quan, mục việc cần chú ý và thẻ lịch trong hội thoại đều dẫn tới trang này. Xem hội thoại mở đúng người đăng/căn nhà; Xem tin mở chi tiết phòng.
-- Trạng thái rỗng xuất hiện khi bộ lọc không có kết quả. Bản dựng chỉ đọc dữ liệu minh họa, chưa gửi yêu cầu, xác nhận, hoàn thành hoặc hủy lịch thực tế.
+- `/account/viewings` đọc lịch thật qua API, với bộ lọc Tất cả, Sắp tới, Chờ xác nhận, Đã hoàn thành và Đã hủy. URL `?status=...` giữ bộ lọc; `?viewing=<id>` đánh dấu lịch.
+- Danh sách tải tiếp cursor, không bỏ lịch khi tài khoản có hơn 100 lịch hẹn. Preview chỉ được thêm khi cấu hình nguồn dữ liệu preview.
+- Hai bên có thể đề xuất/đổi giờ; bên nhận đề xuất xác nhận hoặc từ chối. Chủ nhà có thể hoàn thành lịch đã xác nhận. Cập nhật dùng version để phát hiện tranh chấp.
+- Không xác nhận đề xuất đã qua giờ; người dùng có thể đổi lịch. Xem quy tắc API và kiểm thử tại [hội thoại và lịch xem phòng](../../docs/backend/12-communications.md).
 
 ### Giao diện thống nhất cho người thuê
 
@@ -153,7 +156,7 @@ Ba chỉ số gồm tin đã lưu, hội thoại chưa đọc và lịch sắp t
 - Hội thoại trên mobile mở toàn màn hình, có nút quay lại danh sách và ô soạn ở đáy. Viewport hỗ trợ bàn phím thu nhỏ vùng nội dung; nhập liệu giữ 16px để tránh tự zoom.
 - Đã lưu dùng typography chung, tab tách riêng tin/tìm kiếm. So sánh hỗ trợ tối đa 3 căn, bảng cuộn ngang với cột tiêu chí cố định; chỉ ghi tổng cố định đã biết và giữ riêng tiền cọc/khoản chưa cung cấp.
 - `DialogSurface` dùng native dialog cho so sánh, liên hệ và đề xuất lịch: focus trap, Escape, trả focus về nút mở, giới hạn theo chiều cao màn hình. Liên hệ không dùng số điện thoại chủ nhà giả dùng chung cho mọi tin.
-- Các tương tác lịch hẹn trên vẫn thuộc luồng người thuê và dùng dữ liệu mẫu. Khu vực chủ nhà có dashboard riêng tại `/landlord`; xác thực và tin đăng đã nối API, gửi lịch hẹn chưa kết nối.
+- Người thuê và chủ nhà dùng chung REST API cho tin nhắn/lịch xem phòng; khu vực chủ nhà có dashboard riêng tại `/landlord`.
 
 ## Khu vực chủ nhà
 
@@ -161,7 +164,7 @@ Ba chỉ số gồm tin đã lưu, hội thoại chưa đọc và lịch sắp t
 - `/landlord/listings`: xem/sửa/nhân bản, ẩn/hiện, gia hạn và lưu trữ tin qua API. Bản đang công khai tách biệt với revision gửi duyệt. Bản sửa được duyệt có thao tác **Áp dụng bản cập nhật** ngay cả khi tin cũ vẫn hiển thị.
 - `/landlord/listings/new`: giữ form 7 bước, tạo/sửa bằng `?edit=<id>&step=<1..7>`, lưu nháp và gửi duyệt thật. Chỉ revision gửi duyệt mới nhất được approved mới có thể công khai. Gửi duyệt chưa trừ lượt; công khai lần đầu/gia hạn sau hết hạn bắt đầu kỳ 30 ngày và trừ một lượt. Sửa và áp dụng bản sửa trong kỳ giữ nguyên hạn, trạng thái ẩn/hiện, không trừ lượt. Ẩn/hiện không dừng thời hạn; retry không trừ lại.
 - `/landlord/plans`: số dư miễn phí lấy từ API, gói mua/thanh toán chưa kết nối. Lịch sử hiện là hoạt động từ danh sách tin đang tải, chưa phải ledger phân trang đầy đủ.
-- `/landlord/messages`, settings và phản hồi còn các tương tác mẫu; chưa gửi tin nhắn, lịch hẹn hoặc thanh toán thật.
+- `/landlord/messages` gửi/nhận tin nhắn và quản lý lịch xem phòng qua API, dùng chung cơ chế tải thêm lịch sử với người thuê.
 - `/landlord/guide`: checklist và hướng dẫn theo các bước hiện có.
 
 `LandlordProvider` đọc tin có JWT qua BFF, backend kiểm tra owner. Dashboard hiện tải tối đa 50 tin; cần nối phân trang server trước khi dùng vượt giới hạn này. Trang sửa tải riêng theo ID.
@@ -180,11 +183,11 @@ Bản xem trước tính riêng các khoản cố định hằng tháng theo cơ
 
 Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo vai trò đã được cấp; trang cần đăng nhập giữ `next` để quay lại sau khi xác thực. Đăng xuất thu hồi phiên trong Nest và xóa cookie Web. Admin/CTV cần được cấp vai trò, không có nút đăng nhập nhân sự mẫu.
 
-Danh tính tài khoản lấy từ Nest. Tin đã lưu và bản nháp chủ nhà đã có nguồn dữ liệu thật; hội thoại vẫn là preview:
+Danh tính tài khoản, tin đã lưu, hội thoại/lịch hẹn và tin chủ nhà lấy từ Nest:
 
 - Tin đã lưu: một `SavedDataProvider` dùng chung ở root. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu tạm trên thiết bị; tài khoản TENANT đọc/ghi PostgreSQL qua REST API và nhận lại dữ liệu trên thiết bị khác. Sau đăng nhập, các mục khách hợp lệ được nhập vào tài khoản rồi xóa khỏi vùng khách. API tải 12 tin mỗi trang khi người dùng chuyển trang.
 - Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang provider khi mở ứng dụng. API chỉ trả public summary của tin còn công khai và phòng `AVAILABLE`; không lưu contact, gallery hoặc địa chỉ chi tiết. Xem [tài liệu module người thuê](../../docs/backend/11-tenant-saved.md).
-- Hội thoại mẫu: dữ liệu minh họa trên sessionStorage được tách theo tài khoản, tin nhắn vẫn ghi rõ chưa gửi. Quản lý tin chủ nhà dùng REST API riêng, không lấy trạng thái công khai từ bộ nhớ mẫu.
+- Hội thoại/lịch hẹn: REST API kiểm tra người tham gia, trạng thái phòng/tin và version lịch; WebSocket cập nhật trực tiếp, phiên bị thu hồi không tiếp tục nhận dữ liệu.
 - Bản nháp chủ nhà: nút Lưu nháp lưu localStorage, tách theo tài khoản/tin. Chỉ xác nhận gửi ở bước cuối mới ghi server.
 
 Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang cài vì trạng thái phiên trên client được khôi phục sau hydration. Điều này tránh dev overlay `instant-unrendered-segment` khi guard chưa render nội dung; chưa thay đổi rendering của trang tìm kiếm/chi tiết công khai. Khi nối dữ liệu nghiệp vụ thật cần xác thực/phân quyền trước khi đọc/render dữ liệu riêng tư trên server, không chỉ dựa vào chốt giao diện.

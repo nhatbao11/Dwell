@@ -40,10 +40,10 @@ export function AccountSettingsView({ profile: initialProfile }: { profile?: Acc
   return (
     <>
       <h1 className="section-title">Cài đặt tài khoản</h1>
-      <p className="mt-2 text-body text-muted">
+      <p className="mt-1 hidden text-body text-muted sm:mt-2 sm:block">
         Quản lý thông tin cá nhân, mật khẩu bảo mật và tùy chọn sử dụng trên Dwell.
       </p>
-      <div className="mt-6 space-y-4">
+      <div className="mt-4 space-y-3.5 sm:mt-6 sm:space-y-4">
         <SettingsSection
           id="personal-information"
           icon={UserRound}
@@ -58,13 +58,13 @@ export function AccountSettingsView({ profile: initialProfile }: { profile?: Acc
           }
           note="Khi thay đổi số điện thoại, trạng thái xác minh số điện thoại sẽ được đặt lại."
         >
-          <div className="flex items-center gap-3.5 border-b border-border px-4 py-4 sm:gap-4 sm:px-5">
-            <span className="flex size-14 shrink-0 items-center justify-center rounded-full bg-navy text-lg font-semibold text-white sm:size-16 sm:text-xl">
+          <div className="flex items-center gap-3 border-b border-border px-3.5 py-3 sm:gap-4 sm:px-5 sm:py-4">
+            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-navy text-base font-semibold text-white sm:size-16 sm:text-xl">
               {avatarInitials}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-medium text-navy">{fullName}</p>
-              <p className="mt-1 text-sm text-muted">
+              <p className="truncate text-sm font-semibold text-navy sm:font-medium">{fullName}</p>
+              <p className="mt-0.5 text-xs text-muted sm:mt-1 sm:text-sm">
                 Vai trò: <span className="font-medium text-navy">{rolesLabel}</span>
               </p>
             </div>

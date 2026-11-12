@@ -39,6 +39,7 @@ export interface LandlordThread {
   name: string;
   initials: string;
   unread: boolean;
+  unreadCount?: number;
   needsReply?: boolean;
   lastMessageAt?: string;
   previewText?: string;

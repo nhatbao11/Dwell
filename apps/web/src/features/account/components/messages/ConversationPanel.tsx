@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, ArrowUpRight } from '@/components/ui/icons';
@@ -37,6 +37,7 @@ export function ConversationPanel({
   sending = false,
   onConversationsRefresh,
   onAppointmentProposed,
+  history: messageHistory,
 }: {
   thread: ContactThread;
   mobileOpen: boolean;
@@ -48,13 +49,34 @@ export function ConversationPanel({
   sending?: boolean;
   onConversationsRefresh?: () => Promise<void>;
   onAppointmentProposed?: (appointment: import('@dwell/types').ViewingAppointment) => void;
+  history?: {
+    hasMore: boolean;
+    loading: boolean;
+    error: string;
+    loadOlder: () => void;
+    retry: () => void;
+  };
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const previousScroll = useRef<{
+    id: string;
+    first?: string;
+    last?: string;
+    height: number;
+  } | null>(null);
   const viewing = thread.viewing;
   const viewings = thread.viewings?.length ? thread.viewings : viewing ? [viewing] : [];
-  useEffect(() => {
-    if (scrollRef.current) scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-  }, [thread.id, thread.messages.length, viewings.length, mobileOpen]);
+  useLayoutEffect(() => {
+    const element = scrollRef.current;
+    if (!element) return;
+    const previous = previousScroll.current;
+    const first = thread.messages[0]?.id;
+    const last = thread.messages.at(-1)?.id;
+    if (previous?.id === thread.id && previous.first !== first && previous.last === last)
+      element.scrollTop += element.scrollHeight - previous.height;
+    else element.scrollTop = element.scrollHeight;
+    previousScroll.current = { id: thread.id, first, last, height: element.scrollHeight };
+  }, [thread.id, thread.messages, viewings.length, mobileOpen]);
   const outgoingSender = audience === 'tenant' ? 'tenant' : 'owner';
   const detailsHref = roomDetailsHref(thread.room.id);
   const history = thread.messages.filter((message) => message.delivery !== 'preview');
@@ -78,20 +100,22 @@ export function ConversationPanel({
         : Number.MAX_SAFE_INTEGER - viewings.length + idx,
     })),
   ].sort((a, b) => a.timestamp - b.timestamp);
-  const timelineWithDateMarkers = timeline.map((entry, index) => ({
-    ...entry,
-    showDate:
-      entry.kind === 'message' &&
-      !timeline
-        .slice(0, index)
-        .some(
-          (previous) =>
-            previous.kind === 'message' && previous.message.dayLabel === entry.message.dayLabel,
-        ),
-  }));
+
+  const latestViewingId = viewing?.id ?? viewings.at(-1)?.id;
+  const firstNewMessageId = history.find(
+    (msg) => msg.sender !== outgoingSender && Boolean(msg.isNew),
+  )?.id;
+
+  const seenDays = new Set<string>();
+  const timelineWithDateMarkers = timeline.map((entry) => {
+    const showDate = entry.kind === 'message' && !seenDays.has(entry.message.dayLabel);
+    if (entry.kind === 'message') seenDays.add(entry.message.dayLabel);
+    return { ...entry, showDate };
+  });
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-      <div className="flex shrink-0 items-center gap-2 border-b border-border px-3 py-1.5 sm:gap-4 sm:px-5 sm:py-3">
+      {/* Header Row 1: Counterpart & Primary Action */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-border bg-white px-3 py-2 sm:gap-3 sm:px-5 sm:py-2.5">
         <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-3">
           <button
             type="button"
@@ -101,54 +125,75 @@ export function ConversationPanel({
           >
             <ArrowLeft size={19} />
           </button>
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-info-soft text-xs font-semibold text-navy sm:size-10 sm:text-sm">
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-navy text-xs font-semibold text-white sm:size-9 sm:text-[13px]">
             {thread.ownerInitials}
           </span>
           <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+            <div className="flex items-center gap-1.5">
               <h2 className="truncate text-[14px] font-semibold text-ink sm:text-[15px]">
                 {thread.ownerName}
               </h2>
-              <span className="hidden rounded-md bg-info-soft px-1.5 py-0.5 text-[10.5px] font-medium text-[#254E8C] sm:inline-flex sm:text-[11px]">
+              <span className="shrink-0 rounded bg-info-soft px-1.5 py-0.5 text-[10px] font-medium text-[#254E8C] sm:text-[11px]">
                 {thread.ownerRoleLabel || 'Chủ nhà'}
               </span>
             </div>
+            <p className="truncate text-[11px] text-muted">
+              {thread.needsReply
+                ? 'Đang chờ bạn phản hồi'
+                : history.length > 0
+                  ? 'Đã phản hồi'
+                  : 'Bắt đầu trao đổi'}
+            </p>
           </div>
         </div>
+        {thread.room.isActive !== false && (
+          <ViewingRequestAction
+            roomId={thread.room.id}
+            conversationId={thread.id}
+            roomTitle={thread.room.title}
+            ownerName={thread.ownerName}
+            audience={audience}
+            appointment={thread.viewing}
+            onConversationsRefresh={onConversationsRefresh}
+            onAppointmentProposed={onAppointmentProposed}
+          />
+        )}
       </div>
-      <div className="flex shrink-0 items-center gap-2 border-b border-border bg-white px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-3">
+
+      {/* Header Row 2: Compact Room Strip */}
+      <div className="flex shrink-0 items-center gap-2.5 border-b border-border bg-surface/40 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
         {thread.room.image && (
           <Image
             src={thread.room.image.src}
             alt={thread.room.image.alt}
-            width={88}
-            height={64}
+            width={72}
+            height={52}
             unoptimized
-            className="h-9 w-11 shrink-0 rounded-md object-cover sm:h-14 sm:w-20"
+            className="h-9 w-12 shrink-0 rounded-md object-cover sm:h-11 sm:w-15"
           />
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {thread.room.isActive !== false ? (
               <Link
                 href={detailsHref}
-                className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-ink hover:text-navy hover:underline sm:text-[13.5px]"
+                className="flex min-w-0 items-center gap-1 text-[12.5px] font-medium text-ink hover:text-navy hover:underline sm:text-[13px]"
               >
                 <span className="truncate">{thread.room.title}</span>
                 <ArrowUpRight size={12} className="shrink-0 text-navy sm:hidden" />
               </Link>
             ) : (
-              <p className="truncate text-[12.5px] font-medium text-ink sm:text-[13.5px]">
+              <p className="truncate text-[12.5px] font-medium text-ink sm:text-[13px]">
                 {thread.room.title}
               </p>
             )}
             {thread.room.isActive === false && (
-              <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10.5px] font-medium text-muted">
+              <span className="shrink-0 rounded bg-surface px-1.5 py-0.5 text-[10px] font-medium text-muted">
                 Đã ẩn
               </span>
             )}
           </div>
-          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-muted sm:text-[12px]">
+          <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-muted sm:text-xs">
             <span className="font-semibold tabular-nums text-navy">
               {formatMoney(thread.room.basePriceMonthly)}/tháng
             </span>
@@ -160,36 +205,48 @@ export function ConversationPanel({
             )}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {thread.room.isActive !== false && (
-            <Link
-              href={detailsHref}
-              className="hidden min-h-9 items-center gap-1 px-2 text-[12.5px] font-medium text-navy underline underline-offset-4 sm:flex"
-            >
-              Xem tin <ArrowUpRight size={14} />
-            </Link>
-          )}
-          <ViewingRequestAction
-            roomId={thread.room.id}
-            conversationId={thread.id}
-            roomTitle={thread.room.title}
-            ownerName={thread.ownerName}
-            audience={audience}
-            appointment={thread.viewing}
-            onConversationsRefresh={onConversationsRefresh}
-            onAppointmentProposed={onAppointmentProposed}
-          />
-        </div>
+        {thread.room.isActive !== false && (
+          <Link
+            href={detailsHref}
+            className="hidden shrink-0 items-center gap-1 rounded-lg border border-border bg-white px-2.5 py-1.5 text-xs font-medium text-navy transition-colors hover:bg-surface sm:inline-flex"
+          >
+            Xem tin <ArrowUpRight size={13} />
+          </Link>
+        )}
       </div>
+
+      {/* Chat Timeline */}
       <div
         ref={scrollRef}
-        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#FBFCFD] px-4 py-4 sm:px-5"
+        className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F8FAFC] px-3.5 py-3.5 sm:px-5 sm:py-4"
         aria-label="Nội dung hội thoại"
         tabIndex={0}
       >
+        {messageHistory &&
+          (messageHistory.hasMore || messageHistory.loading || messageHistory.error) && (
+            <div className="mb-3 text-center">
+              {messageHistory.error && (
+                <p role="alert" className="mb-2 text-xs text-error">
+                  {messageHistory.error}
+                </p>
+              )}
+              <button
+                type="button"
+                className="button-outline text-xs"
+                disabled={messageHistory.loading}
+                onClick={messageHistory.error ? messageHistory.retry : messageHistory.loadOlder}
+              >
+                {messageHistory.loading
+                  ? 'Đang tải tin nhắn…'
+                  : messageHistory.error
+                    ? 'Thử lại'
+                    : 'Tải tin nhắn cũ hơn'}
+              </button>
+            </div>
+          )}
         {timeline.length === 0 && (
-          <div className="rounded-[10px] border border-dashed border-[#C6CDD9] bg-white px-4 py-6 text-center text-[13px] text-muted">
-            Chưa có tin nhắn nào. Gửi tin đầu tiên để bắt đầu trao đổi về căn này.
+          <div className="rounded-xl border border-dashed border-[#C6CDD9] bg-white px-4 py-6 text-center text-[13px] text-muted">
+            Chưa có tin nhắn nào. Chọn gợi ý bên dưới hoặc gửi tin đầu tiên để trao đổi.
           </div>
         )}
         {timelineWithDateMarkers.map((entry) => {
@@ -199,6 +256,8 @@ export function ConversationPanel({
                 key={`viewing-${entry.viewing.id}`}
                 viewing={entry.viewing}
                 audience={audience}
+                isSuperseded={entry.viewing.id !== latestViewingId}
+                onConversationsRefresh={onConversationsRefresh}
               />
             );
           }
@@ -207,6 +266,7 @@ export function ConversationPanel({
               key={entry.message.id}
               message={entry.message}
               showDate={entry.showDate}
+              showNewDivider={entry.message.id === firstNewMessageId}
               outgoingSender={outgoingSender}
             />
           );

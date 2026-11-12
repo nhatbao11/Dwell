@@ -27,6 +27,84 @@ export class CommunicationsService {
     private readonly storage: StorageService,
   ) {}
 
+  private async contactable(
+    listingId: string,
+    tx: Prisma.TransactionClient = this.db,
+  ) {
+    const listing = await tx.listing.findFirst({
+      where: {
+        id: listingId,
+        archivedAt: null,
+        owner: { disabledAt: null },
+        room: { is: { status: "AVAILABLE" } },
+        publications: {
+          some: { status: "ACTIVE", expiresAt: { gt: new Date() } },
+        },
+      },
+      select: { id: true, roomId: true, ownerId: true },
+    });
+    if (!listing?.roomId)
+      throw new NotFoundException({
+        code: "LISTING_NOT_CONTACTABLE",
+        message: "Tin không còn nhận liên hệ hoặc phòng đã được thuê.",
+      });
+    return { ...listing, roomId: listing.roomId };
+  }
+
+  private activeConversation(status: string) {
+    if (status !== "ACTIVE")
+      throw new ConflictException({
+        code: "CONVERSATION_NOT_ACTIVE",
+        message: "Hội thoại đã đóng.",
+      });
+  }
+
+  private checkMessageRetry(
+    message: { conversationId: string; content: string },
+    conversationId: string,
+    content: string,
+  ) {
+    if (
+      message.conversationId !== conversationId ||
+      message.content !== content
+    )
+      throw new ConflictException({
+        code: "MESSAGE_ID_CONFLICT",
+        message: "Mã gửi tin đã được sử dụng cho nội dung hoặc hội thoại khác.",
+      });
+  }
+
+  private async saveMessage(
+    tx: Prisma.TransactionClient,
+    senderId: string,
+    conversationId: string,
+    content: string,
+    clientMessageId: string = crypto.randomUUID(),
+  ) {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`${senderId}:${clientMessageId}`}, 0))`;
+    const previous = await tx.conversationMessage.findUnique({
+      where: { senderId_clientMessageId: { senderId, clientMessageId } },
+    });
+    if (previous) {
+      this.checkMessageRetry(previous, conversationId, content);
+      return { message: previous, created: false };
+    }
+    const message = await tx.conversationMessage.create({
+      data: { conversationId, senderId, clientMessageId, content },
+    });
+    await tx.conversation.updateMany({
+      where: {
+        id: conversationId,
+        OR: [
+          { lastMessageAt: null },
+          { lastMessageAt: { lt: message.createdAt } },
+        ],
+      },
+      data: { lastMessageAt: message.createdAt },
+    });
+    return { message, created: true };
+  }
+
   private async participant(conversationId: string, userId: string) {
     const conversation = await this.db.conversation.findUnique({
       where: { id: conversationId },
@@ -45,22 +123,7 @@ export class CommunicationsService {
   }
 
   async create(userId: string, input: CreateConversationDto) {
-    const listing = await this.db.listing.findFirst({
-      where: {
-        id: input.listingId,
-        archivedAt: null,
-        roomId: { not: null },
-        publications: {
-          some: { status: "ACTIVE", expiresAt: { gt: new Date() } },
-        },
-      },
-      select: { id: true, roomId: true, ownerId: true },
-    });
-    if (!listing?.roomId)
-      throw new NotFoundException({
-        code: "LISTING_NOT_CONTACTABLE",
-        message: "Tin không còn nhận liên hệ.",
-      });
+    const listing = await this.contactable(input.listingId);
     const roomId = listing.roomId;
     if (listing.ownerId === userId)
       throw new BadRequestException({
@@ -81,44 +144,31 @@ export class CommunicationsService {
         },
         update: {},
       });
+      this.activeConversation(conversation.status);
       let message = null;
+      let created = false;
       const content = input.initialMessage?.trim();
       if (content) {
-        message = await tx.conversationMessage.upsert({
-          where: {
-            senderId_clientMessageId: {
-              senderId: userId,
-              clientMessageId: input.clientMessageId ?? crypto.randomUUID(),
-            },
-          },
-          create: {
-            conversationId: conversation.id,
-            senderId: userId,
-            ...(input.clientMessageId
-              ? { clientMessageId: input.clientMessageId }
-              : {}),
-            content,
-          },
-          update: {},
-        });
-        await tx.conversation.update({
-          where: { id: conversation.id },
-          data: {
-            lastMessageAt: message.createdAt,
-            tenantLastReadAt: message.createdAt,
-          },
-        });
+        const saved = await this.saveMessage(
+          tx,
+          userId,
+          conversation.id,
+          content,
+          input.clientMessageId,
+        );
+        message = saved.message;
+        created = saved.created;
       }
-      return { conversation, message };
+      return { conversation, message, created };
     });
-    if (result.message)
-      this.realtime.emitToParticipants(
+    if (result.message && result.created)
+      await this.realtime.emitToParticipants(
         result.conversation.tenantId,
         result.conversation.landlordId,
         "message.created",
         result.message,
       );
-    return result;
+    return { conversation: result.conversation, message: result.message };
   }
 
   async list(userId: string, page: CursorPageDto) {
@@ -137,6 +187,7 @@ export class CommunicationsService {
             media: true,
             cover: true,
             archivedAt: true,
+            owner: { select: { disabledAt: true } },
             room: {
               select: {
                 status: true,
@@ -228,6 +279,7 @@ export class CommunicationsService {
           imageAlt: draft.title || "Ảnh tin cho thuê",
           isActive:
             !row.listing.archivedAt &&
+            !row.listing.owner.disabledAt &&
             room?.status === "AVAILABLE" &&
             published?.status === "ACTIVE" &&
             published.expiresAt > new Date(),
@@ -261,50 +313,35 @@ export class CommunicationsService {
 
   async send(userId: string, conversationId: string, input: SendMessageDto) {
     const conversation = await this.participant(conversationId, userId);
-    if (conversation.status !== "ACTIVE")
-      throw new ConflictException({
-        code: "CONVERSATION_NOT_ACTIVE",
-        message: "Hội thoại đã đóng.",
-      });
+    this.activeConversation(conversation.status);
     const content = input.content.trim();
     if (!content)
       throw new BadRequestException({
         code: "EMPTY_MESSAGE",
         message: "Tin nhắn không được để trống.",
       });
-    const message = await this.db.$transaction(async (tx) => {
-      const saved = await tx.conversationMessage.upsert({
-        where: {
-          senderId_clientMessageId: {
-            senderId: userId,
-            clientMessageId: input.clientMessageId,
-          },
-        },
-        create: {
-          conversationId,
-          senderId: userId,
-          clientMessageId: input.clientMessageId,
-          content,
-        },
-        update: {},
-      });
-      await tx.conversation.update({
+    const { message, created } = await this.db.$transaction(async (tx) => {
+      // Match create()'s lock order: conversation, then idempotency key.
+      await tx.$queryRaw`SELECT id FROM dwell.conversations WHERE id=${conversationId}::uuid FOR UPDATE`;
+      const current = await tx.conversation.findUniqueOrThrow({
         where: { id: conversationId },
-        data: {
-          lastMessageAt: saved.createdAt,
-          ...(conversation.tenantId === userId
-            ? { tenantLastReadAt: saved.createdAt }
-            : { landlordLastReadAt: saved.createdAt }),
-        },
       });
-      return saved;
+      this.activeConversation(current.status);
+      return this.saveMessage(
+        tx,
+        userId,
+        conversationId,
+        content,
+        input.clientMessageId,
+      );
     });
-    this.realtime.emitToParticipants(
-      conversation.tenantId,
-      conversation.landlordId,
-      "message.created",
-      message,
-    );
+    if (created)
+      await this.realtime.emitToParticipants(
+        conversation.tenantId,
+        conversation.landlordId,
+        "message.created",
+        message,
+      );
     return message;
   }
 
@@ -319,7 +356,7 @@ export class CommunicationsService {
           : { landlordLastReadAt: readAt },
     });
     const payload = { conversationId, userId, readAt };
-    this.realtime.emitToParticipants(
+    await this.realtime.emitToParticipants(
       conversation.tenantId,
       conversation.landlordId,
       "conversation.read",
@@ -334,8 +371,10 @@ export class CommunicationsService {
     input: CreateAppointmentDto,
   ) {
     const conversation = await this.participant(conversationId, userId);
+    this.activeConversation(conversation.status);
     const scheduledAt = this.futureDate(input.scheduledAt);
     const appointment = await this.db.$transaction(async (tx) => {
+      await this.contactable(conversation.listingId, tx);
       const created = await tx.roomViewingAppointment.create({
         data: {
           conversationId,
@@ -366,7 +405,7 @@ export class CommunicationsService {
       });
       return created;
     });
-    this.realtime.emitToParticipants(
+    await this.realtime.emitToParticipants(
       conversation.tenantId,
       conversation.landlordId,
       "appointment.created",
@@ -406,6 +445,13 @@ export class CommunicationsService {
       throw new ForbiddenException();
     const data = this.transition(current, userId, input);
     const updated = await this.db.$transaction(async (tx) => {
+      if (["CONFIRM", "RESCHEDULE"].includes(input.action)) {
+        const conversation = await tx.conversation.findUniqueOrThrow({
+          where: { id: current.conversationId },
+        });
+        this.activeConversation(conversation.status);
+        await this.contactable(current.listingId, tx);
+      }
       const changed = await tx.roomViewingAppointment.updateMany({
         where: { id: appointmentId, version: input.version },
         data: { ...data, version: { increment: 1 } },
@@ -436,7 +482,7 @@ export class CommunicationsService {
       });
       return appointment;
     });
-    this.realtime.emitToParticipants(
+    await this.realtime.emitToParticipants(
       current.tenantId,
       current.landlordId,
       "appointment.updated",
@@ -451,6 +497,7 @@ export class CommunicationsService {
       proposedById: string;
       landlordId: string;
       tenantId: string;
+      scheduledAt: Date;
     },
     userId: string,
     input: AppointmentActionDto,
@@ -480,6 +527,7 @@ export class CommunicationsService {
           code: "CANNOT_CONFIRM_OWN_PROPOSAL",
           message: "Bên còn lại phải xác nhận thời gian này.",
         });
+      this.futureDate(current.scheduledAt.toISOString());
       return { status: "CONFIRMED", confirmedAt: new Date() };
     }
     if (input.action === "COMPLETE") {

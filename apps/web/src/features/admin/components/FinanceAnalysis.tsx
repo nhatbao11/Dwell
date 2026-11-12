@@ -4,6 +4,7 @@ import type { FinancePackageRow, FinanceSummary } from '../finance-model';
 import { financeMoney, financePercent } from '../finance-model';
 import { FinanceCard, FinanceKpi, FinanceRows } from './FinanceUI';
 import { FinanceChart } from './FinanceChart';
+
 export function FinanceAnalysis({
   rows,
   current,
@@ -51,6 +52,7 @@ export function FinanceAnalysis({
     ['Người mua', 'buyers'],
     ['Mua lại', 'repeat'],
   ];
+
   return (
     <>
       <div className="finance-filters">
@@ -73,8 +75,10 @@ export function FinanceAnalysis({
         >
           <option value="all">Tất cả trạng thái gói</option>
           <option value="Đang bán">Đang bán</option>
+          <option value="Ngừng bán">Ngừng bán</option>
         </select>
         <button
+          type="button"
           onClick={() => {
             setPkg('all');
             setStatus('all');
@@ -84,6 +88,7 @@ export function FinanceAnalysis({
         </button>
         <small>Giá hiện tại chỉ để tham chiếu; doanh số lấy từ snapshot đơn hàng.</small>
       </div>
+
       <div className="finance-kpis finance-kpis-five">
         <FinanceKpi
           label="Tổng doanh số"
@@ -118,6 +123,7 @@ export function FinanceAnalysis({
           icon={Users}
         />
       </div>
+
       <div className="finance-analysis-grid">
         <FinanceCard
           title="Doanh số theo gói"
@@ -134,7 +140,7 @@ export function FinanceAnalysis({
             rows={[
               ['Tổng lượt đã cấp', `${granted} lượt`],
               ['Tổng lượt đã sử dụng', `${used} lượt`],
-              ['Tổng lượt còn lại', `${granted - used} lượt`],
+              ['Tổng lượt còn lại', `${Math.max(0, granted - used)} lượt`],
               ['Tỷ lệ sử dụng lượt', granted ? financePercent((used / granted) * 100) : '—'],
             ]}
           />
@@ -145,8 +151,55 @@ export function FinanceAnalysis({
           </p>
         </FinanceCard>
       </div>
+
       <FinanceCard title="Phân tích chi tiết theo gói">
-        <div className="finance-table-scroll">
+        {/* Mobile Cards */}
+        <div className="space-y-3 md:hidden">
+          {sorted.map((p) => (
+            <div
+              key={p.id}
+              className="rounded-xl border border-border bg-surface/40 p-3.5 transition-colors hover:bg-surface"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <span className="inline-block rounded bg-navy/10 px-2 py-0.5 font-mono text-[11px] font-semibold text-navy">
+                    {p.id}
+                  </span>
+                  <h3 className="mt-1 text-sm font-semibold text-navy">{p.name}</h3>
+                  <p className="text-[11px] text-muted">
+                    {p.credits} lượt · {p.term} ngày · Đơn giá {financeMoney(p.price)}
+                  </p>
+                </div>
+                <div className="text-right">
+                  <strong className="block text-sm font-bold text-navy">
+                    {financeMoney(p.gross)}
+                  </strong>
+                  <span className="text-[11px] text-muted">Tỷ trọng {financePercent(p.share)}</span>
+                </div>
+              </div>
+              <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg border border-border/70 bg-white p-2.5 text-center text-xs">
+                <div>
+                  <span className="block text-[11px] text-muted">Đã bán</span>
+                  <strong className="font-semibold text-navy">{p.orders} gói</strong>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-muted">Người mua</span>
+                  <strong className="font-semibold text-navy">{p.buyers} người</strong>
+                </div>
+                <div>
+                  <span className="block text-[11px] text-muted">Mua lại</span>
+                  <strong className="font-semibold text-navy">
+                    {p.buyers ? financePercent((p.repeat / p.buyers) * 100) : '—'}
+                  </strong>
+                </div>
+              </div>
+            </div>
+          ))}
+          {!sorted.length && <p className="finance-note">Không có gói phù hợp bộ lọc.</p>}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="finance-table-scroll hidden md:block">
           <table className="finance-data-table">
             <thead>
               <tr>
@@ -162,6 +215,7 @@ export function FinanceAnalysis({
                     }
                   >
                     <button
+                      type="button"
                       onClick={() =>
                         setSort({ key, direction: sort.key === key ? -sort.direction : -1 })
                       }
@@ -176,16 +230,16 @@ export function FinanceAnalysis({
             <tbody>
               {sorted.map((p) => (
                 <tr key={p.id}>
-                  <td>{p.id}</td>
+                  <td className="font-mono text-xs">{p.id}</td>
                   <td>
-                    {p.name}
+                    <span className="font-medium text-navy">{p.name}</span>
                     <small>
                       {p.credits} lượt · {p.term} ngày
                     </small>
                   </td>
                   <td>{financeMoney(p.price)}</td>
                   <td>{p.orders}</td>
-                  <td>{financeMoney(p.gross)}</td>
+                  <td className="font-semibold text-navy">{financeMoney(p.gross)}</td>
                   <td>{financePercent(p.share)}</td>
                   <td>{p.buyers}</td>
                   <td>{p.buyers ? financePercent((p.repeat / p.buyers) * 100) : '—'}</td>
@@ -196,9 +250,10 @@ export function FinanceAnalysis({
           {!sorted.length && <p className="finance-note">Không có gói phù hợp bộ lọc.</p>}
         </div>
       </FinanceCard>
+
       <p className="finance-footnote">
         Tỷ lệ mua lại tính trên khách đã có giao dịch trước lần mua trong kỳ; danh sách gói và giá
-        đọc từ bảng giá hiện có, không thay đổi giá hay trạng thái mở bán.
+        đọc trực tiếp từ cơ sở dữ liệu gói dịch vụ hiện hành.
       </p>
     </>
   );

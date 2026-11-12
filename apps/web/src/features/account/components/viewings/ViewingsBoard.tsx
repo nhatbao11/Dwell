@@ -101,13 +101,13 @@ export function ViewingsBoard({ items: initialItems, snapshotAt }: ViewingAppoin
               id: `apt-${appointment.id}-${appointment.version}`,
               message:
                 appointment.status === 'CONFIRMED'
-                  ? 'Chủ nhà đã xác nhận lịch xem phòng.'
+                  ? 'Chủ nhà đã xác nhận lịch.'
                   : appointment.status === 'DECLINED'
                     ? 'Lịch hẹn đã bị từ chối.'
                     : appointment.status === 'CANCELLED'
-                      ? 'Lịch xem phòng đã bị hủy.'
+                      ? 'Lịch hẹn đã bị hủy.'
                       : appointment.status === 'RESCHEDULE_PROPOSED'
-                        ? 'Chủ nhà đề xuất đổi giờ hẹn.'
+                        ? 'Chủ nhà đề xuất đổi giờ.'
                         : 'Lịch hẹn vừa được cập nhật.',
               tone: ['DECLINED', 'CANCELLED'].includes(appointment.status) ? 'warning' : 'info',
             });

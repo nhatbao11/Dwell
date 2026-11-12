@@ -78,7 +78,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
       return;
     }
     setDecision(null);
-    notify({ message: 'Đã lưu quyết định kiểm duyệt.' });
+    notify({ message: 'Đã lưu kết quả duyệt.' });
   }
   const start = (state: ModerationState) => {
     setReason('');

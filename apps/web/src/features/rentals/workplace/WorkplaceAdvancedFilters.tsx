@@ -74,12 +74,12 @@ export function WorkplaceAdvancedFilters({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[1200] bg-[#0E2140]/40 backdrop-blur-[1px] transition-opacity"
+        className="fixed inset-0 z-[9980] bg-[#0E2140]/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)]"
         onClick={onClose}
       />
 
       {/* Drawer / Mobile Bottom Sheet */}
-      <aside className="fixed inset-x-0 bottom-0 z-[1300] flex max-h-[88dvh] w-full flex-col rounded-t-2xl border-t border-[#E5E7EB] bg-white shadow-[0_-16px_48px_rgba(16,33,64,0.28)] sm:inset-x-auto sm:top-0 sm:right-0 sm:h-dvh sm:max-h-none sm:w-[480px] sm:max-w-full sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
+      <aside className="fixed inset-x-0 bottom-0 z-[9985] flex max-h-[88dvh] w-full flex-col rounded-t-2xl border-t border-[#E5E7EB] bg-white shadow-[0_-16px_48px_rgba(16,33,64,0.28)] sm:inset-x-auto sm:top-0 sm:right-0 sm:h-dvh sm:max-h-none sm:w-[480px] sm:max-w-full sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
         <div
           aria-hidden="true"
           className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#D4DAE3] sm:hidden"

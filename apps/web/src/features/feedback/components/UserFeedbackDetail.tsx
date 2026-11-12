@@ -54,7 +54,7 @@ export function UserFeedbackDetail({ id, basePath }: { id: string; basePath: str
     setError('');
     setBody('');
     setReopen(false);
-    notify({ tone: 'success', message: 'Đã cập nhật phản hồi thành công.' });
+    notify({ tone: 'success', message: 'Đã cập nhật phản hồi.' });
   }
   return (
     <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_280px]">

@@ -1,4 +1,5 @@
 'use client';
+import { getErrorMessage } from '@/lib/errors';
 import Link from 'next/link';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { KeyRound } from '@/components/ui/icons';
@@ -37,7 +38,7 @@ export function ResetPasswordView() {
       notify({
         id: 'auth-reset-password',
         tone: 'error',
-        message: 'Vui lòng kiểm tra mật khẩu và xác nhận mật khẩu.',
+        message: 'Kiểm tra lại mật khẩu.',
       });
       const form = event.currentTarget;
       requestAnimationFrame(() =>
@@ -54,13 +55,12 @@ export function ResetPasswordView() {
       notify({
         id: 'auth-reset-password',
         tone: 'success',
-        message: 'Đã đổi mật khẩu. Hãy đăng nhập bằng mật khẩu mới.',
+        message: 'Đã đổi mật khẩu. Hãy đăng nhập.',
       });
     } catch (cause) {
       if (cause instanceof AuthRequestError && cause.code === 'INVALID_RESET_TOKEN')
         setInvalid(true);
-      const text =
-        cause instanceof Error ? cause.message : 'Không đổi được mật khẩu. Vui lòng thử lại.';
+      const text = getErrorMessage(cause, 'Không đổi được mật khẩu.');
       notify({ id: 'auth-reset-password', tone: 'error', message: text });
     } finally {
       busy.current = false;

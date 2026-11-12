@@ -1,6 +1,6 @@
 import type { AuthPrincipal } from "../auth/auth.interface.js";
 import { SessionsService } from "../auth/sessions.service.js";
-import type { OnModuleDestroy } from "@nestjs/common";
+import { Logger, type OnModuleDestroy } from "@nestjs/common";
 import {
   OnGatewayConnection,
   WebSocketGateway,
@@ -26,6 +26,7 @@ export class CommunicationsGateway
 {
   @WebSocketServer()
   private server!: Server | Namespace;
+  private readonly logger = new Logger(CommunicationsGateway.name);
 
   constructor(private readonly sessions: SessionsService) {}
 
@@ -55,15 +56,36 @@ export class CommunicationsGateway
     }
   }
 
-  emitToParticipants(
+  async emitToParticipants(
     tenantId: string,
     landlordId: string,
     event: string,
     payload: unknown,
-  ): void {
-    this.server
-      .to(`user:${tenantId}`)
-      .to(`user:${landlordId}`)
-      .emit(event, payload);
+  ): Promise<void> {
+    try {
+      const sockets = await this.server
+        .in([`user:${tenantId}`, `user:${landlordId}`])
+        .fetchSockets();
+      const principals = sockets.flatMap((socket) => {
+        const principal = socket.data.principal as AuthPrincipal | undefined;
+        return principal ? [principal] : [];
+      });
+      // One live DB check per delivery batch, including multiple tabs/devices.
+      const active = await this.sessions.activeWebSocketSessions(principals);
+      for (const socket of sockets) {
+        const principal = socket.data.principal as AuthPrincipal | undefined;
+        if (!principal || !active.has(principal.sessionId)) {
+          socket.disconnect(true);
+          continue;
+        }
+        socket.emit(event, payload);
+      }
+    } catch {
+      // A delivery failure must not turn a committed mutation into a failed request.
+      // Fail closed: never fall back to broadcasting without checking sessions.
+      this.logger.warn(
+        "Realtime delivery unavailable; clients can reload via REST.",
+      );
+    }
   }
 }

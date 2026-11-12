@@ -482,10 +482,7 @@ export function AdminFeedbackView() {
                   setBody('');
                   setError('');
                   notify({
-                    message:
-                      kind === 'reply'
-                        ? 'Đã lưu câu trả lời mẫu; không gửi thông báo thật.'
-                        : 'Đã lưu cập nhật phản hồi.',
+                    message: kind === 'reply' ? 'Đã lưu trả lời mẫu.' : 'Đã lưu cập nhật phản hồi.',
                   });
                 }}
               >

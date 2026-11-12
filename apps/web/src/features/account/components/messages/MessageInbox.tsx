@@ -23,10 +23,10 @@ import {
 import {
   connectCommunications,
   getConversations,
-  getMessages,
   markConversationRead,
   sendMessage,
 } from '../../data/communications.client';
+import { useMessageHistory } from '../../hooks/useMessageHistory';
 import { appointmentEventPreview } from './appointment-event-preview';
 
 function toContactMessage(message: ConversationMessage, currentUserId?: string) {
@@ -90,9 +90,17 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
   // Stable refresh — truyền được xuống các con
   const refresh = useCallback(async () => {
     const conversations = await getConversations();
-    setThreads((current) =>
-      conversations.map((conversation) => {
-        const existing = current.find((thread) => thread.id === conversation.id);
+    conversations.forEach((conversation) => {
+      if (conversation.unreadCount > 0) {
+        markUnread(conversation.id);
+      } else {
+        markRead(conversation.id);
+      }
+    });
+    setThreads((current) => {
+      const existingById = new Map(current.map((thread) => [thread.id, thread]));
+      return conversations.map((conversation) => {
+        const existing = existingById.get(conversation.id);
         const last = conversation.lastMessage;
         return {
           id: conversation.id,
@@ -125,6 +133,7 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             .join('')
             .toUpperCase(),
           unread: conversation.unreadCount > 0,
+          unreadCount: conversation.unreadCount,
           needsReply: Boolean(last && last.senderId !== session?.id),
           kind: 'message' as const,
           timeLabel: last ? new Date(last.createdAt).toLocaleString('vi-VN') : 'Hội thoại mới',
@@ -158,11 +167,17 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             ),
           ],
         };
-      }),
-    );
+      });
+    });
     setLoading(false);
     setLoadError('');
-  }, [session?.id]);
+  }, [session?.id, markRead, markUnread]);
+
+  const selectedIds = searchParams.getAll('conversation');
+  const selectedThread =
+    selectedIds.length === 1 ? threads.find((thread) => thread.id === selectedIds[0]) : undefined;
+  const activeId = selectedThread?.id || threads[0]?.id || '';
+  const mobileOpen = Boolean(selectedThread);
 
   useEffect(() => {
     queueMicrotask(() => {
@@ -178,24 +193,62 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
         if (!active) return connected.disconnect();
         socket = connected;
         connected.on('message.created', (message: ConversationMessage) => {
-          if (message.type !== 'TEXT') return;
-          if (message.senderId !== session?.id) markUnread(message.conversationId);
+          if (message.type !== 'TEXT') {
+            void refresh().catch(() => undefined);
+            return;
+          }
+          const isIncoming = message.senderId !== session?.id;
+          const isDesktop =
+            typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+          const urlConversationId =
+            typeof window !== 'undefined'
+              ? new URLSearchParams(window.location.search).get('conversation')
+              : null;
+          const isActivelyViewing = isDesktop
+            ? message.conversationId === (urlConversationId || activeId)
+            : message.conversationId === urlConversationId;
+
+          if (isIncoming && !isActivelyViewing) {
+            markUnread(message.conversationId);
+          } else if (isIncoming && isActivelyViewing) {
+            markRead(message.conversationId);
+            void markConversationRead(message.conversationId).catch(() => undefined);
+          }
+
           let conversationExists = false;
           setThreads((current) =>
             current.map((thread) => {
               if (thread.id !== message.conversationId) return thread;
               conversationExists = true;
+              const nextMsg = {
+                ...toContactMessage(message, session?.id),
+                isNew: isIncoming,
+              };
+              const isUnreadNow = isIncoming && !isActivelyViewing;
               return {
                 ...thread,
-                unread: message.senderId !== session?.id,
+                unread: isUnreadNow,
+                unreadCount: isUnreadNow ? (thread.unreadCount || 0) + 1 : 0,
+                needsReply: isIncoming,
+                listTimeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
+                  hour: '2-digit',
+                  minute: '2-digit',
+                }),
                 content:
                   message.senderId === session?.id ? `Bạn: ${message.content}` : message.content,
                 messages: thread.messages.some((item) => item.id === message.id)
                   ? thread.messages
-                  : [...thread.messages, toContactMessage(message, session?.id)],
+                  : [...thread.messages, nextMsg],
               };
             }),
           );
+          if (isIncoming && !isActivelyViewing) {
+            notify({
+              id: `msg-${message.id}`,
+              message: 'Bạn có tin nhắn mới.',
+              tone: 'info',
+            });
+          }
           if (!conversationExists) void refresh().catch(() => undefined);
         });
         const handleAppointmentEvent = (appointment: ViewingAppointment) => {
@@ -205,14 +258,14 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
               id: `appointment-${appointment.id}-${appointment.version}`,
               message:
                 appointment.status === 'CONFIRMED'
-                  ? 'Chủ nhà đã xác nhận lịch xem phòng.'
+                  ? 'Chủ nhà đã xác nhận lịch.'
                   : appointment.status === 'DECLINED'
-                    ? 'Chủ nhà đã từ chối đề xuất lịch.'
+                    ? 'Chủ nhà đã từ chối lịch.'
                     : appointment.status === 'CANCELLED'
-                      ? 'Chủ nhà đã hủy lịch xem phòng.'
+                      ? 'Chủ nhà đã hủy lịch.'
                       : appointment.status === 'RESCHEDULE_PROPOSED'
-                        ? 'Chủ nhà đề xuất đổi giờ hẹn.'
-                        : 'Chủ nhà vừa cập nhật lịch xem phòng.',
+                        ? 'Chủ nhà đề xuất đổi giờ.'
+                        : 'Chủ nhà đã cập nhật lịch.',
               tone: ['DECLINED', 'CANCELLED'].includes(appointment.status) ? 'warning' : 'info',
             });
           void refresh().catch(() => undefined);
@@ -225,13 +278,8 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
       active = false;
       socket?.disconnect();
     };
-  }, [session?.id, notify, markUnread, refresh]);
+  }, [session?.id, activeId, notify, markRead, markUnread, refresh]);
 
-  const selectedIds = searchParams.getAll('conversation');
-  const selectedThread =
-    selectedIds.length === 1 ? threads.find((thread) => thread.id === selectedIds[0]) : undefined;
-  const activeId = selectedThread?.id || threads[0]?.id || '';
-  const mobileOpen = Boolean(selectedThread);
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<MessageFilter>('all');
   const [drafts, setDrafts] = useState<Record<string, string>>({});
@@ -248,40 +296,46 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
       document.body.style.overflow = prevOverflow;
     };
   }, [mobileOpen]);
-  useEffect(() => {
-    if (!activeId) return;
-    let active = true;
-    void getMessages(activeId)
-      .then((messages) => {
-        if (!active) return;
-        setThreads((current) =>
-          current.map((thread) =>
-            thread.id === activeId
-              ? {
-                  ...thread,
-                  messages: messages
-                    .filter((message) => message.type === 'TEXT')
-                    .map((message) => toContactMessage(message, session?.id)),
-                }
-              : thread,
-          ),
-        );
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, [activeId, session?.id]);
+  const applyMessagePage = useCallback(
+    (messages: ConversationMessage[]) => {
+      setThreads((current) =>
+        current.map((thread) => {
+          if (thread.id !== activeId) return thread;
+          const merged = new Map(thread.messages.map((message) => [message.id, message]));
+          for (const message of messages.filter((message) => message.type === 'TEXT'))
+            if (!merged.has(message.id))
+              merged.set(message.id, toContactMessage(message, session?.id));
+          return {
+            ...thread,
+            messages: [...merged.values()].sort(
+              (a, b) =>
+                (a.createdAt || '').localeCompare(b.createdAt || '') || a.id.localeCompare(b.id),
+            ),
+          };
+        }),
+      );
+    },
+    [activeId, session?.id],
+  );
+  const history = useMessageHistory(activeId, applyMessagePage);
   const thread = threads.find((item) => item.id === activeId);
   useEffect(() => {
     if (!activeId || !thread?.unread) return;
+    const isDesktop =
+      typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+    if (!mobileOpen && !isDesktop) return;
     markRead(activeId);
     void markConversationRead(activeId).catch(() => undefined);
-  }, [activeId, thread?.unread, markRead]);
+  }, [activeId, mobileOpen, thread?.unread, markRead]);
   const unreadCount = threads.filter((item) => item.unread && !readIds.has(item.id)).length;
   function select(id: string) {
     setFeedback('');
     markRead(id);
+    setThreads((current) =>
+      current.map((item) =>
+        item.id === id && item.unread ? { ...item, unread: false, unreadCount: 0 } : item,
+      ),
+    );
     void markConversationRead(id).catch(() => undefined);
     window.history.replaceState(null, '', contactMessagesHref(id));
   }
@@ -370,13 +424,14 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
           />
         </div>
         <div
-          className={`${mobileOpen ? 'fixed inset-0 z-50 flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+          className={`${mobileOpen ? 'fixed inset-0 z-[9990] flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
         >
           {loading ? (
             <LoadingState label="Đang tải nội dung hội thoại…" className="flex-1" />
           ) : thread ? (
             <ConversationPanel
               thread={thread}
+              history={history}
               mobileOpen={mobileOpen}
               draft={drafts[activeId] || ''}
               onDraftChange={(value) => setDrafts((current) => ({ ...current, [activeId]: value }))}
