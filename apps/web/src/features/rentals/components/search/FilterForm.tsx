@@ -3,7 +3,13 @@
 import { useRouter } from 'next/navigation';
 import { useTransition, type ReactNode, type FormEvent } from 'react';
 
-export function FilterForm({ children }: { children: ReactNode }) {
+export function FilterForm({
+  children,
+  className = '',
+}: {
+  children: ReactNode;
+  className?: string;
+}) {
   const router = useRouter();
   const [, startTransition] = useTransition();
 
@@ -55,6 +61,7 @@ export function FilterForm({ children }: { children: ReactNode }) {
       action="/search"
       method="get"
       aria-label="Điều kiện tìm phòng"
+      className={className}
       onSubmit={handleSubmit}
       onInput={(event) => {
         const form = event.currentTarget;

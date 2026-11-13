@@ -1,6 +1,7 @@
 'use client';
 
 import Image from 'next/image';
+import { canOptimizeRentalImage } from '@/config/images';
 import { useEffect, useId, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Images, Info, Maximize2, Play, X } from '@/components/ui/icons';
 import type { RentalPhoto, RentalPhotoCategory } from '@dwell/types';
@@ -28,7 +29,7 @@ function GalleryPhoto({
   return (
     <>
       <Image
-        unoptimized
+        unoptimized={!canOptimizeRentalImage(displayed.src)}
         src={displayed.src || '/images/listing-placeholder.svg'}
         alt={displayed.alt}
         fill
@@ -45,7 +46,7 @@ function GalleryPhoto({
       {photo.src !== displayed.src && (
         <Image
           key={photo.src}
-          unoptimized
+          unoptimized={!canOptimizeRentalImage(photo.src)}
           src={photo.src}
           alt={photo.alt}
           fill
@@ -269,7 +270,7 @@ export function RoomGallery({
                 aria-label={`Xem ảnh: ${item.alt}`}
               >
                 <Image
-                  unoptimized
+                  unoptimized={!canOptimizeRentalImage(item.src)}
                   src={item.src}
                   alt={item.alt}
                   fill
@@ -467,7 +468,7 @@ export function RoomGallery({
                 className={`relative h-16 w-24 shrink-0 overflow-hidden rounded-md border-2 ${!showVideo && item.id === photo.id ? 'border-navy' : 'border-transparent opacity-65 hover:opacity-100'}`}
               >
                 <Image
-                  unoptimized
+                  unoptimized={!canOptimizeRentalImage(item.src)}
                   src={item.src}
                   alt={item.alt}
                   fill

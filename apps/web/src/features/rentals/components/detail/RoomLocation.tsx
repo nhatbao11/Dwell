@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import Image from 'next/image';
 import { MapPin } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
@@ -5,7 +6,7 @@ import type { RentalListingDetail } from '@dwell/types';
 export function RoomLocation({ room }: { room: RentalListingDetail }) {
   return (
     <section className="detail-section">
-      <h2 className="detail-title">Khu vực</h2>
+      <h2 className="detail-title">Địa chỉ</h2>
       <div
         className={`mt-2.5 overflow-hidden rounded-xl border border-border sm:mt-4 ${room.areaImage ? 'sm:grid sm:grid-cols-[42%_1fr]' : ''}`}
       >
@@ -25,9 +26,7 @@ export function RoomLocation({ room }: { room: RentalListingDetail }) {
           <div className="flex items-start gap-2">
             <MapPin size={16} className="mt-0.5 shrink-0 text-navy sm:mt-1 sm:size-[18px]" />
             <h3 className="text-[13.5px] font-medium text-ink sm:text-body">
-              {[room.property.ward, room.property.district, room.property.province]
-                .filter(Boolean)
-                .join(', ')}
+              {fullPublicLocationLabel(room.property)}
             </h3>
           </div>
           <p className="mt-1.5 text-label text-muted sm:mt-2">
@@ -36,8 +35,9 @@ export function RoomLocation({ room }: { room: RentalListingDetail }) {
               : 'Tin đăng chưa có ảnh khu vực hoặc bản đồ công khai.'}
           </p>
           <p className="mt-3 border-t border-border pt-2.5 text-label text-ink sm:mt-4 sm:pt-3">
-            Số nhà và địa chỉ chính xác được chủ nhà cung cấp khi bạn liên hệ. Dwell không hiển thị
-            địa chỉ đầy đủ trên trang công khai.
+            {room.property.addressLine?.trim()
+              ? 'Địa chỉ do người đăng cung cấp. Bạn nên xác nhận vị trí và đường đi với chủ nhà trước khi đến xem.'
+              : 'Người đăng chưa cung cấp số nhà hoặc tên đường. Liên hệ chủ nhà để xác nhận địa chỉ cụ thể.'}
           </p>
         </div>
       </div>

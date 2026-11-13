@@ -1,4 +1,5 @@
 'use client';
+import { SUPPORT_PHONE, SUPPORT_PHONE_LABEL } from '@/config/contact';
 
 import Link from 'next/link';
 import { SavedRoomCount } from '@/features/rentals/components/state/SavedDataProvider';
@@ -123,7 +124,12 @@ export function AccountSidebar() {
           <div className="rounded-xl border border-border p-3.5">
             <p className="text-sm font-medium text-navy">Cần hỗ trợ?</p>
             <p className="mt-1 text-label text-muted">Hướng dẫn xem nhà và điều kiện thuê.</p>
-            <p className="mt-3 font-semibold tabular-nums text-navy">1900 6789</p>
+            <a
+              href={`tel:${SUPPORT_PHONE}`}
+              className="mt-3 inline-block font-semibold tabular-nums text-navy hover:underline"
+            >
+              {SUPPORT_PHONE_LABEL}
+            </a>
             <p className="text-caption text-muted">8:00–18:00 hằng ngày</p>
           </div>
         </div>

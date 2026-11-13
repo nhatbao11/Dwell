@@ -1,5 +1,9 @@
+import { RENTAL_PAGE_SIZE } from './config/search-options';
+import { JsonLd } from '@/components/seo/JsonLd';
+import { absoluteUrl } from '@/config/seo';
 import { Suspense } from 'react';
 import Link from 'next/link';
+import { notFound } from 'next/navigation';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
 import { MapPin, X } from '@/components/ui/icons';
@@ -60,19 +64,6 @@ export async function SearchPageView({
     : 'Tìm một nơi ở phù hợp với bạn';
   return (
     <>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'SearchResultsPage',
-            name: 'Tìm nhà cho thuê — Dwell',
-            description: 'Tìm nhà cho thuê theo khu vực, loại hình, ngân sách và tiện ích.',
-            inLanguage: 'vi-VN',
-            isPartOf: { '@type': 'WebSite', name: 'Dwell' },
-          }).replace(/</g, '\\u003c'),
-        }}
-      />
       <main id="noi-dung" className="min-h-screen bg-surface/55 pb-16 sm:pb-20">
         {/* Mobile (<640px): compact search bar scrolls naturally at top, action bar sticks under header.
             Desktop (sm+): restores exact original sticky banner with page heading, actions, and search plate. */}
@@ -167,6 +158,8 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
     throw error;
   }
 
+  if (query.page > result.pageCount) notFound();
+
   if (!result.listings.length) {
     return (
       <div data-dwell-search-total="0">
@@ -193,6 +186,31 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
 
   return (
     <div data-dwell-search-total={String(result.total)}>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@type': 'SearchResultsPage',
+          url: absoluteUrl(rentalSearchHref(query)),
+          name: 'Tìm phòng trọ và nhà cho thuê',
+          inLanguage: 'vi-VN',
+          isPartOf: {
+            '@type': 'WebSite',
+            '@id': absoluteUrl('/#website'),
+            name: 'Dwell',
+            url: absoluteUrl('/'),
+          },
+          mainEntity: {
+            '@type': 'ItemList',
+            numberOfItems: result.listings.length,
+            itemListElement: result.listings.map((room, index) => ({
+              '@type': 'ListItem',
+              position: (query.page - 1) * RENTAL_PAGE_SIZE + index + 1,
+              name: room.title,
+              url: absoluteUrl(`/rooms/${encodeURIComponent(room.id)}`),
+            })),
+          },
+        }}
+      />
       <RentalListingFeed
         key={rentalSearchHref(query)}
         initialListings={result.listings}
@@ -204,6 +222,26 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
           </SearchSort>
         }
       />
+      <nav aria-label="Phân trang kết quả" className="mt-5 flex justify-center gap-5 text-sm">
+        {query.page > 1 && (
+          <Link
+            prefetch={false}
+            href={rentalSearchHref(query, { page: query.page - 1 })}
+            className="text-link"
+          >
+            Trang trước
+          </Link>
+        )}
+        {query.page < result.pageCount && (
+          <Link
+            prefetch={false}
+            href={rentalSearchHref(query, { page: query.page + 1 })}
+            className="text-link"
+          >
+            Trang sau
+          </Link>
+        )}
+      </nav>
     </div>
   );
 }

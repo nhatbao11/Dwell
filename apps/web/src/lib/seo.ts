@@ -1,0 +1,53 @@
+import type { Metadata } from 'next';
+import { absoluteUrl, isIndexingEnabled, SITE_NAME } from '../config/seo';
+
+export function publicPageMetadata({
+  title,
+  description,
+  path,
+  image = '/share-image',
+  index = true,
+}: {
+  title: string;
+  description: string;
+  path: string;
+  image?: string;
+  index?: boolean;
+}): Metadata {
+  const url = absoluteUrl(path);
+  const shareTitle = `${title} | ${SITE_NAME}`;
+  return {
+    title: shareTitle,
+    description,
+    alternates: { canonical: url },
+    robots: {
+      index: isIndexingEnabled() && index,
+      follow: true,
+      googleBot: {
+        index: isIndexingEnabled() && index,
+        follow: true,
+        'max-image-preview': 'large',
+      },
+    },
+    openGraph: {
+      title: shareTitle,
+      description,
+      url,
+      locale: 'vi_VN',
+      type: 'website',
+      siteName: SITE_NAME,
+      images: [{ url: absoluteUrl(image), alt: title }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: shareTitle,
+      description,
+      images: [absoluteUrl(image)],
+    },
+  };
+}
+
+/** Escape the script delimiter even when a listing contains user-supplied text. */
+export function serializeJsonLd(value: unknown): string {
+  return JSON.stringify(value).replace(/</g, '\\u003c');
+}

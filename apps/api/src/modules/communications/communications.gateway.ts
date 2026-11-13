@@ -51,6 +51,7 @@ export class CommunicationsGateway
       const principal = await this.sessions.authenticateWebSocket(token);
       client.data.principal = principal;
       await client.join(`user:${principal.user.id}`);
+      client.emit("communications.ready");
     } catch {
       client.disconnect(true);
     }

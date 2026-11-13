@@ -374,17 +374,19 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             <div
               aria-hidden="true"
               onClick={() => setTypeMenuOpen(false)}
-              className={`fixed inset-0 z-[9980] bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:hidden ${
-                typeMenuOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+              className={`fixed inset-0 z-[9980] touch-none bg-navy/50 transition-[opacity,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] sm:hidden ${
+                typeMenuOpen
+                  ? 'visible pointer-events-auto opacity-100 [transition-delay:0ms,0ms]'
+                  : 'invisible pointer-events-none opacity-0 [transition-delay:0ms,250ms]'
               }`}
             />
             <div
               id="typeMenu"
               aria-hidden={!typeMenuOpen}
-              className={`fixed inset-x-0 bottom-0 z-[9985] w-full rounded-t-2xl border-t border-[#E5E7EB] bg-white px-4 pt-2.5 pb-[max(1.1rem,env(safe-area-inset-bottom))] shadow-[0_-14px_42px_rgba(14,33,64,0.26)] will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-40 sm:mt-1 sm:w-[210px] sm:rounded-xl sm:border sm:p-2 sm:shadow-[0_12px_32px_-12px_rgba(16,33,64,0.35)] ${
+              className={`fixed inset-x-0 bottom-0 z-[9985] w-full transform-gpu rounded-t-2xl border-t border-[#E5E7EB] bg-white px-4 pt-2.5 pb-[max(1.1rem,env(safe-area-inset-bottom))] shadow-[0_-12px_36px_rgba(14,33,64,0.22)] transition-[transform,opacity,visibility] duration-270 ease-[cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:inset-x-auto sm:bottom-auto sm:left-0 sm:z-40 sm:mt-1 sm:w-[210px] sm:rounded-xl sm:border sm:p-2 sm:shadow-[0_12px_32px_-12px_rgba(16,33,64,0.35)] ${
                 typeMenuOpen
-                  ? 'pointer-events-auto translate-y-0 opacity-100'
-                  : 'pointer-events-none translate-y-full opacity-100 sm:translate-y-1 sm:opacity-0'
+                  ? 'visible pointer-events-auto translate-y-0 opacity-100 [transition-delay:0ms,0ms,0ms] will-change-transform'
+                  : 'invisible pointer-events-none translate-y-full opacity-100 [transition-delay:0ms,0ms,270ms] sm:translate-y-1 sm:opacity-0'
               }`}
             >
               <div
@@ -603,17 +605,19 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             setPickerOpen(false);
           }
         }}
-        className={`fixed inset-0 z-[9990] flex items-end justify-center bg-[#0E2140]/50 p-0 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:items-center sm:p-6 ${
-          pickerOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        className={`fixed inset-0 z-[9990] flex items-end justify-center bg-[#0E2140]/50 p-0 transition-[opacity,visibility] duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] sm:items-center sm:p-6 ${
+          pickerOpen
+            ? 'visible pointer-events-auto opacity-100 [transition-delay:0ms,0ms]'
+            : 'invisible pointer-events-none opacity-0 [transition-delay:0ms,250ms]'
         }`}
         role="dialog"
         aria-modal="true"
         aria-labelledby="locationPickerTitle"
       >
         <div
-          className={`flex h-[86dvh] w-full max-w-[860px] flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_-14px_48px_rgba(14,33,64,0.32)] will-change-transform transition-transform duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:h-[min(700px,88dvh)] sm:rounded-2xl sm:shadow-[0_24px_80px_-24px_rgba(16,33,64,0.65)] ${
+          className={`flex h-[86dvh] w-full max-w-[860px] transform-gpu flex-col overflow-hidden rounded-t-2xl bg-white shadow-[0_-12px_36px_rgba(14,33,64,0.24)] transition-transform duration-270 ease-[cubic-bezier(0.22,1,0.36,1)] sm:h-[min(700px,88dvh)] sm:rounded-2xl sm:shadow-[0_24px_80px_-24px_rgba(16,33,64,0.65)] ${
             pickerOpen
-              ? 'translate-y-0 sm:scale-100'
+              ? 'translate-y-0 will-change-transform sm:scale-100'
               : 'translate-y-full sm:translate-y-4 sm:scale-98'
           }`}
         >

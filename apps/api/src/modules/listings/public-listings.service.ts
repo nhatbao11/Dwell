@@ -79,6 +79,7 @@ export class PublicListingsService {
         province: d.province,
         district: d.district,
         ward: d.ward,
+        ...(detailed ? { addressLine: d.address } : {}),
       },
       typeLabel: d.type,
       image: image(coverPhoto!),

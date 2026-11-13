@@ -41,6 +41,8 @@ export interface RentalPhoto extends RentalListingImage {
 
 /** Detail-only fields stay separate from the lightweight listing summary. */
 export interface RentalListingDetail extends RentalListing {
+  /** Exact address supplied by the publisher; detail only, including anonymous requests. */
+  property: RentalListing['property'] & Partial<Pick<Property, 'addressLine'>>;
   video?: { url: string; seconds: number | null } | null;
   gallery: RentalPhoto[];
   bedroomDescription: string | null;

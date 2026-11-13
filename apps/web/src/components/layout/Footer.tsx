@@ -1,3 +1,4 @@
+import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LABEL } from '@/config/contact';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Mail, Phone } from '@/components/ui/icons';
@@ -75,16 +76,21 @@ export function Footer({
               <p className="flex items-center gap-1.5 sm:items-start sm:gap-2.5">
                 <Phone size={14} className="shrink-0 sm:mt-1 sm:size-[15px]" />
                 <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 sm:gap-x-2 sm:gap-y-1">
-                  <span className="font-medium text-ink whitespace-nowrap tabular-nums sm:font-normal sm:text-muted">
-                    1900 6789
-                  </span>
+                  <a
+                    href={`tel:${SUPPORT_PHONE}`}
+                    className="font-medium text-ink whitespace-nowrap tabular-nums hover:underline sm:font-normal sm:text-muted"
+                  >
+                    {SUPPORT_PHONE_LABEL}
+                  </a>
                   <span aria-hidden="true" className="h-3 border-l border-border" />
                   <span>8:00–18:00</span>
                 </span>
               </p>
               <p className="flex items-center gap-1.5 sm:gap-2.5">
                 <Mail size={14} className="shrink-0 sm:size-[15px]" />
-                <span className="break-all">hotro@dwell.vn</span>
+                <a href={`mailto:${SUPPORT_EMAIL}`} className="break-all hover:underline">
+                  {SUPPORT_EMAIL}
+                </a>
               </p>
             </div>
           </div>
@@ -167,11 +173,23 @@ export function Footer({
                 <DialogAction label="Liên hệ DWELL" title="Liên hệ DWELL">
                   <div className="space-y-2 text-body leading-7 text-muted">
                     <p>
-                      Tổng đài hỗ trợ: <strong className="text-navy">1900 6789</strong> (8:00–18:00
-                      hằng ngày)
+                      Điện thoại hỗ trợ:{' '}
+                      <a
+                        href={`tel:${SUPPORT_PHONE}`}
+                        className="font-semibold text-navy hover:underline"
+                      >
+                        {SUPPORT_PHONE_LABEL}
+                      </a>{' '}
+                      (8:00–18:00 hằng ngày)
                     </p>
                     <p>
-                      Email hỗ trợ: <strong className="text-navy">hotro@dwell.vn</strong>
+                      Email hỗ trợ:{' '}
+                      <a
+                        href={`mailto:${SUPPORT_EMAIL}`}
+                        className="break-all font-semibold text-navy hover:underline"
+                      >
+                        {SUPPORT_EMAIL}
+                      </a>
                     </p>
                   </div>
                 </DialogAction>

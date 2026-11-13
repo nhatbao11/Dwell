@@ -1,3 +1,4 @@
+import { publicPageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { RoomDetailView } from '@/features/rentals/RoomDetailView';
@@ -24,18 +25,12 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
   }
   if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
   const description = `${room.typeLabel} ${room.areaSqm} m² tại ${publicAreaLabel(room.property)}. Xem chi phí thuê, tiền cọc, tiện ích và điều kiện thuê rõ ràng cùng Dwell.`;
-  return {
-    title: `${room.title} | Dwell`,
+  return publicPageMetadata({
+    title: room.title,
     description,
-    openGraph: {
-      title: `${room.title} | Dwell`,
-      description,
-      locale: 'vi_VN',
-      type: 'website',
-      siteName: 'Dwell',
-      images: [{ url: room.image.src, alt: room.title }],
-    },
-  };
+    path: `/rooms/${encodeURIComponent(room.id)}`,
+    image: room.image.src,
+  });
 }
 
 export default async function RoomPage({ params }: RoomPageProps) {
