@@ -1,4 +1,5 @@
 interface PublicLocation {
+  addressLine?: string;
   ward: string;
   district: string;
   province: string;
@@ -16,7 +17,12 @@ export function publicAreaLabel(location: PublicLocation) {
 }
 
 export function fullPublicLocationLabel(location: PublicLocation) {
-  return uniqueParts([location.ward, location.district, location.province]).join(', ');
+  return uniqueParts([
+    location.addressLine || '',
+    location.ward,
+    location.district,
+    location.province,
+  ]).join(', ');
 }
 
 export function searchableArea(location: PublicLocation) {

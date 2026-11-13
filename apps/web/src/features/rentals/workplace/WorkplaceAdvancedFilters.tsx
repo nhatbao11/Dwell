@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { X } from '@/components/ui/icons';
 import {
   BUILDING_AMENITIES,
@@ -46,6 +46,17 @@ export function WorkplaceAdvancedFilters({
 }) {
   const [draft, setDraft] = useState(() => structuredClone(filters));
   const [error, setError] = useState('');
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const id = window.requestAnimationFrame(() => setVisible(true));
+    return () => window.cancelAnimationFrame(id);
+  }, []);
+
+  const requestClose = () => {
+    setVisible(false);
+    window.setTimeout(onClose, 260);
+  };
 
   const patch = (p: Partial<WorkplaceFilters>) => {
     setDraft((f) => ({ ...f, ...p }));
@@ -62,7 +73,7 @@ export function WorkplaceAdvancedFilters({
       return;
     }
     onApply(draft);
-    onClose();
+    requestClose();
   };
 
   const handleReset = () => {
@@ -74,18 +85,26 @@ export function WorkplaceAdvancedFilters({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 z-[9980] bg-[#0E2140]/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)]"
-        onClick={onClose}
+        className={`fixed inset-0 z-[9980] touch-none bg-[#0E2140]/50 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          visible ? 'opacity-100' : 'opacity-0'
+        }`}
+        onClick={requestClose}
       />
 
       {/* Drawer / Mobile Bottom Sheet */}
-      <aside className="fixed inset-x-0 bottom-0 z-[9985] flex max-h-[88dvh] w-full flex-col rounded-t-2xl border-t border-[#E5E7EB] bg-white shadow-[0_-16px_48px_rgba(16,33,64,0.28)] sm:inset-x-auto sm:top-0 sm:right-0 sm:h-dvh sm:max-h-none sm:w-[480px] sm:max-w-full sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)]">
+      <aside
+        className={`fixed inset-x-0 bottom-0 z-[9985] flex max-h-[86dvh] w-full transform-gpu flex-col overflow-hidden rounded-t-2xl border-t border-[#E5E7EB] bg-white shadow-[0_-12px_36px_rgba(16,33,64,0.24)] transition-transform duration-270 ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform sm:inset-x-auto sm:top-0 sm:right-0 sm:h-dvh sm:max-h-none sm:w-[480px] sm:max-w-full sm:rounded-none sm:border-t-0 sm:border-l sm:shadow-[-24px_0_48px_-32px_rgba(16,33,64,0.5)] ${
+          visible
+            ? 'translate-y-0 sm:translate-x-0'
+            : 'translate-y-full sm:translate-x-full sm:translate-y-0'
+        }`}
+      >
         <div
           aria-hidden="true"
           className="mx-auto mt-2.5 h-1 w-9 shrink-0 rounded-full bg-[#D4DAE3] sm:hidden"
         />
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-[#EDF0F4] px-4 py-3 sm:px-5 sm:py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-[#EDF0F4] px-4 py-3 sm:px-5 sm:py-4">
           <div>
             <h2 className="text-[16px] font-semibold text-[#193158]">Bộ lọc tìm phòng</h2>
             <p className="num mt-0.5 text-[12px] text-[#667085]">
@@ -96,7 +115,7 @@ export function WorkplaceAdvancedFilters({
             type="button"
             aria-label="Đóng bộ lọc"
             className="flex h-10 w-10 items-center justify-center rounded-[8px] text-[#667085] hover:bg-[#F7F8FA]"
-            onClick={onClose}
+            onClick={requestClose}
           >
             <X size={17} />
           </button>

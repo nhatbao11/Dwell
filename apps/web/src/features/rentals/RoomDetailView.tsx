@@ -1,3 +1,6 @@
+import { JsonLd } from '@/components/seo/JsonLd';
+import { absoluteUrl } from '@/config/seo';
+import { roomStructuredData } from './utils/room-seo';
 import type { RentalListing, RentalListingDetail } from '@dwell/types';
 import { RoomHeading } from '@/features/rentals/components/detail/RoomHeading';
 import { RoomGallery } from '@/features/rentals/components/detail/RoomGallery';
@@ -18,14 +21,6 @@ interface RoomDetailViewProps {
 }
 
 export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
-  const structuredData = {
-    '@context': 'https://schema.org',
-    '@type': 'WebPage',
-    name: room.title,
-    description: `Tin cho thuê: ${room.typeLabel} ${room.areaSqm} m² tại ${searchableArea(room.property)}.`,
-    inLanguage: 'vi-VN',
-    isPartOf: { '@type': 'WebSite', name: 'Dwell' },
-  };
   return (
     <div
       className="room-page"
@@ -59,9 +54,8 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
         </div>
         <RelatedRooms listings={relatedRooms} area={searchableArea(room.property)} />
       </main>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData).replace(/</g, '\u003c') }}
+      <JsonLd
+        data={roomStructuredData(room, absoluteUrl(`/rooms/${encodeURIComponent(room.id)}`))}
       />
       <MobileRoomContact room={room} />
     </div>

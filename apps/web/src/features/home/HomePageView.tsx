@@ -1,3 +1,5 @@
+import { JsonLd } from '@/components/seo/JsonLd';
+import { absoluteUrl, SITE_DESCRIPTION } from '@/config/seo';
 import { Suspense } from 'react';
 import { FeaturedListingsSkeleton } from '@/features/rentals/components/search/FeaturedListings';
 import {
@@ -88,16 +90,27 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
         <HowItWorks />
         <LandlordCTA />
       </main>
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{
-          __html: JSON.stringify({
-            '@context': 'https://schema.org',
-            '@type': 'WebSite',
-            name: 'Dwell',
-            description: 'Nền tảng tìm nhà với thông tin rõ ràng và chi phí minh bạch.',
-            inLanguage: 'vi-VN',
-          }),
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'Organization',
+              '@id': absoluteUrl('/#organization'),
+              name: 'Dwell',
+              url: absoluteUrl('/'),
+              logo: absoluteUrl('/brand/logo-color.png'),
+            },
+            {
+              '@type': 'WebSite',
+              '@id': absoluteUrl('/#website'),
+              name: 'Dwell',
+              url: absoluteUrl('/'),
+              description: SITE_DESCRIPTION,
+              inLanguage: 'vi-VN',
+              publisher: { '@id': absoluteUrl('/#organization') },
+            },
+          ],
         }}
       />
     </>

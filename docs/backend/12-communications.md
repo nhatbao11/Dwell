@@ -14,3 +14,11 @@ Nghiệp vụ nằm trong Nest REST API `/api/v1`; Web gọi qua BFF cookie và 
 `npm test --workspace=@dwell/api` tự build trước. Cung cấp `TEST_DATABASE_URL` trỏ tới database PostgreSQL/PostGIS riêng đã migrate để chạy thêm `communications-db.test.mjs`; test kiểm tra gửi trùng đồng thời, rò rỉ chéo hội thoại, quyền tham gia, tin không còn hợp lệ, tranh chấp lịch và thu hồi phiên. Không dùng database chứa dữ liệu đang sử dụng.
 
 `npm test --workspace=@dwell/web` có kiểm tra cursor, loại trùng, lỗi trang tiếp theo và cursor lặp. Khi Web chạy ở cổng 3001, chạy `node apps/web/tests/communications.browser.mjs` từ root để kiểm tra cả TENANT/LANDLORD với REST giả lập: phân trang, tải lịch sử theo yêu cầu, giữ vị trí cuộn và ẩn nút hẹn khi tin không còn nhận lịch. Đổi cổng bằng `WEB_TEST_URL`.
+
+## Đồng bộ trực tiếp và khôi phục trên Web
+
+Gateway phát `communications.ready` sau khi xác thực ticket và join `user:<id>`. Đây là tín hiệu để client đối chiếu REST sau khi đã tham gia phòng nhận sự kiện. Sự kiện `message.created`/appointment giữ nguyên payload, quyền tham gia và kiểm tra phiên còn hiệu lực.
+
+WebSocket URL được BFF trả kèm ticket, mặc định là origin của `API_BASE_URL`, hoặc `NEXT_PUBLIC_API_WS_URL` khi dùng host realtime riêng. Không mặc định loopback trên máy người truy cập. Web dùng Socket.IO nối trực tiếp tới API. Mỗi lần kết nối lại xin ticket mới; server chủ động ngắt kết nối cũng có đường thử lại. Web đối chiếu REST khi lấy lại focus, online và theo chu kỳ ở tab đang hiển thị để bù sự kiện bị lỡ.
+
+Browser smoke dùng REST fixture và Socket.IO server cục bộ cho TENANT/LANDLORD ở desktop/mobile. Kiểm tra nhận trực tiếp không reload, sự kiện trùng, bù tin bị lỡ, nối lại, retry sau mất xác nhận gửi, giữ bản đang soạn và vị trí đọc. Fixture không ghi dữ liệu vào backend.

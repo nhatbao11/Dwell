@@ -18,7 +18,7 @@ export function SaveListingButton({
   const { saved, toggleSaved } = useSavedRoom(id, listing);
   const style =
     variant === 'icon'
-      ? 'absolute top-2 right-2 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-sm transition-transform hover:scale-105 sm:top-3 sm:right-3 sm:size-10'
+      ? 'absolute top-2 right-2 z-20 flex size-8 items-center justify-center rounded-full border border-white/70 bg-white/95 shadow-sm transition-transform hover:scale-105 sm:top-3 sm:right-3 sm:size-10'
       : variant === 'bar'
         ? 'flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-white transition-colors hover:bg-surface active:scale-95'
         : 'button-outline w-full';

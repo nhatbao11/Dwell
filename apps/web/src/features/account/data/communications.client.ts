@@ -53,11 +53,15 @@ export async function getMessagePage(
   return { ...response.data, items: [...response.data.items].reverse() };
 }
 
-export async function sendMessage(conversationId: string, content: string) {
+export async function sendMessage(
+  conversationId: string,
+  content: string,
+  clientMessageId = crypto.randomUUID(),
+) {
   const response = await accessRequest<ConversationMessage>(
     `/conversations/${conversationId}/messages`,
     'POST',
-    { content, clientMessageId: crypto.randomUUID() },
+    { content, clientMessageId },
     { resource: 'communications' },
   );
   if (!response.data) throw new Error('Không nhận được tin nhắn vừa gửi.');
@@ -127,25 +131,39 @@ async function issueWebSocketTicket() {
     headers: { 'X-Dwell-Auth': '1', 'Content-Type': 'application/json' },
     body: '{}',
   });
-  const json = (await response.json()) as ApiResponse<{ ticket: string; expiresIn: number }>;
+  const json = (await response.json()) as ApiResponse<{
+    ticket: string;
+    expiresIn: number;
+    webSocketUrl: string;
+  }>;
   if (!response.ok || !json.success || !json.data?.ticket)
     throw new Error(json.error?.message || 'Không thể kết nối cập nhật trực tiếp.');
-  return json.data.ticket;
+  return json.data;
 }
 
 export async function connectCommunications(): Promise<Socket> {
-  const base = process.env.NEXT_PUBLIC_API_WS_URL || 'http://127.0.0.1:4000';
+  const initial = await issueWebSocketTicket();
+  const base = initial.webSocketUrl || process.env.NEXT_PUBLIC_API_WS_URL;
+  if (!base) throw new Error('Chưa cấu hình máy chủ tin nhắn.');
+  let firstTicket: string | undefined = initial.ticket;
   const socket = io(`${base.replace(/\/$/, '')}/communications`, {
     transports: ['websocket'],
     auth: (callback) => {
-      void issueWebSocketTicket()
-        .then((token) => callback({ token }))
-        .catch(() => callback({ token: '' }));
+      if (firstTicket) {
+        const token = firstTicket;
+        firstTicket = undefined;
+        callback({ token });
+      } else {
+        void issueWebSocketTicket()
+          .then(({ ticket }) => callback({ token: ticket }))
+          .catch(() => callback({ token: '' }));
+      }
     },
     reconnection: true,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 10000,
+    timeout: 10000,
   });
-  socket.onAny(() => {
-    invalidateAccessCache();
-  });
+  socket.onAny(() => invalidateAccessCache());
   return socket;
 }

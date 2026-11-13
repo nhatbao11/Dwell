@@ -307,7 +307,11 @@ export async function handleAuth(
         body: {},
         request,
       });
-      const res = response({ success: true, data: ticket });
+      const data = ticket as { ticket: string; expiresIn: number };
+      const webSocketUrl =
+        process.env.NEXT_PUBLIC_API_WS_URL ||
+        new URL(process.env.API_BASE_URL || 'http://127.0.0.1:4000/api/v1').origin;
+      const res = response({ success: true, data: { ...data, webSocketUrl } });
       if (tokens) setTokens(res, tokens);
       return res;
     }

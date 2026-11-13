@@ -373,7 +373,8 @@ export class PublicListingsController {
   @Get(":id")
   @Header("Cache-Control", "no-store")
   @ApiOperation({
-    summary: "Chi tiết bản công khai, không lộ địa chỉ riêng hoặc liên hệ",
+    summary:
+      "Chi tiết tin công khai gồm địa chỉ do chủ tin nhập; liên hệ được che",
   })
   @ApiResponse({
     status: 200,

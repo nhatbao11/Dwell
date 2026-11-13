@@ -18,15 +18,30 @@ import { managedListing } from '../data/listing-mapping';
 import type { OwnerListing, ListingAccountSummary } from '@dwell/types';
 import type { ConversationMessage, ViewingAppointment } from '@dwell/types';
 import type { LandlordData, ManagedListing, LandlordThread } from '../types';
+import { getAppointments, getConversations } from '@/features/account/data/communications.client';
 import {
-  connectCommunications,
-  getAppointments,
-  getConversations,
-} from '@/features/account/data/communications.client';
+  useLiveCommunications,
+  type CommunicationsStatus,
+} from '@/features/account/hooks/useLiveCommunications';
 import { appointmentEventPreview } from '@/features/account/components/messages/appointment-event-preview';
+function toLandlordMessage(message: ConversationMessage, uid: string) {
+  return {
+    id: message.id,
+    sender: message.senderId === uid ? ('owner' as const) : ('tenant' as const),
+    text: message.content,
+    createdAt: message.createdAt,
+    dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
+    timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }),
+  };
+}
+
 interface PreviewContext extends LandlordData {
   loading: boolean;
   threadsLoading: boolean;
+  connectionStatus: CommunicationsStatus;
   appointments: ViewingAppointment[];
   listingMeta: PaginationMeta | null;
   refreshListings: () => void;
@@ -150,8 +165,8 @@ export function LandlordProvider({
     if (!sessionId) return;
     try {
       const [conversations, rawAppointments] = await Promise.all([
-        getConversations(),
-        getAppointments(),
+        getConversations({ cache: false }),
+        getAppointments({ cache: false }),
       ]);
       setAppointments(rawAppointments);
       setThreads((current) => {
@@ -183,31 +198,19 @@ export function LandlordProvider({
               conversation.counterpart.fullName,
             ),
             messages:
-              existing && existing.messages.length > 1
-                ? existing.messages
-                : conversation.lastMessage?.type === 'TEXT'
-                  ? [
-                      {
-                        id: conversation.lastMessage.id,
-                        sender:
-                          conversation.lastMessage.senderId === sessionId
-                            ? ('owner' as const)
-                            : ('tenant' as const),
-                        text: conversation.lastMessage.content,
-                        createdAt: conversation.lastMessage.createdAt,
-                        dayLabel: new Date(conversation.lastMessage.createdAt).toLocaleDateString(
-                          'vi-VN',
-                        ),
-                        timeLabel: new Date(conversation.lastMessage.createdAt).toLocaleTimeString(
-                          'vi-VN',
-                          {
-                            hour: '2-digit',
-                            minute: '2-digit',
-                          },
-                        ),
-                      },
-                    ]
-                  : [],
+              conversation.lastMessage?.type === 'TEXT'
+                ? [
+                    ...(existing?.messages ?? []).filter(
+                      (item) => item.id !== conversation.lastMessage!.id,
+                    ),
+                    existing?.messages.find((item) => item.id === conversation.lastMessage!.id) ??
+                      toLandlordMessage(conversation.lastMessage, sessionId),
+                  ].sort(
+                    (a, b) =>
+                      (a.createdAt || '').localeCompare(b.createdAt || '') ||
+                      a.id.localeCompare(b.id),
+                  )
+                : (existing?.messages ?? []),
             viewing: conversation.latestAppointment,
             viewings: [
               ...(conversation.appointments ??
@@ -226,124 +229,101 @@ export function LandlordProvider({
     }
   }, [sessionId, setThreads]);
 
-  useEffect(() => {
-    if (!sessionId || isWizardRoute) return;
-    const currentUserId = sessionId;
-    let active = true;
-    function toLandlordMessage(message: ConversationMessage, uid: string) {
-      return {
-        id: message.id,
-        sender: message.senderId === uid ? ('owner' as const) : ('tenant' as const),
-        text: message.content,
-        createdAt: message.createdAt,
-        dayLabel: new Date(message.createdAt).toLocaleDateString('vi-VN'),
-        timeLabel: new Date(message.createdAt).toLocaleTimeString('vi-VN', {
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
-      };
-    }
-    void refreshThreads().catch(() => undefined);
-    let socket: Awaited<ReturnType<typeof connectCommunications>> | undefined;
-    void connectCommunications()
-      .then((connected) => {
-        if (!active) return connected.disconnect();
-        socket = connected;
-        connected.on('message.created', (message: ConversationMessage) => {
-          if (message.type !== 'TEXT') {
-            void refreshThreads().catch(() => undefined);
-            return;
-          }
-          const isIncoming = message.senderId !== currentUserId;
-          const isOnMessagesPage =
-            typeof window !== 'undefined' &&
-            window.location.pathname.startsWith('/landlord/messages');
-          const isDesktop =
-            typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
-          const urlConversationId =
-            typeof window !== 'undefined'
-              ? new URLSearchParams(window.location.search).get('conversation')
-              : null;
-          const isActivelyViewing =
-            isOnMessagesPage &&
-            message.conversationId === urlConversationId &&
-            (isDesktop || Boolean(urlConversationId));
+  const currentUserId = sessionId || '';
+  const connectionStatus = useLiveCommunications({
+    userId: !isWizardRoute ? sessionId : undefined,
+    onMessage: (message: ConversationMessage) => {
+      if (message.type !== 'TEXT') {
+        void refreshThreads().catch(() => undefined);
+        return;
+      }
+      const isIncoming = message.senderId !== currentUserId;
+      const isOnMessagesPage =
+        typeof window !== 'undefined' && window.location.pathname.startsWith('/landlord/messages');
+      const isDesktop =
+        typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
+      const urlConversationId =
+        typeof window !== 'undefined'
+          ? new URLSearchParams(window.location.search).get('conversation')
+          : null;
+      const isActivelyViewing =
+        document.visibilityState === 'visible' &&
+        document.hasFocus() &&
+        isOnMessagesPage &&
+        message.conversationId === (urlConversationId || (isDesktop ? threads[0]?.id : null)) &&
+        (isDesktop || Boolean(urlConversationId));
 
-          let conversationExists = false;
-          setThreads((current) =>
-            current.map((thread) => {
-              if (thread.id !== message.conversationId) return thread;
-              conversationExists = true;
-              const isUnreadNow = isIncoming && !isActivelyViewing;
-              return {
-                ...thread,
-                unread: isUnreadNow,
-                unreadCount: isUnreadNow ? (thread.unreadCount || 0) + 1 : 0,
-                needsReply: isIncoming,
-                lastMessageAt: message.createdAt,
-                previewText:
-                  message.senderId === currentUserId ? `Bạn: ${message.content}` : message.content,
-                messages: thread.messages.some((item) => item.id === message.id)
-                  ? thread.messages
-                  : [
-                      ...thread.messages,
-                      {
-                        ...toLandlordMessage(message, currentUserId),
-                        isNew: isIncoming,
-                      },
-                    ],
-              };
-            }),
-          );
-          if (isIncoming && !isActivelyViewing) {
-            notify({
-              id: `msg-${message.id}`,
-              message: 'Bạn có tin nhắn mới.',
-              tone: 'info',
-            });
-          }
-          if (!conversationExists) void refreshThreads().catch(() => undefined);
+      const conversationExists = threads.some((thread) => thread.id === message.conversationId);
+      setThreads((current) =>
+        current.map((thread) => {
+          if (
+            thread.id !== message.conversationId ||
+            thread.messages.some((item) => item.id === message.id)
+          )
+            return thread;
+          const isUnreadNow = isIncoming && !isActivelyViewing;
+          return {
+            ...thread,
+            unread: isUnreadNow,
+            unreadCount: isUnreadNow ? (thread.unreadCount || 0) + 1 : 0,
+            needsReply: isIncoming,
+            lastMessageAt: message.createdAt,
+            previewText:
+              message.senderId === currentUserId ? `Bạn: ${message.content}` : message.content,
+            messages: thread.messages.some((item) => item.id === message.id)
+              ? thread.messages
+              : [
+                  ...thread.messages,
+                  {
+                    ...toLandlordMessage(message, currentUserId),
+                    isNew: isIncoming,
+                  },
+                ],
+          };
+        }),
+      );
+      if (isIncoming && !isActivelyViewing) {
+        notify({
+          id: `msg-${message.id}`,
+          message: 'Bạn có tin nhắn mới.',
+          tone: 'info',
         });
-        const updateAppointment = (appointment: ViewingAppointment) => {
-          if (appointment.updatedById && appointment.updatedById !== currentUserId)
-            notify({
-              id: `appointment-${appointment.id}-${appointment.version}`,
-              message:
-                appointment.status === 'CONFIRMED'
-                  ? 'Người thuê đã xác nhận lịch.'
-                  : appointment.status === 'DECLINED'
-                    ? 'Người thuê đã từ chối lịch.'
-                    : appointment.status === 'CANCELLED'
-                      ? 'Người thuê đã hủy lịch.'
-                      : 'Người thuê đã cập nhật lịch.',
-              tone: appointment.status === 'DECLINED' ? 'warning' : 'info',
-            });
-          setThreads((current) =>
-            current.map((thread) => {
-              if (thread.id !== appointment.conversationId) return thread;
-              const prevList = thread.viewings ?? (thread.viewing ? [thread.viewing] : []);
-              const exists = prevList.some((v) => v.id === appointment.id);
-              const nextList = exists
-                ? prevList.map((v) => (v.id === appointment.id ? appointment : v))
-                : [...prevList, appointment];
-              return {
-                ...thread,
-                viewing: nextList.at(-1) ?? appointment,
-                viewings: nextList,
-              };
-            }),
-          );
-          void refreshThreads().catch(() => undefined);
-        };
-        connected.on('appointment.created', updateAppointment);
-        connected.on('appointment.updated', updateAppointment);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-      socket?.disconnect();
-    };
-  }, [sessionId, isWizardRoute, setThreads, notify, refreshThreads]);
+      }
+      if (!conversationExists) void refreshThreads().catch(() => undefined);
+    },
+    onAppointment: (appointment: ViewingAppointment) => {
+      if (appointment.updatedById && appointment.updatedById !== currentUserId)
+        notify({
+          id: `appointment-${appointment.id}-${appointment.version}`,
+          message:
+            appointment.status === 'CONFIRMED'
+              ? 'Người thuê đã xác nhận lịch.'
+              : appointment.status === 'DECLINED'
+                ? 'Người thuê đã từ chối lịch.'
+                : appointment.status === 'CANCELLED'
+                  ? 'Người thuê đã hủy lịch.'
+                  : 'Người thuê đã cập nhật lịch.',
+          tone: appointment.status === 'DECLINED' ? 'warning' : 'info',
+        });
+      setThreads((current) =>
+        current.map((thread) => {
+          if (thread.id !== appointment.conversationId) return thread;
+          const prevList = thread.viewings ?? (thread.viewing ? [thread.viewing] : []);
+          const exists = prevList.some((v) => v.id === appointment.id);
+          const nextList = exists
+            ? prevList.map((v) => (v.id === appointment.id ? appointment : v))
+            : [...prevList, appointment];
+          return {
+            ...thread,
+            viewing: nextList.at(-1) ?? appointment,
+            viewings: nextList,
+          };
+        }),
+      );
+      void refreshThreads().catch(() => undefined);
+    },
+    onSync: refreshThreads,
+  });
   const markThreadRead = useCallback(
     (id: string) =>
       setThreads((old) =>
@@ -356,6 +336,7 @@ export function LandlordProvider({
       ...initial,
       loading,
       threadsLoading,
+      connectionStatus,
       appointments,
       listingMeta,
       refreshListings,
@@ -373,6 +354,7 @@ export function LandlordProvider({
       initial,
       loading,
       threadsLoading,
+      connectionStatus,
       appointments,
       listingMeta,
       refreshListings,

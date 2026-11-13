@@ -485,7 +485,7 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
           <div
             aria-hidden="true"
             onClick={() => setSheetOpen(false)}
-            className={`absolute inset-0 bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] ${
+            className={`absolute inset-0 touch-none bg-navy/50 transition-opacity duration-250 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               sheetOpen ? 'opacity-100' : 'opacity-0'
             }`}
           />

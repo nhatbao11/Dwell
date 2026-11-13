@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { siteUrl, SITE_DESCRIPTION } from '@/config/seo';
 import localFont from 'next/font/local';
 import { Suspense, type ReactNode } from 'react';
 import './globals.css';
@@ -24,9 +25,12 @@ export const viewport: Viewport = {
   interactiveWidget: 'resizes-content',
 };
 export const metadata: Metadata = {
-  title: 'Dwell',
-  description:
-    'Khám phá phòng trọ, studio và căn hộ phù hợp. So sánh tiền thuê, tiền cọc và từng khoản phí rõ ràng cùng Dwell.',
+  metadataBase: new URL(siteUrl()),
+  title: 'Dwell — Tìm phòng trọ, studio và căn hộ cho thuê',
+  description: SITE_DESCRIPTION,
+  applicationName: 'Dwell',
+  // Routes opt in explicitly, so account, auth and operational pages stay private.
+  verification: { google: process.env.GOOGLE_SITE_VERIFICATION },
   robots: { index: false, follow: false },
   icons: {
     icon: '/brand/logo-color.png',

@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Alert } from '@/components/ui/Alert';
 import { MessageSquare } from '@/components/ui/icons';
@@ -19,8 +19,15 @@ import { PageHeading } from './components/DashboardUI';
 import { LoadingState } from '@/components/ui/LoadingState';
 
 export function MessagesView() {
-  const { threads, threadsLoading, setThreads, listings, markThreadRead, refreshThreads } =
-    useLandlord();
+  const {
+    threads,
+    threadsLoading,
+    connectionStatus,
+    setThreads,
+    listings,
+    markThreadRead,
+    refreshThreads,
+  } = useLandlord();
   const { session } = useSession();
   const sessionId = session?.id;
   const searchParams = useSearchParams();
@@ -33,6 +40,8 @@ export function MessagesView() {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [feedback, setFeedback] = useState('');
   const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const pendingSends = useRef(new Map<string, { text: string; id: string }>());
   const readIds = new Set(threads.filter((thread) => !thread.unread).map((thread) => thread.id));
 
   function mapViewingItem(
@@ -139,12 +148,25 @@ export function MessagesView() {
   }, [mobileOpen]);
 
   useEffect(() => {
-    if (!activeId || !activeThread?.unread) return;
-    const isDesktop =
-      typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches;
-    if (!mobileOpen && !isDesktop) return;
-    markThreadRead(activeId);
-    void markConversationRead(activeId).catch(() => undefined);
+    const markVisibleRead = () => {
+      if (
+        !activeId ||
+        !activeThread?.unread ||
+        document.visibilityState !== 'visible' ||
+        !document.hasFocus()
+      )
+        return;
+      if (!mobileOpen && !window.matchMedia('(min-width: 1024px)').matches) return;
+      markThreadRead(activeId);
+      void markConversationRead(activeId).catch(() => undefined);
+    };
+    markVisibleRead();
+    window.addEventListener('focus', markVisibleRead);
+    document.addEventListener('visibilitychange', markVisibleRead);
+    return () => {
+      window.removeEventListener('focus', markVisibleRead);
+      document.removeEventListener('visibilitychange', markVisibleRead);
+    };
   }, [activeId, mobileOpen, activeThread?.unread, markThreadRead]);
 
   const applyMessagePage = useCallback(
@@ -207,10 +229,16 @@ export function MessagesView() {
   async function send() {
     const text = drafts[activeId]?.trim();
     if (!text || !activeThread) return;
+    if (sendingRef.current) return;
+    sendingRef.current = true;
     setFeedback('');
     setSending(true);
+    const attempt = pendingSends.current.get(activeId);
+    const clientMessageId = attempt?.text === text ? attempt.id : crypto.randomUUID();
+    pendingSends.current.set(activeId, { text, id: clientMessageId });
     try {
-      const saved = await sendMessage(activeId, text);
+      const saved = await sendMessage(activeId, text, clientMessageId);
+      pendingSends.current.delete(activeId);
       setThreads((current) =>
         current.map((thread) =>
           thread.id === activeId
@@ -237,10 +265,14 @@ export function MessagesView() {
             : thread,
         ),
       );
-      setDrafts((current) => ({ ...current, [activeId]: '' }));
+      setDrafts((current) => ({
+        ...current,
+        [activeId]: current[activeId]?.trim() === text ? '' : current[activeId] || '',
+      }));
     } catch (error) {
       setFeedback(error instanceof Error ? error.message : 'Không thể gửi tin nhắn.');
     } finally {
+      sendingRef.current = false;
       setSending(false);
     }
   }
@@ -292,6 +324,7 @@ export function MessagesView() {
             <ConversationPanel
               thread={activeThread}
               history={history}
+              connectionStatus={connectionStatus}
               mobileOpen={mobileOpen}
               draft={drafts[activeId] || ''}
               onDraftChange={(value) => setDrafts((current) => ({ ...current, [activeId]: value }))}

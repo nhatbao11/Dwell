@@ -1,5 +1,24 @@
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { once } from 'node:events';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Server } from 'socket.io';
+
+const http = createServer();
+const realtime = new Server(http, { transports: ['websocket'], cors: { origin: true } });
+const namespace = realtime.of('/communications');
+const blocked = new Set();
+namespace.use((socket, next) =>
+  blocked.has(socket.handshake.auth.token) ? next(new Error('temporary outage')) : next(),
+);
+namespace.on('connection', async (socket) => {
+  await socket.join(socket.handshake.auth.token);
+  socket.emit('communications.ready');
+});
+http.listen(0, '127.0.0.1');
+await once(http, 'listening');
+const websocketOrigin = `http://127.0.0.1:${http.address().port}`;
 
 const web = process.env.WEB_TEST_URL || 'http://localhost:3001';
 const browser = await chromium.launch({
@@ -54,6 +73,11 @@ try {
     const errors = [];
     const cursors = [];
     let failOlder = true;
+    let failSend = true;
+    const sentIds = [];
+    const savedByClientId = new Map();
+    const liveMessages = [];
+    const room = `${role}-${width}`;
     page.on('pageerror', (error) => errors.push(error.message));
     await page.route('**/api/auth/session', (route) =>
       route.fulfill({
@@ -70,7 +94,12 @@ try {
       }),
     );
     await page.route('**/api/auth/websocket-ticket', (route) =>
-      route.fulfill({ status: 401, json: { success: false } }),
+      route.fulfill({
+        json: {
+          success: true,
+          data: { ticket: room, expiresIn: 30, webSocketUrl: websocketOrigin },
+        },
+      }),
     );
     await page.route('**/api/auth/access/tenant/saved/**', (route) =>
       route.fulfill({
@@ -92,10 +121,47 @@ try {
       const url = new URL(route.request().url());
       const cursor = url.searchParams.get('cursor');
       let data = {};
+      if (url.pathname.endsWith('/messages') && route.request().method() === 'POST') {
+        const input = route.request().postDataJSON();
+        sentIds.push(input.clientMessageId);
+        let saved = savedByClientId.get(input.clientMessageId);
+        if (!saved) {
+          saved = {
+            ...message(110 + savedByClientId.size),
+            content: input.content,
+            clientMessageId: input.clientMessageId,
+          };
+          savedByClientId.set(input.clientMessageId, saved);
+          liveMessages.push(saved);
+          namespace.to(room).emit('message.created', saved);
+        }
+        if (failSend) {
+          failSend = false;
+          await route.fulfill({
+            status: 503,
+            json: {
+              success: false,
+              error: { code: 'UNAVAILABLE', message: 'Mất xác nhận gửi tin' },
+            },
+          });
+        } else {
+          await delay(500);
+          await route.fulfill({ json: { success: true, data: saved } });
+        }
+        return;
+      }
       if (url.pathname.endsWith('/conversations')) {
         data = cursor
           ? { items: [conversation(secondId, false)] }
-          : { items: [conversation(conversationId)], nextCursor: 'next-conversation' };
+          : {
+              items: [
+                {
+                  ...conversation(conversationId),
+                  ...(liveMessages.length ? { lastMessage: liveMessages.at(-1) } : {}),
+                },
+              ],
+              nextCursor: 'next-conversation',
+            };
       } else if (url.pathname.endsWith('/messages')) {
         cursors.push(cursor);
         if (cursor && failOlder) {
@@ -112,7 +178,10 @@ try {
         data = cursor
           ? { items: Array.from({ length: 5 }, (_, i) => message(4 - i)) }
           : {
-              items: Array.from({ length: 50 }, (_, i) => message(104 - i)),
+              items: [...liveMessages]
+                .reverse()
+                .concat(Array.from({ length: 50 }, (_, i) => message(104 - i)))
+                .slice(0, 50),
               nextCursor: 'message-55',
             };
       } else if (url.pathname.endsWith('/appointments')) data = { items: [] };
@@ -140,6 +209,79 @@ try {
       1,
       'last-message preview is deduplicated',
     );
+    await page.evaluate(() => {
+      window.__chatNoReload = 'preserved';
+    });
+    await timeline.evaluate((el) => {
+      el.scrollTop = 0;
+      el.dispatchEvent(new Event('scroll', { bubbles: true }));
+    });
+    const before = await timeline.evaluate((el) => el.scrollTop);
+    for (let i = 0; i < 60 && !(await namespace.in(room).fetchSockets()).length; i++)
+      await delay(100);
+    assert.ok(
+      (await namespace.in(room).fetchSockets()).length,
+      'live socket connected to advertised API origin',
+    );
+    const incoming = {
+      ...message(105),
+      senderId: 'other',
+      content: 'Tin đến trực tiếp không tải lại',
+    };
+    liveMessages.push(incoming);
+    namespace.to(room).emit('message.created', incoming);
+    namespace.to(room).emit('message.created', incoming);
+    await timeline.getByText(incoming.content, { exact: true }).waitFor();
+    assert.equal(
+      await timeline.getByText(incoming.content, { exact: true }).count(),
+      1,
+      'duplicate events do not duplicate a bubble',
+    );
+    assert.ok(
+      Math.abs((await timeline.evaluate((el) => el.scrollTop)) - before) < 2,
+      'incoming message preserves reading position',
+    );
+    await page.getByRole('button', { name: /Xuống tin nhắn mới nhất/ }).click();
+    await page.waitForFunction(() => {
+      const el = document.querySelector('[aria-label="Nội dung hội thoại"]');
+      return el.scrollHeight - el.scrollTop - el.clientHeight < 96;
+    });
+
+    blocked.add(room);
+    namespace.in(room).disconnectSockets(true);
+    for (const i of [106, 107])
+      liveMessages.push({ ...message(i), senderId: 'other', content: `Tin bị lỡ ${i}` });
+    await timeline.getByText('Tin bị lỡ 106', { exact: true }).waitFor({ timeout: 12000 });
+    await timeline.getByText('Tin bị lỡ 107', { exact: true }).waitFor();
+    assert.equal(await page.evaluate(() => window.__chatNoReload), 'preserved');
+    blocked.delete(room);
+    for (let i = 0; i < 100 && !(await namespace.in(room).fetchSockets()).length; i++)
+      await delay(100);
+    assert.ok(
+      (await namespace.in(room).fetchSockets()).length,
+      'forced server disconnect reconnects without a reload',
+    );
+
+    const draft = page.getByRole('textbox', { name: 'Nội dung tin nhắn' });
+    await draft.fill('Gửi lại an toàn');
+    await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+    await page.getByText('Mất xác nhận gửi tin', { exact: true }).waitFor();
+    await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).click();
+    await page.getByRole('button', { name: 'Đang gửi tin nhắn', exact: true }).waitFor();
+    await draft.fill('Nội dung tiếp theo đang soạn');
+    await page.getByRole('button', { name: 'Gửi tin nhắn', exact: true }).waitFor();
+    assert.equal(
+      sentIds[0],
+      sentIds[1],
+      'retry reuses clientMessageId after a lost acknowledgement',
+    );
+    assert.equal(await timeline.getByText('Gửi lại an toàn', { exact: true }).count(), 1);
+    assert.equal(
+      await draft.inputValue(),
+      'Nội dung tiếp theo đang soạn',
+      'a completed send does not erase newly typed content',
+    );
+    assert.equal(await page.evaluate(() => window.__chatNoReload), 'preserved');
     await page.goto(`${web}${base}?conversation=${secondId}`, { waitUntil: 'networkidle' });
     await page.getByText('Đã ẩn', { exact: true }).waitFor();
     assert.equal(
@@ -149,10 +291,11 @@ try {
     );
     assert.deepEqual(errors, []);
     console.log(
-      `${role} ${width}px: cursor pagination, lazy history, retry, scroll preservation and unavailable listing passed`,
+      `${role} ${width}px: live delivery, deduplication, missed-message recovery, reconnect, idempotent retry, draft/scroll preservation and pagination passed`,
     );
     await context.close();
   }
 } finally {
   await browser.close();
+  await new Promise((resolve) => realtime.close(resolve));
 }

@@ -138,15 +138,14 @@
     position: fixed;
     inset: 0;
     z-index: 9990;
-    background: rgb(14 33 64 / 0.48);
-    backdrop-filter: blur(2px);
-    -webkit-backdrop-filter: blur(2px);
+    touch-action: none;
+    background: rgb(14 33 64 / 0.5);
     visibility: hidden;
     opacity: 0;
     pointer-events: none;
     transition:
-      opacity 280ms cubic-bezier(0.32, 0.72, 0, 1),
-      visibility 0s linear 280ms;
+      opacity 250ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 250ms;
   }
   .backdropOpen {
     visibility: visible;
@@ -169,13 +168,12 @@
     border-radius: 1.25rem 1.25rem 0 0;
     border-bottom: 0;
     padding: 0.65rem 1rem calc(1.1rem + env(safe-area-inset-bottom));
-    box-shadow: 0 -14px 42px rgb(14 33 64 / 0.26);
+    box-shadow: 0 -12px 36px rgb(14 33 64 / 0.22);
     opacity: 1;
-    will-change: transform;
     transform: translate3d(0, 100%, 0);
     transition:
-      transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
-      visibility 0s linear 300ms;
+      transform 270ms cubic-bezier(0.22, 1, 0.36, 1),
+      visibility 0s linear 270ms;
   }
   .popup::before {
     content: '';
@@ -187,9 +185,10 @@
     background: #cbd5e1;
   }
   .popupOpen {
+    will-change: transform;
     transform: translate3d(0, 0, 0);
     transition:
-      transform 300ms cubic-bezier(0.32, 0.72, 0, 1),
+      transform 270ms cubic-bezier(0.22, 1, 0.36, 1),
       visibility 0s linear 0s;
   }
 }
@@ -198,6 +197,7 @@
   max-height: 16rem;
   overflow-y: auto;
   overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   margin: 0;
   padding: 0;
   list-style: none;

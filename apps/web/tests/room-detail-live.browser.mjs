@@ -43,7 +43,11 @@ try {
   await page.getByRole('heading', { name: room.title, exact: true }).waitFor();
   assert.equal((await page.locator('body').innerText()).includes('Tin đăng mẫu'), false);
   const main = page.getByRole('button', { name: 'Phóng to ảnh chính' });
-  assert.equal(await main.locator('img').getAttribute('src'), room.gallery[0].src);
+  const renderedImage = await main.locator('img').getAttribute('src');
+  assert.equal(
+    new URL(renderedImage, web).searchParams.get('url') || renderedImage,
+    room.gallery[0].src,
+  );
   const facts = page.getByTestId('room-detail-facts');
   const thumbnails = page.getByTestId('room-secondary-photos');
   if (room.gallery.length >= 5) {
@@ -118,7 +122,9 @@ try {
       const images = document
         .querySelector('[aria-label="Phóng to ảnh chính"]')
         .querySelectorAll('img');
-      return images.length === 1 && images[0].getAttribute('src') === src;
+      if (images.length !== 1) return false;
+      const rendered = images[0].getAttribute('src');
+      return (new URL(rendered, location.origin).searchParams.get('url') || rendered) === src;
     }, group[0].src);
     assert.equal(
       await main.locator('img').evaluate((img) => getComputedStyle(img).objectFit),
@@ -136,7 +142,9 @@ try {
         const images = document
           .querySelector('[aria-label="Phóng to ảnh chính"]')
           .querySelectorAll('img');
-        return images.length === 1 && images[0].getAttribute('src') === src;
+        if (images.length !== 1) return false;
+        const rendered = images[0].getAttribute('src');
+        return (new URL(rendered, location.origin).searchParams.get('url') || rendered) === src;
       }, group[1].src);
       assert.ok((await main.innerText()).includes(`Ảnh 2/${group.length}`));
     }
