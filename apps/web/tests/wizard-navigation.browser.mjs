@@ -53,8 +53,10 @@ try {
   const owner = 'a0000000-0000-4000-8000-000000000001';
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => {
-    if (r.method() === 'POST') posts.push(r.url());
+    if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/auth/'))
+      posts.push(r.url());
   });
+  await page.addInitScript(() => localStorage.setItem('dwell_cookie_consent', 'essential'));
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url());
     let data = [];
@@ -124,6 +126,22 @@ try {
 
   await page.addStyleTag({ content: 'nextjs-portal {display:none !important}' });
   const nav = () => page.getByRole('navigation', { name: 'Các bước đăng tin' }).getByRole('button');
+  const checkControlSizes = async () => {
+    if (page.viewportSize().width >= 1024) return;
+    const small = await page
+      .locator('main input, main textarea, main select')
+      .evaluateAll((controls) =>
+        controls
+          .filter(
+            (control) =>
+              control.getClientRects().length &&
+              !['checkbox', 'radio', 'file', 'hidden'].includes(control.type) &&
+              parseFloat(getComputedStyle(control).fontSize) < 16,
+          )
+          .map((control) => control.id || control.name || control.tagName),
+      );
+    assert.deepEqual(small, [], 'editable mobile controls avoid focus zoom');
+  };
   const choose = async (control, name) => {
     await control.click();
     await page.getByRole('searchbox').fill(name);
@@ -138,6 +156,10 @@ try {
     .click();
   const confirmed = await page.getByText(/Đã xác nhận vị trí:/).innerText();
   const geoCount = lookups.length;
+  await page.setViewportSize({ width: 375, height: 1000 });
+  await page.getByLabel('Địa chỉ chi tiết', { exact: true }).focus();
+  await checkControlSizes();
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page
     .getByRole('button', { name: 'Tiếp tục: Thông tin căn nhà', exact: true })
     .filter({ visible: true })
@@ -151,6 +173,10 @@ try {
     .fill(
       'Studio thoáng sáng có bếp riêng và cửa sổ lớn, khu nhà yên tĩnh, có chỗ để xe và gần trường học.',
     );
+  await page.setViewportSize({ width: 375, height: 1000 });
+  await page.getByLabel('Tiêu đề tin đăng', { exact: true }).focus();
+  await checkControlSizes();
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page
     .getByRole('button', { name: 'Tiếp tục: Hình ảnh căn nhà', exact: true })
     .filter({ visible: true })
@@ -222,6 +248,7 @@ try {
   for (const width of [1440, 1024, 768, 375]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await checkControlSizes();
     await page.screenshot({ path: `/tmp/dwell-step-three-${width}.png`, fullPage: true });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -263,6 +290,7 @@ try {
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await checkControlSizes();
     await page.screenshot({ path: `/tmp/dwell-step-four-${width}.png`, fullPage: true });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -308,6 +336,7 @@ try {
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await checkControlSizes();
     await page.screenshot({ path: `/tmp/dwell-step-five-${width}.png`, fullPage: true });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
@@ -377,6 +406,7 @@ try {
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
+    await checkControlSizes();
     await page.screenshot({ path: `/tmp/dwell-step-six-${width}.png`, fullPage: true });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),

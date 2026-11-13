@@ -39,7 +39,7 @@ export function SettingsSection({
             </p>
           </div>
         </div>
-        {action && <div className="shrink-0 [&_button]:w-full sm:[&_button]:w-auto">{action}</div>}
+        {action && <div className="shrink-0 [&>button]:w-full sm:[&>button]:w-auto">{action}</div>}
       </div>
       {children}
       {note && (

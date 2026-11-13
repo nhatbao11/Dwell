@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
+import type { MediaAsset } from "../../generated/prisma/client.js";
 import { MediaJobQueue, IMAGE_QUEUE, MEDIA_QUEUE } from "./media-job.queue.js";
 import { IMAGE_STAGING_PREFIX } from "./storage.config.js";
 import type { MediaRefDto } from "./listings.dto.js";
@@ -13,6 +14,28 @@ export class SubmissionCoordinator {
     private readonly db: PrismaService,
     private readonly jobs: MediaJobQueue,
   ) {}
+  async dispatch(
+    assets: Pick<MediaAsset, "id" | "status" | "stagingKey">[],
+    timeoutMs = 3500,
+  ) {
+    const pending = assets.filter((a) => a.status !== "READY");
+    await Promise.all([
+      this.jobs.enqueueMany(
+        pending
+          .filter((a) => a.stagingKey.startsWith(IMAGE_STAGING_PREFIX))
+          .map((a) => a.id),
+        timeoutMs,
+        IMAGE_QUEUE,
+      ),
+      this.jobs.enqueueMany(
+        pending
+          .filter((a) => !a.stagingKey.startsWith(IMAGE_STAGING_PREFIX))
+          .map((a) => a.id),
+        timeoutMs,
+        MEDIA_QUEUE,
+      ),
+    ]);
+  }
   async refresh(id: string, dispatch = false) {
     const revision = await this.db.listingRevision.findFirst({
       where: { id, status: "processing", listing: { archivedAt: null } },
@@ -49,23 +72,7 @@ export class SubmissionCoordinator {
         where: { id, status: "processing" },
         data: { mediaCheckAt: new Date(Date.now() + 30000) },
       });
-      const pending = assets.filter((a) => a.status !== "READY");
-      await Promise.all([
-        this.jobs.enqueueMany(
-          pending
-            .filter((a) => a.stagingKey.startsWith(IMAGE_STAGING_PREFIX))
-            .map((a) => a.id),
-          3500,
-          IMAGE_QUEUE,
-        ),
-        this.jobs.enqueueMany(
-          pending
-            .filter((a) => !a.stagingKey.startsWith(IMAGE_STAGING_PREFIX))
-            .map((a) => a.id),
-          3500,
-          MEDIA_QUEUE,
-        ),
-      ]);
+      await this.dispatch(assets);
     }
   }
   async assetFinished(assetId: string) {

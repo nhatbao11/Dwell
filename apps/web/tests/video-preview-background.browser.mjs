@@ -12,8 +12,10 @@ try {
     errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => {
-    if (r.method() === 'POST') posts.push(r.url());
+    if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/auth/'))
+      posts.push(r.url());
   });
+  await page.addInitScript(() => localStorage.setItem('dwell_cookie_consent', 'essential'));
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url());
     let data;

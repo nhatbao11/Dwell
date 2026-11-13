@@ -848,7 +848,7 @@
   .page {
     --wizard-body: 13.5px;
     --wizard-label: 13.5px;
-    --wizard-control: 14px;
+    --wizard-control: 16px;
     --wizard-help: 12px;
     --wizard-meta: 11.5px;
     --wizard-small: 12.5px;
@@ -917,7 +917,7 @@
   .selectTrigger {
     min-height: 42px;
     height: 42px;
-    font-size: 14px;
+    font-size: 16px;
     padding-top: 0;
     padding-bottom: 0;
   }
@@ -1061,5 +1061,14 @@
   }
   .nextGroup > span {
     white-space: normal;
+  }
+}
+
+/* Keep editable controls readable without Safari zooming when the keyboard opens. */
+@media (max-width: 1023px) {
+  .page :is(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='file']) {
+    min-width: 0;
+    font-size: 16px;
+    scroll-margin-block: 5rem;
   }
 }

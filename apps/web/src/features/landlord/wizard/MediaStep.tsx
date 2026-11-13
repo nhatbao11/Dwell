@@ -5,7 +5,7 @@ import styles from './MediaStep.module.css';
 
 import { FieldError } from '@/components/ui/FieldError';
 import { useToast } from '@/components/providers/ToastProvider';
-import { useId, useState, type Dispatch, type SetStateAction } from 'react';
+import { useEffect, useId, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import {
   Upload,
   ImagePlus,
@@ -30,11 +30,17 @@ async function readPhoto(file: File): Promise<LocalPhoto> {
   const src = URL.createObjectURL(file);
   try {
     const img = new Image();
-    img.src = src;
-    await img.decode();
+    img.decoding = 'async';
+    const dimensions = new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Không đọc được ảnh. Chọn lại tệp JPG, PNG hoặc WebP.'));
+      img.src = src;
+    });
+    // Read dimensions and hash concurrently; no need to fully decode pixels before showing the file.
+    const [, fingerprint] = await Promise.all([dimensions, mediaFingerprint(file)]);
     return {
       file,
-      fingerprint: await mediaFingerprint(file),
+      fingerprint,
       src,
       name: file.name,
       width: img.width,
@@ -75,24 +81,32 @@ export function MediaStep({
   const { notify } = useToast();
   const [feedback, setFeedback] = useState('');
   const [feedbackError, setFeedbackError] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const [busyPhotos, setBusyPhotos] = useState<Set<number>>(() => new Set());
+  const [busyExtras, setBusyExtras] = useState(false);
+  const photoState = useRef(photos);
+  useEffect(() => {
+    photoState.current = photos;
+  }, [photos]);
   const id = useId();
   const [dragging, setDragging] = useState<number | null>(null);
   const [expanded, setExpanded] = useState<{ src: string; name: string } | null>(null);
   async function photo(file: File | undefined, index: number) {
     if (!file) return;
-    setBusy(true);
+    if (busyPhotos.has(index)) return;
+    setBusyPhotos((current) => new Set(current).add(index));
     setFeedbackError(false);
+    setFeedback('Đang đọc ảnh trên thiết bị…');
     try {
       const p = await readPhoto(file);
-      if (photos.some((old, i) => i !== index && old?.fingerprint === p.fingerprint)) {
+      if (photoState.current.some((old, i) => i !== index && old?.fingerprint === p.fingerprint)) {
         URL.revokeObjectURL(p.src);
         throw new Error('Ảnh này đã dùng cho góc chụp khác. Chọn ảnh riêng cho từng góc.');
       }
       trackUrl(p.src);
-      if (!photos[cover]) setCover(index);
+      if (!photoState.current[cover]) setCover(index);
+      photoState.current = photoState.current.map((old, i) => (i === index ? p : old));
       setPhotos((current) => current.map((old, i) => (i === index ? p : old)));
-      setFeedback('Đã chọn ảnh trên thiết bị. Chưa tải lên máy chủ.');
+      setFeedback('Đã chọn ảnh trên thiết bị.');
     } catch (error) {
       const message = (error as Error).message;
       setFeedbackError(true);
@@ -103,20 +117,37 @@ export function MediaStep({
         message: 'Tệp chưa hợp lệ. Kiểm tra lại.',
       });
     } finally {
-      setBusy(false);
+      setBusyPhotos((current) => {
+        const next = new Set(current);
+        next.delete(index);
+        return next;
+      });
     }
   }
   async function addExtras(files: FileList | null) {
-    if (!files) return;
-    setBusy(true);
+    if (!files || busyExtras) return;
+    setBusyExtras(true);
     setFeedbackError(false);
+    setFeedback('Đang đọc ảnh bổ sung trên thiết bị…');
     const next = [...extras];
     try {
-      for (const file of Array.from(files)) {
-        if (next.length >= 20) throw new Error('Tối đa 20 ảnh bổ sung.');
-        const p = await readPhoto(file);
-        trackUrl(p.src);
-        next.push(p);
+      const selected = Array.from(files);
+      for (let offset = 0; offset < selected.length; offset += 2) {
+        const room = 20 - next.length;
+        if (room <= 0) throw new Error('Tối đa 20 ảnh bổ sung.');
+        const batch = selected.slice(offset, offset + Math.min(2, room));
+        const results = await Promise.allSettled(batch.map(readPhoto));
+        for (const result of results) {
+          if (result.status === 'fulfilled') {
+            trackUrl(result.value.src);
+            next.push(result.value);
+          }
+        }
+        setExtras([...next]);
+        const failure = results.find((result) => result.status === 'rejected');
+        if (failure?.status === 'rejected') throw failure.reason;
+        if (batch.length < 2 && offset + batch.length < selected.length)
+          throw new Error('Tối đa 20 ảnh bổ sung.');
       }
       setFeedback('Ảnh bổ sung đã sẵn sàng trong bản xem trước.');
     } catch (error) {
@@ -130,12 +161,11 @@ export function MediaStep({
       });
     } finally {
       setExtras(next);
-      setBusy(false);
+      setBusyExtras(false);
     }
   }
   function addVideo(file: File | undefined) {
     if (!file) return;
-    setBusy(true);
     setFeedbackError(false);
     try {
       const v = createLocalVideo(file);
@@ -143,7 +173,7 @@ export function MediaStep({
       setVideo(v);
       setFeedback(
         v.seconds
-          ? 'Đã chọn video trên thiết bị. Chưa tải lên máy chủ.'
+          ? 'Đã chọn video trên thiết bị.'
           : 'Đã chọn video trên thiết bị. Bấm nút phát để xem; hệ thống sẽ kiểm tra khi gửi tin.',
       );
     } catch (error) {
@@ -155,8 +185,6 @@ export function MediaStep({
         tone: 'error',
         message: 'Tệp chưa hợp lệ. Kiểm tra lại.',
       });
-    } finally {
-      setBusy(false);
     }
   }
   const selectedCount = photos.filter(Boolean).length;
@@ -170,6 +198,7 @@ export function MediaStep({
         .padStart(2, '0')}`
     : '';
   function moveExtra(from: number, to: number) {
+    if (busyExtras) return;
     if (from === to || from < 0 || to < 0 || from >= extras.length || to >= extras.length) return;
     const list = [...extras];
     const [item] = list.splice(from, 1);
@@ -185,7 +214,7 @@ export function MediaStep({
         type="file"
         multiple
         accept="image/jpeg,image/png,image/webp"
-        disabled={busy || extras.length >= 20}
+        disabled={busyExtras || extras.length >= 20}
         aria-label={label}
         className="sr-only"
         onChange={(event) => {
@@ -200,7 +229,7 @@ export function MediaStep({
       {feedback && (
         <p
           role={feedbackError ? 'alert' : 'status'}
-          className={feedbackError ? styles.feedback : 'sr-only'}
+          className={feedbackError ? styles.feedback : 'text-sm text-muted'}
         >
           {feedback}
         </p>
@@ -227,7 +256,7 @@ export function MediaStep({
                 {item ? 'Thay ảnh' : 'Tải ảnh lên'}
                 <input
                   aria-label={`Ảnh ${label}`}
-                  disabled={busy}
+                  disabled={busyPhotos.has(index)}
                   type="file"
                   accept="image/jpeg,image/png,image/webp"
                   className="sr-only"
@@ -258,8 +287,10 @@ export function MediaStep({
                         <button
                           type="button"
                           aria-label={`Xóa ảnh ${label}`}
+                          disabled={busyPhotos.has(index)}
                           onClick={() => {
                             const next = photos.map((p, i) => (i === index ? null : p));
+                            photoState.current = next;
                             setPhotos(next);
                             if (cover === index) setCover(Math.max(0, next.findIndex(Boolean)));
                           }}
@@ -349,7 +380,7 @@ export function MediaStep({
             {extras.map((item, index) => (
               <div
                 key={item.src}
-                draggable
+                draggable={!busyExtras}
                 onDragStart={() => setDragging(index)}
                 onDragEnd={() => setDragging(null)}
                 onDragOver={(event) => event.preventDefault()}
@@ -374,6 +405,7 @@ export function MediaStep({
                   <button
                     type="button"
                     aria-label={`Xóa ảnh bổ sung ${index + 1}`}
+                    disabled={busyExtras}
                     onClick={() => setExtras(extras.filter((_, i) => i !== index))}
                   >
                     <Trash2 size={12} />
@@ -481,7 +513,6 @@ export function MediaStep({
                 <input
                   type="file"
                   aria-label="Video tổng quan"
-                  disabled={busy}
                   accept="video/mp4,video/quicktime,.mp4,.mov"
                   className="sr-only"
                   onChange={(event) => {
@@ -593,8 +624,8 @@ export function MediaStep({
         </p>
         <FieldError message={errors.mediaConsent} />
         <p>
-          Ảnh/video mới chọn chỉ tải lên khi bấm Gửi tin ở bước cuối. Lưu nháp giữ nội dung trên
-          trình duyệt; tải lại trang cần chọn lại tệp chưa gửi.
+          Chọn tệp không tự tải. Bấm “Bắt đầu tải ảnh/video” bên dưới để tải trong lúc điền tiếp.
+          Lưu nháp giữ nội dung trên trình duyệt; tải lại trang cần chọn lại ảnh/video.
         </p>
       </div>
       <DialogSurface

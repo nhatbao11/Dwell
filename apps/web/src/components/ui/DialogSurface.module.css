@@ -1,0 +1,12 @@
+@media (max-width: 639px) {
+  dialog.surface[open] {
+    bottom: var(--dialog-keyboard-inset, 0px);
+    max-height: calc(var(--dialog-viewport-height, 100dvh) - 1rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  dialog.surface[open] {
+    transition: none;
+  }
+}
