@@ -5,7 +5,6 @@ import type { RentalListing } from '@dwell/types';
 import { formatDate, formatMoney } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
-import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';
 import { getAmenity } from '@/features/rentals/config/amenities';
 import { publicAreaLabel } from '@/lib/location-label';
 import { RentalImage } from '@/features/rentals/components/RentalImage';
@@ -60,7 +59,7 @@ export function RoomCard({
 
   return (
     <article
-      className={`@container group flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-white ${
+      className={`@container group relative isolate flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-white ${
         searchCard
           ? 'flex-row transition-colors hover:border-[#c6cdd9] sm:flex-col'
           : 'flex-col transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5'
@@ -73,24 +72,18 @@ export function RoomCard({
             : 'aspect-[16/10] max-h-52 sm:aspect-[4/3]'
         }`}
       >
-        <Link
-          href={roomDetailsHref(listing.id)}
-          aria-label={`Xem phòng: ${listing.title}`}
-          className="absolute inset-0"
-        >
-          <RentalImage
-            src={listing.image.src}
-            alt={listing.image.alt}
-            fill
-            priority={priority}
-            sizes={
-              searchCard
-                ? '(max-width: 639px) 120px, (max-width: 1023px) 50vw, 33vw'
-                : '(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 50vw, 33vw'
-            }
-            className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
-          />
-        </Link>
+        <RentalImage
+          src={listing.image.src}
+          alt={listing.image.alt}
+          fill
+          priority={priority}
+          sizes={
+            searchCard
+              ? '(max-width: 639px) 120px, (max-width: 1023px) 50vw, 33vw'
+              : '(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 50vw, 33vw'
+          }
+          className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
+        />
         <SaveListingButton id={listing.id} title={listing.title} listing={listing} />
       </div>
       <div className={`flex min-w-0 flex-1 flex-col ${searchCard ? 'p-2.5 sm:p-4' : 'p-3 sm:p-4'}`}>
@@ -117,10 +110,11 @@ export function RoomCard({
           style={{ textWrap: 'wrap' }}
           title={listing.title}
         >
-          <RoomDetailsLink
-            listing={listing}
-            className={`block text-left transition-colors hover:text-navy hover:underline hover:underline-offset-4 ${searchCard ? 'line-clamp-2' : 'truncate'}`}
-          />
+          <span
+            className={`block text-left transition-colors group-hover:text-navy group-hover:underline group-hover:underline-offset-4 ${searchCard ? 'line-clamp-2' : 'truncate'}`}
+          >
+            {listing.title}
+          </span>
         </h3>
         <p
           className={`mt-1 flex items-center text-muted ${searchCard ? 'gap-1 text-[12px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
@@ -209,6 +203,11 @@ export function RoomCard({
           </p>
         </div>
       </div>
+      <Link
+        href={roomDetailsHref(listing.id)}
+        aria-label={`Xem phòng: ${listing.title}`}
+        className="absolute inset-0 z-10 rounded-xl focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-inset focus-visible:outline-none"
+      />
     </article>
   );
 }

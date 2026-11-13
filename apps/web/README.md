@@ -25,7 +25,7 @@ npm run build --workspace=@dwell/web
 npm run format --workspace=@dwell/web
 ```
 
-Mở URL mà Next.js in ra, mặc định `http://localhost:3000`. Nếu cổng đã được sử dụng, Next.js chọn cổng khác. Nội dung mẫu đang đặt `noindex`.
+Mở URL mà Next.js in ra, mặc định `http://localhost:3000`. Nếu cổng đã được sử dụng, Next.js chọn cổng khác. Bản local và nội dung mẫu luôn đặt `noindex`.
 
 Mặc định trang chủ/tìm kiếm đọc API thật. Đặt `API_BASE_URL` trong `apps/web/.env.local` thành URL backend đã deploy (ví dụ `https://your-api.example/api/v1`) hoặc `http://127.0.0.1:4000/api/v1` khi chạy API local bằng `npm run dev:api` ở terminal khác. Web local gọi được backend đã deploy; không bắt buộc chạy cả hai local. Backend được chọn cần module listings và DB đã áp dụng các migration hiện tại, bao gồm PostGIS. Khi API không chạy, web hiển thị thông báo kết nối và nút thử lại; không giả thành danh sách trống hoặc tự chuyển sang dữ liệu mẫu.
 
@@ -246,3 +246,40 @@ Bản xem trước MOV/HEVC tiếp tục chuyển đổi khi chuyển giữa cá
 Thoát trình đăng tin có thay đổi hiển thị Lưu nháp và thoát / Không lưu và thoát / Ở lại. Không lưu xóa nháp đang mở, không tác động nháp khác. Gửi thành công reset toàn bộ form và xóa nháp tương ứng; tin mới không dùng lại ID/version cũ. Khi đóng tab hoặc reload, trình duyệt chỉ hỗ trợ cảnh báo thoát mặc định, không thể hiển thị ba nút tùy chỉnh. Kiểm tra vòng đời nháp bằng `node tests/listing-draft-lifecycle.browser.mjs` khi Web chạy ở cổng 3001.
 
 Khi chuyển qua lại các bước trong cùng trình đăng tin, form, tệp đang chọn, ảnh đại diện và vị trí đã xác nhận được giữ trong bộ nhớ, không cần bấm Lưu nháp trước mỗi lần chuyển. Quay về bước 1 không tự tra địa chỉ hoặc hủy xác nhận; chỉ sửa địa chỉ/ghim mới cần xác nhận lại. Dấu tích tiến độ thể hiện bước đã đủ thông tin, độc lập với vị trí đang xem và trạng thái lưu nháp. Danh sách bước đã xem được lưu cùng nháp; tệp chưa gửi vẫn cần chọn lại khi tải lại trang. Kiểm thử bằng `node tests/wizard-navigation.browser.mjs` (Web tại cổng 3001, cần ffmpeg để tạo video mẫu; các API được mô phỏng và không gửi tin).
+
+## SEO và tên miền Production
+
+- Tên miền chuẩn: `SITE_URL=https://well.vn`. Thương hiệu vẫn là Dwell. Mọi canonical, Open Graph, Twitter và sitemap dùng cùng origin này, không suy ra từ hostname request.
+- Chỉ trang chủ, danh sách tìm kiếm không có bộ lọc và tin công khai opt in index. Các trang tài khoản, đăng nhập, quản trị và tin không tồn tại giữ `noindex` từ layout gốc. Bộ lọc/sắp xếp có `noindex, follow`; mỗi trang phân trang có canonical riêng và liên kết HTML trước/sau.
+- Điều kiện mở index: `NODE_ENV=production`, `VERCEL_ENV` trống hoặc `production`, dữ liệu thật (`RENTALS_DATA_SOURCE` khác `preview`), `SEO_INDEXING_ENABLED` khác `false`. Đặt `SEO_INDEXING_ENABLED=true` ở Vercel Production khi sẵn sàng ra mắt. Bản `.env.example` mặc định khóa ra mắt; biến này không thể mở index cho Preview hoặc fixtures.
+- Nếu tự host staging bằng production build, bắt buộc đặt `SEO_INDEXING_ENABLED=false`. Cấu hình header `X-Robots-Tag` được chốt khi build; thay biến môi trường phải build/deploy lại.
+- `/robots.txt` khai báo `/sitemap.xml`. Sitemap index trỏ `/sitemaps/pages.xml` và các shard `/sitemaps/1.xml`, `/sitemaps/2.xml`, ... Mỗi shard gọi đúng một trang REST `/rentals?page=N&limit=50&sort=newest`. Chỉ xuất tin công khai từ API; dùng `updatedAt` thật, không tạo ngày cập nhật giả. API lỗi trả 503 để crawler thử lại, không xuất sitemap trống. Sitemap không hoạt động khi index bị tắt.
+- Dữ liệu có cấu trúc gồm Organization/WebSite, SearchResultsPage/ItemList, RealEstateListing/Accommodation và BreadcrumbList. Giá là giá thuê cơ bản theo tháng, không gộp tiền cọc hay phí. Địa chỉ có cấu trúc khớp địa chỉ công khai do chủ tin nhập. Không thêm đánh giá hay xác nhận chưa tồn tại. Schema không bảo đảm Google hiển thị rich result.
+- Ảnh chia sẻ mặc định tại `/share-image` (1200×630), dùng font tiếng Việt local. Trang phòng dùng ảnh của tin. Ảnh nội bộ và `*.r2.dev` dùng Next Image với AVIF/WebP. Nếu media dùng domain riêng, đặt `NEXT_PUBLIC_MEDIA_ORIGIN` đúng origin public và deploy lại; host legacy khác vẫn tải trực tiếp.
+
+Kiểm thử SEO trên build thật, với API fixture cục bộ không ghi dữ liệu:
+
+```bash
+SEO_INDEXING_ENABLED=true VERCEL_ENV=production RENTALS_DATA_SOURCE=api npm run build --workspace=@dwell/web
+npm run test:seo-browser --workspace=@dwell/web
+```
+
+Browser test cần Chrome như các browser smoke test khác trong repo. Kiểm tra HTML không cần JavaScript, metadata cuối sau hydration, sitemap nhiều shard/503/404, ảnh chia sẻ PNG, ảnh Next Image và nút xem thêm từ trang 2.
+
+Sau khi deploy Production:
+
+1. Trong Vercel thêm `well.vn` và `www.well.vn`; cấu hình DNS theo dashboard, chuyển hướng vĩnh viễn `www` về apex và kiểm tra HTTPS.
+2. Xác minh Domain Property `well.vn` trên Google Search Console bằng TXT; gửi `https://well.vn/sitemap.xml`.
+3. Dùng URL Inspection kiểm tra HTML trang chủ/phòng có nội dung, canonical đúng và không có `noindex`; thử trang account, bộ lọc, tin không tồn tại và Preview để xác nhận vẫn bị loại khỏi index.
+4. Kiểm tra `/share-image`, Google Rich Results Test, Schema Markup Validator và PageSpeed Insights trên di động. Đo Core Web Vitals bằng dữ liệu người dùng thực; không suy ra điểm tốc độ từ build.
+5. Theo dõi Pages, Sitemaps, Core Web Vitals và Performance trong Search Console. Ưu tiên tin thật, nội dung riêng và thông tin cập nhật; chỉ tạo landing page địa phương khi có nguồn phòng và nội dung phù hợp.
+
+## Liên hệ hỗ trợ và cập nhật tin nhắn
+
+Thông tin hỗ trợ được quản lý tại `src/config/contact.ts`: `hotrokhachhang.dwell@gmail.com`, `0868379377`. Footer, hộp thoại liên hệ và sidebar người thuê dùng chung cấu hình với liên kết `mailto:`/`tel:`.
+
+Trang chi tiết tin hiển thị `property.addressLine` từ revision đã xuất bản, ghép với phường/xã, quận/huyện cũ (nếu có) và tỉnh/thành. Địa chỉ đầy đủ công khai cho cả khách chưa đăng nhập. Payload danh sách vẫn chỉ có khu vực; số điện thoại chủ tin tiếp tục được che. Không lấy địa chỉ từ bản nháp chưa xuất bản.
+
+Web lấy WebSocket URL cùng ticket qua `/api/auth/websocket-ticket`; mặc định suy ra origin của `API_BASE_URL`. Nếu WebSocket dùng host riêng, đặt `NEXT_PUBLIC_API_WS_URL` đúng host API công khai, hỗ trợ HTTPS/WSS. Kết nối đi thẳng tới Nest `/communications`, không đi qua serverless Web của Vercel. Backend `WEB_ORIGINS` cần có origin website production.
+
+Hội thoại tự nhận sự kiện mới, khôi phục kết nối và đối chiếu REST khi trở lại tab/có mạng. Trong tab đang hiển thị, danh sách đối chiếu mỗi 30 giây khi kết nối tốt hoặc 5 giây khi mất kết nối; lịch sử đang mở đối chiếu trang 50 tin mới nhất mỗi 5 giây. Không tải lại toàn trang hoặc tự tải toàn bộ lịch sử. Tin trùng được loại theo ID; retry giữ cùng `clientMessageId`, giữ bản đang soạn khi gửi lỗi và không xóa nội dung vừa nhập thêm. Tin đến không kéo người đang đọc lịch sử xuống cuối; có nút về tin mới nhất.

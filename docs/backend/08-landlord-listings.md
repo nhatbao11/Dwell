@@ -188,3 +188,7 @@ HTTP/PostGIS test dùng DB riêng cho ownership, whitelist DTO, version, snapsho
 Test ảnh decode/nén thật bằng sharp. RUN_MEDIA_VIDEO_TESTS=1 node --test tests/media-video.test.mjs chạy ffmpeg thật cho video ngang/dọc/HEVC/rotation; kiểm tra key output cuối cùng và retry READY không đọc/ghi lại. Storage/network R2 được mock: các test này không chứng minh credentials, CORS, CDN hoặc upload Cloudflare thực tế. Chưa push/deploy. Migration cộng thêm submission_hash/media_check_at và index đã được áp dụng trên DB cấu hình local sau khi kiểm thử bằng DB tạm; không xóa dữ liệu.
 
 Bản Word cùng nội dung: [08-landlord-listings.docx](08-landlord-listings.docx). Sinh lại bằng docs/scripts/build-landlord-docx.py trong môi trường Python có python-docx. Markdown là nguồn nội dung để hai bản không lệch nhau.
+
+### Địa chỉ trên chi tiết công khai
+
+`GET /api/v1/rentals/:id` trả `property.addressLine` từ trường `address` của revision đang công khai, cùng province/district/ward hiện có. Khách chưa đăng nhập cũng xem được địa chỉ này. API danh sách không trả addressLine; số điện thoại chủ tin tiếp tục được che. Mọi kiểm tra publication ACTIVE/còn hạn, chủ tin hoạt động và phòng AVAILABLE vẫn áp dụng trước khi trả dữ liệu. Không cần migration; Web/Mobile dùng shared `RentalListingDetail.property.addressLine` (optional để tương thích dữ liệu/client cũ).

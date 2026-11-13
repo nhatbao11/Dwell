@@ -492,3 +492,57 @@ test('tenant saved proxy allows only the saved listing API surface', async () =>
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('websocket tickets advertise the configured API origin without exposing session tokens', async () => {
+  const previousBase = process.env.API_BASE_URL;
+  const previousWs = process.env.NEXT_PUBLIC_API_WS_URL;
+  const server = createServer((req, res) => {
+    res.setHeader('Content-Type', 'application/json');
+    const data = req.url.endsWith('/websocket-ticket')
+      ? { ticket: 'one-time-ticket', expiresIn: 30 }
+      : {
+          id: 'user',
+          fullName: 'Test',
+          email: 'test@example.test',
+          phone: '0912345678',
+          roles: ['TENANT'],
+          createdAt: '2026-01-01T00:00:00Z',
+        };
+    res.end(JSON.stringify({ success: true, data }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const origin = `http://127.0.0.1:${server.address().port}`;
+  process.env.API_BASE_URL = `${origin}/api/v1`;
+  delete process.env.NEXT_PUBLIC_API_WS_URL;
+  const request = () =>
+    new NextRequest('http://localhost/api/auth/websocket-ticket', {
+      method: 'POST',
+      headers: {
+        'X-Dwell-Auth': '1',
+        'Content-Type': 'application/json',
+        Origin: 'http://localhost',
+        Cookie: 'dwell_access=secret-session-token',
+      },
+      body: '{}',
+    });
+  try {
+    const response = await handleAuth(request(), 'websocket-ticket');
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+    const body = await response.json();
+    assert.equal(body.data.webSocketUrl, origin);
+    assert.equal(body.data.ticket, 'one-time-ticket');
+    assert.equal(JSON.stringify(body).includes('secret-session-token'), false);
+    process.env.NEXT_PUBLIC_API_WS_URL = 'https://realtime.example.test';
+    assert.equal(
+      (await (await handleAuth(request(), 'websocket-ticket')).json()).data.webSocketUrl,
+      'https://realtime.example.test',
+    );
+  } finally {
+    if (previousBase === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previousBase;
+    if (previousWs === undefined) delete process.env.NEXT_PUBLIC_API_WS_URL;
+    else process.env.NEXT_PUBLIC_API_WS_URL = previousWs;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

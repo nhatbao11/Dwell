@@ -39,7 +39,7 @@ export function RentalFilters({
     setIsOpen(false);
   }, []);
 
-  // Listen for Escape key to close, and lock body scroll on mobile when open
+  // Listen for Escape key to close, and lock body scroll on mobile after open transition starts
   useEffect(() => {
     if (!isOpen) return;
 
@@ -51,13 +51,17 @@ export function RentalFilters({
 
     const isMobile = window.matchMedia('(max-width: 639px)').matches;
     const prevOverflow = document.body.style.overflow;
+    let rafId = 0;
     if (isMobile) {
-      document.body.style.overflow = 'hidden';
+      rafId = window.requestAnimationFrame(() => {
+        document.body.style.overflow = 'hidden';
+      });
     }
 
     window.addEventListener('keydown', handleKeyDown);
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
+      if (rafId) window.cancelAnimationFrame(rafId);
       if (isMobile) {
         document.body.style.overflow = prevOverflow;
       }
@@ -79,64 +83,64 @@ export function RentalFilters({
 
   const filterPanel = (
     <>
-      {/* Lớp nền mờ trên di động (<640px) giúp nhận biết và chạm ra ngoài để đóng */}
+      {/* Lớp nền mờ trên di động (<640px) — dùng opacity thuần trên GPU compositor để đạt 120fps */}
       <div
         aria-hidden="true"
         onClick={handleClose}
-        className={`fixed inset-0 z-[9980] bg-navy/48 backdrop-blur-[2px] transition-opacity duration-280 ease-[cubic-bezier(0.32,0.72,0,1)] sm:hidden ${
-          isOpen ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        className={`fixed inset-0 z-[9980] touch-none bg-[#0E2140]/50 transition-[opacity,visibility] duration-260 ease-[cubic-bezier(0.22,1,0.36,1)] sm:hidden ${
+          isOpen
+            ? 'visible pointer-events-auto opacity-100 [transition-delay:0ms,0ms]'
+            : 'invisible pointer-events-none opacity-0 [transition-delay:0ms,260ms]'
         }`}
       />
 
-      {/* Bảng lọc: bottom sheet trên mobile (<640px), trượt mượt từ phải sang trái trên màn hình lớn (sm+) */}
+      {/* Bảng lọc: flex-col overflow-hidden trên mobile để GPU trượt nguyên khối mượt mà, không re-paint khi cuộn */}
       <aside
         aria-label="Bộ lọc tìm phòng nâng cao"
         aria-hidden={!isOpen}
-        className={`search-filter fixed inset-x-0 bottom-0 z-[9985] max-h-[88dvh] w-full overflow-x-hidden overflow-y-auto overscroll-contain rounded-t-2xl border-t border-border bg-white px-4 pt-2.5 pb-0 shadow-[0_-14px_42px_rgba(14,33,64,0.26)] will-change-transform transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.32,0.72,0,1)] sm:inset-x-auto sm:top-[82px] sm:right-2 sm:bottom-auto sm:z-30 sm:max-h-[calc(100vh-96px)] sm:w-[330px] sm:rounded-xl sm:border sm:px-5 sm:pt-3.5 sm:pb-5 sm:shadow-xl ${
+        className={`search-filter fixed inset-x-0 bottom-0 z-[9985] flex max-h-[86dvh] w-full transform-gpu flex-col overflow-hidden rounded-t-2xl border-t border-border bg-white shadow-[0_-12px_36px_rgba(14,33,64,0.22)] transition-[transform,opacity,visibility] duration-280 ease-[cubic-bezier(0.22,1,0.36,1)] sm:inset-x-auto sm:top-[82px] sm:right-2 sm:bottom-auto sm:z-30 sm:max-h-[calc(100vh-96px)] sm:w-[340px] sm:rounded-xl sm:border sm:shadow-xl ${
           isOpen
-            ? 'pointer-events-auto translate-y-0 opacity-100 sm:translate-x-0'
-            : 'pointer-events-none translate-y-full opacity-100 sm:translate-x-[calc(100%+1.5rem)] sm:translate-y-0 sm:opacity-0'
+            ? 'visible pointer-events-auto translate-y-0 opacity-100 [transition-delay:0ms,0ms,0ms] will-change-transform sm:translate-x-0'
+            : 'invisible pointer-events-none translate-y-full opacity-100 [transition-delay:0ms,0ms,280ms] sm:translate-x-[calc(100%+1.5rem)] sm:translate-y-0 sm:opacity-0'
         }`}
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D4DAE3] sm:hidden"
-        />
-
-        {/* Header trên mobile (<640px) */}
-        <div className="sticky top-0 z-10 -mx-4 mb-0.5 flex items-center justify-between border-b border-border/70 bg-white/95 px-4 pt-1 pb-2.5 backdrop-blur-xs sm:hidden">
-          <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
-            <SlidersHorizontal size={15} />
-            Bộ lọc tìm phòng
-          </span>
-          <div className="flex items-center gap-1">
-            <Link
-              href="/search"
-              scroll={false}
-              onClick={() => {
-                window.dispatchEvent(
-                  new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
-                );
-                handleClose();
-              }}
-              className="text-link flex min-h-9 items-center gap-1 px-2 text-xs text-muted"
-            >
-              <RotateCcw size={13} />
-              Đặt lại
-            </Link>
-            <button
-              type="button"
-              onClick={handleClose}
-              className="flex size-9 items-center justify-center rounded-lg text-muted transition hover:bg-surface hover:text-navy"
-              aria-label="Đóng bảng lọc"
-            >
-              <X size={18} />
-            </button>
+        {/* Thanh kéo + Header cố định trên mobile (<640px) */}
+        <div className="shrink-0 touch-none border-b border-border/80 bg-white px-4 pt-2.5 pb-2.5 sm:hidden">
+          <div aria-hidden="true" className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D4DAE3]" />
+          <div className="flex items-center justify-between">
+            <span className="flex items-center gap-1.5 text-sm font-bold text-navy">
+              <SlidersHorizontal size={15} />
+              Bộ lọc tìm phòng
+            </span>
+            <div className="flex items-center gap-1">
+              <Link
+                href="/search"
+                scroll={false}
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
+                  );
+                  handleClose();
+                }}
+                className="text-link flex min-h-8 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-navy"
+              >
+                <RotateCcw size={13} />
+                Đặt lại
+              </Link>
+              <button
+                type="button"
+                onClick={handleClose}
+                className="flex size-8 items-center justify-center rounded-lg text-muted transition-colors hover:bg-surface hover:text-navy"
+                aria-label="Đóng bảng lọc"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
         </div>
 
-        {/* Header trên màn hình lớn (sm+): giữ chuẩn giao diện gốc */}
-        <div className="mb-2 hidden items-center justify-between border-b border-border pb-2.5 sm:flex">
+        {/* Header cố định trên màn hình lớn (sm+) */}
+        <div className="hidden shrink-0 items-center justify-between border-b border-border bg-white px-5 pt-3.5 pb-2.5 sm:flex">
           <span className="flex items-center gap-1.5 text-sm font-semibold text-navy">
             <SlidersHorizontal size={15} />
             Bộ lọc nâng cao

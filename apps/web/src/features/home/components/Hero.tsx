@@ -79,7 +79,7 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
                 Tìm nơi thuộc về bạn.
               </h1>
               <p className="mt-2 max-w-[440px] text-[13.5px] leading-relaxed text-info-border sm:mt-4 sm:text-base sm:leading-[1.75]">
-                Khám phá không gian sống phù hợp với thông tin rõ ràng và chi phí minh bạch.
+                Tìm phòng trọ, studio và căn hộ phù hợp với thông tin rõ ràng và chi phí minh bạch.
               </p>
             </div>
             <ul className="hidden space-y-4 border-l border-white/15 pb-1.5 pl-8 lg:block">

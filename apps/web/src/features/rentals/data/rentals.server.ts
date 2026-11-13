@@ -1,4 +1,5 @@
 import 'server-only';
+import { MAX_SITEMAP_SHARDS, SITEMAP_PAGE_SIZE } from '@/config/seo';
 import { cache } from 'react';
 import { connection } from 'next/server';
 import fs from 'node:fs';
@@ -175,4 +176,20 @@ export async function getWorkplaceSearchPreview(): Promise<
       return listing ? [{ listing, facts }] : [];
     }),
   };
+}
+
+/** Bounded public summaries for sitemap shards; never enumerate private or demo listings. */
+export async function getRentalSitemapPage(page = 1) {
+  const result = await api<RentalListing[]>(`?page=${page}&limit=${SITEMAP_PAGE_SIZE}&sort=newest`);
+  if (
+    !Array.isArray(result.data) ||
+    result.data.length > SITEMAP_PAGE_SIZE ||
+    !result.meta ||
+    !Number.isSafeInteger(result.meta.totalPages) ||
+    result.meta.totalPages < 0 ||
+    result.meta.totalPages > MAX_SITEMAP_SHARDS ||
+    result.data.some((room) => !room || typeof room.id !== 'string' || !room.id)
+  )
+    throw new RentalDataError('INVALID_RESPONSE');
+  return { data: result.data, meta: result.meta };
 }

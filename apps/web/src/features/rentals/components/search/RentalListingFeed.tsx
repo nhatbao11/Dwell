@@ -21,12 +21,13 @@ export function RentalListingFeed({
   sortSlot,
 }: RentalListingFeedProps) {
   const [listings, setListings] = useState<RentalListing[]>(initialListings);
-  const [page, setPage] = useState(1);
+  const [page, setPage] = useState(query.page);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const hasMore = listings.length < total;
-  const remaining = Math.max(0, total - listings.length);
+  const startOffset = (query.page - 1) * RENTAL_PAGE_SIZE;
+  const hasMore = startOffset + listings.length < total;
+  const remaining = Math.max(0, total - startOffset - listings.length);
 
   async function handleLoadMore() {
     if (isLoading || !hasMore) return;
@@ -85,8 +86,11 @@ export function RentalListingFeed({
         <p role="status" className="text-label text-muted">
           {total ? (
             <>
-              Hiển thị <strong className="font-medium text-navy">1–{listings.length}</strong> trong{' '}
-              {total} tin
+              Hiển thị{' '}
+              <strong className="font-medium text-navy">
+                {startOffset + 1}–{startOffset + listings.length}
+              </strong>{' '}
+              trong {total} tin
             </>
           ) : (
             '0 tin phù hợp'
@@ -148,7 +152,7 @@ export function RentalListingFeed({
 
         {!hasMore && total > 0 && (
           <p className="py-2 text-center text-xs text-muted">
-            Đã hiển thị tất cả {total} tin phù hợp với tìm kiếm của bạn.
+            Bạn đã đến cuối danh sách tin phù hợp với tìm kiếm này.
           </p>
         )}
       </div>

@@ -70,9 +70,7 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
               <span>{fullPublicLocationLabel(room.property)}</span>
             </span>
             <span className="hidden h-3.5 border-l border-border xl:block" aria-hidden="true" />
-            <span className="hidden text-label sm:inline">
-              Địa chỉ chính xác do chủ nhà cung cấp khi bạn liên hệ.
-            </span>
+            <span className="hidden text-label sm:inline">Địa chỉ do người đăng cung cấp.</span>
           </div>
         </div>
         <div className="room-heading-actions items-center gap-1.5 self-start sm:gap-2 lg:pt-6">

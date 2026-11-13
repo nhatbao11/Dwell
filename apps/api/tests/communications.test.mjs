@@ -317,3 +317,33 @@ test("either participant can propose another time and only landlord completes a 
     "CANCELLED",
   );
 });
+
+test("gateway announces readiness only after authentication and joining the recipient room", async () => {
+  const calls = [];
+  const principal = { user: { id: tenantId }, sessionId: "session" };
+  const gateway = new CommunicationsGateway({
+    authenticateWebSocket: async () => principal,
+  });
+  const socket = {
+    handshake: { auth: { token: "ticket" }, headers: {} },
+    data: {},
+    join: async (room) => {
+      calls.push(["join", room]);
+    },
+    emit: (event) => {
+      calls.push(["emit", event]);
+    },
+    disconnect: () => {
+      calls.push(["disconnect"]);
+    },
+  };
+  await gateway.handleConnection(socket);
+  assert.deepEqual(calls, [
+    ["join", `user:${tenantId}`],
+    ["emit", "communications.ready"],
+  ]);
+  calls.length = 0;
+  socket.handshake.auth.token = "";
+  await gateway.handleConnection(socket);
+  assert.deepEqual(calls, [["disconnect"]]);
+});

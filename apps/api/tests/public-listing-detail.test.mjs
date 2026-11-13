@@ -4,7 +4,7 @@ import { test } from "node:test";
 import { PublicListingsService } from "../dist/modules/listings/public-listings.service.js";
 import { validDraft } from "./listing-fixture.mjs";
 
-test("public detail uses the published cover and current advertiser metadata without exposing private contact or address", async () => {
+test("public detail uses the published cover and current advertiser metadata including the publisher address while keeping contact masked", async () => {
   const draft = {
     ...(await validDraft()),
     phone: "0912345678",
@@ -67,7 +67,14 @@ test("public detail uses the published cover and current advertiser metadata wit
   assert.equal(result.foreignTenantsAllowed, null);
   assert.equal(result.areaImage, null);
   assert.equal(JSON.stringify(result).includes(draft.phone), false);
-  assert.equal(JSON.stringify(result).includes(draft.address), false);
+  assert.equal(result.property.addressLine, draft.address);
+  const summary = service.record(row, false);
+  assert.equal(
+    "addressLine" in summary.property,
+    false,
+    "summary payload stays lightweight",
+  );
+  assert.equal(JSON.stringify(summary).includes(draft.phone), false);
   visible = false;
   await assert.rejects(
     service.detail(row.id),

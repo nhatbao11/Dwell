@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, ArrowUpRight } from '@/components/ui/icons';
@@ -10,6 +10,7 @@ import { roomDetailsHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
 import { MessageBubble } from './MessageBubble';
 import { ConversationViewingCard } from './ConversationViewingCard';
+import type { CommunicationsStatus } from '../../hooks/useLiveCommunications';
 import { MessageComposer } from './MessageComposer';
 
 const TENANT_QUICK_REPLIES = [
@@ -35,6 +36,7 @@ export function ConversationPanel({
   onBack,
   audience = 'tenant',
   sending = false,
+  connectionStatus = 'connected',
   onConversationsRefresh,
   onAppointmentProposed,
   history: messageHistory,
@@ -47,6 +49,7 @@ export function ConversationPanel({
   onBack: () => void;
   audience?: 'tenant' | 'landlord';
   sending?: boolean;
+  connectionStatus?: CommunicationsStatus;
   onConversationsRefresh?: () => Promise<void>;
   onAppointmentProposed?: (appointment: import('@dwell/types').ViewingAppointment) => void;
   history?: {
@@ -58,6 +61,8 @@ export function ConversationPanel({
   };
 }) {
   const scrollRef = useRef<HTMLDivElement>(null);
+  const nearBottom = useRef(true);
+  const [atBottom, setAtBottom] = useState(true);
   const previousScroll = useRef<{
     id: string;
     first?: string;
@@ -74,9 +79,15 @@ export function ConversationPanel({
     const last = thread.messages.at(-1)?.id;
     if (previous?.id === thread.id && previous.first !== first && previous.last === last)
       element.scrollTop += element.scrollHeight - previous.height;
-    else element.scrollTop = element.scrollHeight;
+    else if (
+      previous?.id !== thread.id ||
+      nearBottom.current ||
+      (previous.last !== last &&
+        thread.messages.at(-1)?.sender === (audience === 'tenant' ? 'tenant' : 'owner'))
+    )
+      element.scrollTop = element.scrollHeight;
     previousScroll.current = { id: thread.id, first, last, height: element.scrollHeight };
-  }, [thread.id, thread.messages, viewings.length, mobileOpen]);
+  }, [thread.id, thread.messages, viewings.length, mobileOpen, audience]);
   const outgoingSender = audience === 'tenant' ? 'tenant' : 'owner';
   const detailsHref = roomDetailsHref(thread.room.id);
   const history = thread.messages.filter((message) => message.delivery !== 'preview');
@@ -160,6 +171,18 @@ export function ConversationPanel({
         )}
       </div>
 
+      {connectionStatus !== 'connected' && (
+        <p
+          role="status"
+          className="shrink-0 border-b border-border bg-surface px-3 py-1.5 text-xs text-muted sm:px-5"
+        >
+          {connectionStatus === 'offline'
+            ? 'Bạn đang ngoại tuyến. Tin nhắn sẽ cập nhật khi có mạng.'
+            : connectionStatus === 'connecting'
+              ? 'Đang kết nối tin nhắn…'
+              : 'Đang kết nối lại. Tin nhắn vẫn được đồng bộ tự động khi có mạng.'}
+        </p>
+      )}
       {/* Header Row 2: Compact Room Strip */}
       <div className="flex shrink-0 items-center gap-2.5 border-b border-border bg-surface/40 px-3 py-1.5 sm:gap-3 sm:px-5 sm:py-2">
         {thread.room.image && (
@@ -218,6 +241,16 @@ export function ConversationPanel({
       {/* Chat Timeline */}
       <div
         ref={scrollRef}
+        onScroll={(event) => {
+          const element = event.currentTarget;
+          const bottom = element.scrollHeight - element.scrollTop - element.clientHeight < 96;
+          nearBottom.current = bottom;
+          setAtBottom(bottom);
+        }}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-atomic={false}
         className="min-h-0 flex-1 overflow-y-auto overscroll-contain bg-[#F8FAFC] px-3.5 py-3.5 sm:px-5 sm:py-4"
         aria-label="Nội dung hội thoại"
         tabIndex={0}
@@ -280,6 +313,24 @@ export function ConversationPanel({
           />
         ))}
       </div>
+      {!atBottom && thread.messages.length > 0 && (
+        <button
+          type="button"
+          className="shrink-0 border-t border-border bg-info-soft py-2 text-xs font-medium text-navy"
+          onClick={() => {
+            const element = scrollRef.current;
+            if (element)
+              element.scrollTo({
+                top: element.scrollHeight,
+                behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
+                  ? 'auto'
+                  : 'smooth',
+              });
+          }}
+        >
+          Xuống tin nhắn mới nhất ↓
+        </button>
+      )}
       <div
         aria-label="Gợi ý tin nhắn nhanh"
         className="quick-areas flex shrink-0 items-center gap-1.5 overflow-x-auto border-t border-border/70 bg-white px-3 py-1.5 sm:hidden"

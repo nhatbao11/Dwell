@@ -47,7 +47,6 @@ export function MessageComposer({
           rows={1}
           maxLength={2000}
           value={value}
-          disabled={sending}
           onChange={(event) => onChange(event.target.value)}
           onKeyDown={(event) => {
             if (
