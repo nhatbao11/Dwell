@@ -495,8 +495,14 @@ test(
       );
       assert.equal(summaryPage.status, 200);
       assert.equal(summaryPage.data.length, 1);
+      // The full publisher address belongs to detail, not lightweight summaries.
+      const { addressLine, ...detailArea } = publicData.data.property;
+      assert.equal(addressLine, draft.address);
+      assert.equal(summaryPage.data[0].property.addressLine, undefined);
+      assert.deepEqual(summaryPage.data[0].property, detailArea);
       for (const [key, value] of Object.entries(summaryPage.data[0]))
-        if (key !== "image") assert.deepEqual(value, publicData.data[key], key);
+        if (key !== "image" && key !== "property")
+          assert.deepEqual(value, publicData.data[key], key);
       assert.match(summaryPage.data[0].image.src, /\.thumb\.webp$/);
       assert.doesNotMatch(publicData.data.image.src, /\.thumb\.webp$/);
       assert.equal(summaryPage.data[0].gallery, undefined);
