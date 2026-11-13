@@ -18,9 +18,10 @@ COPY packages/types packages/types
 
 RUN npm rebuild sharp argon2 \
   && npm run build --workspace=@dwell/types \
-  && npm run build --workspace=@dwell/api \
-  && chown -R node:node /app
+  && npm run build --workspace=@dwell/api
 
+# Runtime reads the application and writes temporary media under /tmp. Keep
+# dependencies root-owned instead of copying the entire tree into a chown layer.
 USER node
 WORKDIR /app/apps/api
 

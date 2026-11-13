@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 import { AuthConfig } from "../../../config/auth.config.js";
 
 export const RESET_TTL_MS = 15 * 60 * 1000;
@@ -85,7 +86,9 @@ export class PasswordResetConfig {
       username: url.username ? decodeURIComponent(url.username) : undefined,
       password: url.password ? decodeURIComponent(url.password) : undefined,
       db: Number(url.pathname.slice(1) || 0),
-      ...(useTls ? { tls: { servername: url.hostname } } : {}),
+      ...(useTls
+        ? { tls: isIP(url.hostname) ? {} : { servername: url.hostname } }
+        : {}),
     };
   }
   connection() {

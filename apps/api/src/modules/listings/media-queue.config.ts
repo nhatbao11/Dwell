@@ -1,4 +1,5 @@
 import { Injectable, ServiceUnavailableException } from "@nestjs/common";
+import { isIP } from "node:net";
 
 @Injectable()
 export class MediaQueueConfig {
@@ -16,7 +17,7 @@ export class MediaQueueConfig {
       username: url.username ? decodeURIComponent(url.username) : undefined,
       password: url.password ? decodeURIComponent(url.password) : undefined,
       ...(url.protocol === "rediss:" || url.hostname.endsWith(".upstash.io")
-        ? { tls: { servername: url.hostname } }
+        ? { tls: isIP(url.hostname) ? {} : { servername: url.hostname } }
         : {}),
     };
   }

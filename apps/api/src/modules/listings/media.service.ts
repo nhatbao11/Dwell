@@ -23,6 +23,7 @@ import {
   mediaObjectKey,
 } from "./storage.config.js";
 import { MediaQueueConfig } from "./media-queue.config.js";
+import { MediaWorkerCapacity } from "./media-worker-capacity.js";
 import { StorageService } from "./storage.service.js";
 import type { Prisma } from "../../generated/prisma/client.js";
 import type { UploadDto } from "./listings.dto.js";
@@ -498,6 +499,7 @@ export class MediaService implements OnModuleDestroy {
     }
   }
   async startWorker() {
+    const capacity = new MediaWorkerCapacity();
     this.storage.assertReady();
     await exec(process.env.FFPROBE_PATH || "ffprobe", ["-version"], {
       timeout: 10000,
@@ -515,15 +517,16 @@ export class MediaService implements OnModuleDestroy {
     for (const queue of [MEDIA_QUEUE, IMAGE_QUEUE]) {
       const worker = new Worker(
         queue,
-        async (job) => {
-          await this.validate(String(job.data.id));
-          await this.submissions
-            .assetFinished(String(job.data.id))
-            .catch((error: unknown) => this.logger.error(error));
-        },
+        async (job) =>
+          capacity.run(async () => {
+            await this.validate(String(job.data.id));
+            await this.submissions
+              .assetFinished(String(job.data.id))
+              .catch((error: unknown) => this.logger.error(error));
+          }),
         {
           connection: this.consumer,
-          concurrency: queue === IMAGE_QUEUE ? 2 : 1,
+          concurrency: Math.min(queue === IMAGE_QUEUE ? 2 : 1, capacity.limit),
           drainDelay: 30,
           stalledInterval: 300000,
         },

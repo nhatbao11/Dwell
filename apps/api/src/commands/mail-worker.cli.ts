@@ -4,7 +4,9 @@ import { NestFactory } from "@nestjs/core";
 import { AuthModule } from "../modules/auth/auth.module.js";
 import { ResetMailQueue } from "../modules/auth/password-reset/reset-mail.queue.js";
 import { PasswordResetService } from "../modules/auth/password-reset/password-reset.service.js";
+import { markWorkerReady, resetWorkerReadiness } from "./worker-readiness.js";
 async function main() {
+  await resetWorkerReadiness();
   const app = await NestFactory.createApplicationContext(AuthModule, {
     logger: ["warn", "error"],
   });
@@ -14,6 +16,7 @@ async function main() {
     await app
       .get(ResetMailQueue)
       .startWorker((payload) => resets.deliver(payload));
+    await markWorkerReady();
     console.log(
       "Dwell mail worker is ready. Mail contents and reset links are never logged.",
     );
