@@ -28,6 +28,8 @@ export function LocalVideoPreview({
   const [converting, setConverting] = useState(false);
   const [percent, setPercent] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [needsPreview, setNeedsPreview] = useState(false);
+  const [previewRequested, setPreviewRequested] = useState(false);
   const [validationError, setValidationError] = useState<string | undefined>();
   useEffect(() => {
     const player = playerRef.current;
@@ -51,6 +53,12 @@ export function LocalVideoPreview({
     };
     const fallback = () => {
       if (controller.signal.aborted) return;
+      // Phone browsers may not support the codec. Avoid starting a large WASM transcode
+      // merely because a file was selected; the original can be processed by the server.
+      if (!previewRequested && window.matchMedia('(pointer: coarse)').matches && file) {
+        setNeedsPreview(true);
+        return;
+      }
       if (attempted || !file) {
         if (!file || previewUrl) setFailed(true);
         return;
@@ -89,7 +97,8 @@ export function LocalVideoPreview({
       if (!player.videoWidth || !player.videoHeight) fallback();
     }, 8000);
     // Events may have fired before the effect attached on a cached/local file.
-    if (player.readyState >= 1) queueMicrotask(inspect);
+    if (player.error) queueMicrotask(fallback);
+    else if (player.readyState >= 1) queueMicrotask(inspect);
     return () => {
       clearTimeout(timeout);
       controller.abort();
@@ -98,7 +107,7 @@ export function LocalVideoPreview({
       player.removeEventListener('error', fallback);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
     };
-  }, [src, file]);
+  }, [src, file, previewRequested]);
   return (
     <>
       <video
@@ -120,6 +129,20 @@ export function LocalVideoPreview({
         <p role="alert" className="text-sm text-error">
           {validationError}
         </p>
+      )}
+      {needsPreview && !previewRequested && (
+        <div className="rounded-lg bg-surface p-3 text-sm text-muted">
+          <p>
+            Thiết bị chưa phát được định dạng này. Bạn vẫn có thể gửi video gốc để hệ thống xử lý.
+          </p>
+          <button
+            type="button"
+            className="text-link mt-2"
+            onClick={() => setPreviewRequested(true)}
+          >
+            Tạo bản xem trước trên thiết bị
+          </button>
+        </div>
       )}
       {failed && (
         <p role="status" className="rounded-lg bg-warning-soft p-3 text-sm text-navy">

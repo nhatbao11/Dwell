@@ -57,7 +57,8 @@ export class MediaService implements OnModuleDestroy {
         existing: true,
         asset: await this.describe(asset),
       };
-    if (asset.status === "PROCESSING") return { id: asset.id, existing: true };
+    if (asset.status === "PROCESSING")
+      return { id: asset.id, existing: true, expiresAt: asset.expiresAt };
     return {
       id: asset.id,
       uploadUrl: await this.storage.uploadUrl(
@@ -67,6 +68,7 @@ export class MediaService implements OnModuleDestroy {
       ),
       headers: { "Content-Type": asset.mime, "Cache-Control": "no-store" },
       expiresIn: 300,
+      expiresAt: asset.expiresAt,
     };
   }
   /** One owner lock, quota check, global budget reservation and bulk insert per submission. */
@@ -93,7 +95,8 @@ export class MediaService implements OnModuleDestroy {
           {
             status: { in: ["PENDING", "PROCESSING"] },
             stagingKey: { startsWith: MEDIA_STAGING_PREFIX },
-            expiresAt: { gt: new Date() },
+            // A fresh signed PUT must not outlive an almost-expired staging record.
+            expiresAt: { gt: new Date(Date.now() + 10 * 60000) },
           },
         ],
       },

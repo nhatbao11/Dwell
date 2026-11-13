@@ -5,7 +5,13 @@ import type {
   SubmissionPrepare,
   ListingDraft,
 } from '@dwell/types';
-type Item = { slot: string; file?: File; assetId?: string };
+type Item = { slot: string; file?: File; assetId?: string; size?: number };
+export interface SubmissionProgress {
+  stage: 'preparing' | 'uploading' | 'confirming';
+  completedFiles: number;
+  totalFiles: number;
+  percent: number;
+}
 interface Transport {
   hash(file: File): Promise<string>;
   mime(file: File): string;
@@ -15,10 +21,11 @@ interface Transport {
     grant: SubmissionGrant,
     signal: AbortSignal,
     report: (message: string) => void,
+    progress?: (loaded: number, total: number) => void,
   ): Promise<void>;
   complete(id: string, signal: AbortSignal): Promise<OwnerListing>;
 }
-/** Explicit final-step submission only. No media polling, per-file API calls or FFmpeg wait. */
+/** Final submission reuses explicitly staged files; never waits for media processing. */
 export class SubmissionUploader {
   private attempt?: { key: string; body: SubmissionPrepare };
   private readonly uploaded = new Set<string>();
@@ -41,14 +48,31 @@ export class SubmissionUploader {
     signal: AbortSignal,
     report: (message: string) => void,
     checkpoint: (listing: OwnerListing) => void,
+    progress: (state: SubmissionProgress) => void = () => {},
   ) {
     const controller = new AbortController();
     const abort = () => controller.abort(signal.reason);
     signal.addEventListener('abort', abort, { once: true });
     if (signal.aborted) abort();
     const taskSignal = controller.signal;
+    const sizes = new Map(
+      input.items.map((item) => [item.slot, item.file?.size ?? item.size ?? 0]),
+    );
+    const loaded = new Map(
+      input.items.map((item) => [item.slot, item.assetId ? sizes.get(item.slot)! : 0]),
+    );
+    const completed = new Set(input.items.filter((item) => item.assetId).map((item) => item.slot));
+    const totalBytes = [...sizes.values()].reduce((sum, size) => sum + size, 0);
+    const emit = (stage: SubmissionProgress['stage']) => {
+      const percent = totalBytes
+        ? Math.round((100 * [...loaded.values()].reduce((sum, size) => sum + size, 0)) / totalBytes)
+        : Math.round((100 * completed.size) / Math.max(1, input.items.length));
+      progress({ stage, completedFiles: completed.size, totalFiles: input.items.length, percent });
+      return percent;
+    };
     try {
-      report('Đang kiểm tra thông tin và vị trí trước khi upload…');
+      emit('preparing');
+      report('Đang chuẩn bị tệp trên thiết bị…');
       const files: SubmissionPrepare['files'] = [];
       const media: SubmissionPrepare['media'] = [];
       // Hash at most three new files at once; selecting an image may already have cached its hash.
@@ -58,7 +82,8 @@ export class SubmissionUploader {
           while (index < input.items.length) {
             taskSignal.throwIfAborted();
             const item = input.items[index++];
-            if (item.file)
+            if (item.assetId) media.push({ slot: item.slot, assetId: item.assetId });
+            else if (item.file)
               files.push({
                 slot: item.slot,
                 name: item.file.name,
@@ -66,7 +91,6 @@ export class SubmissionUploader {
                 size: item.file.size,
                 fingerprint: await this.transport.hash(item.file),
               });
-            else if (item.assetId) media.push({ slot: item.slot, assetId: item.assetId });
             else throw new Error('Chọn lại tệp chưa lưu sau khi tải lại trang.');
           }
         }),
@@ -88,33 +112,63 @@ export class SubmissionUploader {
           },
         };
       taskSignal.throwIfAborted();
+      report('Đang kiểm tra thông tin và vị trí…');
       const prepared = await this.transport.prepare(this.attempt.body, taskSignal);
       checkpoint(prepared.listing);
       const grants = [...prepared.grants].sort(
         (a, b) => Number(b.slot === 'video') - Number(a.slot === 'video'),
       );
       let cursor = 0;
-      let count = 0;
+      const failures: unknown[] = [];
       report('Đang tải ảnh/video lên…');
+      emit('uploading');
       await Promise.all(
         Array.from({ length: 3 }, async () => {
           while (cursor < grants.length) {
             taskSignal.throwIfAborted();
             const grant = grants[cursor++];
-            if (grant.uploadUrl && !this.uploaded.has(grant.id)) {
-              const file = input.items.find((v) => v.slot === grant.slot)?.file;
-              if (!file) throw new Error('Chọn lại tệp cần upload.');
-              await this.transport.put(file, grant, taskSignal, (message) =>
-                report(`${file.name}: ${message}`),
+            const item = input.items.find((v) => v.slot === grant.slot);
+            try {
+              if (grant.uploadUrl && !this.uploaded.has(grant.id) && !item?.assetId) {
+                if (!item?.file) throw new Error('Chọn lại tệp cần upload.');
+                await this.transport.put(
+                  item.file,
+                  grant,
+                  taskSignal,
+                  () => {},
+                  (bytes) => {
+                    loaded.set(grant.slot, Math.min(sizes.get(grant.slot) || 0, bytes));
+                    const percent = emit('uploading');
+                    report(
+                      `Đã tải ${completed.size}/${input.items.length} tệp · ${percent}% dung lượng.`,
+                    );
+                  },
+                );
+                this.uploaded.add(grant.id);
+              }
+              loaded.set(grant.slot, sizes.get(grant.slot) || 0);
+              completed.add(grant.slot);
+              const percent = emit('uploading');
+              report(
+                `Đã tải ${completed.size}/${input.items.length} tệp · ${percent}% dung lượng.`,
               );
-              this.uploaded.add(grant.id);
+            } catch (error) {
+              taskSignal.throwIfAborted();
+              loaded.set(grant.slot, 0);
+              emit('uploading');
+              failures.push(
+                error instanceof Error
+                  ? new Error(`${item?.file?.name || grant.slot}: ${error.message}`)
+                  : error,
+              );
             }
-            report(`Đã nhận ${++count}/${grants.length} tệp. Đang hoàn tất upload…`);
           }
         }),
       );
+      if (failures.length) throw failures[0];
       taskSignal.throwIfAborted();
       report('Đang xác nhận đã nhận đủ tệp…');
+      emit('confirming');
       const accepted = await this.transport.complete(prepared.requestId, taskSignal);
       if (['media_failed', 'changes_requested', 'rejected'].includes(accepted.moderationStatus)) {
         this.attempt = undefined;

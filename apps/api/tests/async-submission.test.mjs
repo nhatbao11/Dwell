@@ -13,6 +13,7 @@ import { readEnvironment } from "../dist/config/environment.js";
 import { StorageService } from "../dist/modules/listings/storage.service.js";
 import { GeocodingService } from "../dist/modules/listings/geocoding.service.js";
 import { MediaJobQueue } from "../dist/modules/listings/media-job.queue.js";
+import { MediaService } from "../dist/modules/listings/media.service.js";
 import { SubmissionCoordinator } from "../dist/modules/listings/submission-coordinator.service.js";
 import { SubmissionsService } from "../dist/modules/listings/submissions.service.js";
 
@@ -35,6 +36,8 @@ test(
     const owners = [];
     const durable = new Set();
     const dispatches = [];
+    const dispatchTimeouts = [];
+    const removedSources = [];
     let redisDown = true;
     try {
       const module = await Test.createTestingModule({ imports: [AppModule] })
@@ -46,6 +49,9 @@ test(
           uploadUrl: async (key) => "https://upload.example.test/" + key,
           publicUrl: (key) => "https://media.example.test/" + key,
           verifyUpload: async (key) => durable.has(key),
+          removeMany: async (keys) => {
+            removedSources.push(...keys);
+          },
         })
         .overrideProvider(GeocodingService)
         .useValue({
@@ -70,7 +76,8 @@ test(
         })
         .overrideProvider(MediaJobQueue)
         .useValue({
-          enqueueMany: async (ids) => {
+          enqueueMany: async (ids, timeoutMs) => {
+            if (ids.length) dispatchTimeouts.push(timeoutMs);
             if (redisDown) throw new Error("Redis offline");
             dispatches.push(...ids);
           },
@@ -231,6 +238,10 @@ test(
       );
       assert.equal(r.status, 202);
       assert.equal(r.data.state, "processing");
+      assert.ok(
+        dispatchTimeouts.includes(1500),
+        "request dispatch has a short wait budget",
+      );
       assert.equal(
         r.data.assets.some((a) => a.status !== "READY"),
         true,
@@ -276,6 +287,142 @@ test(
       });
       assert.equal(snapshot.draft.title, draft.title);
       assert.equal(snapshot.latitude, 10.8);
+      // Reusing verified media should enter moderation immediately, without waiting for a worker tick.
+      const reusedId = randomUUID();
+      const reused = await service.prepare(owner.id, {
+        ...input,
+        requestId: reusedId,
+        files: [],
+        media: input.files.map((file) => ({
+          slot: file.slot,
+          assetId: assets.find(
+            (asset) => asset.fingerprint === file.fingerprint,
+          ).id,
+        })),
+      });
+      assert.equal(
+        reused.grants.some((grant) => grant.uploadUrl),
+        false,
+      );
+      const dispatched = dispatches.length;
+      const accepted = await service.complete(owner.id, reusedId);
+      assert.equal(accepted.moderationStatus, "pending");
+      assert.equal(
+        dispatches.length,
+        dispatched,
+        "verified files are not dispatched again",
+      );
+      // Step 3 can stage media without submitting a listing or starting validation.
+      const listingCount = await db.listing.count({
+        where: { ownerId: owner.id },
+      });
+      const staged = await req(
+        "/landlord/media",
+        {
+          name: "background.mov",
+          mime: "video/quicktime",
+          size: 1200,
+          fingerprint: "a".repeat(64),
+        },
+        owner.token,
+      );
+      assert.equal(staged.status, 201);
+      assert.ok(staged.data.uploadUrl);
+      assert.equal(dispatches.length, dispatched);
+      assert.equal(
+        await db.listing.count({ where: { ownerId: owner.id } }),
+        listingCount,
+      );
+      const stagedAsset = await db.mediaAsset.findUniqueOrThrow({
+        where: { id: staged.data.id },
+      });
+      assert.equal(
+        Date.parse(staged.data.expiresAt),
+        stagedAsset.expiresAt.getTime(),
+      );
+      assert.equal(stagedAsset.status, "PENDING");
+      const stagedInput = {
+        ...input,
+        requestId: randomUUID(),
+        files: [],
+        media: input.files.map((file) => ({
+          slot: file.slot,
+          assetId:
+            file.slot === "video"
+              ? staged.data.id
+              : assets.find((asset) => asset.fingerprint === file.fingerprint)
+                  .id,
+        })),
+      };
+      await assert.rejects(
+        service.prepare(other.id, stagedInput),
+        (error) => error.getStatus() === 400,
+      );
+      await db.mediaAsset.update({
+        where: { id: staged.data.id },
+        data: { expiresAt: new Date(0) },
+      });
+      await assert.rejects(
+        service.prepare(owner.id, stagedInput),
+        (error) => error.getStatus() === 400,
+      );
+      await db.mediaAsset.update({
+        where: { id: staged.data.id },
+        data: { expiresAt: new Date(Date.now() + 3600000) },
+      });
+      await service.prepare(owner.id, stagedInput);
+      await assert.rejects(
+        service.complete(owner.id, stagedInput.requestId),
+        (error) => error.getStatus() === 400,
+      );
+      assert.equal(
+        dispatches.length,
+        dispatched,
+        "missing staged bytes never dispatch or enter moderation",
+      );
+      durable.add(stagedAsset.stagingKey);
+      const backgroundAccepted = await service.complete(
+        owner.id,
+        stagedInput.requestId,
+      );
+      assert.equal(backgroundAccepted.moderationStatus, "processing");
+      assert.deepEqual(dispatches.slice(dispatched), [staged.data.id]);
+      const mediaService = app.get(MediaService);
+      const expiringInput = {
+        name: "abandoned.jpg",
+        mime: "image/jpeg",
+        size: 1000,
+        fingerprint: "b".repeat(64),
+      };
+      const oldGrant = await mediaService.create(owner.id, expiringInput);
+      const oldAsset = await db.mediaAsset.update({
+        where: { id: oldGrant.id },
+        data: { expiresAt: new Date(Date.now() + 60000) },
+      });
+      const newGrant = await mediaService.create(owner.id, expiringInput);
+      assert.notEqual(
+        newGrant.id,
+        oldGrant.id,
+        "an almost expired grant cannot be reused for a new upload",
+      );
+      await db.mediaAsset.update({
+        where: { id: oldGrant.id },
+        data: { expiresAt: new Date(0) },
+      });
+      await mediaService.cleanup();
+      assert.ok(removedSources.includes(oldAsset.stagingKey));
+      assert.equal(
+        (await db.mediaAsset.findUniqueOrThrow({ where: { id: oldGrant.id } }))
+          .status,
+        "REJECTED",
+        "abandoned staging is cleaned without submitting a listing",
+      );
+      assert.equal(
+        (await db.mediaAsset.findUniqueOrThrow({ where: { id: newGrant.id } }))
+          .status,
+        "PENDING",
+        "a valid new grant survives cleanup",
+      );
     } finally {
       if (db) {
         const listings = await db.listing.findMany({

@@ -90,6 +90,8 @@ export class ListingsController {
   @ApiOperation({
     summary:
       "Kiểm tra vị trí, lưu snapshot và cấp URL upload theo lô; requestId chống gửi trùng",
+    description:
+      "media nhận tệp READY hoặc tệp staging còn hạn thuộc tài khoản đã tải trước. Complete vẫn kiểm tra nguồn trên R2 trước khi tiếp nhận; prepare chưa gửi admin.",
   })
   @ApiResponse({
     status: 200,
@@ -219,6 +221,8 @@ export class MediaController {
   @Throttle({ default: { limit: 30, ttl: 60000 } })
   @ApiOperation({
     summary: "Tái sử dụng tệp hoặc cấp URL upload R2 trong 5 phút",
+    description:
+      "Có thể dùng để tải trước trong lúc điền form. File staging chưa gắn tin hết hạn sau 1 giờ. Chỉ cấp URL không tạo tin và không đưa vào queue; wizard gọi listings/submissions rồi complete khi người dùng gửi duyệt.",
   })
   @ApiResponse({
     status: 201,
