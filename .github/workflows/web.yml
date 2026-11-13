@@ -52,6 +52,16 @@ jobs:
     uses: ./.github/workflows/api.yml
     secrets: inherit
 
+  workers:
+    name: Build and deploy AWS workers
+    needs: [checks, api]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/production' && vars.WORKERS_DEPLOY_ENABLED == 'true'
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/workers.yml
+    secrets: inherit
+
   deploy:
     name: Deploy web
     needs: [checks, api]

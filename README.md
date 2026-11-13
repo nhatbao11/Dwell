@@ -7,8 +7,12 @@
 ## CI/CD và triển khai Web
 
 GitHub Actions kiểm tra format, lint, TypeScript và production build cho PR vào
-`main` và push lên `main`. CD có thể bật để triển khai Preview và Production lên
+`staging`/`production` và push lên hai nhánh này. CD có thể bật để triển khai Preview và Production lên
 Vercel sau khi CI đạt. Xem [hướng dẫn thiết lập CI/CD](docs/deployment-vercel.md).
+
+Redis và worker email/media có cấu hình riêng cho máy AWS Lightsail 2 GB; Web/API
+vẫn trên Vercel. Xem [hướng dẫn AWS workers](docs/deployment-aws-workers.md) để thiết
+lập TLS, giới hạn tài nguyên, credit/budget và tự động deploy Docker image.
 
 ---
 

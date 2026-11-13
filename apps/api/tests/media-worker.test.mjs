@@ -11,6 +11,76 @@ import {
 } from "../dist/modules/listings/media-job.queue.js";
 
 test(
+  "real Redis: 2 GB profile shares one processing slot across image and media queues",
+  { skip: !process.env.TEST_MEDIA_REDIS_URL, timeout: 30000 },
+  async () => {
+    const url = new URL(process.env.TEST_MEDIA_REDIS_URL);
+    assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
+    const previousUrl = process.env.REDIS_URL;
+    const previousCapacity = process.env.MEDIA_WORKER_CONCURRENCY;
+    process.env.REDIS_URL = url.toString();
+    process.env.MEDIA_WORKER_CONCURRENCY = "1";
+    const config = new MediaQueueConfig();
+    const jobs = new MediaJobQueue(config);
+    const started = [];
+    let releaseVideo;
+    const videoGate = new Promise((resolve) => {
+      releaseVideo = resolve;
+    });
+    const videoId = randomUUID(),
+      imageId = randomUUID();
+    const service = new MediaService(
+      { mediaAsset: { findMany: async () => [] } },
+      { assertReady() {} },
+      config,
+      jobs,
+      { reconcile: async () => {}, assetFinished: async () => {} },
+    );
+    service.validate = async (id) => {
+      started.push(id);
+      if (id === videoId) await videoGate;
+    };
+    async function waitFor(condition) {
+      const deadline = Date.now() + 5000;
+      while (!(await condition())) {
+        if (Date.now() >= deadline)
+          throw new Error("Worker did not make progress");
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+    }
+    try {
+      await service.startWorker();
+      await jobs.enqueue(videoId, 3500, MEDIA_QUEUE);
+      await waitFor(() => started.includes(videoId));
+      await jobs.enqueue(imageId, 3500, IMAGE_QUEUE);
+      // A fetched/active BullMQ job may still be waiting for our shared media slot.
+      const { Queue } = await import("bullmq");
+      const images = new Queue(IMAGE_QUEUE, {
+        connection: config.workerConnection(),
+      });
+      try {
+        await waitFor(async () => (await images.getActiveCount()) === 1);
+        assert.equal(await images.getActiveCount(), 1);
+        assert.deepEqual(started, [videoId]);
+      } finally {
+        await images.close();
+      }
+      releaseVideo();
+      await waitFor(() => started.includes(imageId));
+    } finally {
+      releaseVideo();
+      await service.onModuleDestroy();
+      jobs.onModuleDestroy();
+      if (previousUrl === undefined) delete process.env.REDIS_URL;
+      else process.env.REDIS_URL = previousUrl;
+      if (previousCapacity === undefined)
+        delete process.env.MEDIA_WORKER_CONCURRENCY;
+      else process.env.MEDIA_WORKER_CONCURRENCY = previousCapacity;
+    }
+  },
+);
+
+test(
   "real Redis: images run while a video is blocked, with a bounded two-image lane and immediate cleanup",
   {
     skip: !process.env.TEST_MEDIA_REDIS_URL,
