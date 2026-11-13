@@ -15,6 +15,7 @@ import { SubmissionCoordinator } from "./submission-coordinator.service.js";
 import { validateSubmission } from "./listing-validation.js";
 import type { PrepareSubmissionDto, MediaRefDto } from "./listings.dto.js";
 import type { Prisma } from "../../generated/prisma/client.js";
+import { MEDIA_STAGING_PREFIX } from "./storage.config.js";
 
 const json = (v: unknown) =>
   JSON.parse(JSON.stringify(v)) as Prisma.InputJsonValue;
@@ -203,8 +204,15 @@ export class SubmissionsService {
           where: {
             ownerId,
             id: { in: input.media.map((r) => r.assetId) },
-            status: "READY",
-            mediaKey: { not: null },
+            OR: [
+              { status: "READY", mediaKey: { not: null } },
+              {
+                status: { in: ["PENDING", "PROCESSING"] },
+                stagingKey: { startsWith: MEDIA_STAGING_PREFIX },
+                stagingDeletedAt: null,
+                expiresAt: { gt: new Date() },
+              },
+            ],
           },
         });
         if (
@@ -320,11 +328,17 @@ export class SubmissionsService {
         }
       }),
     );
+    const allReady = assets.every(
+      (asset) => asset.status === "READY" && asset.mediaKey,
+    );
     await this.db.$transaction(async (tx) => {
       await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${row.listingId}::uuid FOR UPDATE`;
       const changed = await tx.listingRevision.updateMany({
         where: { id: requestId, status: "uploading" },
-        data: { status: "processing", mediaCheckAt: new Date() },
+        data: {
+          status: allReady ? "pending" : "processing",
+          mediaCheckAt: allReady ? null : new Date(Date.now() + 30000),
+        },
       });
       if (!changed.count) {
         const current = await tx.listingRevision.findUniqueOrThrow({
@@ -342,7 +356,9 @@ export class SubmissionsService {
     });
     // Redis is an accelerator; durable DB intent is reconciled by the worker after outages.
     try {
-      await this.coordinator.refresh(requestId, true);
+      // Uploads were already checked above. Reuse that snapshot rather than reloading
+      // the revision/assets; durable processing intent lets the worker retry a slow Redis.
+      await this.coordinator.dispatch(assets, 1500);
     } catch {
       /* Worker reconciliation retries. */
     }

@@ -114,7 +114,7 @@ export function WizardProgress({
             ? 'Tin chưa được gửi duyệt. Bản nháp được lưu trên trình duyệt này.'
             : step > 1
               ? 'Bạn có thể quay lại bước 1 mà không mất dữ liệu đã nhập.'
-              : 'Bạn có thể quay lại bất kỳ bước nào. Tin chỉ được gửi ở bước 7.'}
+              : 'Bạn có thể quay lại bất kỳ bước nào. Tin chỉ được gửi khi bạn xác nhận gửi duyệt.'}
       </p>
       <Link href="/landlord/guide" className={styles.guide}>
         Xem hướng dẫn đăng tin ↗

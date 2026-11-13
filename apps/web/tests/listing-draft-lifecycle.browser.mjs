@@ -43,6 +43,7 @@ try {
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (dialog) => dialog.dismiss());
+  await page.addInitScript(() => localStorage.setItem('dwell_cookie_consent', 'essential'));
   await page.route('**/api/auth/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -90,13 +91,13 @@ try {
   await page.waitForTimeout(1200);
   assert.deepEqual(await localKeys(), [], 'typing does not autosave');
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Ở lại', exact: true }).click();
+  await page.getByRole('button', { name: 'Tiếp tục sửa', exact: true }).click();
   assert.equal(
     await page.getByLabel('Địa chỉ chi tiết', { exact: true }).inputValue(),
     'Nháp không lưu',
   );
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Không lưu và thoát', exact: true }).click();
+  await page.getByRole('button', { name: 'Không lưu', exact: true }).click();
   await page.waitForURL('**/landlord/listings');
   assert.equal(await page.getByRole('region', { name: 'Nháp trên thiết bị' }).count(), 0);
   await openNew();
@@ -105,7 +106,10 @@ try {
   await nav().nth(3).click();
   await page.waitForURL('**step=4');
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Lưu nháp và thoát', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Lưu bản nháp?', exact: true })
+    .getByRole('button', { name: 'Lưu nháp', exact: true })
+    .click();
   await page.waitForURL('**/landlord/listings');
   await page.getByText('Nháp trên thiết bị · 1', { exact: true }).waitFor();
   const firstHref = await page
@@ -119,7 +123,10 @@ try {
   );
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('Nháp B');
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Lưu nháp và thoát', exact: true }).click();
+  await page
+    .getByRole('dialog', { name: 'Lưu bản nháp?', exact: true })
+    .getByRole('button', { name: 'Lưu nháp', exact: true })
+    .click();
   await page.waitForURL('**/landlord/listings');
   await page.getByText('Nháp trên thiết bị · 2', { exact: true }).waitFor();
   await page.goto(`${baseUrl}${firstHref}`);
@@ -127,7 +134,7 @@ try {
   await page.waitForURL('**step=1');
   assert.equal(await page.getByLabel('Địa chỉ chi tiết', { exact: true }).inputValue(), 'Nháp A');
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Không lưu và thoát', exact: true }).click();
+  await page.getByRole('button', { name: 'Không lưu', exact: true }).click();
   await page.waitForURL('**/landlord/listings');
   await page.getByText('Nháp trên thiết bị · 1', { exact: true }).waitFor();
   // A local snapshot may have a stale server version; editing fetches the current one.
@@ -149,7 +156,7 @@ try {
     { owner, resume, listingId, draft },
   );
   await page.goto(`${baseUrl}/landlord/listings/new?draft=${resume}&step=7`);
-  await page.getByRole('button', { name: 'Gửi tin để duyệt', exact: true }).click();
+  await page.getByRole('button', { name: 'Gửi duyệt bản cập nhật', exact: true }).click();
   await page.getByRole('heading', { name: 'Đã gửi tin để duyệt', exact: true }).waitFor();
   assert.equal(submissions.length, 1);
   assert.equal(submissions[0].listingId, listingId);
@@ -265,14 +272,14 @@ try {
   await page.waitForURL('**/landlord/listings/new');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('Kiểm tra nút quay lại');
   await page.evaluate(() => window.history.back());
-  await page.getByRole('heading', { name: 'Lưu nháp trước khi thoát?', exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Ở lại', exact: true }).click();
+  await page.getByRole('heading', { name: 'Lưu bản nháp?', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Tiếp tục sửa', exact: true }).click();
   assert.equal(
     await page.getByLabel('Địa chỉ chi tiết', { exact: true }).inputValue(),
     'Kiểm tra nút quay lại',
   );
   await page.getByRole('link', { name: 'Thoát', exact: true }).click();
-  await page.getByRole('button', { name: 'Không lưu và thoát', exact: true }).click();
+  await page.getByRole('button', { name: 'Không lưu', exact: true }).click();
   await page.waitForURL('**/landlord/listings');
   assert.deepEqual(errors, []);
   console.log({

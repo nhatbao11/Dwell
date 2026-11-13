@@ -28,6 +28,7 @@ export function putSubmissionFile(
   grant: SubmissionGrant,
   signal: AbortSignal,
   report: (message: string) => void,
+  progress?: (loaded: number, total: number) => void,
 ): Promise<void> {
   signal.throwIfAborted();
   return new Promise((resolve, reject) => {
@@ -43,6 +44,7 @@ export function putSubmissionFile(
     for (const [key, value] of Object.entries(grant.headers || {}))
       xhr.setRequestHeader(key, value);
     xhr.upload.onprogress = (event) => {
+      progress?.(event.loaded, event.total);
       if (event.lengthComputable)
         report(`Đang tải ${Math.round((event.loaded / event.total) * 100)}%`);
     };
@@ -56,6 +58,39 @@ export function putSubmissionFile(
     signal.addEventListener('abort', abort, { once: true });
     xhr.send(file);
   });
+}
+/** Stage a file only: no /complete call, worker dispatch, listing write or moderation. */
+export async function stageMediaFile(
+  file: File,
+  signal: AbortSignal,
+  progress: (loaded: number) => void,
+): Promise<{ id: string; expiresAt: number }> {
+  signal.throwIfAborted();
+  const fingerprint = await mediaFingerprint(file);
+  signal.throwIfAborted();
+  const response = await accessRequest<{
+    id: string;
+    asset?: ListingAsset;
+    uploadUrl?: string;
+    headers?: Record<string, string>;
+    expiresAt?: string;
+  }>(
+    '',
+    'POST',
+    {
+      name: file.name,
+      mime: videoMime(file) || file.type,
+      size: file.size,
+      fingerprint,
+    },
+    { resource: 'landlord/media', signal },
+  );
+  const grant = response.data!;
+  if (grant.uploadUrl)
+    await putSubmissionFile(file, { ...grant, slot: '' }, signal, () => {}, progress);
+  signal.throwIfAborted();
+  progress(file.size);
+  return { id: grant.id, expiresAt: grant.asset ? Infinity : Date.parse(grant.expiresAt || '') };
 }
 export async function uploadMedia(
   file: File,

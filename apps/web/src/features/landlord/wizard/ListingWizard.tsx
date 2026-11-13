@@ -43,14 +43,22 @@ import {
 } from './model';
 import { useSession } from '@/lib/auth-session';
 import type { OwnerListing } from '@dwell/types';
-import { ownerRequest, putSubmissionFile, waitForMedia } from '../data/listings.client';
+import {
+  ownerRequest,
+  putSubmissionFile,
+  waitForMedia,
+  stageMediaFile,
+} from '../data/listings.client';
 import {
   readLocalListingDraft,
   saveNamedLocalDraft,
   removeNamedLocalDraft,
   localDraftKey,
 } from '../local-listing-draft';
-import { SubmissionUploader } from '../submission-uploader';
+import { SubmissionUploader, type SubmissionProgress } from '../submission-uploader';
+import { BackgroundUploads } from '../background-uploads';
+import { BackgroundUploadPanel } from './BackgroundUploadPanel';
+import { SubmissionProgressView } from './SubmissionProgressView';
 import { mediaFingerprint } from '../media-fingerprint';
 import { videoMime } from '../video-validation';
 import type { PreparedSubmission } from '@dwell/types';
@@ -306,6 +314,28 @@ function WizardEditor({
     [],
   );
   const [mediaStatus, setMediaStatus] = useState('');
+  const [submissionProgress, setSubmissionProgress] = useState<SubmissionProgress | null>(null);
+  const backgroundUploads = useMemo(() => new BackgroundUploads(stageMediaFile), []);
+  const uploadFiles = useMemo(
+    () => [
+      ...new Set([video, ...photos, ...extras].flatMap((item) => (item?.file ? [item.file] : []))),
+    ],
+    [photos, extras, video],
+  );
+  useEffect(() => {
+    backgroundUploads.retain(uploadFiles);
+  }, [backgroundUploads, uploadFiles]);
+  useEffect(() => {
+    const used = new Set(
+      [...photos, ...extras, video].flatMap((item) => (item?.src ? [item.src] : [])),
+    );
+    localUrls.current = localUrls.current.filter((url) => {
+      if (used.has(url)) return true;
+      URL.revokeObjectURL(url);
+      return false;
+    });
+  }, [photos, extras, video]);
+  useEffect(() => () => backgroundUploads.cancelAll(), [backgroundUploads]);
   const [receipt, setReceipt] = useState<{
     listing: OwnerListing;
     receivedAt: string | null;
@@ -315,6 +345,17 @@ function WizardEditor({
   const [cover, setCover] = useState(
     localDraft.restored ? localDraft.cover : initialServer?.cover || 0,
   );
+  const selectedVideoFile = video?.file;
+  useEffect(() => {
+    if (!selectedVideoFile) return;
+    // Warm the existing per-File cache after the selection has painted, before final submission.
+    const timer = window.setTimeout(() => {
+      void mediaFingerprint(selectedVideoFile).catch(() => {
+        // Submission retries a failed local read and displays the error there.
+      });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [selectedVideoFile]);
   // A server listing always uses its freshly fetched version, never a local snapshot's version.
   const savedId = useRef<string | null>(initialServer?.id || null);
   const savedVersion = useRef(initialServer?.version || 0);
@@ -641,15 +682,22 @@ function WizardEditor({
     if (step !== 6 || submitInFlight.current || submitted) return;
     submitInFlight.current = true;
     setPending(true);
+    setSubmissionProgress(null);
+    setMediaStatus('Đang chuẩn bị tin và hoàn tất các tệp đã bắt đầu tải…');
     try {
       waitController.current?.abort();
       waitController.current = new AbortController();
       const signal = waitController.current.signal;
+      const staged = await backgroundUploads.wait(uploadFiles, signal);
       const items = [
         ...photos.flatMap((value, i) => (value ? [{ ...value, slot: `photo-${i}` }] : [])),
         ...extras.map((value, i) => ({ ...value, slot: `extra-${i}` })),
         ...(video ? [{ ...video, slot: 'video' }] : []),
-      ];
+      ].map((item) =>
+        item.file && staged.has(item.file)
+          ? { ...item, assetId: staged.get(item.file)!, file: undefined }
+          : item,
+      );
       const result = await uploader.run(
         { listingId: savedId.current, version: savedVersion.current, draft, cover, items },
         signal,
@@ -658,6 +706,7 @@ function WizardEditor({
           savedId.current = listing.id;
           savedVersion.current = listing.version;
         },
+        setSubmissionProgress,
       );
       setReceipt({ listing: result, receivedAt: new Date().toISOString() });
       savedVersion.current = result.version;
@@ -945,6 +994,9 @@ function WizardEditor({
                   được thay thế bằng nội dung mới nhất này.
                 </Alert>
               )}
+            {pending && (
+              <SubmissionProgressView progress={submissionProgress} message={mediaStatus} />
+            )}
             <form
               inert={pending}
               ref={formRef}
@@ -992,6 +1044,20 @@ function WizardEditor({
                   trackUrl={trackMediaUrl}
                 />
               </div>
+              {step >= 3 && (
+                <BackgroundUploadPanel
+                  files={uploadFiles}
+                  store={backgroundUploads}
+                  consent={draft.mediaConsent}
+                  expanded={step === 3}
+                  onStart={() => {
+                    if (draft.mediaConsent) backgroundUploads.start(uploadFiles);
+                  }}
+                  onRetry={(file) => {
+                    if (draft.mediaConsent) backgroundUploads.start([file]);
+                  }}
+                />
+              )}
               {step === 4 && <CostsStep {...props} />}
               {step === 5 && <TermsStep {...props} />}
               {step === 6 && (
