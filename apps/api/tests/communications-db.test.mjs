@@ -131,17 +131,93 @@ test(
         ).lastMessageAt,
       );
       const openingKey = randomUUID();
-      const [reopened, sent] = await Promise.all([
-        service.create(tenant.id, {
-          listingId: listings[0].id,
-          initialMessage: "open and send",
-          clientMessageId: openingKey,
-        }),
-        service.send(tenant.id, conversationId, {
+      // Hold the opening transaction after its advisory lock. The sender must
+      // wait for the conversation row, rather than hold it and wait for that
+      // advisory lock (the production deadlock reported by CI).
+      let releaseOpening, openingLocked, senderStarted;
+      const openingGate = new Promise((resolve) => {
+        releaseOpening = resolve;
+      });
+      const openingReady = new Promise((resolve) => {
+        openingLocked = resolve;
+      });
+      const senderReady = new Promise((resolve) => {
+        senderStarted = resolve;
+      });
+      let transactionNumber = 0;
+      const racingDb = new Proxy(db, {
+        get(target, property) {
+          if (property !== "$transaction") return Reflect.get(target, property);
+          return (run) =>
+            target.$transaction(async (tx) => {
+              const opening = transactionNumber++ === 0;
+              const [{ pid }] =
+                await tx.$queryRaw`SELECT pg_backend_pid() AS pid`;
+              if (!opening) senderStarted(pid);
+              return run(
+                new Proxy(tx, {
+                  get(client, method) {
+                    if (method !== "$executeRaw")
+                      return Reflect.get(client, method);
+                    return async (...args) => {
+                      const result = await client.$executeRaw(...args);
+                      if (opening) {
+                        openingLocked();
+                        await openingGate;
+                      }
+                      return result;
+                    };
+                  },
+                }),
+              );
+            });
+        },
+      });
+      const racingService = new CommunicationsService(
+        racingDb,
+        { emitToParticipants: async (...args) => emissions.push(args) },
+        { publicUrl: (key) => key },
+      );
+      const opening = racingService.create(tenant.id, {
+        listingId: listings[0].id,
+        initialMessage: "open and send",
+        clientMessageId: openingKey,
+      });
+      // Attach handlers immediately so a failed operation cannot be unhandled
+      // while the other transaction is deliberately paused.
+      void opening.catch(() => {});
+      let sending;
+      let reopened, sent;
+      try {
+        await Promise.race([
+          openingReady,
+          opening.then(() => {
+            throw new Error("Opening did not acquire the message lock");
+          }),
+        ]);
+        sending = racingService.send(tenant.id, conversationId, {
           content: "open and send",
           clientMessageId: openingKey,
-        }),
-      ]);
+        });
+        void sending.catch(() => {});
+        const pid = await Promise.race([senderReady, sending]);
+        const deadline = Date.now() + 3000;
+        while (true) {
+          const [activity] =
+            await db.$queryRaw`SELECT wait_event_type FROM pg_stat_activity WHERE pid=${pid}::integer`;
+          if (activity?.wait_event_type === "Lock") break;
+          assert.ok(
+            Date.now() < deadline,
+            "sender should wait for the opening transaction",
+          );
+          await new Promise((resolve) => setTimeout(resolve, 10));
+        }
+        releaseOpening();
+        [reopened, sent] = await Promise.all([opening, sending]);
+      } finally {
+        releaseOpening();
+        await Promise.allSettled([opening, sending]);
+      }
       assert.equal(
         reopened.message.id,
         sent.id,

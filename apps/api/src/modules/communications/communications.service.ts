@@ -132,7 +132,7 @@ export class CommunicationsService {
       });
 
     const result = await this.db.$transaction(async (tx) => {
-      const conversation = await tx.conversation.upsert({
+      const opened = await tx.conversation.upsert({
         where: {
           listingId_tenantId: { listingId: listing.id, tenantId: userId },
         },
@@ -143,6 +143,12 @@ export class CommunicationsService {
           landlordId: listing.ownerId,
         },
         update: {},
+      });
+      // An empty upsert update can only read an existing row. Lock it explicitly
+      // before saveMessage's advisory lock, matching send() even when reopening.
+      await tx.$queryRaw`SELECT id FROM dwell.conversations WHERE id=${opened.id}::uuid FOR UPDATE`;
+      const conversation = await tx.conversation.findUniqueOrThrow({
+        where: { id: opened.id },
       });
       this.activeConversation(conversation.status);
       let message = null;
