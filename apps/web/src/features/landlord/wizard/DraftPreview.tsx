@@ -1,4 +1,4 @@
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedPreview, type ListingDraft, type LocalPhoto } from './model';
 export function DraftPreview({
   draft: d,
@@ -77,7 +77,7 @@ export function DraftPreview({
                         : f.mode === 'NEGOTIATED'
                           ? 'Thỏa thuận'
                           : f.amount !== ''
-                            ? `${formatMoney(Number(f.amount))}${f.unit.replace('đ', '')}`
+                            ? formatRentalCost(Number(f.amount), f.unit.replace('đ', ''))
                             : 'Chưa nhập'}
                     </p>
                     <span className="text-caption text-muted">
@@ -100,12 +100,12 @@ export function DraftPreview({
             <div className="mt-3 flex flex-wrap justify-between gap-2 border-t border-border pt-3 text-sm">
               <span>Tiền cọc</span>
               <strong className="font-medium">
-                {d.deposit === '' ? 'Chưa cung cấp' : formatMoney(Number(d.deposit))}
+                {d.deposit === '' ? 'Chưa cung cấp' : formatRentalCost(Number(d.deposit))}
               </strong>
             </div>
           </>
         )}
-        {step >= 5 && (
+        {step >= 2 && (
           <dl className="mt-4 divide-y divide-border">
             {[
               [
@@ -134,7 +134,6 @@ export function DraftPreview({
                 'Báo trước khi trả phòng',
                 /^\d+$/.test(d.noticeDays) ? `${d.noticeDays} ngày` : d.noticeDays,
               ],
-              ['Khách đến thăm', d.visitors || 'Chưa cung cấp'],
               ['Gia hạn hợp đồng', d.renewal],
               ['Hút thuốc', d.smoking],
               [

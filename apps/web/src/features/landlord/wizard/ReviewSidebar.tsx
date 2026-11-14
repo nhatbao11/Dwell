@@ -1,5 +1,12 @@
 import { Eye, LockKeyhole, CircleAlert, Check } from '@/components/ui/icons';
-import { validateStep, STEPS, type ListingDraft, type LocalPhoto, type LocalVideo } from './model';
+import {
+  validateStep,
+  STEPS,
+  REVIEW_STEP,
+  type ListingDraft,
+  type LocalPhoto,
+  type LocalVideo,
+} from './model';
 import base from './PropertySidebar.module.css';
 import styles from './ReviewSidebar.module.css';
 export function ReviewSidebar({
@@ -14,7 +21,7 @@ export function ReviewSidebar({
   onEdit: (step: number) => void;
 }) {
   const missingFees = d.fees.filter((f) => f.mode === 'UNKNOWN');
-  const issues = Array.from({ length: 5 }, (_, i) => ({
+  const issues = Array.from({ length: REVIEW_STEP - 1 }, (_, i) => ({
     step: i + 1,
     errors: Object.values(validateStep(i + 1, d, photos, video)),
   })).filter((item) => item.errors.length);
@@ -77,7 +84,7 @@ export function ReviewSidebar({
         {!issues.length && !missingFees.length && (
           <p className={styles.ready}>
             <Check size={15} />
-            Đã đủ thông tin cho các bước 1–5.
+            Đã đủ thông tin cho các bước 1–4.
           </p>
         )}
         <p className={styles.note}>

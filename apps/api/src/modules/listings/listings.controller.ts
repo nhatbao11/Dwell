@@ -299,11 +299,12 @@ export class ModerationController {
   @Post(":id/decision")
   @HttpCode(200)
   @ApiOperation({
-    summary: "Ghi quyết định theo revision và 6 nhóm kiểm duyệt",
+    summary: "Ghi quyết định kiểm duyệt; phê duyệt sẽ công khai tin ngay",
   })
   @ApiResponse({
     status: 200,
-    description: "Quyết định; 409 nếu revision đã được xử lý",
+    description:
+      "Phê duyệt và công khai trong cùng giao dịch; 409 nếu revision đã xử lý hoặc hết lượt đăng",
   })
   decide(
     @CurrentUser() a: AuthPrincipal,

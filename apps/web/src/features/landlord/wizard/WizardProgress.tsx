@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import Link from 'next/link';
 import { Check, CircleAlert } from '@/components/ui/icons';
-import { STEPS } from './model';
+import { STEPS, REVIEW_STEP, RECEIPT_STEP } from './model';
 import styles from './WizardProgress.module.css';
 export function WizardProgress({
   step,
@@ -9,7 +9,6 @@ export function WizardProgress({
   propertySummary,
   photoSummary,
   costsSummary,
-  termsSummary,
   media,
   errors,
   completed,
@@ -22,7 +21,6 @@ export function WizardProgress({
   propertySummary?: string;
   photoSummary?: string;
   costsSummary?: string;
-  termsSummary?: string;
   media?: { photoCount: number; hasVideo: boolean };
   errors: Record<string, string>;
   completed: boolean[];
@@ -36,7 +34,7 @@ export function WizardProgress({
       <p className={styles.heading}>Tiến độ đăng tin</p>
       <p className={styles.counter}>
         <strong>{step}</strong>
-        <span>trên 7 bước</span>
+        <span>trên {STEPS.length} bước</span>
       </p>
       <nav ref={navRef} aria-label="Các bước đăng tin">
         <ol className={styles.steps}>
@@ -49,7 +47,7 @@ export function WizardProgress({
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   data-complete={done || undefined}
-                  disabled={disabled || index === 6}
+                  disabled={disabled || index === RECEIPT_STEP - 1}
                   onClick={() => onGo(index + 1)}
                 >
                   <span className={styles.indicator}>
@@ -71,8 +69,6 @@ export function WizardProgress({
                       <span className={styles.summary}>{photoSummary}</span>
                     ) : index === 3 && costsSummary && completed[index] ? (
                       <span className={styles.summary}>{costsSummary}</span>
-                    ) : index === 4 && termsSummary && completed[index] ? (
-                      <span className={styles.summary}>{termsSummary}</span>
                     ) : null}
                   </span>
                 </button>
@@ -108,9 +104,9 @@ export function WizardProgress({
         </div>
       )}
       <p className={styles.help}>
-        {step === 6
+        {step === REVIEW_STEP
           ? 'Kiểm tra lại tiền thuê và các khoản phí. Người thuê thấy đúng những gì hiển thị ở đây.'
-          : step >= 3 && step <= 5
+          : step >= 3 && step < REVIEW_STEP
             ? 'Tin chưa được gửi duyệt. Bản nháp được lưu trên trình duyệt này.'
             : step > 1
               ? 'Bạn có thể quay lại bước 1 mà không mất dữ liệu đã nhập.'

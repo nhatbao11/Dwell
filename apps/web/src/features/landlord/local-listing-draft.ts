@@ -1,5 +1,15 @@
 import type { ListingDraft, ListingMediaRef } from '@dwell/types';
 
+const LISTING_WIZARD_VERSION = 2;
+
+/** Old drafts had a separate terms step before review and receipt. */
+function restoreWizardStep(step: number, version?: number): number {
+  const current = version === LISTING_WIZARD_VERSION;
+  if (!Number.isInteger(step) || step < 1 || step > (current ? 6 : 7)) return 1;
+  if (current || step < 5) return step;
+  return step === 5 ? 2 : step - 1;
+}
+
 export interface LocalListingDraft {
   draft: ListingDraft;
   cover: number;
@@ -22,6 +32,7 @@ export function saveLocalListingDraft(
   storage.setItem(
     key,
     JSON.stringify({
+      wizardVersion: LISTING_WIZARD_VERSION,
       draft: value.draft,
       cover: value.cover,
       serverId: value.serverId,
@@ -99,10 +110,14 @@ export function readLocalListingDraft(
       visitedSteps: Array.isArray(raw.visitedSteps)
         ? [
             ...new Set<number>(
-              raw.visitedSteps.filter(
-                (value: unknown): value is number =>
-                  Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 7,
-              ),
+              raw.visitedSteps
+                .filter(
+                  (value: unknown): value is number =>
+                    Number.isInteger(value) &&
+                    Number(value) >= 1 &&
+                    Number(value) <= (raw.wizardVersion === LISTING_WIZARD_VERSION ? 6 : 7),
+                )
+                .map((value: number) => restoreWizardStep(value, raw.wizardVersion)),
             ),
           ]
         : [],
@@ -118,7 +133,7 @@ export function readLocalListingDraft(
       serverVersion:
         Number.isInteger(raw.serverVersion) && raw.serverVersion >= 0 ? raw.serverVersion : 0,
       hasLocalFiles: raw.hasLocalFiles === true,
-      step: Number.isInteger(raw.step) && raw.step >= 1 && raw.step <= 7 ? raw.step : 1,
+      step: restoreWizardStep(raw.step, raw.wizardVersion),
     };
   } catch {
     return fallback;
@@ -130,6 +145,7 @@ export interface LocalDraftSummary {
   title: string;
   at: string;
   step: number;
+  wizardVersion?: number;
 }
 export function localDraftKey(ownerId: string, id: string) {
   return `dwell:landlord:draft:${ownerId}:${id === 'legacy-new' ? 'new' : `local:${id}`}`;
@@ -142,15 +158,21 @@ export function listLocalDrafts(storage: DraftStorage, ownerId: string): LocalDr
   try {
     const raw = JSON.parse(storage.getItem(indexKey(ownerId)) || '[]');
     if (Array.isArray(raw))
-      entries = raw.filter(
-        (entry) =>
-          entry &&
-          typeof entry.id === 'string' &&
-          /^[0-9a-f-]{36}$/i.test(entry.id) &&
-          typeof entry.title === 'string' &&
-          typeof entry.at === 'string' &&
-          storage.getItem(localDraftKey(ownerId, entry.id)) !== null,
-      );
+      entries = raw
+        .filter(
+          (entry) =>
+            entry &&
+            typeof entry.id === 'string' &&
+            /^[0-9a-f-]{36}$/i.test(entry.id) &&
+            typeof entry.title === 'string' &&
+            typeof entry.at === 'string' &&
+            storage.getItem(localDraftKey(ownerId, entry.id)) !== null,
+        )
+        .map((entry) => ({
+          ...entry,
+          step: restoreWizardStep(entry.step, entry.wizardVersion),
+          wizardVersion: LISTING_WIZARD_VERSION,
+        }));
   } catch {
     /* Ignore corrupt indices; never import another account's data. */
   }
@@ -179,6 +201,7 @@ export function saveNamedLocalDraft(
   );
   const savedAt = saveLocalListingDraft(storage, localDraftKey(ownerId, id), value);
   entries.unshift({
+    wizardVersion: LISTING_WIZARD_VERSION,
     id,
     title: value.draft.title.trim() || 'Tin chưa có tiêu đề',
     at: savedAt,

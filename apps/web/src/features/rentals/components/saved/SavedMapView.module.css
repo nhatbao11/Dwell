@@ -1,0 +1,23 @@
+.pin {
+  background: transparent;
+  border: 0;
+}
+.price {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 34px;
+  border: 2px solid white;
+  border-radius: 18px;
+  background: #193158;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  box-shadow: 0 2px 6px #0003;
+  white-space: nowrap;
+}
+.pin:focus .price,
+.pin:hover .price {
+  background: #fdcb27;
+  color: #193158;
+}

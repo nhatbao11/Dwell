@@ -50,3 +50,17 @@ test('invalid local snapshots are ignored rather than breaking saved cards', () 
     assert.equal(savedListingSnapshot(value), undefined);
   }
 });
+
+test('saved snapshots retain valid map coordinates and omit malformed coordinates', () => {
+  const location = { latitude: 10.8, longitude: 106.7 };
+  assert.deepEqual(savedListingSnapshot({ ...listing, location }).location, location);
+  for (const location of [
+    { latitude: 91, longitude: 106 },
+    { latitude: 10, longitude: 181 },
+    { latitude: NaN, longitude: 106 },
+    { latitude: '10.8', longitude: 106 },
+    null,
+  ]) {
+    assert.equal(savedListingSnapshot({ ...listing, location }).location, undefined);
+  }
+});

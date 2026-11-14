@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { STEPS } from '../wizard/model';
 import { useSession } from '@/lib/auth-session';
 import {
   listLocalDrafts,
@@ -52,7 +53,9 @@ export function LocalDraftsPanel() {
           >
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-navy">{draft.title}</p>
-              <p className="mt-0.5 text-caption text-muted sm:mt-1">Bước {draft.step || 1}/7</p>
+              <p className="mt-0.5 text-caption text-muted sm:mt-1">
+                Bước {draft.step || 1}/{STEPS.length}
+              </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link

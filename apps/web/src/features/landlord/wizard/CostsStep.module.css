@@ -369,6 +369,11 @@
 .select,
 .depositRow .amount {
   height: 48px;
+}
+.select {
+  font-size: var(--wizard-body);
+}
+.depositRow .amount {
   font-size: var(--wizard-control);
 }
 .rentAmount input {
@@ -482,5 +487,60 @@
     padding-top: 14px;
     font-size: 12px;
     line-height: 18px;
+  }
+}
+
+.unitHint {
+  margin-top: 5px;
+  color: #475467;
+  font-size: var(--wizard-help);
+  line-height: 1.5;
+}
+.form .amount .unitPicker {
+  position: relative;
+  flex-shrink: 0;
+  border-left: 1px solid #e5e7eb;
+  padding-left: 6px;
+}
+.form .amount .unitPicker select {
+  width: 112px;
+  max-width: none;
+  min-height: 36px;
+  padding: 6px 24px 6px 8px;
+  border-radius: 6px;
+  background: #eef3fa;
+  color: #193158;
+  text-align: left;
+  font-size: var(--wizard-help);
+  font-weight: 400;
+}
+.form .amount .unitPicker select[data-unit='đ/người/tháng'] {
+  width: 156px;
+}
+.form .amount .unitPicker select[data-unit='đ/xe/tháng'] {
+  width: 136px;
+}
+.unitPicker > svg {
+  position: absolute;
+  top: 50%;
+  right: 7px;
+  transform: translateY(-50%);
+  pointer-events: none;
+  color: #193158;
+}
+
+@media (max-width: 639px) {
+  .amount > span,
+  .form .amount .unitPicker select {
+    font-size: 11px;
+  }
+  .form .amount .unitPicker select {
+    width: 104px;
+  }
+  .form .amount .unitPicker select[data-unit='đ/người/tháng'] {
+    width: 140px;
+  }
+  .form .amount .unitPicker select[data-unit='đ/xe/tháng'] {
+    width: 124px;
   }
 }

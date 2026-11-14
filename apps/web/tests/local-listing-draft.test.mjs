@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { createDraft } from '../src/features/landlord/wizard/model.ts';
+import { createDraft, validateStep } from '../src/features/landlord/wizard/model.ts';
 import {
   readLocalListingDraft,
   saveLocalListingDraft,
@@ -292,4 +292,63 @@ test('saved drafts retain only valid asset references and never serialize upload
   );
   storage.setItem('draft-media', JSON.stringify(corrupted));
   assert.equal(readLocalListingDraft(storage, 'draft-media', base).media.length, 2);
+});
+
+test('legacy terms/review progress migrates to the six-step wizard without losing draft data', () => {
+  const storage = memoryStorage();
+  const draft = {
+    ...createDraft(),
+    minLease: '24',
+    maxTenants: '3',
+    otherRules: 'Giữ vệ sinh chung.',
+  };
+  for (const [legacyStep, expected] of [
+    [5, 2],
+    [6, 5],
+    [7, 6],
+  ]) {
+    storage.setItem(
+      'legacy',
+      JSON.stringify({ draft, step: legacyStep, visitedSteps: [1, 2, 3, 4, 5, 6, 7] }),
+    );
+    const restored = readLocalListingDraft(storage, 'legacy', createDraft());
+    assert.equal(restored.step, expected);
+    assert.deepEqual(restored.visitedSteps, [1, 2, 3, 4, 5, 6]);
+    assert.equal(restored.draft.minLease, '24');
+    assert.equal(restored.draft.otherRules, draft.otherRules);
+  }
+  saveNamedLocalDraft(storage, 'owner', '10000000-0000-4000-8000-000000000001', {
+    draft,
+    step: 5,
+    visitedSteps: [1, 2, 3, 4, 5],
+    cover: 0,
+    serverId: null,
+    serverVersion: 0,
+    hasLocalFiles: false,
+  });
+  assert.equal(
+    listLocalDrafts(storage, 'owner')[0].step,
+    5,
+    'new review step does not migrate twice',
+  );
+});
+
+test('rental term validation belongs to step 2 and contact validation belongs to step 5', () => {
+  const draft = {
+    ...createDraft(),
+    minLease: '6',
+    contractMonths: '3',
+    maxTenants: '0',
+    curfew: 'Có quy định giờ giấc',
+    closeTime: '25:00',
+    noise: 'Có khung giờ hạn chế',
+    quietStart: 'invalid',
+  };
+  const errors = validateStep(2, draft, [], null);
+  for (const field of ['contractMonths', 'maxTenants', 'closeTime', 'quietStart'])
+    assert.ok(errors[field], field);
+  const reviewErrors = validateStep(5, draft, [], null);
+  assert.ok(reviewErrors.contactName);
+  assert.ok(reviewErrors.phone);
+  assert.equal(reviewErrors.contractMonths, undefined);
 });

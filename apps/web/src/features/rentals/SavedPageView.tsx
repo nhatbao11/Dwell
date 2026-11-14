@@ -1,10 +1,13 @@
 'use client';
 
 import { Alert } from '@/components/ui/Alert';
+import { DialogSurface } from '@/components/ui/DialogSurface';
 import { EmptyState } from '@/components/ui/EmptyState';
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useSession } from '@/lib/auth-session';
 import Link from 'next/link';
-import { BookmarkPlus } from '@/components/ui/icons';
+import { BookmarkPlus, Map, X } from '@/components/ui/icons';
 import { useSavedRentals } from './components/state/SavedDataProvider';
 import type { SavedListingItem } from './types';
 import { CompareBar } from './components/saved/CompareBar';
@@ -12,9 +15,25 @@ import { SavedListingCard } from './components/saved/SavedListingCard';
 import { CompareModal } from './components/saved/CompareModal';
 import { ContactModal } from './components/saved/ContactModal';
 
+const SavedMapView = dynamic(() => import('./components/saved/SavedMapView'), {
+  ssr: false,
+  loading: () => (
+    <div
+      role="status"
+      className="mt-4 flex h-[60dvh] min-h-96 items-center justify-center rounded-xl bg-slate-50 text-sm text-muted"
+    >
+      Đang tải bản đồ…
+    </div>
+  ),
+});
+
 export function SavedPageView() {
+  const { session } = useSession();
+  const [mapOpen, setMapOpen] = useState(false);
+  const mapTitleId = useId();
   const {
     pageItems: listings,
+    items,
     savedTotal,
     savedPage,
     savedPageCount,
@@ -22,7 +41,6 @@ export function SavedPageView() {
     loadSavedPage,
     saveRoom,
   } = useSavedRentals();
-  // Default selection matching mockup (cards 1 and 2 are selected)
   const [selectedCompareIds, setSelectedCompareIds] = useState<string[]>([]);
 
   const [feedback, setFeedback] = useState('');
@@ -81,6 +99,17 @@ export function SavedPageView() {
           </div>
         </div>
 
+        <div className="mt-4 flex sm:justify-end">
+          <button
+            type="button"
+            onClick={() => setMapOpen(true)}
+            aria-haspopup="dialog"
+            className="flex min-h-12 w-full items-center justify-center gap-2 rounded-xl border border-gold bg-gold px-5 py-2.5 text-sm font-semibold text-navy shadow-sm transition hover:brightness-95 sm:w-auto"
+          >
+            <Map size={20} aria-hidden="true" />
+            Xem trên bản đồ
+          </button>
+        </div>
         <section aria-label="Tin đã lưu" aria-busy={savedLoading}>
           {/* COMPARE SELECTION BAR */}
           <CompareBar
@@ -149,6 +178,36 @@ export function SavedPageView() {
           )}
         </section>
       </div>
+
+      <DialogSurface open={mapOpen} onClose={() => setMapOpen(false)} labelledBy={mapTitleId} wide>
+        <header className="sticky top-0 z-20 flex items-center justify-between gap-3 border-b border-border bg-white px-4 py-3 sm:px-5 sm:py-4">
+          <div>
+            <h2 id={mapTitleId} className="text-base font-semibold text-navy sm:text-lg">
+              Tin đã lưu trên bản đồ
+            </h2>
+            <p className="mt-1 text-xs text-muted sm:text-sm">
+              Chọn một điểm để xem tin và địa chỉ đầy đủ.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => setMapOpen(false)}
+            aria-label="Đóng bản đồ"
+            className="icon-button shrink-0"
+          >
+            <X size={20} />
+          </button>
+        </header>
+        {mapOpen && (
+          <div className="p-3 sm:p-5">
+            <SavedMapView
+              key={session?.id || 'guest'}
+              localListings={items.map((item) => item.listing)}
+              tenantId={session?.roles.includes('TENANT') ? session.id : undefined}
+            />
+          </div>
+        )}
+      </DialogSurface>
 
       {/* Side-by-side Compare Modal */}
       <CompareModal

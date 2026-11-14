@@ -1,3 +1,4 @@
+import { formatRentalCost } from '@/lib/format';
 import { useRef } from 'react';
 import { RefreshCw, ArrowUpRight, X } from '@/components/ui/icons';
 import type { ListingDraft, LocalPhoto } from './model';
@@ -26,7 +27,10 @@ export function CostsSidebar({
                   ? 'Thỏa thuận'
                   : f.amount === ''
                     ? 'Chưa nhập số tiền'
-                    : `${formatAmount(f.amount)} ${f.mode === 'USAGE' ? f.unit : 'đ'}`}
+                    : formatRentalCost(
+                        Number(f.amount),
+                        f.mode === 'USAGE' ? `/${f.unit.replace(/^đ\//, '')}` : '',
+                      )}
             </p>
             <span data-mode={f.mode}>{FEE_MODES.find((m) => m.value === f.mode)?.label}</span>
           </dd>
@@ -74,7 +78,7 @@ export function CostsSidebar({
           <p>Tiền cọc</p>
           <span>Không cộng vào chi phí hằng tháng</span>
         </div>
-        <strong>{d.deposit !== '' ? `${formatAmount(d.deposit)} đ` : 'Chưa cung cấp'}</strong>
+        <strong>{d.deposit !== '' ? formatRentalCost(Number(d.deposit)) : 'Chưa cung cấp'}</strong>
       </div>
       <p className={styles.note}>
         <RefreshCw size={12} />
@@ -107,7 +111,9 @@ export function CostsSidebar({
         {fees}
         <div className={styles.deposit}>
           <p>Tiền cọc</p>
-          <strong>{d.deposit !== '' ? `${formatAmount(d.deposit)} đ` : 'Chưa cung cấp'}</strong>
+          <strong>
+            {d.deposit !== '' ? formatRentalCost(Number(d.deposit)) : 'Chưa cung cấp'}
+          </strong>
         </div>
         <p className={styles.policy}>{d.depositPolicy || 'Chưa cung cấp điều kiện hoàn cọc'}</p>
       </dialog>

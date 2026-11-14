@@ -168,6 +168,8 @@ services:
       WATCHPACK_POLLING: "true"
     volumes:
       - ./apps/web:/app/apps/web
+      # Local builds must not overwrite the running dev server cache.
+      - dwell-web-next:/app/apps/web/.next
       - ./packages/types/dist:/app/packages/types/dist
     command: ["npx", "next", "dev", "-H", "0.0.0.0", "-p", "3000"]
     ports:
@@ -180,3 +182,4 @@ services:
 volumes:
   dwell-postgres-data:
   dwell-redis-data:
+  dwell-web-next:

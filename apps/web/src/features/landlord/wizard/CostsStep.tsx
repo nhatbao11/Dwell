@@ -1,4 +1,5 @@
-import { Plus, Trash2, Check, EyeOff } from '@/components/ui/icons';
+import { useRef, useState } from 'react';
+import { Plus, Trash2, Check, EyeOff, ChevronDown } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
 import type { StepProps } from './PropertySteps';
 import type { FeeMode, DraftFee } from './model';
@@ -8,6 +9,14 @@ export const FEE_MODES: { value: FeeMode; label: string }[] = [
   { value: 'USAGE', label: 'Theo sử dụng' },
   { value: 'NEGOTIATED', label: 'Thỏa thuận' },
   { value: 'UNKNOWN', label: 'Chưa cung cấp' },
+];
+const FEE_UNITS = [
+  { value: 'đ/tháng', label: 'đ/tháng', description: 'đồng mỗi tháng' },
+  { value: 'đ/kWh', label: 'đ/kWh', description: 'đồng cho mỗi kWh (số điện)' },
+  { value: 'đ/m³', label: 'đ/m³', description: 'đồng cho mỗi m³ (khối nước)' },
+  { value: 'đ/người/tháng', label: 'đ/người/tháng', description: 'đồng cho mỗi người mỗi tháng' },
+  { value: 'đ/xe/tháng', label: 'đ/xe/tháng', description: 'đồng cho mỗi xe mỗi tháng' },
+  { value: 'đ/lần', label: 'đ/lần', description: 'đồng cho mỗi lần sử dụng' },
 ];
 export const formatAmount = (value: string) =>
   value === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(value));
@@ -21,6 +30,7 @@ function Amount({
   prominent = false,
   children,
   placeholder,
+  hint,
 }: {
   label: string;
   value: string;
@@ -31,7 +41,18 @@ function Amount({
   prominent?: boolean;
   children?: React.ReactNode;
   placeholder?: string;
+  hint?: string;
 }) {
+  const [editing, setEditing] = useState(false);
+  const [input, setInput] = useState('');
+  const composing = useRef(false);
+  const free = !prominent && value !== '' && Number(value) === 0;
+
+  function commit(raw: string) {
+    const digits = raw.replace(/[.\s]/g, '');
+    if (/^\d*$/.test(digits)) onChange(digits);
+  }
+
   return (
     <div>
       <div
@@ -50,16 +71,36 @@ function Amount({
           aria-label={label}
           aria-invalid={Boolean(error)}
           inputMode="numeric"
-          value={disabled ? '' : formatAmount(value)}
+          value={disabled ? '' : editing ? input : free ? 'Miễn phí' : formatAmount(value)}
           disabled={disabled}
           placeholder={placeholder || (disabled ? 'Chưa cung cấp' : 'Nhập số tiền')}
-          onChange={(ev) => {
-            const raw = ev.target.value.replace(/[.\s]/g, '');
-            if (/^\d*$/.test(raw)) onChange(raw);
+          onFocus={(event) => {
+            setInput(free ? '0' : event.currentTarget.value);
+            setEditing(true);
+          }}
+          onCompositionStart={() => {
+            composing.current = true;
+          }}
+          onCompositionEnd={(event) => {
+            composing.current = false;
+            setInput(event.currentTarget.value);
+            commit(event.currentTarget.value);
+          }}
+          onChange={(event) => {
+            // Preserve the IME's exact text and caret until it finishes composing.
+            setInput(event.target.value);
+            if (!composing.current && !(event.nativeEvent as InputEvent).isComposing)
+              commit(event.target.value);
+          }}
+          onBlur={(event) => {
+            composing.current = false;
+            commit(event.currentTarget.value);
+            setEditing(false);
           }}
         />
-        {disabled ? <span>đ</span> : children || <span>{unit}</span>}
+        {children || <span>{unit}</span>}
       </div>
+      {hint && <p className={styles.unitHint}>{hint}</p>}
       {error && <FieldError message={error} />}
     </div>
   );
@@ -101,6 +142,9 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
           <h2>Các khoản phí định kỳ</h2>
           <span>Số tiền và cách tính</span>
         </div>
+        <p className={styles.hint}>
+          Nhập số tiền theo đơn vị bên phải. Chạm vào đơn vị để đổi cách tính.
+        </p>
         {d.fees.map((f) => (
           <div className={styles.feeRow} key={f.id}>
             <div className={styles.feeLabel}>
@@ -128,16 +172,6 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
                   </button>
                 </div>
               )}
-              <p>
-                {
-                  {
-                    'fee-0': 'Đóng cùng tiền thuê',
-                    'fee-1': 'Nhập đơn giá, không nhập số tiền mỗi tháng',
-                    'fee-2': 'Chọn đơn vị tính tiền nước',
-                    'fee-4': 'Tính theo mỗi xe',
-                  }[f.id]
-                }
-              </p>
             </div>
             <Amount
               label={`Số tiền ${f.name || 'khoản phí bổ sung'}`}
@@ -145,18 +179,34 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
               onChange={(v) => fee(f.id, 'amount', v)}
               disabled={f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'}
               error={e[f.id]}
-              placeholder={f.mode === 'NEGOTIATED' ? 'Thỏa thuận' : undefined}
+              placeholder={
+                f.mode === 'NEGOTIATED'
+                  ? 'Thỏa thuận'
+                  : f.mode === 'USAGE'
+                    ? 'Nhập đơn giá'
+                    : undefined
+              }
+              hint={
+                f.amount !== '' && Number(f.amount) === 0 && ['FIXED', 'USAGE'].includes(f.mode)
+                  ? 'Miễn phí theo thông tin chủ nhà cung cấp.'
+                  : `${f.amount && ['FIXED', 'USAGE'].includes(f.mode) ? `${formatAmount(f.amount)} ` : 'Đơn vị: '}${FEE_UNITS.find((unit) => unit.value === f.unit)?.description || f.unit}.`
+              }
             >
-              <select
-                data-unit={f.unit}
-                aria-label={`Đơn vị ${f.name}`}
-                value={f.unit}
-                onChange={(ev) => fee(f.id, 'unit', ev.target.value)}
-              >
-                {['đ/tháng', 'đ/kWh', 'đ/m³', 'đ/người/tháng', 'đ/xe/tháng', 'đ/lần'].map((v) => (
-                  <option key={v}>{v}</option>
-                ))}
-              </select>
+              <span className={styles.unitPicker}>
+                <select
+                  data-unit={f.unit}
+                  aria-label={`Đơn vị ${f.name || 'khoản phí bổ sung'}`}
+                  value={f.unit}
+                  onChange={(ev) => fee(f.id, 'unit', ev.target.value)}
+                >
+                  {FEE_UNITS.map((unit) => (
+                    <option key={unit.value} value={unit.value}>
+                      {unit.label}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown size={14} aria-hidden="true" />
+              </span>
             </Amount>
             <div className={styles.modes} role="group" aria-label={`Cách tính ${f.name}`}>
               {FEE_MODES.map((m) => (

@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/icons';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { useLandlord } from '../components/LandlordProvider';
-import { LocationStep, PropertyStep, TermsStep } from './PropertySteps';
+import { LocationStep, PropertyStep } from './PropertySteps';
 import { CostsStep } from './CostsStep';
 import { CostsSidebar } from './CostsSidebar';
 import { MediaStep } from './MediaStep';
@@ -28,7 +28,6 @@ import { StepOneSidebar } from './StepOneSidebar';
 import { PropertySidebar } from './PropertySidebar';
 import { WizardProgress } from './WizardProgress';
 import { MediaSidebar } from './MediaSidebar';
-import { TermsSidebar } from './TermsSidebar';
 import { ReviewSidebar } from './ReviewSidebar';
 import { SubmissionResult } from './SubmissionResult';
 import styles from './StepOne.module.css';
@@ -37,6 +36,8 @@ import {
   fixedPreview,
   validateStep,
   STEPS,
+  REVIEW_STEP,
+  RECEIPT_STEP,
   type ListingDraft,
   type LocalPhoto,
   type LocalVideo,
@@ -155,9 +156,9 @@ function WizardEditor({
   const params = useSearchParams();
   const requested = Number(params.get('step') || 1);
   const requestedStep =
-    Number.isInteger(requested) && requested >= 1 && requested <= 7 ? requested : 1;
-  // Step 7 is the post-submission receipt. Drafts and direct URLs return to review.
-  const initialStep = requestedStep === 7 ? 6 : requestedStep;
+    Number.isInteger(requested) && requested >= 1 && requested <= RECEIPT_STEP + 1 ? requested : 1;
+  // Direct receipt URLs (including legacy step 7) return to review before submission.
+  const initialStep = Math.min(requestedStep, REVIEW_STEP);
   const [step, setStep] = useState(initialStep);
   const isEditing = Boolean(initialServer);
   const router = useRouter();
@@ -203,9 +204,9 @@ function WizardEditor({
       };
     }
   });
-  const [draft, setDraft] = useState(localDraft.draft);
+  const [draft, setDraft] = useState({ ...localDraft.draft, visitors: '' });
   const [visitedSteps, setVisitedSteps] = useState<number[]>(() => {
-    if (initialServer) return [1, 2, 3, 4, 5, 6];
+    if (initialServer) return Array.from({ length: REVIEW_STEP }, (_, index) => index + 1);
     const restored = 'visitedSteps' in localDraft ? localDraft.visitedSteps || [] : [];
     const previous = restored.length
       ? restored
@@ -713,7 +714,7 @@ function WizardEditor({
     else window.location.assign(target.href);
   }
   function go(value: number) {
-    setStep(value <= 6 ? value : 6);
+    setStep(Math.min(value, RECEIPT_STEP));
     setVisitedSteps((previous) => (previous.includes(value) ? previous : [...previous, value]));
     const url = new URL(window.location.href);
     url.searchParams.set('step', String(value));
@@ -774,7 +775,7 @@ function WizardEditor({
     setDirty(false);
   }
   async function submitPreview() {
-    for (let current = 1; current <= 6; current++) {
+    for (let current = 1; current <= REVIEW_STEP; current++) {
       const next = validateStep(current, draft, photos, video);
       if (Object.keys(next).length) {
         setAttemptedSteps((previous) =>
@@ -791,7 +792,7 @@ function WizardEditor({
         return;
       }
     }
-    if (step !== 6 || submitInFlight.current || submitted) return;
+    if (step !== REVIEW_STEP || submitInFlight.current || submitted) return;
     submitInFlight.current = true;
     setPending(true);
     setSubmissionProgress(null);
@@ -834,7 +835,7 @@ function WizardEditor({
       setDirty(false);
       setSaveStatus('Đã nhận tin. Hệ thống tiếp tục xử lý ảnh/video trong nền.');
       setSubmitted(true);
-      go(7);
+      go(RECEIPT_STEP);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Không gửi được tin.';
       setSaveStatus('Nội dung được giữ. Sửa mục báo lỗi rồi bấm Gửi tin để thử lại.');
@@ -928,23 +929,18 @@ function WizardEditor({
       : '';
   const props = { draft, update, errors: visibleErrors };
   const titles = [...STEPS];
-  titles[5] = 'Xem lại tin đăng';
+  titles[REVIEW_STEP - 1] = 'Xem lại tin đăng';
   const descriptions = [
     'Chọn đúng loại hình để người thuê tìm thấy tin của bạn. Địa chỉ chi tiết không hiển thị công khai.',
     'Cung cấp thông tin về diện tích, không gian và tiện ích để người thuê hiểu rõ căn nhà trước khi liên hệ.',
     'Đăng tải hình ảnh và video thực tế để người thuê có cái nhìn rõ ràng, đầy đủ về căn nhà trước khi liên hệ.',
     'Mỗi khoản cần số tiền và cách tính riêng. Khoản chưa có, chọn Chưa cung cấp thay vì nhập 0.',
-    'Thiết lập thời gian nhận phòng, thời hạn thuê và các quy định sinh hoạt để người thuê hiểu rõ trước khi liên hệ.',
     'Đây là những gì người thuê sẽ thấy nếu tin được duyệt. Bạn vẫn có thể sửa từng phần trước khi gửi.',
     'Kiểm tra lần cuối. Tin sẽ được gửi tới hệ thống kiểm duyệt.',
   ];
   if (submitted && receipt)
     return (
       <SubmissionResult
-        initialListing={receipt.listing}
-        receivedAt={receipt.receivedAt}
-        photo={photos[cover] || photos.find(Boolean)}
-        photoCount={photos.filter(Boolean).length + extras.length}
         onNew={() => {
           refreshListings();
           resetForm();
@@ -1046,7 +1042,6 @@ function WizardEditor({
           <WizardProgress
             step={step}
             summary={[draft.type, draft.ward, draft.province].filter(Boolean).join(', ')}
-            termsSummary={`Tối thiểu ${draft.minLease} tháng`}
             costsSummary={
               draft.rent
                 ? `${new Intl.NumberFormat('vi-VN').format(fixedPreview(draft))} đ chi phí cố định`
@@ -1063,12 +1058,12 @@ function WizardEditor({
                 : undefined
             }
             completed={STEPS.map((_, index) =>
-              index === 6
+              index === RECEIPT_STEP - 1
                 ? submitted
                 : visitedSteps.includes(index + 1) &&
                   Object.keys(validateStep(index + 1, draft, photos, video)).length === 0,
             )}
-            disabled={submitted || pending}
+            disabled={submitted || pending || saving}
             navRef={stepNav}
             onGo={go}
           />
@@ -1117,7 +1112,7 @@ function WizardEditor({
               id="listing-wizard-form"
               onSubmit={(e) => {
                 e.preventDefault();
-                if (step === 6) void submitPreview();
+                if (step === REVIEW_STEP) void submitPreview();
                 else if (validate(step)) go(step + 1);
               }}
               noValidate
@@ -1159,8 +1154,7 @@ function WizardEditor({
                 />
               </div>
               {step === 4 && <CostsStep {...props} />}
-              {step === 5 && <TermsStep {...props} />}
-              {step === 6 && (
+              {step === REVIEW_STEP && (
                 <ReviewStep
                   {...props}
                   photos={photos}
@@ -1195,7 +1189,7 @@ function WizardEditor({
                   )}
                 </button>
                 <button type="submit" className="button-solid">
-                  {step === 6 ? 'Gửi tin để duyệt' : `Tiếp tục: ${STEPS[step]}`}
+                  {step === REVIEW_STEP ? 'Gửi tin để duyệt' : `Tiếp tục: ${STEPS[step]}`}
                   <ArrowRight size={16} />
                 </button>
               </div>
@@ -1208,7 +1202,7 @@ function WizardEditor({
                 : 'hidden border-l border-border bg-surface/40 p-5 xl:block'
             }
           >
-            {step === 6 && !submitted ? (
+            {step === REVIEW_STEP && !submitted ? (
               <ReviewSidebar
                 draft={draft}
                 photos={photos}
@@ -1216,12 +1210,6 @@ function WizardEditor({
                 onEdit={(value) => {
                   if (!pending) go(value);
                 }}
-              />
-            ) : step === 5 && !submitted ? (
-              <TermsSidebar
-                draft={draft}
-                photo={photos[cover] || photos.find(Boolean)}
-                onPreview={() => setPreview(true)}
               />
             ) : step === 4 && !submitted ? (
               <CostsSidebar draft={draft} photo={photos[cover] || photos.find(Boolean)} />
@@ -1295,9 +1283,11 @@ function WizardEditor({
                   {mediaWarning || `${Object.keys(blockingErrors).length} trường cần sửa`}
                 </span>
               ) : (
-                <span>Bước {step}/7</span>
+                <span>
+                  Bước {step}/{STEPS.length}
+                </span>
               )}
-              {step > 1 && step !== 6 && (
+              {step > 1 && step !== REVIEW_STEP && (
                 <button
                   type="button"
                   disabled={pending}
@@ -1310,7 +1300,7 @@ function WizardEditor({
                   <span className="sm:hidden">Trước</span>
                 </button>
               )}
-              {step === 6 && (
+              {step === REVIEW_STEP && (
                 <button
                   type="button"
                   aria-label="Xem trước như người thuê"
@@ -1328,7 +1318,7 @@ function WizardEditor({
                 className={styles.nextButton}
                 disabled={pending || Object.keys(blockingErrors).length > 0}
                 aria-label={
-                  step === 6
+                  step === REVIEW_STEP
                     ? pending
                       ? 'Đang gửi tin…'
                       : isEditing
@@ -1337,7 +1327,7 @@ function WizardEditor({
                     : `Tiếp tục: ${STEPS[step]}`
                 }
               >
-                {step === 6 ? (
+                {step === REVIEW_STEP ? (
                   pending ? (
                     'Đang gửi tin…'
                   ) : isEditing ? (
