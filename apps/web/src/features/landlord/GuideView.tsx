@@ -29,7 +29,7 @@ const preparation = [
     icon: Images,
     lines: [
       '5 góc chụp thực tế, không yêu cầu kích thước pixel tối thiểu',
-      '1 video MP4/MOV dài từ 30 giây, tối đa 150 MB',
+      '1 video MP4/MOV không giới hạn thời lượng, tối đa 150 MB',
       'Rõ nét, phản ánh đúng tình trạng căn nhà',
     ],
   },
@@ -70,7 +70,7 @@ const instructions = [
   ],
   [
     'Chọn đủ 5 góc chụp: toàn cảnh, đối diện, nhà vệ sinh, bếp/tiện ích, lối vào.',
-    'Thêm video tổng quan MP4/MOV dài từ 30 giây, tối thiểu HD 1280 × 720 px, chấp nhận quay dọc.',
+    'Thêm video tổng quan MP4/MOV không giới hạn thời lượng, tối thiểu HD 1280 × 720 px, chấp nhận quay dọc.',
     'Xác nhận nội dung phản ánh đúng căn nhà thực tế; hệ thống sẽ xử lý và tối ưu tệp khi gửi tin.',
   ],
   [

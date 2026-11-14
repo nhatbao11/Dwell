@@ -335,12 +335,11 @@ export class MediaService implements OnModuleDestroy {
             }[];
           };
           const stream = result.streams.find((s) => s.codec_type === "video");
-          seconds = Number(result.format.duration);
+          const duration = Number(result.format.duration);
+          seconds = Number.isFinite(duration) ? duration : null;
           if (
             !stream ||
             !["h264", "hevc"].includes(stream.codec_name) ||
-            !Number.isFinite(seconds) ||
-            seconds < 30 ||
             Math.max(stream.width, stream.height) < 1280 ||
             Math.min(stream.width, stream.height) < 720 ||
             stream.width * stream.height > 3840 * 2160

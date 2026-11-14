@@ -140,7 +140,7 @@ test('rejected/pending media never causes an early server listing write', async 
   assert.equal(writes, 0);
 });
 
-test('browser accepts HD video from 30 seconds with no maximum duration and retains 4K limit', () => {
+test('browser accepts HD video without duration checks and retains 4K limit', () => {
   for (const [videoWidth, videoHeight] of [
     [1280, 720],
     [720, 1280],
@@ -152,14 +152,9 @@ test('browser accepts HD video from 30 seconds with no maximum duration and reta
     () => validateVideoMetadata({ duration: 30, videoWidth: 960, videoHeight: 540 }),
     /tối thiểu HD:/,
   );
-  for (const duration of [30, 61, 120])
+  for (const duration of [0, 0.5, 2, 29, 30, 61, 120, Infinity, NaN])
     assert.doesNotThrow(() =>
       validateVideoMetadata({ duration, videoWidth: 1280, videoHeight: 720 }),
-    );
-  for (const duration of [29, Infinity])
-    assert.throws(
-      () => validateVideoMetadata({ duration, videoWidth: 1280, videoHeight: 720 }),
-      /từ 30 giây/,
     );
   assert.throws(
     () => validateVideoMetadata({ duration: 30, videoWidth: 7680, videoHeight: 4320 }),

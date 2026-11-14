@@ -44,7 +44,6 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
   const unchecked = 6 - passed - changes;
   const video = real?.assets.find((a) => a.kind === 'VIDEO');
   const duration = video?.seconds || 0;
-  const shortVideo = duration < 30;
   const gallery = real
     ? real.media
         .filter((m) => m.slot !== 'video')
@@ -63,8 +62,8 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
       setError('Nhập lý do có ít nhất 10 ký tự.');
       return;
     }
-    if (decision === 'approved' && (passed !== 6 || shortVideo)) {
-      setError('Cần đạt đủ 6 nhóm và video tối thiểu 30 giây.');
+    if (decision === 'approved' && passed !== 6) {
+      setError('Cần đạt đủ 6 nhóm kiểm duyệt.');
       return;
     }
     if (decision === 'changes_requested' && !changes) {
@@ -182,8 +181,8 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             <div className="space-y-3 p-5">
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge tone="info">{gallery.length} ảnh</Badge>
-                <Badge tone={shortVideo ? 'warning' : 'info'}>Video 00:{duration}</Badge>
-                <span className="text-muted">Tối thiểu 5 ảnh và video tổng quan 30 giây.</span>
+                <Badge tone="info">Video 00:{duration}</Badge>
+                <span className="text-muted">Tối thiểu 5 ảnh và video tổng quan.</span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {gallery.map((src, i) => (
@@ -220,17 +219,9 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                 </div>
                 <div>
                   <p className="text-sm font-medium">Video tổng quan · 00:{duration}</p>
-                  <p className="mt-1 text-xs text-muted">
-                    Video đã qua kiểm tra định dạng và thời lượng.
-                  </p>
+                  <p className="mt-1 text-xs text-muted">Video đã qua kiểm tra định dạng.</p>
                 </div>
               </div>
-              {shortVideo && (
-                <Alert tone="warning">
-                  Video 29 giây chưa đủ yêu cầu 30 giây. Cần yêu cầu chủ nhà bổ sung trước khi phê
-                  duyệt.
-                </Alert>
-              )}
             </div>
           </Panel>
           <Panel
@@ -369,7 +360,6 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                     <button
                       type="button"
                       key={s}
-                      disabled={i === 2 && shortVideo && s === 'pass'}
                       aria-pressed={draft.groups[i] === s}
                       className="admin-check-button"
                       onClick={() =>
@@ -399,7 +389,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
           <div className="space-y-2 border-t border-border pt-4">
             <button
               className="admin-button admin-button-primary w-full"
-              disabled={!editable || passed !== 6 || shortVideo}
+              disabled={!editable || passed !== 6}
               onClick={() => start('approved')}
             >
               Phê duyệt tin

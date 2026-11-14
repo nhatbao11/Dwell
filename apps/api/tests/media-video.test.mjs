@@ -10,7 +10,7 @@ import { MediaService } from "../dist/modules/listings/media.service.js";
 
 const exec = promisify(execFile);
 test(
-  "real ffmpeg: HD input and Full HD/HEVC/rotated input produce HD output; short and sub-HD video reject",
+  "real ffmpeg: HD input and Full HD/HEVC/rotated input produce HD output; short video accepts and sub-HD video rejects",
   {
     skip: process.env.RUN_MEDIA_VIDEO_TESTS !== "1",
     timeout: 300000,
@@ -36,7 +36,7 @@ test(
         ["mov-h264", "1280x720", "libx264", false, 30, 1280, 720],
         ["mov-hevc", "720x1280", "libx265", false, 30, 720, 1280],
         ["too-small", "960x540", "libx264", false, 30, null, null],
-        ["short", "1920x1080", "libx264", false, 2, null, null],
+        ["short", "1920x1080", "libx264", false, 2, 1280, 720],
       ]) {
         if (
           process.env.MEDIA_VIDEO_CASES &&
@@ -155,11 +155,11 @@ test(
         const service = new MediaService(db, storage, {});
         await service.validate(asset.id);
         assert.equal(reads, 1);
-        if (expectedWidth !== null && seconds === 30) {
+        if (expectedWidth !== null) {
           assert.equal(asset.status, "READY", name);
           assert.equal(asset.width, expectedWidth);
           assert.equal(asset.height, expectedHeight);
-          assert.equal(asset.seconds, 30);
+          assert.equal(asset.seconds, seconds);
           assert.equal(writes, 1);
           await service.validate(asset.id);
           assert.equal(reads, 1);

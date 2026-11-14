@@ -440,12 +440,10 @@ export function MediaStep({
           <h2>
             Video tổng quan căn nhà <span className="text-error">*</span>
           </h2>
-          <span>
-            {video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc · từ 30 giây'}
-          </span>
+          <span>{video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc'}</span>
         </div>
         <p className={styles.hint}>
-          Một video quay thực tế, liên tục, dài từ 30 giây trở lên. Video là yêu cầu riêng, không
+          Một video quay thực tế, liên tục, không giới hạn thời lượng. Video là yêu cầu riêng, không
           thay thế bằng ảnh.
         </p>
         <div className={video ? styles.videoRow : styles.videoEmpty}>
@@ -537,17 +535,17 @@ export function MediaStep({
         <FieldError message={errors.video} />
         <details className={styles.details} open>
           <summary>
-            Hướng dẫn quay video 30 giây
+            Hướng dẫn quay video
             <ChevronDown size={14} />
           </summary>
           <div className={styles.guide}>
             <dl>
               {[
-                ['0–5s', 'Từ cửa ra vào, thể hiện toàn cảnh'],
-                ['5–12s', 'Di chuyển chậm qua không gian chính'],
-                ['12–20s', 'Bếp, cửa sổ hoặc tiện ích'],
-                ['20–26s', 'Nhà vệ sinh'],
-                ['26–30s', 'Quay lại không gian chính'],
+                ['1', 'Từ cửa ra vào, thể hiện toàn cảnh'],
+                ['2', 'Di chuyển chậm qua không gian chính'],
+                ['3', 'Bếp, cửa sổ hoặc tiện ích'],
+                ['4', 'Nhà vệ sinh'],
+                ['5', 'Quay lại không gian chính'],
               ].map(([time, text]) => (
                 <div key={time}>
                   <dt>{time}</dt>
@@ -597,8 +595,8 @@ export function MediaStep({
           </div>
           <p className={styles.detailFooter}>
             Chỉnh sáng, cân bằng màu và cắt ảnh hợp lý được phép nếu không làm sai lệch hiện trạng.
-            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), dài từ 30 giây, tối đa 150
-            MB.
+            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), không giới hạn thời lượng,
+            tối đa 150 MB.
           </p>
         </details>
       </section>

@@ -62,9 +62,8 @@ khoản, duyệt tin hoặc xuất dữ liệu thật.
 
 Chi tiết kiểm duyệt có sáu nhóm checklist, ghi chú, ảnh phóng lớn, chi phí, điều kiện
 thuê và lịch sử. Dữ liệu video hiện chỉ có thời lượng minh họa, chưa có tệp phát.
-Tin `LST-000927` có video 29 giây, không đủ yêu cầu 30 giây nên chặn phê duyệt;
-có thể chọn nhóm cần sửa và gửi yêu cầu bổ sung. Các tin khác có thể thử duyệt khi
-đạt đủ sáu nhóm. Checklist và lý do được chụp lại trong sự kiện quyết định.
+Không giới hạn thời lượng video, kể cả video dưới 30 giây. Có thể thử duyệt khi
+đạt đủ sáu nhóm hoặc chọn nhóm cần sửa và gửi yêu cầu bổ sung. Checklist và lý do được chụp lại trong sự kiện quyết định.
 
 Lịch hẹn mở rộng thành 24 hồ sơ có metadata tạo lịch và chăm sóc. Hạn chăm sóc
 là thời điểm buổi xem thực tế cộng 5 ngày; không suy đoán buổi xem đã diễn ra chỉ
