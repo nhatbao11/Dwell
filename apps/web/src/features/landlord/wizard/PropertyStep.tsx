@@ -2,23 +2,8 @@ import { cloneElement, useId, useState, type ReactElement, type ReactNode } from
 import { FieldError } from '@/components/ui/FieldError';
 import { Check, EyeOff, LockKeyhole, RefreshCw } from '@/components/ui/icons';
 import type { StepProps } from './PropertySteps';
+import { BASIC_EQUIPMENT, EQUIPMENT_OPTIONS } from './model';
 import styles from './PropertyStep.module.css';
-
-const EQUIPMENT_OPTIONS = [
-  'Máy lạnh',
-  'Quạt',
-  'Giường',
-  'Nệm',
-  'Tủ quần áo',
-  'Bàn làm việc',
-  'Tủ lạnh',
-  'Máy giặt',
-  'Máy nước nóng',
-  'Bếp nấu',
-  'Máy hút mùi',
-  'Sofa',
-];
-const BASIC_EQUIPMENT = ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'];
 
 type Control = ReactElement<{ id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }>;
 function Row({

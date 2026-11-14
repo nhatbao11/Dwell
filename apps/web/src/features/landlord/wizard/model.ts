@@ -45,6 +45,22 @@ export interface LocalVideo {
   width: number;
   height: number;
 }
+export const EQUIPMENT_OPTIONS = [
+  'Máy lạnh',
+  'Quạt',
+  'Giường',
+  'Nệm',
+  'Tủ quần áo',
+  'Bàn làm việc',
+  'Tủ lạnh',
+  'Máy giặt',
+  'Máy nước nóng',
+  'Bếp nấu',
+  'Máy hút mùi',
+  'Sofa',
+];
+export const BASIC_EQUIPMENT = ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'];
+
 const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy'];
 export function createDraft(room?: ManagedRentalPreview): ListingDraft {
   return {
@@ -68,9 +84,11 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
     window: 'Có',
     furnishing:
       room?.furnishingDescription === 'Đầy đủ nội thất' ? 'Đầy đủ nội thất' : 'Nội thất cơ bản',
-    equipment: (room?.amenities || []).flatMap((v) =>
-      v === 'air_conditioner' ? ['Máy lạnh'] : v === 'washing_machine' ? ['Máy giặt'] : [],
-    ),
+    equipment: room
+      ? room.amenities.flatMap((v) =>
+          v === 'air_conditioner' ? ['Máy lạnh'] : v === 'washing_machine' ? ['Máy giặt'] : [],
+        )
+      : [...BASIC_EQUIPMENT],
     amenities: (room?.amenities || []).flatMap((v) =>
       v === 'wifi'
         ? ['Wifi/Internet']

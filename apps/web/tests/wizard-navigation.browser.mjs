@@ -238,6 +238,18 @@ try {
     );
   await page.setViewportSize({ width: 375, height: 1000 });
   const equipment = page.getByRole('group', { name: 'Trang thiết bị hiện có', exact: true });
+  assert.equal(
+    await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).isChecked(),
+    true,
+    'basic furnishing is selected on first entry',
+  );
+  assert.equal(
+    await equipment.locator('input:checked').count(),
+    3,
+    'basic equipment is selected before clicking or reloading',
+  );
+  for (const name of ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'])
+    assert.equal(await equipment.getByRole('checkbox', { name, exact: true }).isChecked(), true);
   await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).click();
   for (const name of ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'])
     assert.equal(await equipment.getByRole('checkbox', { name, exact: true }).isChecked(), true);
