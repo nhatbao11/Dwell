@@ -15,7 +15,6 @@ import {
   Maximize2,
   RefreshCw,
   GripVertical,
-  ChevronDown,
   X,
 } from '@/components/ui/icons';
 import { LocalVideoPreview } from './LocalVideoPreview';
@@ -533,72 +532,6 @@ export function MediaStep({
           </div>
         </div>
         <FieldError message={errors.video} />
-        <details className={styles.details} open>
-          <summary>
-            Hướng dẫn quay video
-            <ChevronDown size={14} />
-          </summary>
-          <div className={styles.guide}>
-            <dl>
-              {[
-                ['1', 'Từ cửa ra vào, thể hiện toàn cảnh'],
-                ['2', 'Di chuyển chậm qua không gian chính'],
-                ['3', 'Bếp, cửa sổ hoặc tiện ích'],
-                ['4', 'Nhà vệ sinh'],
-                ['5', 'Quay lại không gian chính'],
-              ].map(([time, text]) => (
-                <div key={time}>
-                  <dt>{time}</dt>
-                  <dd>{text}</dd>
-                </div>
-              ))}
-            </dl>
-            <ul>
-              <li>Quay liên tục, không cắt ghép</li>
-              <li>Không dùng bộ lọc làm sai hiện trạng</li>
-              <li>Không chèn logo, số điện thoại, đường dẫn</li>
-              <li>Đủ sáng để quan sát rõ</li>
-              <li>Không quay người khác khi chưa được phép</li>
-            </ul>
-          </div>
-          <p className={styles.detailFooter}>
-            Bố cục căn nhà khác hướng dẫn thì được đổi thứ tự quay, miễn thể hiện đủ các khu vực
-            thực tế.
-          </p>
-        </details>
-      </section>
-      <section className={styles.section}>
-        <details className={styles.details} open>
-          <summary>
-            Tiêu chuẩn hình ảnh và video
-            <ChevronDown size={14} />
-          </summary>
-          <div className={styles.guide}>
-            <div>
-              <h3>Hình ảnh</h3>
-              <ul>
-                <li>JPG, JPEG, PNG hoặc WebP</li>
-                <li>Tối đa 10 MB/ảnh, không yêu cầu kích thước pixel tối thiểu</li>
-                <li>Chấp nhận ảnh ngang hoặc dọc</li>
-                <li>Rõ nét, đủ sáng, đúng hiện trạng</li>
-              </ul>
-            </div>
-            <div>
-              <h3>Không được dùng</h3>
-              <ul>
-                <li>Ảnh minh họa hoặc ảnh của bất động sản khác</li>
-                <li>Số điện thoại, watermark quảng cáo, đường dẫn</li>
-                <li>Ảnh do AI tạo hoặc chỉnh sửa làm sai lệch căn nhà</li>
-                <li>Video quảng cáo, video không quay tại căn nhà</li>
-              </ul>
-            </div>
-          </div>
-          <p className={styles.detailFooter}>
-            Chỉnh sáng, cân bằng màu và cắt ảnh hợp lý được phép nếu không làm sai lệch hiện trạng.
-            Video MP4/MOV H.264/HEVC, tối thiểu HD 720p (ngang hoặc dọc), không giới hạn thời lượng,
-            tối đa 150 MB.
-          </p>
-        </details>
       </section>
       <div className={styles.consent}>
         <label>
@@ -622,8 +555,8 @@ export function MediaStep({
         </p>
         <FieldError message={errors.mediaConsent} />
         <p>
-          Chọn tệp không tự tải. Bấm “Bắt đầu tải ảnh/video” bên dưới để tải trong lúc điền tiếp.
-          Lưu nháp giữ nội dung trên trình duyệt; tải lại trang cần chọn lại ảnh/video.
+          Khi sang bước 4, ảnh/video tự tải lên và xử lý trong nền. Lưu nháp giữ lại các tệp đã tải;
+          vui lòng chờ lưu xong trước khi đóng trang.
         </p>
       </div>
       <DialogSurface

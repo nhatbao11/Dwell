@@ -97,7 +97,7 @@ const instructions = [
 const faqs = [
   {
     q: 'Tôi có thể lưu bản nháp khi chưa hoàn thành không?',
-    a: 'Có. Nút Lưu nháp lưu nội dung trực tiếp trên trình duyệt của thiết bị bạn đang dùng. Ảnh/video chỉ được tải lên máy chủ khi bấm Gửi tin ở bước cuối; nếu đóng trang rồi mở lại nháp, bạn chỉ cần chọn lại tệp chưa gửi.',
+    a: 'Có. Nút Lưu nháp lưu nội dung trực tiếp trên trình duyệt của thiết bị bạn đang dùng. Ảnh/video tự tải lên khi sang bước 4. Lưu nháp chờ tải xong và giữ tham chiếu đến các tệp; mở lại nháp sẽ có sẵn ảnh/video đã tải.',
   },
   {
     q: 'Làm thế nào để biết tin đã được duyệt?',

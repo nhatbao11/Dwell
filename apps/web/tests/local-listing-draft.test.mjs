@@ -257,3 +257,39 @@ test('drafts restore visited steps independently of the current step and reject 
     [1, 2],
   );
 });
+
+test('saved drafts retain only valid asset references and never serialize upload URLs or files', () => {
+  const storage = memoryStorage();
+  const base = createDraft();
+  const media = [
+    {
+      slot: 'photo-0',
+      assetId: 'f0000000-0000-4000-8000-000000000001',
+      uploadUrl: 'https://secret.example.test',
+      file: new File(['bytes'], 'photo.jpg'),
+    },
+    { slot: 'video', assetId: 'f0000000-0000-4000-8000-000000000002' },
+  ];
+  saveLocalListingDraft(storage, 'draft-media', {
+    draft: base,
+    cover: 0,
+    serverId: null,
+    serverVersion: 0,
+    hasLocalFiles: false,
+    media,
+  });
+  const raw = storage.getItem('draft-media');
+  assert.equal(raw.includes('secret.example.test'), false);
+  assert.equal(raw.includes('photo.jpg'), false);
+  assert.deepEqual(
+    readLocalListingDraft(storage, 'draft-media', base).media,
+    media.map(({ slot, assetId }) => ({ slot, assetId })),
+  );
+  const corrupted = JSON.parse(raw);
+  corrupted.media.push(
+    { slot: 'photo-9', assetId: media[0].assetId },
+    { slot: 'photo-1', assetId: 'blob:invalid' },
+  );
+  storage.setItem('draft-media', JSON.stringify(corrupted));
+  assert.equal(readLocalListingDraft(storage, 'draft-media', base).media.length, 2);
+});

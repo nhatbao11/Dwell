@@ -386,12 +386,12 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         />
         <button
           type="button"
-          className="button-outline min-h-10 w-full text-[13px] sm:min-h-11 sm:w-auto sm:text-sm"
+          className={`button-outline w-full text-[13px] sm:min-h-11 sm:w-auto sm:text-sm ${styles.confirmLocation}`}
           disabled={busy || !selectedWard || resolved !== signature || d.address.trim().length < 5}
           onClick={() => void confirm()}
         >
-          {busy && <RefreshCw size={15} className="animate-spin" />}Tôi xác nhận ghim đúng vị trí
-          căn trọ
+          {busy ? <RefreshCw size={16} className="animate-spin" /> : <MapPin size={16} />}
+          <span>Tôi xác nhận ghim đúng vị trí căn trọ</span>
         </button>
         <p className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]">
           Xác nhận vị trí giúp tin đăng hiển thị đúng khu vực và người thuê dễ dàng tìm thấy căn trọ

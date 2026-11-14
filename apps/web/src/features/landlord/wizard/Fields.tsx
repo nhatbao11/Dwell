@@ -64,7 +64,7 @@ export function Field({
               {hintIcon}
             </span>
           )}
-          <span>{hint}</span>
+          <span className="min-w-0 flex-1">{hint}</span>
         </p>
       )}
       <FieldError id={`${id}-error`} message={error} />
