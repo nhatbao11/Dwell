@@ -8,7 +8,7 @@ test("public detail uses the published cover and current advertiser metadata inc
   const draft = {
     ...(await validDraft()),
     phone: "0912345678",
-    address: "Địa chỉ riêng tư",
+    address: "123 Nguyễn Trãi",
     loft: "Có",
     loftArea: "8",
     curfew: "Có quy định giờ giấc",
@@ -70,9 +70,16 @@ test("public detail uses the published cover and current advertiser metadata inc
   assert.equal(result.property.addressLine, draft.address);
   const summary = service.record(row, false);
   assert.equal(
-    "addressLine" in summary.property,
+    summary.property.addressLine,
+    draft.address,
+    "listing cards include the published street address",
+  );
+  assert.equal("gallery" in summary, false, "summary omits the full gallery");
+  assert.equal("houseRules" in summary, false, "summary omits detailed rules");
+  assert.equal(
+    "advertiser" in summary,
     false,
-    "summary payload stays lightweight",
+    "summary omits advertiser details",
   );
   assert.equal(JSON.stringify(summary).includes(draft.phone), false);
   visible = false;
