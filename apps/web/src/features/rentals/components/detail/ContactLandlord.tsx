@@ -10,9 +10,11 @@ import { contactMessagesHref } from '@/lib/routes';
 export function ContactLandlord({
   room,
   compact = false,
+  label,
 }: {
-  room: RentalListingDetail;
+  room: Pick<RentalListingDetail, 'id'>;
   compact?: boolean;
+  label?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -48,9 +50,7 @@ export function ContactLandlord({
             ? compact
               ? 'Đang mở…'
               : 'Đang mở hội thoại…'
-            : compact
-              ? 'Nhắn chủ nhà'
-              : 'Nhắn tin chủ nhà'}
+            : label || (compact ? 'Nhắn chủ nhà' : 'Nhắn tin chủ nhà')}
         </span>
       </button>
       {error && (

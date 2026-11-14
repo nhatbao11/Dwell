@@ -6,7 +6,7 @@ Cập nhật ngày 05/11/2026 theo phương án đã được chủ dự án duy
 
 - Chỉ cấu hình một bucket public bằng R2_BUCKET. Bỏ R2_PRIVATE_BUCKET và R2_PUBLIC_BUCKET.
 - Nguồn upload nằm ở staging/v2/, bản tối ưu nằm ở media/ trong cùng bucket.
-- Worker ghi trực tiếp bản tối ưu vào key cuối cùng; admin duyệt, chủ nhà công khai, ẩn/hiện và gia hạn không COPY, PUT hoặc DELETE trên R2.
+- Worker ghi trực tiếp bản tối ưu vào key cuối cùng; admin duyệt và tự động công khai, chủ nhà ẩn/hiện và gia hạn không COPY, PUT hoặc DELETE trên R2.
 - Bỏ bước copy private sang public, dọn private sau publish và ký URL GET cho media READY. URL media ổn định từ khi xử lý xong; chỉ URL PUT upload có thời hạn.
 - File nguồn được xóa sau khi lưu thành công bản tối ưu và metadata READY. Nếu xóa nguồn lỗi, cleanup thử lại khi grant hết hạn; lifecycle staging là dự phòng. Không xóa bản tối ưu theo trạng thái duyệt tin.
 - Ngân sách mới giữ chỗ tối đa 4 MiB ảnh lớn + 256 KiB thumbnail cho mỗi ảnh, hoặc 25 MiB/video, cộng nguồn upload. storedBytes gồm cả ảnh lớn và thumbnail.
@@ -30,13 +30,13 @@ Redis online không có nghĩa worker đã online. API và worker có thể ch�
 
 ### 3.1. Chọn ảnh/video
 
-Chủ nhà đăng nhập LANDLORD, mở wizard và chọn file để xem trước trên thiết bị. Chọn ảnh/video, chuyển bước và bấm Lưu nháp không upload hoặc POST dữ liệu lên server. Không tự lưu hoặc tự khôi phục khi mở Đăng tin mới. Nút Lưu nháp hoặc Lưu nháp và thoát lưu nội dung vào localStorage với ID nháp riêng, tách theo tài khoản, kèm bước hiện tại. Nháp được liệt kê trong Tin đăng của bạn và chỉ khôi phục khi chọn Mở nháp. Thoát/chuyển trang có thay đổi hỏi Lưu nháp, Không lưu và thoát hoặc Ở lại; không lưu xóa riêng nháp đang mở. Đóng tab/reload dùng cảnh báo gốc của trình duyệt, không tự ghi nháp. Gửi thành công xóa nháp tương ứng và reset cả bảy bước, media, cover, ID/version và requestId; Đăng tin khác bắt đầu ở bước 1. Nháp sửa tin server lấy version mới từ API, không dùng version cũ trong localStorage. File/blob không được nhét vào localStorage: tệp chưa tải chỉ tồn tại trong tab; tệp đã tải được lưu bằng tham chiếu asset và khôi phục qua API. Giao diện thông báo rõ giới hạn này; quota/storage lỗi không được báo lưu thành công. Không lưu token/password trong nháp.
+Chủ nhà đăng nhập LANDLORD, mở wizard và chọn file để xem trước trên thiết bị. Chọn ảnh/video, chuyển bước và bấm Lưu nháp không upload hoặc POST dữ liệu lên server. Không tự lưu hoặc tự khôi phục khi mở Đăng tin mới. Nút Lưu nháp hoặc Lưu nháp và thoát lưu nội dung vào localStorage với ID nháp riêng, tách theo tài khoản, kèm bước hiện tại. Nháp được liệt kê trong Tin đăng của bạn và chỉ khôi phục khi chọn Mở nháp. Thoát/chuyển trang có thay đổi hỏi Lưu nháp, Không lưu và thoát hoặc Ở lại; không lưu xóa riêng nháp đang mở. Đóng tab/reload dùng cảnh báo gốc của trình duyệt, không tự ghi nháp. Gửi thành công xóa nháp tương ứng và reset cả sáu bước, media, cover, ID/version và requestId; Đăng tin mới bắt đầu ở bước 1. Trang gửi thành công chỉ hiển thị xác nhận tiếp nhận, thời gian duyệt dự kiến trong vài giờ và hai nút Quay về trang chủ/Đăng tin mới; không thực hiện công khai hoặc yêu cầu thao tác thêm. Thời gian này là dự kiến của giao diện, không phải SLA được thực thi bởi API. Nháp sửa tin server lấy version mới từ API, không dùng version cũ trong localStorage. File/blob không được nhét vào localStorage: tệp chưa tải chỉ tồn tại trong tab; tệp đã tải được lưu bằng tham chiếu asset và khôi phục qua API. Giao diện thông báo rõ giới hạn này; quota/storage lỗi không được báo lưu thành công. Không lưu token/password trong nháp.
 
 ### 3.2. Tải nền từ bước 4 và xác nhận gửi ở bước cuối
 
 Chọn file ở bước 3 chưa tự upload. Khi đủ media và đã xác nhận quyền sử dụng, sang bước 4 tự gọi `POST /api/v1/landlord/media`, PUT trực tiếp R2 tối đa hai file đồng thời rồi gọi `POST /api/v1/landlord/media/:id/complete` để dispatch worker. Không tạo listing hoặc gửi duyệt ở thời điểm này. Người dùng điền tiếp trong lúc upload/xử lý; không có bảng hỏi bắt đầu tải. Lưu nháp chờ upload, thử lại file lỗi và lưu tham chiếu asset; đọc lại nháp lấy metadata/URL qua media API có kiểm tra owner, kể cả media chưa được gắn vào listing. Nháp sửa tin ưu tiên media trong snapshot local thay cho media cũ trên server. Nháp không chứa File/blob URL hoặc URL ký upload. File staging chưa xử lý hết hạn sau một giờ và được cleanup; output READY tiếp tục được tái sử dụng. Đóng editor hủy upload chưa xong, worker đã nhận tệp tiếp tục chạy.
 
-Ở bước 6, Web dùng hai API nghiệp vụ:
+Ở bước 5, Web dùng hai API nghiệp vụ:
 
 1. `POST /api/v1/landlord/listings/submissions`: gửi requestId ổn định, toàn bộ form, metadata các file (tên/MIME/size/SHA-256/slot) và tham chiếu READY hoặc staging PENDING/PROCESSING còn hạn thuộc cùng chủ tài khoản. API kiểm tra form, vị trí trước khi cấp link. Một transaction lưu Listing, snapshot ListingRevision `uploading` và đăng ký media theo lô; khóa quota/ngân sách một lần. Retry cùng requestId/nội dung trả đúng lần gửi cũ; key khác nội dung hoặc khác owner bị từ chối. Bản sửa không thay snapshot đã gửi.
 2. Browser chỉ PUT các file còn thiếu trực tiếp R2, tối đa ba file cùng lúc, video bắt đầu sớm. Mỗi file là một PUT; nội dung không đi qua API/Vercel. URL khóa MIME/Content-Length, sống năm phút; cấp lại URL khi retry. File đã upload thành công trong editor không bị upload lại khi thử hoàn tất lần nữa.
@@ -70,22 +70,22 @@ Luồng batch tạo snapshot bất biến ở bước prepare, trạng thái upl
 
 ### 3.6. Admin quyết định
 
-Admin mở /admin/moderation, xem snapshot và media tại URL hiện có, đánh giá sáu nhóm rồi approved, changes_requested hoặc rejected với lý do. Quyết định ghi DB dưới kiểm tra quyền ADMIN hiện tại và revision pending. Không gọi R2, không đổi key file và không tăng version bản nháp chỉ vì admin quyết định. Chủ nhà sửa rồi gửi revision mới khi được yêu cầu.
+Admin mở /admin/moderation, xem snapshot và media tại URL hiện có, đánh giá sáu nhóm rồi approved, changes_requested hoặc rejected với lý do. Quyết định ghi DB dưới kiểm tra quyền ADMIN hiện tại và revision pending. Khi approved, cùng transaction áp dụng snapshot vào Property/Room và publication ACTIVE: tin công khai ngay, không chờ chủ nhà bấm công khai. Thiếu lượt đăng hoặc media không READY làm toàn bộ quyết định rollback, revision vẫn pending. Không gọi R2, không đổi key file và không tăng version bản nháp chỉ vì admin quyết định. Chủ nhà sửa rồi gửi revision mới khi được yêu cầu.
 
-### 3.7. Chủ nhà công khai hoặc áp dụng bản sửa
+### 3.7. Công khai tự động và tương thích endpoint cũ
 
-Chỉ revision gửi duyệt mới nhất đã approved mới được áp dụng. API kiểm tra owner, media READY có mediaKey và version; transaction kiểm tra lại revision/quyền sở hữu, đồng bộ Property/Room, cập nhật publication và ledger nếu cần. Không gọi R2 ở bước này. API công khai chỉ đọc publication ACTIVE, còn hạn, listing chưa lưu trữ, owner không bị khóa và room AVAILABLE. Trạng thái trình duyệt không quyết định quyền xuất bản.
+Admin phê duyệt revision mới nhất sẽ áp dụng ngay. Endpoint publish của chủ nhà vẫn hỗ trợ dữ liệu approved cũ và gia hạn; retry trên revision đã công khai không trừ thêm lượt. API kiểm tra owner, media READY có mediaKey và version; transaction kiểm tra lại revision/quyền sở hữu, đồng bộ Property/Room, cập nhật publication và ledger nếu cần. Không gọi R2 ở bước này. API công khai chỉ đọc publication ACTIVE, còn hạn, listing chưa lưu trữ, owner không bị khóa và room AVAILABLE. Trạng thái trình duyệt không quyết định quyền xuất bản.
 
 ### 3.8. Đọc, sửa, ẩn/hiện và hết hạn
 
-Người xem lấy listing summary/detail từ REST API rồi browser đọc ảnh/video trực tiếp qua URL R2/CDN. Gallery video dùng controls, preload=none và không autoplay. Sửa tin tạo draft/revision mới; bản đang hiển thị vẫn giữ nội dung cũ đến khi chủ nhà áp dụng bản được duyệt. Ẩn/hiện chỉ đổi publication trong DB. Hết expiresAt, API loại tin khỏi kết quả; không cần cron xóa file để tin hết hạn.
+Người xem lấy listing summary/detail từ REST API rồi browser đọc ảnh/video trực tiếp qua URL R2/CDN. Gallery video dùng controls, preload=none và không autoplay. Sửa tin tạo draft/revision mới; bản đang hiển thị vẫn giữ nội dung cũ đến khi admin duyệt bản sửa. Ẩn/hiện chỉ đổi publication trong DB. Hết expiresAt, API loại tin khỏi kết quả; không cần cron xóa file để tin hết hạn.
 
 ## 4. Kỳ hiển thị và lượt đăng
 
-- Lần công khai đầu tiên bắt đầu kỳ 30 ngày và trừ một lượt. Mặc định ba lượt miễn phí/user; transaction/ledger chống trừ lặp khi retry hoặc publish đồng thời.
-- Sửa, gửi duyệt và áp dụng bản sửa trong kỳ hiện tại không trừ lượt, kể cả số dư bằng không. Giữ publication ID, startsAt, expiresAt và ACTIVE/PAUSED; tin đang ẩn không tự hiện lại.
+- Phê duyệt lần đầu tự động công khai, bắt đầu kỳ 30 ngày và trừ một lượt. Mặc định ba lượt miễn phí/user; transaction/ledger chống trừ lặp khi retry hoặc publish đồng thời.
+- Sửa, gửi duyệt và áp dụng bản sửa trong kỳ hiện tại không trừ lượt, kể cả số dư bằng không. Giữ publication ID, startsAt và expiresAt. Phê duyệt bản sửa chuyển publication sang ACTIVE theo luồng công khai ngay; chủ nhà có thể ẩn lại sau đó.
 - Ẩn/hiện không dừng hoặc đặt lại thời hạn. Gia hạn sau hết hạn cần POST /landlord/listings/:id/publish với renew=true để mở kỳ mới và trừ một lượt. Tab cũ gửi cập nhật với renew=false không thể vô tình gia hạn.
-- Nếu kỳ hết hạn trong lúc đợi transaction, cập nhật trả 409 để tải lại/gia hạn, không âm thầm mở kỳ mới. Revision mới bị từ chối không được dùng approval cũ để publish.
+- Admin phê duyệt tin chưa có kỳ còn hạn sẽ mở kỳ 30 ngày mới và sử dụng một lượt; hết lượt thì quyết định rollback. Với endpoint publish legacy, nếu kỳ hết hạn trong lúc đợi transaction, cập nhật trả 409 để tải lại/gia hạn, không âm thầm mở kỳ mới. Revision mới bị từ chối không được dùng approval cũ để publish.
 
 ## 5. Cấu hình R2 một bucket
 

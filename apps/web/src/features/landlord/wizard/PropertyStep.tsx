@@ -2,6 +2,7 @@ import { cloneElement, useId, useState, type ReactElement, type ReactNode } from
 import { FieldError } from '@/components/ui/FieldError';
 import { Check, EyeOff, LockKeyhole, RefreshCw } from '@/components/ui/icons';
 import type { StepProps } from './PropertySteps';
+import { RentalTermsFields } from './RentalTermsFields';
 import { BASIC_EQUIPMENT, EQUIPMENT_OPTIONS } from './model';
 import styles from './PropertyStep.module.css';
 
@@ -403,6 +404,20 @@ export function PropertyStep({
             </label>
           </div>
         )}
+        {d.curfew === 'Có quy định giờ giấc' && (
+          <>
+            <FieldError message={e.closeTime || e.openTime} />
+            <Row label="Ghi chú giờ giấc">
+              <input
+                aria-label="Ghi chú giờ giấc"
+                maxLength={1000}
+                value={d.curfewNote || ''}
+                onChange={(event) => u('curfewNote', event.target.value)}
+                placeholder="Ghi chú thêm (không bắt buộc)"
+              />
+            </Row>
+          </>
+        )}
         <Segments
           label="Nuôi thú cưng"
           value={d.pets}
@@ -426,8 +441,7 @@ export function PropertyStep({
           onChange={(v) => u('cooking', v)}
         />
         <p className={styles.note}>
-          Phần này giúp người thuê đánh giá mức độ phù hợp. Điều khoản thuê chính thức được ghi ở
-          bước 5.
+          Phần này giúp người thuê đánh giá mức độ phù hợp. Khai thêm điều kiện thuê ở bên dưới.
         </p>
       </Section>
       <Section title="Tình trạng căn nhà">
@@ -491,6 +505,7 @@ export function PropertyStep({
           </div>
         </Row>
       </Section>
+      <RentalTermsFields draft={d} update={u} errors={e} />
       <Section title="Mô tả căn nhà *" note="Tối thiểu 50 ký tự">
         <ul className={styles.descriptionTips}>
           <li>Không gian và cách bố trí</li>

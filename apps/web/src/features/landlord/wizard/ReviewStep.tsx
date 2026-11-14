@@ -1,12 +1,13 @@
+import { formatRentalCost } from '@/lib/format';
 import { FieldError } from '@/components/ui/FieldError';
 import { LockKeyhole, Info, Star, Phone, ArrowUpRight, Check } from '@/components/ui/icons';
 import { Field } from './Fields';
 import { fixedPreview, PHOTO_LABELS, type LocalPhoto, type LocalVideo } from './model';
-import { FEE_MODES, formatAmount } from './CostsStep';
+import { FEE_MODES } from './CostsStep';
 import type { StepProps } from './PropertySteps';
 import type { ReactNode } from 'react';
 import styles from './ReviewStep.module.css';
-const money = (v: string) => (v === '' ? 'Chưa cung cấp' : `${formatAmount(v)} đ`);
+const money = (v: string) => (v === '' ? 'Chưa cung cấp' : formatRentalCost(Number(v)));
 function ReviewBlock({
   title,
   step,
@@ -200,7 +201,10 @@ export function ReviewStep({
                   ? 'Thỏa thuận'
                   : f.amount === ''
                     ? 'Chưa nhập số tiền'
-                    : `${formatAmount(f.amount)} ${f.mode === 'USAGE' ? f.unit : 'đ'}`
+                    : formatRentalCost(
+                        Number(f.amount),
+                        f.mode === 'USAGE' ? `/${f.unit.replace(/^đ\//, '')}` : '',
+                      )
             }
             mode={f.mode}
           />
@@ -228,7 +232,7 @@ export function ReviewStep({
           amount={money(d.deposit)}
         />
       </ReviewBlock>
-      <ReviewBlock title="Điều kiện thuê" step={5} onEdit={onEdit}>
+      <ReviewBlock title="Điều kiện thuê" step={2} onEdit={onEdit}>
         <dl className={`${styles.rows} ${styles.termsGrid}`}>
           {[
             ['Thời hạn tối thiểu', `${d.minLease} tháng`],
@@ -263,7 +267,6 @@ export function ReviewStep({
                 `${d.pets}${d.pets === 'Cần trao đổi trước' && d.petsNote ? ` · ${d.petsNote}` : ''}`,
               ],
               ['Nấu ăn', d.cooking],
-              ['Khách đến thăm', d.visitors || 'Chưa cung cấp'],
               ['Hút thuốc', d.smoking],
               [
                 'Tiếng ồn',
@@ -309,6 +312,9 @@ export function ReviewStep({
             <input
               aria-label="Email nhận thông báo"
               type="email"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               autoComplete="email"
               className={styles.input}
               value={d.email}

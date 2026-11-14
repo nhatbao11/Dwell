@@ -1,6 +1,6 @@
 import { ArrowDown, CircleDashed, LockKeyhole, UserRound } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
 import { ContactLandlord } from '@/features/rentals/components/detail/ContactLandlord';
@@ -39,7 +39,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
             </div>
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Tiền cọc</dt>
-              <dd className="font-medium text-ink">{formatMoney(room.depositAmount)}</dd>
+              <dd className="font-medium text-ink">{formatRentalCost(room.depositAmount)}</dd>
             </div>
           </dl>
           {room.fixedCostBasis && (

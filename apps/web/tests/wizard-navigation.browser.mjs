@@ -161,9 +161,18 @@ try {
   await page.addStyleTag({ content: 'nextjs-portal {display:none !important}' });
   const nav = () => page.getByRole('navigation', { name: 'Các bước đăng tin' }).getByRole('button');
   const checkControlSizes = async () => {
+    const sidebar = page.locator('main + aside');
+    if (page.viewportSize().width < 640)
+      assert.equal(
+        await sidebar.isVisible(),
+        false,
+        'right sidebar is hidden on phones for every step',
+      );
+    if (page.viewportSize().width >= 1280)
+      assert.equal(await sidebar.isVisible(), true, 'desktop retains the right sidebar');
     if (page.viewportSize().width >= 1024) return;
     const small = await page
-      .locator('main input, main textarea, main select')
+      .locator('main input, main textarea')
       .evaluateAll((controls) =>
         controls
           .filter(
@@ -174,7 +183,7 @@ try {
           )
           .map((control) => control.id || control.name || control.tagName),
       );
-    assert.deepEqual(small, [], 'editable mobile controls avoid focus zoom');
+    assert.deepEqual(small, [], 'editable mobile text controls avoid focus zoom');
   };
   const choose = async (control, name) => {
     await control.click();
@@ -279,6 +288,40 @@ try {
   assert.equal(await page.getByRole('textbox', { name: 'Thiết bị khác', exact: true }).count(), 0);
   await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).click();
   assert.equal(await equipment.locator('input:checked').count(), 3);
+  assert.equal(await nav().count(), 6, 'wizard has six steps after merging terms into property');
+  assert.equal(await page.getByRole('group', { name: 'Khách đến thăm', exact: true }).count(), 0);
+  await page.getByRole('radio', { name: 'Có quy định giờ giấc', exact: true }).check();
+  await page.getByLabel('Giờ đóng cửa', { exact: true }).fill('23:00');
+  await page.getByLabel('Giờ mở cửa', { exact: true }).fill('05:00');
+  await page.getByLabel('Ghi chú giờ giấc', { exact: true }).fill('Thông báo trước nếu về muộn.');
+  await page.getByLabel('Ghi chú thú cưng', { exact: true }).fill('Mèo, tối đa 1 con.');
+  await page.getByLabel('Số người ở tối đa', { exact: true }).fill('2');
+  await page
+    .getByRole('group', { name: 'Tiếng ồn', exact: true })
+    .getByRole('radio', { name: 'Có khung giờ hạn chế tiếng ồn', exact: true })
+    .check();
+  await page.getByLabel('Bắt đầu giờ yên tĩnh', { exact: true }).fill('22:00');
+  await page.getByLabel('Kết thúc giờ yên tĩnh', { exact: true }).fill('06:00');
+  await page.getByLabel('Thời hạn hợp đồng', { exact: true }).selectOption('3');
+  await page
+    .getByRole('button', { name: 'Tiếp tục: Hình ảnh căn nhà', exact: true })
+    .filter({ visible: true })
+    .click();
+  await page
+    .getByText('Hợp đồng không ngắn hơn thời hạn thuê tối thiểu.', { exact: true })
+    .last()
+    .waitFor();
+  await page.getByLabel('Thời hạn hợp đồng', { exact: true }).selectOption('12');
+  for (const width of [375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    await checkControlSizes();
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+      `merged step 2 fits ${width}px`,
+    );
+    await page.screenshot({ path: `/tmp/dwell-step-two-merged-${width}.png`, fullPage: true });
+  }
   await page.getByLabel('Tiêu đề tin đăng', { exact: true }).focus();
   await checkControlSizes();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -370,12 +413,39 @@ try {
     .click();
   await page.getByRole('heading', { name: 'Tiền thuê và các khoản phí', exact: true }).waitFor();
   assert.equal(await page.getByText('Phí khác', { exact: true }).count(), 0);
+  for (const [name, unit] of [
+    ['Điện', 'đ/kWh'],
+    ['Nước', 'đ/m³'],
+    ['Gửi xe máy', 'đ/xe/tháng'],
+  ]) {
+    const selector = page.getByRole('combobox', { name: `Đơn vị ${name}`, exact: true });
+    assert.equal(
+      await selector.isVisible(),
+      true,
+      'unit remains visible before an amount is provided',
+    );
+    assert.equal(await selector.inputValue(), unit, `${name} starts with a meaningful unit`);
+  }
+  await page
+    .getByRole('combobox', { name: 'Đơn vị Nước', exact: true })
+    .selectOption('đ/người/tháng');
+  await page.getByText('Đơn vị: đồng cho mỗi người mỗi tháng.', { exact: true }).waitFor();
+  await page.getByRole('combobox', { name: 'Đơn vị Nước', exact: true }).selectOption('đ/m³');
+
   await page.getByRole('button', { name: 'Thêm khoản phí khác', exact: true }).click();
   const customName = page.getByRole('textbox', { name: 'Tên khoản phí bổ sung', exact: true });
   await customName.fill('Vệ sinh');
   const customAmount = page.getByRole('textbox', { name: 'Số tiền Vệ sinh', exact: true });
   assert.equal(await customAmount.isEnabled(), true, 'new fee amount is immediately editable');
+  await customAmount.fill('0');
+  await customAmount.blur();
+  assert.equal(await customAmount.inputValue(), 'Miễn phí', 'explicit zero displays as free');
+  await customAmount.fill('12345');
+  await customAmount.blur();
+  assert.equal(await customAmount.inputValue(), '12.345', 'free amount remains editable');
   await customAmount.fill('75000');
+  assert.equal(await customAmount.inputValue(), '75000');
+  await customAmount.blur();
   assert.equal(await customAmount.inputValue(), '75.000');
   await page.getByRole('button', { name: 'Thêm khoản phí khác', exact: true }).click();
   await customName.nth(1).fill('Thang máy');
@@ -387,11 +457,29 @@ try {
     'remaining custom fee stays editable after deletion',
   );
   await page.getByRole('button', { name: 'Xóa khoản phí Thang máy', exact: true }).click();
-  await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).fill('4500000');
+  const rentInput = page.getByLabel('Tiền thuê mỗi tháng', { exact: true });
+  await rentInput.fill('4500000');
+  assert.equal(await rentInput.inputValue(), '4500000', 'no formatting while typing');
+  await rentInput.evaluate((input) => input.setSelectionRange(1, 1));
+  await page.keyboard.type('2');
+  assert.equal(await rentInput.inputValue(), '42500000');
   assert.equal(
-    await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).inputValue(),
-    '4.500.000',
+    await rentInput.evaluate((input) => input.selectionStart),
+    2,
+    'editing in the middle keeps the caret in place',
   );
+  await rentInput.fill('');
+  const ime = await page.context().newCDPSession(page);
+  await ime.send('Input.imeSetComposition', {
+    text: '4500000',
+    selectionStart: 7,
+    selectionEnd: 7,
+  });
+  assert.equal(await rentInput.inputValue(), '4500000', 'IME preedit stays untouched');
+  await ime.send('Input.insertText', { text: '4500000' });
+  await rentInput.blur();
+  assert.equal(await rentInput.inputValue(), '4.500.000', 'format only after leaving input');
+  await ime.detach();
   await page
     .getByLabel('Cách tính Phí quản lý', { exact: true })
     .getByRole('button', { name: 'Cố định', exact: true })
@@ -406,6 +494,12 @@ try {
   assert.equal(await page.getByLabel('Số tiền cọc', { exact: true }).inputValue(), '4.500.000');
   await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).fill('5000000');
   assert.equal(await page.getByLabel('Số tiền cọc', { exact: true }).inputValue(), '5.000.000');
+  await page.getByLabel('Cách tính tiền cọc', { exact: true }).selectOption('Số tiền cụ thể');
+  await page.getByLabel('Số tiền cọc', { exact: true }).fill('0');
+  await page.getByLabel('Số tiền cọc', { exact: true }).blur();
+  assert.equal(await page.getByLabel('Số tiền cọc', { exact: true }).inputValue(), 'Miễn phí');
+  await page.getByLabel('Cách tính tiền cọc', { exact: true }).selectOption('1 tháng tiền thuê');
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await page.locator('aside').last().getByText('5.200.000 đ', { exact: true }).waitFor();
   await page.getByRole('button', { name: 'Mở bản xem trước đầy đủ' }).click();
   await page.getByRole('dialog').waitFor();
@@ -420,6 +514,17 @@ try {
       true,
       `step 4 fits ${width}px`,
     );
+    const unitSizes = await page
+      .getByRole('combobox', { name: /^Đơn vị / })
+      .evaluateAll((selects) => selects.map((select) => getComputedStyle(select).fontSize));
+    assert.ok(
+      unitSizes.every((size) => size === (width < 640 ? '11px' : '13px')),
+      `consistent compact units at ${width}px: ${unitSizes}`,
+    );
+    const depositSize = await page
+      .getByLabel('Cách tính tiền cọc', { exact: true })
+      .evaluate((select) => parseFloat(getComputedStyle(select).fontSize));
+    assert.ok(depositSize <= 15, `deposit selector fits surrounding text at ${width}px`);
   }
   await nav().nth(1).click();
   await nav().nth(3).click();
@@ -429,71 +534,27 @@ try {
   );
   assert.equal(await page.getByLabel('Số tiền Điện', { exact: true }).inputValue(), '3.800');
   await page
-    .getByRole('button', { name: 'Tiếp tục: Điều kiện thuê', exact: true })
+    .getByRole('button', { name: 'Tiếp tục: Liên hệ và xem lại', exact: true })
     .filter({ visible: true })
     .click();
-  await page.getByRole('heading', { name: 'Điều kiện thuê', exact: true, level: 1 }).waitFor();
+  await page.getByRole('heading', { name: 'Xem lại tin đăng', exact: true, level: 1 }).waitFor();
+  assert.equal(
+    await page.getByText('Khách đến thăm', { exact: true }).count(),
+    0,
+    'visitor rule is absent from review',
+  );
   await page
-    .getByRole('group', { name: 'Quy định giờ giấc', exact: true })
-    .getByRole('radio', { name: 'Có quy định giờ giấc', exact: true })
-    .check();
-  await page.getByLabel('Giờ đóng cửa', { exact: true }).fill('23:00');
-  await page.getByLabel('Giờ mở cửa', { exact: true }).fill('05:00');
-  await page.getByLabel('Ghi chú giờ giấc', { exact: true }).fill('Thông báo trước nếu về muộn.');
-  await page.getByLabel('Ghi chú thú cưng', { exact: true }).fill('Mèo, tối đa 1 con.');
-  await page.getByLabel('Số người ở tối đa', { exact: true }).fill('2');
-  await page
-    .getByRole('group', { name: 'Tiếng ồn', exact: true })
-    .getByRole('radio', { name: 'Có khung giờ hạn chế tiếng ồn', exact: true })
-    .check();
-  await page
-    .getByRole('group', { name: 'Khách đến thăm', exact: true })
-    .getByRole('radio', { name: 'Được phép nhưng cần thông báo', exact: true })
-    .check();
-  await page.getByRole('button', { name: 'Mở bản xem trước đầy đủ', exact: true }).click();
-  await page
-    .getByRole('dialog', { name: 'Xem trước tin đăng', exact: true })
-    .getByRole('heading', { name: 'Xem trước tin đăng', exact: true })
-    .waitFor();
-  await page.getByRole('button', { name: 'Đóng xem trước', exact: true }).click();
-  for (const width of [375, 768, 1024, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
-    await page.evaluate(() => window.scrollTo(0, 0));
-    await checkControlSizes();
-    await page.screenshot({ path: `/tmp/dwell-step-five-${width}.png`, fullPage: true });
-    assert.equal(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      true,
-      `step 5 fits ${width}px`,
-    );
-  }
-  await nav().nth(1).click();
-  await page.getByRole('radio', { name: 'Có quy định giờ giấc', exact: true }).check();
+    .locator('main section')
+    .filter({ has: page.getByRole('heading', { name: 'Điều kiện thuê', exact: true }) })
+    .getByRole('button', { name: 'Sửa ở bước 2', exact: true })
+    .click();
   assert.equal(await page.getByLabel('Giờ mở cửa', { exact: true }).inputValue(), '05:00');
-  assert.equal(
-    await page.getByLabel('Ghi chú thú cưng', { exact: true }).inputValue(),
-    'Mèo, tối đa 1 con.',
-  );
-  await page.getByRole('radio', { name: 'Tự do giờ giấc', exact: true }).check();
-  await nav().nth(4).click();
-  assert.equal(
-    await page.getByRole('radio', { name: 'Tự do giờ giấc', exact: true }).isChecked(),
-    true,
-  );
-  await page.getByRole('radio', { name: 'Có quy định giờ giấc', exact: true }).check();
   assert.equal(
     await page.getByLabel('Ghi chú giờ giấc', { exact: true }).inputValue(),
     'Thông báo trước nếu về muộn.',
   );
-  await page.getByLabel('Thời hạn hợp đồng', { exact: true }).selectOption('3');
-  await page.getByRole('button', { name: 'Tiếp tục: Liên hệ và xem lại', exact: true }).click();
-  await page
-    .getByText('Hợp đồng không ngắn hơn thời hạn thuê tối thiểu.', { exact: true })
-    .last()
-    .waitFor();
-  await page.getByLabel('Thời hạn hợp đồng', { exact: true }).selectOption('12');
-  await page.getByRole('button', { name: 'Tiếp tục: Liên hệ và xem lại', exact: true }).click();
-  await page.getByRole('heading', { name: 'Xem lại tin đăng', exact: true, level: 1 }).waitFor();
+  assert.equal(await page.getByLabel('Số người ở tối đa', { exact: true }).inputValue(), '2');
+  await nav().nth(4).click();
   const reviewMedia = page
     .locator('main section')
     .filter({ has: page.getByRole('heading', { name: 'Hình ảnh', exact: true }) });
@@ -540,7 +601,7 @@ try {
   await page.getByRole('button', { name: 'Sửa ở bước 1', exact: true }).click();
   await page.getByText(/Đã xác nhận vị trí:/).waitFor();
   assert.equal(lookups.length, geoCount);
-  await nav().nth(5).click();
+  await nav().nth(4).click();
   assert.equal(
     await page.getByLabel('Họ tên liên hệ', { exact: true }).inputValue(),
     'Nguyễn Văn An',
@@ -550,14 +611,14 @@ try {
     true,
   );
   assert.equal(
-    await nav().nth(6).isDisabled(),
+    await nav().nth(5).isDisabled(),
     true,
-    'step 7 is the receipt and cannot be opened before submission',
+    'step 6 is the receipt and cannot be opened before submission',
   );
   await nav().nth(2).click();
   await page.getByRole('heading', { name: 'Hình ảnh căn nhà', exact: true, level: 1 }).waitFor();
   assert.equal(
-    await nav().nth(6).getAttribute('data-complete'),
+    await nav().nth(5).getAttribute('data-complete'),
     null,
     'submission receipt is not completed before sending',
   );
@@ -580,7 +641,7 @@ try {
   }, owner);
   assert.equal(saved.draft.locationConfirmed, true);
   assert.equal(saved.draft.curfewNote, 'Thông báo trước nếu về muộn.');
-  assert.deepEqual([...saved.visitedSteps].sort(), [1, 2, 3, 4, 5, 6]);
+  assert.deepEqual([...saved.visitedSteps].sort(), [1, 2, 3, 4, 5]);
   await page.goto(
     `${process.env.WEB_TEST_URL || 'http://localhost:3001'}/landlord/listings/new?draft=${saved.id}&step=1`,
   );

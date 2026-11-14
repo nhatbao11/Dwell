@@ -4,10 +4,11 @@ export const STEPS = [
   'Thông tin căn nhà',
   'Hình ảnh căn nhà',
   'Tiền thuê và các khoản phí',
-  'Điều kiện thuê',
   'Liên hệ và xem lại',
   'Đã gửi tin',
 ];
+export const REVIEW_STEP = STEPS.length - 1;
+export const RECEIPT_STEP = STEPS.length;
 export const DISTRICTS: Record<string, string[]> = {
   'Quận 1': ['Phường Bến Thành', 'Phường Đa Kao', 'Phường Tân Định'],
   'Quận Bình Thạnh': ['Phường 25', 'Phường 14', 'Phường 26'],
@@ -131,7 +132,11 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
                   ? 'đ/xe/tháng'
                   : i === 1
                     ? 'đ/kWh'
-                    : 'đ/tháng',
+                    : i === 2
+                      ? 'đ/m³'
+                      : i === 4
+                        ? 'đ/xe/tháng'
+                        : 'đ/tháng',
           mode: fee?.kind || ('UNKNOWN' as const),
         };
       });
@@ -218,7 +223,7 @@ export function validateStep(
     for (const field of ['title', 'description'] as const)
       if (contact.test(d[field]))
         errors[field] =
-          'Không nhập số điện thoại, email hoặc đường dẫn ở đây. Dùng mục liên hệ tại bước 6.';
+          'Không nhập số điện thoại, email hoặc đường dẫn ở đây. Dùng mục liên hệ tại bước 5.';
   }
   if (step === 3) {
     if (photos.some((p) => !p)) errors.photos = 'Bổ sung đủ 5 góc chụp bắt buộc.';
@@ -240,11 +245,11 @@ export function validateStep(
         errors[f.id] = 'Nhập số tiền không âm hoặc chọn Chưa cung cấp.';
     });
   }
-  if (step === 2 || step === 5) {
+  if (step === 2) {
     if (d.availability === 'date' && !d.availableDate)
       errors.availableDate = 'Chọn ngày có thể nhận phòng.';
   }
-  if (step === 5) {
+  if (step === 2) {
     const validTime = /^(?:[01]\d|2[0-3]):[0-5]\d$/;
     if (d.curfew === 'Có quy định giờ giấc') {
       if (!validTime.test(d.closeTime))
@@ -271,7 +276,7 @@ export function validateStep(
     if (!Number.isInteger(Number(d.maxTenants)) || Number(d.maxTenants) < 1)
       errors.maxTenants = 'Nhập số người ở tối đa từ 1 trở lên.';
   }
-  if (step === 6) {
+  if (step === REVIEW_STEP) {
     if (d.contactName.trim().length < 2) errors.contactName = 'Nhập tên người liên hệ.';
     if (!/^(0[35789]\d{8}|\+84[35789]\d{8})$/.test(d.phone.replace(/[\s.-]/g, '')))
       errors.phone = 'Nhập số điện thoại Việt Nam hợp lệ.';

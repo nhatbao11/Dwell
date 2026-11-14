@@ -115,4 +115,3 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
   );
 }
 export { PropertyStep } from './PropertyStep';
-export { TermsStep } from './TermsStep';

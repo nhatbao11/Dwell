@@ -1,7 +1,7 @@
 import { UserRound } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { CostBreakdown } from '@/features/rentals/components/CostBreakdown';
-import { formatMoney } from '@/lib/format';
+import { formatRentalCost } from '@/lib/format';
 
 export function RoomCosts({ room }: { room: RentalListingDetail }) {
   return (
@@ -24,7 +24,7 @@ export function RoomCosts({ room }: { room: RentalListingDetail }) {
         <div className="rounded-xl border border-border p-3 sm:p-4">
           <p className="text-label text-muted">Tiền cọc</p>
           <p className="mt-1 text-[17px] font-semibold tabular-nums text-navy sm:text-xl">
-            {formatMoney(room.depositAmount)}
+            {formatRentalCost(room.depositAmount)}
           </p>
           <p className="mt-1.5 text-caption text-muted sm:mt-2">
             Khoản trả một lần, không cộng vào chi phí hằng tháng.

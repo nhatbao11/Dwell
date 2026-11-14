@@ -20,7 +20,11 @@ export class TenantSavedRequestError extends Error {
 
 async function request<T>(
   path: string,
-  options: { method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'; body?: unknown } = {},
+  options: {
+    method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+    body?: unknown;
+    signal?: AbortSignal;
+  } = {},
 ): Promise<{
   data: T;
   meta?: { page: number; limit: number; total: number; totalPages: number };
@@ -29,6 +33,7 @@ async function request<T>(
   try {
     response = await fetch(`/api/auth/access/tenant/saved/${path}`, {
       method: options.method || 'GET',
+      signal: options.signal,
       credentials: 'same-origin',
       cache: 'no-store',
       headers: {
@@ -63,8 +68,14 @@ async function request<T>(
   return { data: envelope.data, meta: envelope.meta };
 }
 
-export async function loadTenantSaved(page = 1, limit = 12): Promise<TenantSavedPage> {
-  const response = await request<TenantSavedListing[]>(`listings?page=${page}&limit=${limit}`);
+export async function loadTenantSaved(
+  page = 1,
+  limit = 12,
+  signal?: AbortSignal,
+): Promise<TenantSavedPage> {
+  const response = await request<TenantSavedListing[]>(`listings?page=${page}&limit=${limit}`, {
+    signal,
+  });
   return {
     listings: response.data,
     page: response.meta?.page || page,

@@ -10,6 +10,7 @@ import {
   type Listing,
   type MediaAsset,
   type ListingRevision,
+  type ListingPublication,
 } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { PaginatedResult } from "../../common/pagination/paginated-result.js";
@@ -574,6 +575,30 @@ export class ListingsService {
         throw new ConflictException(
           "Phiên bản đã được xử lý hoặc không còn chờ duyệt.",
         );
+      if (input.decision === "approved") {
+        const current = await tx.listing.findUniqueOrThrow({ where: { id } });
+        const revision = await tx.listingRevision.findFirst({
+          where: { listingId: id },
+          orderBy: { revision: "desc" },
+        });
+        if (!revision || revision.revision !== input.revision)
+          throw new ConflictException(
+            "Có phiên bản mới hơn cần được kiểm duyệt.",
+          );
+        await this.assets(
+          current.ownerId,
+          revision.media as unknown as MediaRefDto[],
+          tx,
+        );
+        const committed = await tx.listingPublication.findFirst({
+          where: {
+            listingId: id,
+            status: { in: ["ACTIVE", "PAUSED"] },
+            expiresAt: { gt: new Date() },
+          },
+        });
+        await this.publishRevision(tx, current, revision, committed, true);
+      }
     });
     return this.review(id);
   }
@@ -628,94 +653,110 @@ export class ListingsService {
           "Kỳ đăng tin đã hết hạn. Tải lại để gia hạn.",
         );
       if (current.version !== version) throw stale();
-      const d = revision.draft as unknown as ListingDraftDto;
-      if (!committed) {
-        await tx.listingGrant.upsert({
-          where: { userId: ownerId },
-          create: { userId: ownerId },
-          update: {},
+      await this.publishRevision(tx, current, revision, committed);
+    });
+    return this.detail(ownerId, id);
+  }
+
+  private async publishRevision(
+    tx: Prisma.TransactionClient,
+    current: Listing,
+    revision: ListingRevision,
+    committed: ListingPublication | null,
+    activate = false,
+  ) {
+    const id = current.id;
+    const ownerId = current.ownerId;
+    const d = revision.draft as unknown as ListingDraftDto;
+    if (!committed) {
+      await tx.listingGrant.upsert({
+        where: { userId: ownerId },
+        create: { userId: ownerId },
+        update: {},
+      });
+      const credit = await tx.$queryRaw<
+        { user_id: string }[]
+      >`UPDATE dwell.listing_grants SET consumed=consumed+1 WHERE user_id=${ownerId}::uuid AND consumed<quantity RETURNING user_id`;
+      if (!credit.length)
+        throw new ConflictException({
+          code: "LISTING_CREDITS_EXHAUSTED",
+          message: "Đã hết lượt đăng tin miễn phí.",
         });
-        const credit = await tx.$queryRaw<
-          { user_id: string }[]
-        >`UPDATE dwell.listing_grants SET consumed=consumed+1 WHERE user_id=${ownerId}::uuid AND consumed<quantity RETURNING user_id`;
-        if (!credit.length)
-          throw new ConflictException({
-            code: "LISTING_CREDITS_EXHAUSTED",
-            message: "Đã hết lượt đăng tin miễn phí.",
-          });
-        await tx.listingPublication.updateMany({
-          where: { listingId: id, status: { in: ["ACTIVE", "PAUSED"] } },
-          data: { status: "ENDED" },
-        });
-      }
-      if (!current.roomId) {
-        const property = await tx.property.create({
-          data: {
-            landlordId: ownerId,
-            address: d.address,
-            ward: d.ward,
-            district: d.district,
-            province: d.province,
-            latitude: revision.latitude,
-            longitude: revision.longitude,
-          },
-        });
-        const room = await tx.room.create({
-          data: {
-            propertyId: property.id,
-            roomNumber: "1",
-            areaSqm: d.area,
-            basePriceMonthly: d.rent,
-            depositAmount: d.deposit || null,
-            maxTenants: Number(d.maxTenants),
-          },
-        });
-        await tx.listing.update({ where: { id }, data: { roomId: room.id } });
-      }
-      if (current.roomId) {
-        const room = await tx.room.update({
-          where: { id: current.roomId },
-          data: {
-            areaSqm: d.area,
-            basePriceMonthly: d.rent,
-            depositAmount: d.deposit || null,
-            maxTenants: Number(d.maxTenants),
-          },
-        });
-        await tx.property.update({
-          where: { id: room.propertyId },
-          data: {
-            address: d.address,
-            ward: d.ward,
-            district: d.district,
-            province: d.province,
-            latitude: revision.latitude,
-            longitude: revision.longitude,
-          },
-        });
-      }
-      if (committed) {
-        await tx.listingPublication.update({
-          where: { id: committed.id },
-          data: { revisionId: revision.id },
-        });
-      } else {
-        const publication = await tx.listingPublication.create({
-          data: {
-            listingId: id,
-            revisionId: revision.id,
-            expiresAt: new Date(Date.now() + 30 * 86400000),
-          },
-        });
-        await tx.listingUsage.create({
-          data: { publicationId: publication.id, userId: ownerId },
-        });
-      }
+      await tx.listingPublication.updateMany({
+        where: { listingId: id, status: { in: ["ACTIVE", "PAUSED"] } },
+        data: { status: "ENDED" },
+      });
+    }
+    if (!current.roomId) {
+      const property = await tx.property.create({
+        data: {
+          landlordId: ownerId,
+          address: d.address,
+          ward: d.ward,
+          district: d.district,
+          province: d.province,
+          latitude: revision.latitude,
+          longitude: revision.longitude,
+        },
+      });
+      const room = await tx.room.create({
+        data: {
+          propertyId: property.id,
+          roomNumber: "1",
+          areaSqm: d.area,
+          basePriceMonthly: d.rent,
+          depositAmount: d.deposit || null,
+          maxTenants: Number(d.maxTenants),
+        },
+      });
+      await tx.listing.update({ where: { id }, data: { roomId: room.id } });
+    }
+    if (current.roomId) {
+      const room = await tx.room.update({
+        where: { id: current.roomId },
+        data: {
+          areaSqm: d.area,
+          basePriceMonthly: d.rent,
+          depositAmount: d.deposit || null,
+          maxTenants: Number(d.maxTenants),
+        },
+      });
+      await tx.property.update({
+        where: { id: room.propertyId },
+        data: {
+          address: d.address,
+          ward: d.ward,
+          district: d.district,
+          province: d.province,
+          latitude: revision.latitude,
+          longitude: revision.longitude,
+        },
+      });
+    }
+    if (committed) {
+      await tx.listingPublication.update({
+        where: { id: committed.id },
+        data: {
+          revisionId: revision.id,
+          ...(activate ? { status: "ACTIVE" } : {}),
+        },
+      });
+    } else {
+      const publication = await tx.listingPublication.create({
+        data: {
+          listingId: id,
+          revisionId: revision.id,
+          expiresAt: new Date(Date.now() + 30 * 86400000),
+        },
+      });
+      await tx.listingUsage.create({
+        data: { publicationId: publication.id, userId: ownerId },
+      });
+    }
+    if (!activate)
       await tx.listing.update({
         where: { id },
         data: { version: { increment: 1 } },
       });
-    });
-    return this.detail(ownerId, id);
   }
 }

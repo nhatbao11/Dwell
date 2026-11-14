@@ -28,6 +28,9 @@ export function AuthField({
       <div className="relative mt-1.5">
         <input
           {...input}
+          autoCapitalize={input.type === 'email' ? 'none' : input.autoCapitalize}
+          autoCorrect={input.type === 'email' ? 'off' : input.autoCorrect}
+          spellCheck={input.type === 'email' ? false : input.spellCheck}
           id={id}
           aria-invalid={Boolean(error)}
           aria-describedby={description || undefined}

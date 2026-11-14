@@ -845,6 +845,9 @@
   display: none;
 }
 @media (max-width: 639px) {
+  .sidebar {
+    display: none;
+  }
   .page :is(p, h1, h2, h3, legend) {
     text-wrap: wrap;
   }
@@ -1092,9 +1095,9 @@
   }
 }
 
-/* Keep editable controls readable without Safari zooming when the keyboard opens. */
+/* Keep editable text controls readable without Safari zooming when the keyboard opens. */
 @media (max-width: 1023px) {
-  .page :is(input, textarea, select):not([type='checkbox']):not([type='radio']):not([type='file']) {
+  .page :is(input, textarea):not([type='checkbox']):not([type='radio']):not([type='file']) {
     min-width: 0;
     font-size: 16px;
     scroll-margin-block: 5rem;
