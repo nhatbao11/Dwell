@@ -1,5 +1,21 @@
 # 📱 Dwell Mobile App (`apps/mobile`)
 
+> Hiện thư mục này chỉ có tài liệu định hướng, chưa có mã ứng dụng hoặc `package.json`.
+> Cấu trúc và thư viện bên dưới là thiết kế dự kiến.
+
+## Trạng thái mất kết nối dùng chung
+
+Khi triển khai ứng dụng iOS/Android, gắn màn hình mất mạng tại root layout cho mọi
+luồng và vai trò, kể cả trước khi đăng nhập. Đồng bộ hành vi với Web:
+
+- Hiện “Không có kết nối mạng”, hướng dẫn kiểm tra Wi-Fi/dữ liệu di động và nút “Thử lại”.
+- Tự ẩn khi kết nối trở lại; giữ nguyên màn hình, dữ liệu đang nhập và phiên đăng nhập.
+- Giữ cây điều hướng được mount; không thay toàn bộ ứng dụng bằng màn hình mất mạng.
+- Tôn trọng safe area; nút Back Android không đóng cảnh báo khi vẫn mất mạng.
+- Phân biệt mất kết nối với lỗi API, hết phiên hoặc bị từ chối quyền truy cập.
+
+Web đã tích hợp tại `apps/web/src/app/layout.tsx`; ứng dụng native chưa được triển khai.
+
 Ứng dụng di động đa nền tảng (**iOS & Android**) của hệ sinh thái **Dwell**, phục vụ hai đối tượng người dùng chính: **Người thuê trọ (Tenant)** và **Chủ trọ (Landlord)** với trải nghiệm mượt mà, phản hồi tức thì và tương tác vị trí thông minh.
 
 ---

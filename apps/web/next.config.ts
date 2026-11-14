@@ -1,5 +1,5 @@
 import type { NextConfig } from 'next';
-import { isIndexingEnabled } from './src/config/seo';
+import { isIndexingEnabled, siteUrl } from './src/config/seo';
 
 const mediaOrigin = process.env.NEXT_PUBLIC_MEDIA_ORIGIN
   ? new URL(process.env.NEXT_PUBLIC_MEDIA_ORIGIN)
@@ -40,11 +40,40 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    const canonical = new URL(siteUrl());
+    return canonical.hostname.startsWith('www.')
+      ? []
+      : [
+          {
+            source: '/:path*',
+            has: [{ type: 'host' as const, value: `www.${canonical.hostname}` }],
+            destination: `${canonical.origin}/:path*`,
+            permanent: true,
+          },
+        ];
+  },
   async headers() {
     return [
       ...(!isIndexingEnabled()
         ? [{ source: '/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
         : []),
+      ...['account', 'admin', 'landlord', 'collaborator', 'api'].map((section) => ({
+        source: `/${section}/:path*`,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
+      ...[
+        'login',
+        'register',
+        'forgot-password',
+        'reset-password',
+        'settings',
+        'saved',
+        'dashboard',
+      ].map((page) => ({
+        source: `/${page}`,
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
+      })),
       {
         source: '/media-preview/:path*',
         headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }],

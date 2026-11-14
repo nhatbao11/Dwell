@@ -19,10 +19,7 @@ export function SubmissionResult({ onNew }: { onNew: () => void }) {
         <h1 id="submission-success-title" ref={heading} tabIndex={-1}>
           Gửi tin thành công
         </h1>
-        <p>
-          Quản trị viên dự kiến sẽ xem xét tin của bạn trong vài giờ tới. Tin đạt yêu cầu sẽ được
-          công khai; nếu chưa đạt, tin có thể bị từ chối hoặc yêu cầu chỉnh sửa kèm lý do.
-        </p>
+        <p>Tin của bạn đang chờ duyệt và sẽ hiển thị sau khi được chấp thuận.</p>
         <div className={styles.actions}>
           <Link href="/" className={styles.home}>
             <Home size={18} aria-hidden="true" />

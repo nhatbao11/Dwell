@@ -182,7 +182,14 @@ try {
     0,
   );
   assert.equal(await page.getByRole('link', { name: 'Chỉnh sửa tin', exact: true }).count(), 0);
-  await page.getByText(/Quản trị viên dự kiến sẽ xem xét tin của bạn trong vài giờ tới/).waitFor();
+  await page
+    .getByText('Tin của bạn đang chờ duyệt và sẽ hiển thị sau khi được chấp thuận.', {
+      exact: true,
+    })
+    .waitFor();
+  await page.evaluate(() =>
+    Promise.all(document.getAnimations().map((animation) => animation.finished)),
+  );
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => scrollTo(0, 0));

@@ -7,7 +7,12 @@ interface PublicLocation {
 
 function uniqueParts(parts: string[]) {
   return parts
-    .map((part) => part.trim())
+    .map((part) =>
+      part
+        .trim()
+        .replace(/^(?:Thành phố|TP\.?)\s+Hồ Chí Minh$/iu, 'TP HCM')
+        .replace(/^Thành phố\s+/iu, 'TP '),
+    )
     .filter((part, index, all) => part && all.indexOf(part) === index);
 }
 

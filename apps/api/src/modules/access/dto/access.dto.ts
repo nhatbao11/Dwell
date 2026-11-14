@@ -11,7 +11,13 @@ import {
   Min,
   MinLength,
 } from "class-validator";
-import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import {
+  ApiProperty,
+  ApiPropertyOptional,
+  IntersectionType,
+  PickType,
+} from "@nestjs/swagger";
+import { RegisterDto } from "../../auth/dto/register.dto.js";
 
 export class AccessQueryDto {
   @ApiPropertyOptional({ default: 1, minimum: 1 })
@@ -162,3 +168,8 @@ export class AccountStatusDto extends ChangeRoleDto {
   @IsBoolean()
   disabled!: boolean;
 }
+
+export class CreateCollaboratorDto extends IntersectionType(
+  PickType(RegisterDto, ["fullName", "email", "phone", "password"] as const),
+  PickType(ChangeRoleDto, ["reason", "currentPassword"] as const),
+) {}

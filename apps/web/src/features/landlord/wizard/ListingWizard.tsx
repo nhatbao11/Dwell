@@ -37,7 +37,7 @@ import {
   validateStep,
   STEPS,
   REVIEW_STEP,
-  RECEIPT_STEP,
+  withListingTitleType,
   type ListingDraft,
   type LocalPhoto,
   type LocalVideo,
@@ -156,8 +156,8 @@ function WizardEditor({
   const params = useSearchParams();
   const requested = Number(params.get('step') || 1);
   const requestedStep =
-    Number.isInteger(requested) && requested >= 1 && requested <= RECEIPT_STEP + 1 ? requested : 1;
-  // Direct receipt URLs (including legacy step 7) return to review before submission.
+    Number.isInteger(requested) && requested >= 1 && requested <= REVIEW_STEP + 2 ? requested : 1;
+  // Legacy receipt URLs (steps 6 and 7) return to review before submission.
   const initialStep = Math.min(requestedStep, REVIEW_STEP);
   const [step, setStep] = useState(initialStep);
   const isEditing = Boolean(initialServer);
@@ -204,7 +204,13 @@ function WizardEditor({
       };
     }
   });
-  const [draft, setDraft] = useState({ ...localDraft.draft, visitors: '' });
+  const [draft, setDraft] = useState({
+    ...localDraft.draft,
+    title:
+      localDraft.draft.title ||
+      (localDraft.draft.type ? withListingTitleType('', localDraft.draft.type) : ''),
+    visitors: '',
+  });
   const [visitedSteps, setVisitedSteps] = useState<number[]>(() => {
     if (initialServer) return Array.from({ length: REVIEW_STEP }, (_, index) => index + 1);
     const restored = 'visitedSteps' in localDraft ? localDraft.visitedSteps || [] : [];
@@ -504,6 +510,8 @@ function WizardEditor({
     setDirty(true);
     setDraft((old) => {
       const next = { ...old, [field]: value };
+      if (field === 'type' && typeof value === 'string')
+        next.title = withListingTitleType(old.title, value);
       if (field === 'rent' && next.depositBasis !== 'Số tiền cụ thể')
         next.deposit =
           value === ''
@@ -714,7 +722,7 @@ function WizardEditor({
     else window.location.assign(target.href);
   }
   function go(value: number) {
-    setStep(Math.min(value, RECEIPT_STEP));
+    setStep(Math.min(value, REVIEW_STEP));
     setVisitedSteps((previous) => (previous.includes(value) ? previous : [...previous, value]));
     const url = new URL(window.location.href);
     url.searchParams.set('step', String(value));
@@ -835,7 +843,6 @@ function WizardEditor({
       setDirty(false);
       setSaveStatus('Đã nhận tin. Hệ thống tiếp tục xử lý ảnh/video trong nền.');
       setSubmitted(true);
-      go(RECEIPT_STEP);
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'Không gửi được tin.';
       setSaveStatus('Nội dung được giữ. Sửa mục báo lỗi rồi bấm Gửi tin để thử lại.');
@@ -931,12 +938,11 @@ function WizardEditor({
   const titles = [...STEPS];
   titles[REVIEW_STEP - 1] = 'Xem lại tin đăng';
   const descriptions = [
-    'Chọn đúng loại hình để người thuê tìm thấy tin của bạn. Địa chỉ chi tiết không hiển thị công khai.',
+    'Chọn đúng loại hình và nhập số nhà, tên đường. Địa chỉ và ghim bản đồ sẽ hiển thị công khai trên tin đăng.',
     'Cung cấp thông tin về diện tích, không gian và tiện ích để người thuê hiểu rõ căn nhà trước khi liên hệ.',
     'Đăng tải hình ảnh và video thực tế để người thuê có cái nhìn rõ ràng, đầy đủ về căn nhà trước khi liên hệ.',
     'Mỗi khoản cần số tiền và cách tính riêng. Khoản chưa có, chọn Chưa cung cấp thay vì nhập 0.',
     'Đây là những gì người thuê sẽ thấy nếu tin được duyệt. Bạn vẫn có thể sửa từng phần trước khi gửi.',
-    'Kiểm tra lần cuối. Tin sẽ được gửi tới hệ thống kiểm duyệt.',
   ];
   if (submitted && receipt)
     return (
@@ -1057,11 +1063,10 @@ function WizardEditor({
                 ? { photoCount: photos.filter(Boolean).length, hasVideo: Boolean(video) }
                 : undefined
             }
-            completed={STEPS.map((_, index) =>
-              index === RECEIPT_STEP - 1
-                ? submitted
-                : visitedSteps.includes(index + 1) &&
-                  Object.keys(validateStep(index + 1, draft, photos, video)).length === 0,
+            completed={STEPS.map(
+              (_, index) =>
+                visitedSteps.includes(index + 1) &&
+                Object.keys(validateStep(index + 1, draft, photos, video)).length === 0,
             )}
             disabled={submitted || pending || saving}
             navRef={stepNav}

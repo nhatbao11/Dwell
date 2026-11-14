@@ -546,3 +546,49 @@ test('websocket tickets advertise the configured API origin without exposing ses
     await new Promise((resolve) => server.close(resolve));
   }
 });
+
+test('CTV provisioning proxy forwards only the dedicated Admin creation route', async () => {
+  const calls = [];
+  const server = createServer(async (req, res) => {
+    let raw = '';
+    for await (const chunk of req) raw += chunk;
+    calls.push({ path: req.url, method: req.method, input: JSON.parse(raw) });
+    res
+      .writeHead(201, { 'Content-Type': 'application/json' })
+      .end(JSON.stringify({ success: true, data: { id: 'ctv', roles: ['COLLABORATOR'] } }));
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const previous = process.env.API_BASE_URL;
+  process.env.API_BASE_URL = `http://127.0.0.1:${server.address().port}/api/v1`;
+  const input = {
+    fullName: 'CTV',
+    email: 'ctv@example.test',
+    phone: '0912345678',
+    password: 'CTV initial password 2026',
+    currentPassword: 'Admin current password 2026',
+    reason: 'Admin cấp tài khoản CTV',
+  };
+  const request = () =>
+    new NextRequest('http://localhost/api/auth/access/users/collaborators', {
+      method: 'POST',
+      headers: {
+        Origin: 'http://localhost',
+        'Content-Type': 'application/json',
+        'X-Dwell-Auth': '1',
+        Cookie: 'dwell_access=valid',
+      },
+      body: JSON.stringify(input),
+    });
+  try {
+    const response = await handleAccess(request(), ['collaborators']);
+    assert.equal(response.status, 201);
+    assert.deepEqual(calls, [{ path: '/api/v1/admin/users/collaborators', method: 'POST', input }]);
+    assert.equal((await handleAccess(request(), [])).status, 404);
+    assert.equal((await handleAccess(request(), ['collaborators', 'unexpected'])).status, 404);
+    assert.equal(calls.length, 1);
+  } finally {
+    if (previous === undefined) delete process.env.API_BASE_URL;
+    else process.env.API_BASE_URL = previous;
+    await new Promise((resolve) => server.close(resolve));
+  }
+});

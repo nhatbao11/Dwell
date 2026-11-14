@@ -86,10 +86,11 @@ export async function getRentalPreviewCatalog(limit = 50): Promise<RentalListing
 /** Data boundary for server components.
  * Components consume the returned models; no database or backend business logic lives here.
  */
+const searchApiRentals = cache((query: string) => api<RentalListing[]>(`?${query}`));
 export const searchRentals = cache(
   async (query: RentalSearchQuery): Promise<RentalSearchResult> => {
     if (preview) return searchMockRentals(query);
-    const result = await api<RentalListing[]>(`?${queryString(query)}`);
+    const result = await searchApiRentals(queryString(query));
     return {
       listings: result.data,
       total: result.meta?.total || 0,

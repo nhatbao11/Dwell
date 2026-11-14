@@ -7,7 +7,10 @@ import {
   ConflictException,
 } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
-import type { AccessQueryDto } from "./dto/access.dto.js";
+import type {
+  AccessQueryDto,
+  CreateCollaboratorDto,
+} from "./dto/access.dto.js";
 import { Prisma } from "../../generated/prisma/client.js";
 
 @Injectable()
@@ -16,6 +19,65 @@ export class AccessService {
     private readonly prisma: PrismaService,
     private readonly passwords: PasswordService,
   ) {}
+
+  async createCollaborator(actorId: string, input: CreateCollaboratorDto) {
+    await this.reauthenticate(actorId, input.currentPassword);
+    const passwordHash = await this.passwords.hash(input.password);
+    try {
+      return await this.prisma.$transaction(
+        async (tx) => {
+          await this.requireActor(tx, actorId);
+          const user = await tx.user.create({
+            data: {
+              fullName: input.fullName.trim(),
+              email: input.email.trim().toLowerCase(),
+              phone: input.phone,
+              passwordHash,
+              roles: { create: { roleCode: "COLLABORATOR" } },
+            },
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+              phone: true,
+              emailVerifiedAt: true,
+              phoneVerifiedAt: true,
+              disabledAt: true,
+              createdAt: true,
+            },
+          });
+          await tx.userAudit.create({
+            data: {
+              actorUserId: actorId,
+              targetUserId: user.id,
+              roleCode: "COLLABORATOR",
+              action: "GRANT",
+              reason: input.reason,
+              details: {
+                accountCreated: true,
+                previousRoles: [],
+                nextRoles: ["COLLABORATOR"],
+              },
+            },
+          });
+          return { ...user, roles: ["COLLABORATOR"], lastLoginAt: null };
+        },
+        { maxWait: 10000, timeout: 15000 },
+      );
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        throw new ConflictException({
+          code: "EMAIL_ALREADY_EXISTS",
+          message:
+            "Email đã được sử dụng. Hãy dùng email khác hoặc quản lý tài khoản hiện có.",
+        });
+      }
+      throw error;
+    }
+  }
 
   async list(query: AccessQueryDto) {
     const { page, limit, q, role, status, group, verification, sort } = query;

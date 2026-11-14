@@ -21,7 +21,7 @@ export async function validDraft() {
     ward: "Phường Bến Thành",
     address: "Đường D",
     poster: "Chủ nhà",
-    title: "Phòng trọ thoáng sáng gần trường đại học",
+    title: "Phòng trọ - Thoáng sáng gần trường đại học - Bến Thành",
     description:
       "Phòng trọ thoáng sáng, có cửa sổ, bếp riêng và không gian sinh hoạt yên tĩnh.",
     area: "25",

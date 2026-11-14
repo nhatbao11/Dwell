@@ -223,7 +223,7 @@ export function PropertyStep({
         <Row
           label="Tiêu đề tin đăng"
           required
-          hint="Từ 15 đến 100 ký tự. Không chèn số điện thoại hoặc đường dẫn."
+          hint={`Bắt buộc: ${d.type || 'Loại hình'} - Đặc điểm nổi bật - Khu vực. Từ 15 đến 100 ký tự; không chèn số điện thoại hoặc đường dẫn.`}
           hintBelow
           error={e.title}
           footer={<span>{d.title.length}/100</span>}
@@ -233,7 +233,7 @@ export function PropertyStep({
             maxLength={100}
             value={d.title}
             onChange={(event) => u('title', event.target.value)}
-            placeholder="Ví dụ: Studio thoáng sáng, gần trường đại học"
+            placeholder={`${d.type || 'Phòng trọ'} - Có gác, cửa sổ thoáng - Bình Hưng Hòa`}
           />
         </Row>
         <Row
