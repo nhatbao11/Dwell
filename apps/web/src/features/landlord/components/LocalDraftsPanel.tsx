@@ -36,7 +36,8 @@ export function LocalDraftsPanel() {
         Nháp trên thiết bị · {drafts.length}
       </h2>
       <p className="mt-2 hidden text-sm text-muted sm:block">
-        Chỉ mở khi bạn chọn nháp bên dưới. Ảnh/video chưa gửi cần chọn lại.
+        Chỉ mở khi bạn chọn nháp bên dưới. Ảnh/video đã tải được giữ trong nháp; tệp chưa tải cần
+        chọn lại.
       </p>
       {error && (
         <p role="alert" className="mt-2 text-sm text-error">

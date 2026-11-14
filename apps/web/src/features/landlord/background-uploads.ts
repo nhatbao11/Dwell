@@ -20,7 +20,7 @@ type Upload = (
   progress: (loaded: number) => void,
 ) => Promise<string | { id: string; expiresAt: number }>;
 
-/** Explicit opt-in only. Temporary uploads never submit a listing or start media processing. */
+/** Per-editor transfer pool. Starting transfers never creates or submits a listing. */
 export class BackgroundUploads {
   private readonly entries = new Map<File, Entry>();
   private readonly listeners = new Set<() => void>();
@@ -66,7 +66,7 @@ export class BackgroundUploads {
         resolve = yes;
         reject = no;
       });
-      // A background failure is displayed in the panel, even before anyone awaits submission.
+      // Final submission or saving a draft can retry failed background transfers.
       void promise.catch(() => undefined);
       this.entries.set(file, {
         file,

@@ -101,10 +101,10 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
           <h2>Các khoản phí định kỳ</h2>
           <span>Số tiền và cách tính</span>
         </div>
-        {d.fees.map((f, i) => (
+        {d.fees.map((f) => (
           <div className={styles.feeRow} key={f.id}>
             <div className={styles.feeLabel}>
-              {i < 6 ? (
+              {/^fee-[0-4]$/.test(f.id) ? (
                 <span className={styles.label}>{f.name}</span>
               ) : (
                 <div className={styles.customName}>
@@ -130,19 +130,17 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
               )}
               <p>
                 {
-                  [
-                    'Đóng cùng tiền thuê',
-                    'Nhập đơn giá, không nhập số tiền mỗi tháng',
-                    'Chọn đơn vị tính tiền nước',
-                    '',
-                    'Tính theo mỗi xe',
-                    'Rác, vệ sinh, phí chung',
-                  ][i]
+                  {
+                    'fee-0': 'Đóng cùng tiền thuê',
+                    'fee-1': 'Nhập đơn giá, không nhập số tiền mỗi tháng',
+                    'fee-2': 'Chọn đơn vị tính tiền nước',
+                    'fee-4': 'Tính theo mỗi xe',
+                  }[f.id]
                 }
               </p>
             </div>
             <Amount
-              label={`Số tiền ${f.name}`}
+              label={`Số tiền ${f.name || 'khoản phí bổ sung'}`}
               value={f.amount}
               onChange={(v) => fee(f.id, 'amount', v)}
               disabled={f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'}
@@ -180,7 +178,7 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
           onClick={() =>
             u('fees', [
               ...d.fees,
-              { id: crypto.randomUUID(), name: '', amount: '', unit: 'đ/tháng', mode: 'UNKNOWN' },
+              { id: crypto.randomUUID(), name: '', amount: '', unit: 'đ/tháng', mode: 'FIXED' },
             ])
           }
         >
