@@ -4,6 +4,22 @@ import { Check, EyeOff, LockKeyhole, RefreshCw } from '@/components/ui/icons';
 import type { StepProps } from './PropertySteps';
 import styles from './PropertyStep.module.css';
 
+const EQUIPMENT_OPTIONS = [
+  'Máy lạnh',
+  'Quạt',
+  'Giường',
+  'Nệm',
+  'Tủ quần áo',
+  'Bàn làm việc',
+  'Tủ lạnh',
+  'Máy giặt',
+  'Máy nước nóng',
+  'Bếp nấu',
+  'Máy hút mùi',
+  'Sofa',
+];
+const BASIC_EQUIPMENT = ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'];
+
 type Control = ReactElement<{ id?: string; 'aria-invalid'?: boolean; 'aria-describedby'?: string }>;
 function Row({
   label,
@@ -63,11 +79,13 @@ function Segments({
   value,
   options,
   onChange,
+  onReselect,
 }: {
   label: string;
   value: string;
   options: string[];
   onChange: (value: string) => void;
+  onReselect?: () => void;
 }) {
   const id = useId();
   const optionLabels: Record<string, string> = {
@@ -90,6 +108,9 @@ function Segments({
               aria-label={option}
               value={option}
               checked={value === option}
+              onClick={() => {
+                if (value === option) onReselect?.();
+              }}
               onChange={() => onChange(option)}
             />
             <span>{optionLabels[option] || option}</span>
@@ -197,6 +218,19 @@ export function PropertyStep({
   errors: e,
   onEditLocation,
 }: StepProps & { onEditLocation: () => void }) {
+  const [equipmentSelection, setEquipmentSelection] = useState(0);
+  function selectFurnishing(value: string) {
+    u('furnishing', value);
+    u(
+      'equipment',
+      value === 'Đầy đủ nội thất'
+        ? [...EQUIPMENT_OPTIONS]
+        : value === 'Nội thất cơ bản'
+          ? [...BASIC_EQUIPMENT]
+          : [],
+    );
+    setEquipmentSelection((previous) => previous + 1);
+  }
   return (
     <div className={styles.property}>
       <Section title="Thông tin cơ bản" note="Bắt buộc">
@@ -310,29 +344,18 @@ export function PropertyStep({
           label="Tình trạng nội thất *"
           value={d.furnishing}
           options={['Không nội thất', 'Nội thất cơ bản', 'Đầy đủ nội thất']}
-          onChange={(v) => u('furnishing', v)}
+          onChange={selectFurnishing}
+          onReselect={() => selectFurnishing(d.furnishing)}
         />
         <div className={styles.checklistHeading}>
           <span>Trang thiết bị hiện có</span>
           <span>{d.equipment.length} thiết bị đã chọn</span>
         </div>
         <Checklist
+          key={equipmentSelection}
           label="Trang thiết bị hiện có"
           hint="Chỉ chọn các thiết bị thực tế được bàn giao cùng căn nhà."
-          options={[
-            'Máy lạnh',
-            'Quạt',
-            'Giường',
-            'Nệm',
-            'Tủ quần áo',
-            'Bàn làm việc',
-            'Tủ lạnh',
-            'Máy giặt',
-            'Máy nước nóng',
-            'Bếp nấu',
-            'Máy hút mùi',
-            'Sofa',
-          ]}
+          options={EQUIPMENT_OPTIONS}
           values={d.equipment}
           onChange={(v) => u('equipment', v)}
         />

@@ -48,12 +48,17 @@ try {
   const errors = [],
     posts = [],
     lookups = [];
+  const mediaAssets = new Map();
   let failing = false,
     delayed = false;
   const owner = 'a0000000-0000-4000-8000-000000000001';
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => {
-    if (r.method() === 'POST' && new URL(r.url()).pathname.startsWith('/api/auth/'))
+    if (
+      r.method() === 'POST' &&
+      new URL(r.url()).pathname.startsWith('/api/auth/') &&
+      !new URL(r.url()).pathname.includes('/landlord/media')
+    )
       posts.push(r.url());
   });
   await page.addInitScript(() => localStorage.setItem('dwell_cookie_consent', 'essential'));
@@ -70,6 +75,32 @@ try {
         createdAt: new Date().toISOString(),
       };
     else if (url.pathname.endsWith('/summary')) data = { remainingCredits: 3 };
+    else if (url.pathname.endsWith('/media') && route.request().method() === 'POST') {
+      const body = route.request().postDataJSON();
+      const id = `f0000000-0000-4000-8000-${String(mediaAssets.size + 1).padStart(12, '0')}`;
+      mediaAssets.set(id, {
+        ...body,
+        id,
+        kind: body.mime.startsWith('video/') ? 'VIDEO' : 'IMAGE',
+        status: 'READY',
+        url: '/images/listing-placeholder.svg',
+        width: 1280,
+        height: 720,
+        seconds: 32,
+      });
+      data = {
+        id,
+        uploadUrl: `https://uploads.example.test/${id}`,
+        headers: {},
+        expiresAt: new Date(Date.now() + 3600000).toISOString(),
+      };
+    } else if (url.pathname.includes('/media/') && url.pathname.endsWith('/complete'))
+      data = { accepted: true };
+    else if (url.pathname.endsWith('/media'))
+      data = (url.searchParams.get('ids') || '')
+        .split(',')
+        .map((id) => mediaAssets.get(id))
+        .filter(Boolean);
     else if (url.pathname.endsWith('/administrative-units'))
       data = url.searchParams.has('provinceCode')
         ? catalog.wards.filter((w) => w.provinceCode === url.searchParams.get('provinceCode'))
@@ -111,6 +142,9 @@ try {
       })
       .catch(() => {});
   });
+  await page.route('https://uploads.example.test/**', (route) =>
+    route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*' }, body: '' }),
+  );
   await page.route('https://tile.openstreetmap.org/**', (route) =>
     route.fulfill({
       contentType: 'image/png',
@@ -149,6 +183,31 @@ try {
   };
   await page.getByRole('radio', { name: 'Studio', exact: true }).check();
   await page.getByRole('radio', { name: 'Chủ nhà', exact: true }).check();
+  for (const width of [320, 375, 390, 414]) {
+    await page.setViewportSize({ width, height: 812 });
+    await page.getByRole('combobox', { name: /Phường\/Xã\/Đặc khu/ }).click();
+    const popup = page.getByRole('listbox').locator('..');
+    await page.getByRole('button', { name: 'Đóng danh sách', exact: true }).waitFor();
+    // Let the sheet finish its slide before checking its viewport position.
+    await page.waitForTimeout(350);
+    const bounds = await popup.boundingBox();
+    assert.ok(Math.abs(bounds.x) <= 1, `ward sheet starts at viewport edge at ${width}px`);
+    assert.ok(Math.abs(bounds.width - width) <= 1, `ward sheet fits ${width}px`);
+    assert.ok(bounds.y >= 0 && bounds.y + bounds.height <= 813, 'sheet stays inside viewport');
+    await page.getByRole('searchbox').fill('Bến Thành');
+    await page.getByRole('option', { name: 'Phường Bến Thành', exact: true }).waitFor();
+    await page.screenshot({ path: `/tmp/dwell-step-one-ward-${width}.png` });
+    await page.getByRole('button', { name: 'Đóng danh sách', exact: true }).click();
+    assert.ok(
+      (await page.getByRole('region', { name: 'Chọn vị trí căn trọ trên bản đồ' }).boundingBox())
+        .height >= 280,
+    );
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+  }
+  await page.setViewportSize({ width: 1440, height: 1000 });
   await choose(page.getByRole('combobox', { name: /Phường\/Xã\/Đặc khu/ }), 'Phường Bến Thành');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('96 Nguyễn Trãi');
   await page
@@ -157,6 +216,10 @@ try {
   const confirmed = await page.getByText(/Đã xác nhận vị trí:/).innerText();
   const geoCount = lookups.length;
   await page.setViewportSize({ width: 375, height: 1000 });
+  await page
+    .getByRole('button', { name: 'Tôi xác nhận ghim đúng vị trí căn trọ', exact: true })
+    .scrollIntoViewIfNeeded();
+  await page.screenshot({ path: '/tmp/dwell-step-one-mobile.png', fullPage: true });
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).focus();
   await checkControlSizes();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -174,6 +237,36 @@ try {
       'Studio thoáng sáng có bếp riêng và cửa sổ lớn, khu nhà yên tĩnh, có chỗ để xe và gần trường học.',
     );
   await page.setViewportSize({ width: 375, height: 1000 });
+  const equipment = page.getByRole('group', { name: 'Trang thiết bị hiện có', exact: true });
+  await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).click();
+  for (const name of ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'])
+    assert.equal(await equipment.getByRole('checkbox', { name, exact: true }).isChecked(), true);
+  assert.equal(await equipment.locator('input:checked').count(), 3);
+  await page.getByRole('radio', { name: 'Đầy đủ nội thất', exact: true }).click();
+  assert.equal(await equipment.locator('input:checked').count(), 12);
+  assert.equal(
+    await equipment.getByRole('checkbox', { name: 'Khác', exact: true }).isChecked(),
+    false,
+  );
+  await equipment.getByRole('checkbox', { name: 'Sofa', exact: true }).uncheck();
+  assert.equal(
+    await equipment.locator('input:checked').count(),
+    11,
+    'preset remains manually editable',
+  );
+  await page.getByRole('radio', { name: 'Đầy đủ nội thất', exact: true }).click();
+  assert.equal(
+    await equipment.locator('input:checked').count(),
+    12,
+    'reselecting reapplies preset',
+  );
+  await equipment.getByRole('checkbox', { name: 'Khác', exact: true }).check();
+  await page.getByRole('textbox', { name: 'Thiết bị khác', exact: true }).fill('Kệ bếp');
+  await page.getByRole('radio', { name: 'Không nội thất', exact: true }).click();
+  assert.equal(await equipment.locator('input:checked').count(), 0);
+  assert.equal(await page.getByRole('textbox', { name: 'Thiết bị khác', exact: true }).count(), 0);
+  await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).click();
+  assert.equal(await equipment.locator('input:checked').count(), 3);
   await page.getByLabel('Tiêu đề tin đăng', { exact: true }).focus();
   await checkControlSizes();
   await page.setViewportSize({ width: 1440, height: 1000 });
@@ -264,6 +357,24 @@ try {
     .filter({ visible: true })
     .click();
   await page.getByRole('heading', { name: 'Tiền thuê và các khoản phí', exact: true }).waitFor();
+  assert.equal(await page.getByText('Phí khác', { exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Thêm khoản phí khác', exact: true }).click();
+  const customName = page.getByRole('textbox', { name: 'Tên khoản phí bổ sung', exact: true });
+  await customName.fill('Vệ sinh');
+  const customAmount = page.getByRole('textbox', { name: 'Số tiền Vệ sinh', exact: true });
+  assert.equal(await customAmount.isEnabled(), true, 'new fee amount is immediately editable');
+  await customAmount.fill('75000');
+  assert.equal(await customAmount.inputValue(), '75.000');
+  await page.getByRole('button', { name: 'Thêm khoản phí khác', exact: true }).click();
+  await customName.nth(1).fill('Thang máy');
+  await page.getByRole('textbox', { name: 'Số tiền Thang máy', exact: true }).fill('50000');
+  await page.getByRole('button', { name: 'Xóa khoản phí Vệ sinh', exact: true }).click();
+  assert.equal(
+    await customName.inputValue(),
+    'Thang máy',
+    'remaining custom fee stays editable after deletion',
+  );
+  await page.getByRole('button', { name: 'Xóa khoản phí Thang máy', exact: true }).click();
   await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).fill('4500000');
   assert.equal(
     await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).inputValue(),
@@ -438,11 +549,16 @@ try {
     null,
     'submission receipt is not completed before sending',
   );
+  await page.setViewportSize({ width: 375, height: 812 });
   await page
     .getByRole('button', { name: 'Lưu nháp', exact: true })
     .filter({ visible: true })
     .first()
     .click();
+  await page
+    .locator('section[aria-label="Thông báo"]')
+    .getByText('Đã lưu nháp trên thiết bị.', { exact: true })
+    .waitFor();
   const saved = await page.evaluate((owner) => {
     const index = JSON.parse(localStorage.getItem(`dwell:landlord:drafts:${owner}:index`));
     return {

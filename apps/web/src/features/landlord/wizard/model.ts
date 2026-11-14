@@ -45,7 +45,7 @@ export interface LocalVideo {
   width: number;
   height: number;
 }
-const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy', 'Phí khác'];
+const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy'];
 export function createDraft(room?: ManagedRentalPreview): ListingDraft {
   return {
     type: room?.typeLabel || '',

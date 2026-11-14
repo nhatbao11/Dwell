@@ -59,8 +59,8 @@ export function putSubmissionFile(
     xhr.send(file);
   });
 }
-/** Stage a file only: no /complete call, worker dispatch, listing write or moderation. */
-export async function stageMediaFile(
+/** Upload to R2 and dispatch media processing without creating or submitting a listing. */
+export async function uploadBackgroundMedia(
   file: File,
   signal: AbortSignal,
   progress: (loaded: number) => void,
@@ -89,6 +89,13 @@ export async function stageMediaFile(
   if (grant.uploadUrl)
     await putSubmissionFile(file, { ...grant, slot: '' }, signal, () => {}, progress);
   signal.throwIfAborted();
+  if (!grant.asset)
+    await accessRequest(
+      `/${grant.id}/complete`,
+      'POST',
+      {},
+      { resource: 'landlord/media', signal },
+    );
   progress(file.size);
   return { id: grant.id, expiresAt: grant.asset ? Infinity : Date.parse(grant.expiresAt || '') };
 }

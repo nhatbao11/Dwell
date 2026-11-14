@@ -25,7 +25,7 @@ interface Transport {
   ): Promise<void>;
   complete(id: string, signal: AbortSignal): Promise<OwnerListing>;
 }
-/** Final submission reuses explicitly staged files; never waits for media processing. */
+/** Final submission reuses background uploads; never waits for media processing. */
 export class SubmissionUploader {
   private attempt?: { key: string; body: SubmissionPrepare };
   private readonly uploaded = new Set<string>();

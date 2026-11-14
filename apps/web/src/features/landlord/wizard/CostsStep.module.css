@@ -108,6 +108,9 @@
 .feeLabel .label {
   margin: 0;
 }
+.feeLabel p:empty {
+  display: none;
+}
 .feeLabel p {
   font-size: var(--wizard-help);
   color: #667085;
@@ -151,14 +154,24 @@
 .customName {
   display: flex;
   gap: 4px;
+  width: 100%;
 }
 .customName input {
   min-width: 0;
   width: 100%;
-  border-bottom: 1px solid #d4dae3;
+  border: 1px solid #d4dae3;
+  border-radius: 8px;
+  min-height: 44px;
+  padding: 8px 10px;
   outline: none;
 }
 .customName button {
+  flex-shrink: 0;
+  min-width: 40px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: #b42318;
 }
 .completeness {

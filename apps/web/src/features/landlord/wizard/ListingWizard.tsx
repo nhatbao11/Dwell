@@ -42,12 +42,12 @@ import {
   type LocalVideo,
 } from './model';
 import { useSession } from '@/lib/auth-session';
-import type { OwnerListing } from '@dwell/types';
+import type { ListingAsset, ListingMediaRef, OwnerListing } from '@dwell/types';
 import {
   ownerRequest,
   putSubmissionFile,
   waitForMedia,
-  stageMediaFile,
+  uploadBackgroundMedia,
 } from '../data/listings.client';
 import {
   readLocalListingDraft,
@@ -57,7 +57,6 @@ import {
 } from '../local-listing-draft';
 import { SubmissionUploader, type SubmissionProgress } from '../submission-uploader';
 import { BackgroundUploads } from '../background-uploads';
-import { BackgroundUploadPanel } from './BackgroundUploadPanel';
 import { SubmissionProgressView } from './SubmissionProgressView';
 import { mediaFingerprint } from '../media-fingerprint';
 import { videoMime } from '../video-validation';
@@ -223,13 +222,35 @@ function WizardEditor({
   const [savedAt, setSavedAt] = useState<string | null>(
     ('savedAt' in localDraft && localDraft.savedAt) || null,
   );
-  const savedAsset = (slot: string) => {
+  const localMedia = useMemo<ListingMediaRef[]>(
+    () => ('media' in localDraft ? localDraft.media || [] : []),
+    [localDraft],
+  );
+  const hasLocalMedia =
+    localDraft.restored && 'media' in localDraft && Array.isArray(localDraft.media);
+  const savedAsset = (slot: string): ListingAsset | undefined => {
     const ref = initialServer?.media.find((m) => m.slot === slot);
     const asset = initialServer?.assets.find((a) => a.id === ref?.assetId);
-    return asset && asset.status !== 'REJECTED' ? asset : undefined;
+    const local = localMedia.find((item) => item.slot === slot);
+    if (asset && asset.status !== 'REJECTED' && (!hasLocalMedia || local?.assetId === asset.id))
+      return asset;
+    return local
+      ? {
+          id: local.assetId,
+          kind: slot === 'video' ? 'VIDEO' : 'IMAGE',
+          status: 'PENDING',
+          name: slot === 'video' ? 'Video tổng quan' : 'Ảnh căn nhà',
+          fingerprint: null,
+          url: null,
+          width: null,
+          height: null,
+          seconds: null,
+          size: 0,
+        }
+      : undefined;
   };
   const [photos, setPhotos] = useState<(LocalPhoto | null)[]>(() => {
-    if (initialServer)
+    if (initialServer || localMedia.length)
       return Array.from({ length: 5 }, (_, i) => {
         const a = savedAsset(`photo-${i}`);
         return a
@@ -268,22 +289,24 @@ function WizardEditor({
     );
   });
   const [extras, setExtras] = useState<LocalPhoto[]>(() =>
-    (initialServer?.media.filter((m) => m.slot.startsWith('extra-')) || []).flatMap((m) => {
-      const a = savedAsset(m.slot);
-      return a
-        ? [
-            {
-              assetId: a.id,
-              src: a.url || '/images/listing-placeholder.svg',
-              name: a.name,
-              fingerprint: a.fingerprint || a.id,
-              width: a.width || 0,
-              height: a.height || 0,
-              size: a.size,
-            },
-          ]
-        : [];
-    }),
+    (hasLocalMedia ? localMedia : initialServer?.media || [])
+      .filter((m) => m.slot.startsWith('extra-'))
+      .flatMap((m) => {
+        const a = savedAsset(m.slot);
+        return a
+          ? [
+              {
+                assetId: a.id,
+                src: a.url || '/images/listing-placeholder.svg',
+                name: a.name,
+                fingerprint: a.fingerprint || a.id,
+                width: a.width || 0,
+                height: a.height || 0,
+                size: a.size,
+              },
+            ]
+          : [];
+      }),
   );
   const [video, setVideo] = useState<LocalVideo | null>(() => {
     const a = savedAsset('video');
@@ -315,7 +338,33 @@ function WizardEditor({
   );
   const [mediaStatus, setMediaStatus] = useState('');
   const [submissionProgress, setSubmissionProgress] = useState<SubmissionProgress | null>(null);
-  const backgroundUploads = useMemo(() => new BackgroundUploads(stageMediaFile), []);
+  const uploadsStarted = useRef(false);
+  const backgroundUploads = useMemo(() => new BackgroundUploads(uploadBackgroundMedia), []);
+  useEffect(
+    () =>
+      backgroundUploads.subscribe(() => {
+        const ids = new Map(
+          backgroundUploads
+            .getSnapshot()
+            .filter((entry) => entry.status === 'uploaded' && entry.assetId)
+            .map((entry) => [entry.file, entry.assetId!]),
+        );
+        const attach = <T extends LocalPhoto | LocalVideo>(item: T | null): T | null => {
+          const assetId = item?.file ? ids.get(item.file) : undefined;
+          return item && assetId && item.assetId !== assetId ? { ...item, assetId } : item;
+        };
+        setPhotos((old) => {
+          const next = old.map(attach);
+          return next.some((item, index) => item !== old[index]) ? next : old;
+        });
+        setExtras((old) => {
+          const next = old.map((item) => attach(item)!);
+          return next.some((item, index) => item !== old[index]) ? next : old;
+        });
+        setVideo(attach);
+      }),
+    [backgroundUploads],
+  );
   const uploadFiles = useMemo(
     () => [
       ...new Set([video, ...photos, ...extras].flatMap((item) => (item?.file ? [item.file] : []))),
@@ -341,7 +390,14 @@ function WizardEditor({
     receivedAt: string | null;
   } | null>(null);
   const waitController = useRef<AbortController | null>(null);
-  useEffect(() => () => waitController.current?.abort(), []);
+  const saveController = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      waitController.current?.abort();
+      saveController.current?.abort();
+    },
+    [],
+  );
   const [cover, setCover] = useState(
     localDraft.restored ? localDraft.cover : initialServer?.cover || 0,
   );
@@ -361,18 +417,20 @@ function WizardEditor({
   const savedVersion = useRef(initialServer?.version || 0);
   const submitInFlight = useRef(false);
   const [pending, setPending] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saveStatus, setSaveStatus] = useState(
     localDraft.hasLocalFiles
-      ? 'Đã khôi phục nội dung trên thiết bị. Vui lòng chọn lại ảnh/video chưa gửi.'
+      ? 'Đã khôi phục nội dung trên thiết bị. Vui lòng chọn lại ảnh/video chưa tải.'
       : 'Bản nháp chỉ lưu trên thiết bị; chưa gửi lên máy chủ.',
   );
   const [feedback, setFeedback] = useState('');
   useEffect(() => {
-    const pendingIds =
-      initialServer?.assets
-        .filter((asset) => ['PENDING', 'PROCESSING'].includes(asset.status))
-        .map((asset) => asset.id) || [];
+    const pendingIds = hasLocalMedia
+      ? localMedia.map((ref) => ref.assetId)
+      : initialServer?.assets
+          .filter((asset) => ['PENDING', 'PROCESSING'].includes(asset.status))
+          .map((asset) => asset.id) || [];
     if (!pendingIds.length) return;
     const controller = new AbortController();
     void waitForMedia(pendingIds, controller.signal)
@@ -382,7 +440,15 @@ function WizardEditor({
         const refreshPhoto = (photo: LocalPhoto | null) => {
           const asset = photo?.assetId ? byId.get(photo.assetId) : undefined;
           return photo && asset?.url
-            ? { ...photo, src: asset.url, width: asset.width || 0, height: asset.height || 0 }
+            ? {
+                ...photo,
+                src: asset.url,
+                name: asset.name,
+                fingerprint: asset.fingerprint || asset.id,
+                size: asset.size,
+                width: asset.width || 0,
+                height: asset.height || 0,
+              }
             : photo;
         };
         setPhotos((old) => old.map(refreshPhoto));
@@ -393,6 +459,8 @@ function WizardEditor({
             ? {
                 ...old,
                 src: asset.url,
+                name: asset.name,
+                size: asset.size,
                 seconds: asset.seconds || 0,
                 width: asset.width || 0,
                 height: asset.height || 0,
@@ -411,8 +479,15 @@ function WizardEditor({
         }
       });
     return () => controller.abort();
-  }, [initialServer, notify]);
+  }, [hasLocalMedia, initialServer, localMedia, notify]);
   const [submitted, setSubmitted] = useState(false);
+  const canUploadMedia = Object.keys(validateStep(3, draft, photos, video)).length === 0;
+  useEffect(() => {
+    if (step >= 4 && canUploadMedia && !submitted) {
+      uploadsStarted.current = true;
+      backgroundUploads.start(uploadFiles);
+    }
+  }, [backgroundUploads, canUploadMedia, step, submitted, uploadFiles]);
   const [preview, setPreview] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
   const stepNav = useRef<HTMLElement>(null);
@@ -443,8 +518,30 @@ function WizardEditor({
     });
     setFeedback('');
   }
-  function save(): boolean {
+  async function save(): Promise<boolean> {
+    if (saveController.current) return false;
+    const controller = new AbortController();
+    saveController.current = controller;
+    setSaving(true);
+    setSaveStatus('Đang lưu nháp và hoàn tất tải ảnh/video…');
     try {
+      if (uploadsStarted.current && canUploadMedia) backgroundUploads.start(uploadFiles);
+      const uploaded = await backgroundUploads.wait(uploadFiles, controller.signal);
+      controller.signal.throwIfAborted();
+      const items = [
+        ...photos.map((item, index) => ({ item, slot: `photo-${index}` })),
+        ...extras.map((item, index) => ({ item, slot: `extra-${index}` })),
+        { item: video, slot: 'video' },
+      ];
+      const media = items.flatMap(({ item, slot }) => {
+        const assetId = item?.assetId || (item?.file ? uploaded.get(item.file) : undefined);
+        return assetId ? [{ slot, assetId }] : [];
+      });
+      const hasUnsavedFiles = items.some(
+        ({ item, slot }) => item?.file && !media.some((ref) => ref.slot === slot),
+      );
+      if (uploadsStarted.current && hasUnsavedFiles)
+        throw new Error('Ảnh/video chưa tải xong. Kiểm tra kết nối rồi lưu lại.');
       const at = saveNamedLocalDraft(localStorage, ownerId, draftId.current, {
         draft,
         cover,
@@ -452,7 +549,8 @@ function WizardEditor({
         visitedSteps,
         serverId: savedId.current,
         serverVersion: savedVersion.current,
-        hasLocalFiles: [...photos, ...extras, video].some((item) => !!item?.file),
+        hasLocalFiles: hasUnsavedFiles,
+        media,
       });
       setSavedAt(at);
       const time = new Intl.DateTimeFormat('vi-VN', {
@@ -461,19 +559,32 @@ function WizardEditor({
         minute: '2-digit',
       }).format(new Date(at));
       setSaveStatus(
-        `Đã lưu lúc ${time} trong trình duyệt này. Ảnh/video chưa gửi cần chọn lại nếu tải lại trang.`,
+        `Đã lưu lúc ${time}. ${hasUnsavedFiles ? 'Một số tệp chưa tải xong, cần chọn lại khi mở nháp.' : 'Ảnh/video đã tải được giữ trong bản nháp.'}`,
       );
       setDirty(false);
       setHasSavedDraft(true);
+      notify({
+        id: 'wizard-draft-saved',
+        tone: 'success',
+        message: 'Đã lưu nháp trên thiết bị.',
+      });
       return true;
-    } catch {
-      setSaveStatus('Không lưu được bản nháp trên thiết bị. Vui lòng giữ trang mở.');
+    } catch (error) {
+      if (controller.signal.aborted) return false;
+      setSaveStatus(
+        error instanceof Error
+          ? error.message
+          : 'Không lưu được bản nháp trên thiết bị. Vui lòng giữ trang mở.',
+      );
       notify({
         id: 'wizard-error',
         tone: 'error',
-        message: 'Không lưu được nháp trên máy.',
+        message: 'Chưa lưu được bản nháp.',
       });
       return false;
+    } finally {
+      saveController.current = null;
+      setSaving(false);
     }
   }
   const hasLocalFiles = [...photos, ...extras, video].some((item) => !!item?.file);
@@ -572,14 +683,15 @@ function WizardEditor({
     };
   }, [pending, needsLeaveChoice]);
   function requestLeave(target: string) {
-    if (pending) return;
+    if (pending || saving) return;
     if (needsLeaveChoice) setLeaveTarget(target);
     else router.push(target);
   }
-  function finishLeave(keep: boolean) {
+  async function finishLeave(keep: boolean) {
     if (!leaveTarget) return;
-    if (keep && !save()) return;
+    if (keep && !(await save())) return;
     if (!keep) {
+      saveController.current?.abort();
       try {
         removeNamedLocalDraft(localStorage, ownerId, draftId.current);
       } catch {
@@ -762,15 +874,17 @@ function WizardEditor({
         minute: '2-digit',
       }).format(new Date(savedAt))
     : '';
-  const draftSaveLabel = saveStatus.startsWith('Không')
-    ? 'Lưu nháp chưa thành công'
-    : savedTime
-      ? `Đã lưu lúc ${savedTime}${dirty ? ' · Có thay đổi chưa lưu' : ''}`
-      : dirty
-        ? 'Có thay đổi chưa lưu'
-        : hasSavedDraft
-          ? 'Đã lưu trong trình duyệt này'
-          : 'Chưa lưu nháp';
+  const draftSaveLabel = saving
+    ? 'Đang lưu nháp…'
+    : saveStatus.startsWith('Không')
+      ? 'Lưu nháp chưa thành công'
+      : savedTime
+        ? `Đã lưu lúc ${savedTime}${dirty ? ' · Có thay đổi chưa lưu' : ''}`
+        : dirty
+          ? 'Có thay đổi chưa lưu'
+          : hasSavedDraft
+            ? 'Đã lưu trong trình duyệt này'
+            : 'Chưa lưu nháp';
   const isDesignedStep = !submitted;
   const propertyErrors = step === 2 ? validateStep(2, draft, photos, video) : {};
   const contactErrors = Object.fromEntries(
@@ -890,7 +1004,7 @@ function WizardEditor({
             {!isDesignedStep && (
               <button
                 type="button"
-                disabled={pending || submitted}
+                disabled={pending || submitted || saving}
                 onClick={() => {
                   void save();
                 }}
@@ -901,7 +1015,7 @@ function WizardEditor({
             )}
             <Link
               href="/landlord/listings"
-              aria-disabled={pending || submitted}
+              aria-disabled={pending || submitted || saving}
               onClick={(event) => {
                 event.preventDefault();
                 if (pending) return;
@@ -998,7 +1112,7 @@ function WizardEditor({
               <SubmissionProgressView progress={submissionProgress} message={mediaStatus} />
             )}
             <form
-              inert={pending}
+              inert={pending || saving}
               ref={formRef}
               id="listing-wizard-form"
               onSubmit={(e) => {
@@ -1044,20 +1158,6 @@ function WizardEditor({
                   trackUrl={trackMediaUrl}
                 />
               </div>
-              {step >= 3 && (
-                <BackgroundUploadPanel
-                  files={uploadFiles}
-                  store={backgroundUploads}
-                  consent={draft.mediaConsent}
-                  expanded={step === 3}
-                  onStart={() => {
-                    if (draft.mediaConsent) backgroundUploads.start(uploadFiles);
-                  }}
-                  onRetry={(file) => {
-                    if (draft.mediaConsent) backgroundUploads.start([file]);
-                  }}
-                />
-              )}
               {step === 4 && <CostsStep {...props} />}
               {step === 5 && <TermsStep {...props} />}
               {step === 6 && (
@@ -1268,7 +1368,7 @@ function WizardEditor({
             <div>
               <button
                 type="button"
-                disabled={pending || submitted}
+                disabled={pending || submitted || saving}
                 onClick={() => {
                   void save();
                 }}
@@ -1283,7 +1383,7 @@ function WizardEditor({
               </p>
               <p className="mt-1 text-caption text-muted">
                 Chỉ lưu trên thiết bị khi bạn chọn Lưu nháp. Mở đúng nháp trong Tin đăng để tiếp
-                tục; ảnh/video chưa gửi cần chọn lại khi mở nháp.
+                tục; ảnh/video đã tải được giữ lại khi mở nháp.
               </p>
             </div>
             <button

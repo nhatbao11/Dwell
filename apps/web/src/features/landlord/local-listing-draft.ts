@@ -1,4 +1,4 @@
-import type { ListingDraft } from '@dwell/types';
+import type { ListingDraft, ListingMediaRef } from '@dwell/types';
 
 export interface LocalListingDraft {
   draft: ListingDraft;
@@ -6,12 +6,13 @@ export interface LocalListingDraft {
   serverId: string | null;
   serverVersion: number;
   hasLocalFiles: boolean;
+  media?: ListingMediaRef[];
   step?: number;
   visitedSteps?: number[];
 }
 type DraftStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
 
-/** Store text only. File/blob URLs cannot survive a reload and media must not fill localStorage. */
+/** Store form data and owned asset references; never store Files, blob URLs or upload grants. */
 export function saveLocalListingDraft(
   storage: DraftStorage,
   key: string,
@@ -26,6 +27,7 @@ export function saveLocalListingDraft(
       serverId: value.serverId,
       serverVersion: value.serverVersion,
       hasLocalFiles: value.hasLocalFiles,
+      media: value.media?.map(({ slot, assetId }) => ({ slot, assetId })),
       step: value.step || 1,
       visitedSteps: value.visitedSteps,
       at: savedAt,
@@ -81,6 +83,19 @@ export function readLocalListingDraft(
       draft.fees = raw.draft.fees;
     return {
       restored: true,
+      media: Array.isArray(raw.media)
+        ? raw.media
+            .slice(0, 30)
+            .flatMap((ref: Record<string, unknown>) =>
+              ref &&
+              typeof ref.slot === 'string' &&
+              /^(photo-[0-4]|extra-\d{1,2}|video)$/.test(ref.slot) &&
+              typeof ref.assetId === 'string' &&
+              /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(ref.assetId)
+                ? [{ slot: ref.slot, assetId: ref.assetId }]
+                : [],
+            )
+        : undefined,
       visitedSteps: Array.isArray(raw.visitedSteps)
         ? [
             ...new Set<number>(
