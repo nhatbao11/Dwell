@@ -157,7 +157,7 @@ try {
   );
   await page.goto(`${baseUrl}/landlord/listings/new?draft=${resume}&step=7`);
   await page.getByRole('button', { name: 'Gửi duyệt bản cập nhật', exact: true }).click();
-  await page.getByRole('heading', { name: 'Đã gửi tin để duyệt', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Gửi tin thành công', exact: true }).waitFor();
   assert.equal(submissions.length, 1);
   assert.equal(submissions[0].listingId, listingId);
   assert.equal(submissions[0].version, 9, 'fresh server version replaces stale local version');
@@ -168,25 +168,21 @@ try {
     ),
     null,
   );
-  await page.getByText(draft.title, { exact: true }).waitFor();
-  await page.getByRole('img', { name: 'Ảnh bìa tin đã gửi', exact: true }).waitFor();
   assert.equal(
-    await page.getByRole('button', { name: 'Gửi tin để duyệt', exact: true }).count(),
+    await page.getByRole('link', { name: 'Quay về trang chủ', exact: true }).getAttribute('href'),
+    '/',
+  );
+  assert.equal(
+    await page.locator('main a, main button').count(),
+    2,
+    'receipt has exactly two actions',
+  );
+  assert.equal(
+    await page.getByRole('button', { name: 'Cập nhật trạng thái', exact: true }).count(),
     0,
-    'accepted submission cannot be sent again',
   );
-  assert.equal(
-    await page.getByRole('link', { name: 'Chỉnh sửa tin', exact: true }).count(),
-    0,
-    'processing submissions cannot be edited prematurely',
-  );
-  currentListing = { ...currentListing, state: 'pending', moderationStatus: 'pending' };
-  await page.getByRole('button', { name: 'Cập nhật trạng thái', exact: true }).click();
-  await page.getByRole('link', { name: 'Chỉnh sửa tin', exact: true }).waitFor();
-  assert.equal(
-    await page.getByRole('link', { name: 'Chỉnh sửa tin', exact: true }).getAttribute('href'),
-    `/landlord/listings/new?edit=${listingId}&step=6`,
-  );
+  assert.equal(await page.getByRole('link', { name: 'Chỉnh sửa tin', exact: true }).count(), 0);
+  await page.getByText(/Quản trị viên dự kiến sẽ xem xét tin của bạn trong vài giờ tới/).waitFor();
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => scrollTo(0, 0));
@@ -196,9 +192,10 @@ try {
       true,
       `submitted screen fits ${width}px`,
     );
+    assert.equal(await page.locator('aside').count(), 0, 'receipt has no sidebars');
   }
   await page.setViewportSize({ width: 1280, height: 900 });
-  await page.getByRole('button', { name: 'Đăng tin khác', exact: true }).click();
+  await page.getByRole('button', { name: 'Đăng tin mới', exact: true }).click();
   await page.waitForURL('**/landlord/listings/new');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).waitFor();
   assert.equal(await page.getByLabel('Địa chỉ chi tiết', { exact: true }).inputValue(), '');
@@ -253,10 +250,10 @@ try {
     mimeType: 'video/mp4',
     buffer: Buffer.from('original-video'),
   });
-  await nav().nth(5).click();
-  await page.waitForURL('**step=6');
+  await nav().nth(4).click();
+  await page.waitForURL('**step=5');
   await page.getByRole('button', { name: 'Gửi tin để duyệt', exact: true }).click();
-  await page.getByRole('heading', { name: 'Đã gửi tin để duyệt', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Gửi tin thành công', exact: true }).waitFor();
   assert.equal(submissions.length, 2);
   assert.equal(
     submissions[1].listingId,
@@ -266,9 +263,9 @@ try {
   assert.equal(submissions[1].version, 0);
   assert.equal(submissions[1].files.length, 6);
   assert.notEqual(submissions[1].requestId, submissions[0].requestId);
-  await page.getByRole('link', { name: 'Xem tin đăng của tôi' }).click();
-  await page.waitForURL('**/landlord/listings?status=pending');
-  await page.getByRole('link', { name: 'Đăng tin mới', exact: true }).click();
+  await page.getByRole('link', { name: 'Quay về trang chủ', exact: true }).click();
+  await page.waitForURL(baseUrl + '/');
+  await page.getByRole('link', { name: 'Đăng tin cho thuê', exact: true }).first().click();
   await page.waitForURL('**/landlord/listings/new');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('Kiểm tra nút quay lại');
   await page.evaluate(() => window.history.back());

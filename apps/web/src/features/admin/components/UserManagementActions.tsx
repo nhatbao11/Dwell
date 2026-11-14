@@ -280,6 +280,9 @@ export function UserManagementActions({
                     <input
                       id={`${formId}-confirm-email`}
                       type="email"
+                      autoCapitalize="none"
+                      autoCorrect="off"
+                      spellCheck={false}
                       required
                       value={email}
                       onChange={(event) => setEmail(event.target.value)}

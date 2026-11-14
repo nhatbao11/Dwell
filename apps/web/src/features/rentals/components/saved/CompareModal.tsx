@@ -5,7 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Check, Minus, X } from '@/components/ui/icons';
 import type { SavedListingItem } from '../../types';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate, formatMoney, formatRentalCost } from '@/lib/format';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { hasAmenity } from '../../config/amenities';
 import { publicAreaLabel } from '@/lib/location-label';
@@ -131,7 +131,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                   <td key={listing.id} className={`${cellClass} text-ink tabular-nums`}>
                     {listing.depositAmount == null
                       ? 'Chưa cung cấp'
-                      : formatMoney(listing.depositAmount)}
+                      : formatRentalCost(listing.depositAmount)}
                   </td>
                 ))}
               </tr>

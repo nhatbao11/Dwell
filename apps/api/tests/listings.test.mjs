@@ -432,8 +432,13 @@ test(
         await req(`/landlord/listings/${listing.id}`, "GET", undefined, a.token)
       ).data;
       assert.equal(listing.moderationStatus, "approved");
-      assert.equal(listing.state, "approved");
-      assert.equal(listing.canPublish, true);
+      assert.equal(listing.state, "published");
+      assert.equal(listing.canPublish, false);
+      assert.equal(
+        (await req(`/rentals/${listing.id}`)).status,
+        200,
+        "approval immediately exposes the approved snapshot without an owner publish request",
+      );
       result = await req(
         `/landlord/listings/${listing.id}/publish`,
         "POST",
@@ -725,7 +730,7 @@ test(
         "reject releases its staging reservation immediately",
       );
       const service = app.get(ListingsService);
-      // An approved update stays distinguishable from the revision currently live.
+      // Approval applies the new snapshot immediately while preserving the current term.
       listing = await service.detail(a.id, listing.id);
       listing = await service.action(
         a.id,
@@ -782,7 +787,7 @@ test(
         revision: updatedReview.revision,
       });
       listing = await service.detail(a.id, listing.id);
-      assert.equal(listing.state, "hidden");
+      assert.equal(listing.state, "published");
       assert.equal(
         listing.version,
         editableVersion,
@@ -795,17 +800,17 @@ test(
         media: refs,
         cover: 0,
       });
-      assert.equal(listing.canPublish, true);
+      assert.equal(listing.canPublish, false);
       const publishUpdate = await Promise.all(
         [1, 2].map(() => service.publish(a.id, listing.id, listing.version)),
       );
       assert.ok(
         publishUpdate.every(
-          (r) => r.canPublish === false && r.state === "hidden",
+          (r) => r.canPublish === false && r.state === "published",
         ),
       );
       const updatedTerm = await db.listingPublication.findFirst({
-        where: { listingId: listing.id, status: "PAUSED" },
+        where: { listingId: listing.id, status: "ACTIVE" },
       });
       assert.equal(updatedTerm.id, originalTerm.id);
       assert.equal(
@@ -818,12 +823,7 @@ test(
       );
       assert.equal(await db.listingUsage.count({ where: { userId: a.id } }), 1);
       listing = await service.detail(a.id, listing.id);
-      listing = await service.action(
-        a.id,
-        listing.id,
-        listing.version,
-        "resume",
-      );
+
       assert.equal(
         (await db.listingGrant.findUnique({ where: { userId: a.id } }))
           .consumed,
@@ -1038,9 +1038,9 @@ test(
         listingIds.push(r.id);
         r = await service.submit(b.id, r.id, r.version);
         const review = await service.review(r.id);
-        await service.decide(admin.id, r.id, {
-          ...decision,
-          revision: review.revision,
+        await db.listingRevision.updateMany({
+          where: { listingId: r.id, revision: review.revision },
+          data: { status: "approved" },
         });
         return service.detail(b.id, r.id);
       }
@@ -1098,9 +1098,9 @@ test(
       const winner = competing.find((r) => r.status === "fulfilled").value;
       const boundary = await service.submit(b.id, winner.id, winner.version);
       const boundaryReview = await service.review(boundary.id);
-      await service.decide(admin.id, boundary.id, {
-        ...decision,
-        revision: boundaryReview.revision,
+      await db.listingRevision.updateMany({
+        where: { listingId: boundary.id, revision: boundaryReview.revision },
+        data: { status: "approved" },
       });
       let releaseBlock, signalBlocked, signalPublish;
       const blocked = new Promise((resolve) => {
@@ -1150,6 +1150,88 @@ test(
         1,
       );
       assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 1);
+      // Approval and first publication roll back together if no credit is available.
+      const auto = await service.create(b.id, {
+        version: 0,
+        draft,
+        media: faultRefs,
+        cover: 0,
+      });
+      listingIds.push(auto.id);
+      const autoPending = await service.submit(b.id, auto.id, auto.version);
+      const autoReview = await service.review(auto.id);
+      const autoDecision = { ...decision, revision: autoReview.revision };
+      await assert.rejects(
+        service.decide(admin.id, auto.id, autoDecision),
+        (e) =>
+          e.getStatus() === 409 &&
+          e.getResponse().code === "LISTING_CREDITS_EXHAUSTED",
+      );
+      assert.equal((await service.review(auto.id)).status, "pending");
+      assert.equal(
+        await db.listingPublication.count({ where: { listingId: auto.id } }),
+        0,
+      );
+      assert.equal(
+        (await service.detail(b.id, auto.id)).version,
+        autoPending.version,
+      );
+      await db.listingGrant.update({
+        where: { userId: b.id },
+        data: { quantity: 2 },
+      });
+      const concurrentApprovals = await Promise.allSettled([
+        service.decide(admin.id, auto.id, autoDecision),
+        service.decide(admin.id, auto.id, autoDecision),
+      ]);
+      assert.equal(
+        concurrentApprovals.filter((r) => r.status === "fulfilled").length,
+        1,
+      );
+      assert.equal((await service.detail(b.id, auto.id)).state, "published");
+      assert.equal((await req(`/rentals/${auto.id}`)).status, 200);
+      assert.equal(
+        await db.listingPublication.count({ where: { listingId: auto.id } }),
+        1,
+      );
+      assert.equal(
+        (await db.listingGrant.findUnique({ where: { userId: b.id } }))
+          .consumed,
+        2,
+      );
+      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 2);
+      // Approval after expiry starts a new term only if its credit can be committed.
+      await db.listingPublication.updateMany({
+        where: { listingId: auto.id },
+        data: { expiresAt: new Date(Date.now() - 1000) },
+      });
+      let expiredAuto = await service.detail(b.id, auto.id);
+      expiredAuto = await service.submit(b.id, auto.id, expiredAuto.version);
+      const expiryDecision = {
+        ...decision,
+        revision: (await service.review(auto.id)).revision,
+      };
+      await assert.rejects(
+        service.decide(admin.id, auto.id, expiryDecision),
+        (e) => e.getStatus() === 409,
+      );
+      assert.equal((await service.review(auto.id)).status, "pending");
+      assert.equal((await service.detail(b.id, auto.id)).state, "expired");
+      await db.listingGrant.update({
+        where: { userId: b.id },
+        data: { quantity: 3 },
+      });
+      await service.decide(admin.id, auto.id, expiryDecision);
+      assert.equal((await service.detail(b.id, auto.id)).state, "published");
+      assert.equal(
+        await db.listingPublication.count({ where: { listingId: auto.id } }),
+        2,
+      );
+      assert.equal(
+        (await db.listingGrant.findUnique({ where: { userId: b.id } }))
+          .consumed,
+        3,
+      );
       // Pending objects from the former buckets must never be processed or deleted here.
       const legacy = await db.mediaAsset.create({
         data: {

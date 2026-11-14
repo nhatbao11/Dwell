@@ -10,6 +10,8 @@ import {
   isStringLiteral,
   isJsxExpression,
   isArrayLiteralExpression,
+  isIdentifier,
+  isVariableDeclaration,
   forEachChild,
   transpileModule,
   ModuleKind,
@@ -33,7 +35,7 @@ const { getAmenity, hasAmenity } = await import(
 test('every amenity and equipment option offered by the listing wizard has a specific icon', async () => {
   const wizard = (
     await Promise.all(
-      ['PropertySteps.tsx', 'PropertyStep.tsx'].map((file) =>
+      ['PropertySteps.tsx', 'PropertyStep.tsx', 'model.ts'].map((file) =>
         readFile(new URL(`../src/features/landlord/wizard/${file}`, import.meta.url), 'utf8'),
       ),
     )
@@ -45,6 +47,18 @@ test('every amenity and equipment option offered by the listing wizard has a spe
     true,
     ScriptKind.TSX,
   );
+  const arrays = new Map();
+  function collectArrays(node) {
+    if (
+      isVariableDeclaration(node) &&
+      isIdentifier(node.name) &&
+      node.initializer &&
+      isArrayLiteralExpression(node.initializer)
+    )
+      arrays.set(node.name.text, node.initializer);
+    forEachChild(node, collectArrays);
+  }
+  collectArrays(tree);
   const options = [];
   function visit(node) {
     if (
@@ -61,12 +75,18 @@ test('every amenity and equipment option offered by the listing wizard has a spe
         const values = attributes.find(
           (a) => isJsxAttribute(a) && a.name.getText(tree) === 'options',
         );
+        assert.ok(values?.initializer && isJsxExpression(values.initializer));
+        const expression = values.initializer.expression;
+        const array =
+          expression && isIdentifier(expression) ? arrays.get(expression.text) : expression;
         assert.ok(
-          values?.initializer &&
-            isJsxExpression(values.initializer) &&
-            isArrayLiteralExpression(values.initializer.expression),
+          array && isArrayLiteralExpression(array),
+          'wizard options resolve to a literal or shared array',
         );
-        options.push(...values.initializer.expression.elements.map((element) => element.text));
+        for (const element of array.elements) {
+          assert.ok(isStringLiteral(element), 'each option has a concrete label');
+          options.push(element.text);
+        }
       }
     }
     forEachChild(node, visit);

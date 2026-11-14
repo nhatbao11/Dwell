@@ -65,6 +65,13 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
     updatedAt: v.updatedAt!,
     costNote: v.costNote!,
     ...(typeof v.fixedCostBasis === 'string' ? { fixedCostBasis: v.fixedCostBasis } : {}),
+    ...(v.location &&
+    Number.isFinite(v.location.latitude) &&
+    Math.abs(v.location.latitude) <= 90 &&
+    Number.isFinite(v.location.longitude) &&
+    Math.abs(v.location.longitude) <= 180
+      ? { location: { latitude: v.location.latitude, longitude: v.location.longitude } }
+      : {}),
     property: {
       propertyType: v.property.propertyType,
       province: v.property.province,

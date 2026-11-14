@@ -463,7 +463,7 @@ export function ListingsView() {
                           href={
                             isPublished
                               ? `/rooms/${l.id}`
-                              : `/landlord/listings/new?edit=${l.id}&step=6`
+                              : `/landlord/listings/new?edit=${l.id}&step=5`
                           }
                           className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-lg bg-surface px-2.5 text-[13px] font-medium text-navy transition-colors hover:bg-info-soft sm:min-h-10 sm:px-3 sm:text-sm"
                         >

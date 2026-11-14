@@ -203,8 +203,8 @@ try {
   await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).fill('3200000');
   assert.equal(
     await page.getByLabel('Tiền thuê mỗi tháng', { exact: true }).inputValue(),
-    '3.200.000',
-    'background transfer does not lock the next step',
+    '3200000',
+    'background transfer does not lock typing in the next step',
   );
   await dispatched;
   assert.equal(submissions.length, 0, 'background uploads never submit a listing');
@@ -260,7 +260,7 @@ try {
     'restored video uses its uploaded R2 asset',
   );
   await restored.close();
-  await nav.nth(5).click();
+  await nav.nth(4).click();
   await page
     .getByRole('button', { name: 'Gửi duyệt bản cập nhật', exact: true })
     .filter({ visible: true })
@@ -268,7 +268,7 @@ try {
   await page.getByRole('region', { name: 'Tiến trình gửi tin' }).waitFor();
   await page.getByText('Đang xác nhận đã nhận đủ tệp…', { exact: true }).waitFor();
   assert.equal(
-    await page.getByRole('heading', { name: 'Đã gửi tin để duyệt', exact: true }).count(),
+    await page.getByRole('heading', { name: 'Gửi tin thành công', exact: true }).count(),
     0,
     'success waits for server confirmation',
   );
@@ -277,7 +277,7 @@ try {
   assert.equal(submissions[0].media.length, 8);
   assert.equal(puts.length, 4, 'final submission uploads no background file again');
   releaseComplete();
-  await page.getByRole('heading', { name: 'Đã gửi tin để duyệt', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Gửi tin thành công', exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log(
     'Background upload: starts at step 4, dispatches processing, saves/restores asset references and reuses files at final submission.',

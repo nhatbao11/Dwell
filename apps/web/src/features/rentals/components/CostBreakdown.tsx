@@ -1,5 +1,5 @@
 import type { RentalListing } from '@dwell/types';
-import { formatMoney } from '@/lib/format';
+import { formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 
 export function CostBreakdown({
@@ -55,7 +55,12 @@ export function CostBreakdown({
               <p className="break-words text-[12.5px] font-medium tabular-nums text-ink sm:whitespace-nowrap sm:text-body">
                 {row.amount === null
                   ? 'Chưa cung cấp'
-                  : `${formatMoney(row.amount)}${row.kind === 'USAGE' ? `/${row.unit.replace(/^(?:đ|₫|VND)\s*\/?\s*/i, '')}` : ''}`}
+                  : formatRentalCost(
+                      row.amount,
+                      row.kind === 'USAGE'
+                        ? `/${row.unit.replace(/^(?:đ|₫|VND)\s*\/?\s*/i, '')}`
+                        : '',
+                    )}
               </p>
               <span
                 className={`mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-caption sm:mt-1.5 sm:px-2 ${row.kind === 'FIXED' ? 'bg-info-soft text-info' : row.kind === 'USAGE' ? 'bg-warning-soft text-warning' : 'border border-dashed border-border text-muted'}`}
@@ -80,7 +85,7 @@ export function CostBreakdown({
           </div>
           <div className="max-w-[60%] shrink-0 text-right">
             <p className="whitespace-nowrap text-[12.5px] font-medium tabular-nums text-ink sm:text-body">
-              {formatMoney(listing.depositAmount)}
+              {formatRentalCost(listing.depositAmount)}
             </p>
             <span className="mt-1 inline-block rounded bg-surface px-1.5 py-0.5 text-caption text-muted sm:mt-1.5 sm:px-2">
               Một lần

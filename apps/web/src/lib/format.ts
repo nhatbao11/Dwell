@@ -3,6 +3,12 @@ export function formatMoney(amount: number | null): string {
   return `${new Intl.NumberFormat('vi-VN').format(amount)} đ`;
 }
 
+/** Rental charges distinguish an explicit zero from an unknown amount. */
+export function formatRentalCost(amount: number | null, suffix = ''): string {
+  if (amount === 0) return 'Miễn phí';
+  return `${formatMoney(amount)}${amount === null ? '' : suffix}`;
+}
+
 export function formatDate(value: string): string {
   return new Intl.DateTimeFormat('vi-VN', {
     day: '2-digit',

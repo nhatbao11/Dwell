@@ -66,7 +66,8 @@ const instructions = [
   [
     'Đặt tiêu đề 15–100 ký tự và mô tả ít nhất 50 ký tự.',
     'Khai báo diện tích, cấu trúc, nội thất và tiện ích có thật.',
-    'Thông tin liên hệ đặt ở bước 6, không chèn số điện thoại hoặc email vào mô tả.',
+    'Khai ngày nhận phòng, thời hạn thuê/hợp đồng, số người tối đa và quy định sinh hoạt.',
+    'Thông tin liên hệ đặt ở bước 5, không chèn số điện thoại hoặc email vào mô tả.',
   ],
   [
     'Chọn đủ 5 góc chụp: toàn cảnh, đối diện, nhà vệ sinh, bếp/tiện ích, lối vào.',
@@ -77,11 +78,6 @@ const instructions = [
     'Nhập tiền thuê và từng khoản phí.',
     'Chọn Cố định, Theo sử dụng, Thỏa thuận hoặc Chưa cung cấp.',
     'Tiền cọc không được cộng vào chi phí hằng tháng.',
-  ],
-  [
-    'Chọn ngày nhận phòng và thời hạn thuê.',
-    'Ghi số người ở tối đa và các quy định giờ giấc, thú cưng, nấu ăn.',
-    'Điều kiện là thông tin do người đăng khai báo để minh bạch trước khi ký hợp đồng.',
   ],
   [
     'Đọc lại thông tin theo cách người thuê sẽ thấy.',
@@ -101,7 +97,7 @@ const faqs = [
   },
   {
     q: 'Làm thế nào để biết tin đã được duyệt?',
-    a: 'Trạng thái kiểm duyệt được cập nhật trực tiếp tại mục Tổng quan và Tin đăng. Sau khi được duyệt, bạn có thể bấm Công khai tin để bắt đầu hiển thị cho người thuê.',
+    a: 'Trạng thái kiểm duyệt được cập nhật trực tiếp tại mục Tổng quan và Tin đăng. Ngay khi quản trị viên phê duyệt, tin sẽ tự động công khai cho người thuê. Bạn không cần bấm công khai thêm.',
   },
   {
     q: 'Tôi có thể chỉnh sửa tin sau khi đăng không?',
@@ -130,7 +126,9 @@ export function GuideView() {
       />
       <div className="mt-6 flex flex-col justify-between gap-4 rounded-xl border border-border bg-white p-4 sm:flex-row sm:items-center sm:p-5">
         <div>
-          <h2 className="text-base font-semibold text-navy">Đăng tin dễ dàng với 7 bước</h2>
+          <h2 className="text-base font-semibold text-navy">
+            Đăng tin dễ dàng với {STEPS.length} bước
+          </h2>
           <p className="mt-1 text-sm text-muted">
             Chuẩn bị thông tin căn nhà, hình ảnh và các khoản chi phí để bắt đầu.
           </p>
@@ -201,7 +199,7 @@ export function GuideView() {
           </div>
           <div className="p-3.5 sm:p-5">
             <p className="text-caption uppercase tracking-wide text-muted">
-              Bước {step + 1} trên 7
+              Bước {step + 1} trên {STEPS.length}
             </p>
             <h3 className="mt-2 text-[15.5px] font-semibold text-navy sm:mt-3 sm:text-lg">
               {STEPS[step]}
@@ -294,7 +292,7 @@ export function GuideView() {
         <div>
           <h2 className="text-[16.5px] font-semibold sm:text-xl">Sẵn sàng đăng tin trên DWELL?</h2>
           <p className="mt-1 text-[12.5px] text-white/75 sm:mt-2 sm:text-sm">
-            Bắt đầu với 7 bước rõ ràng, xem lại trước khi gửi.
+            Bắt đầu với {STEPS.length} bước rõ ràng, xem lại trước khi gửi.
           </p>
         </div>
         <Link href="/landlord/listings/new" className="button-primary w-full shrink-0 sm:w-auto">

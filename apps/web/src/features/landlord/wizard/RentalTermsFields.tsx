@@ -1,24 +1,14 @@
 import { useId, useState, type ReactNode } from 'react';
-import { ChevronDown, Link2 as LinkIcon } from '@/components/ui/icons';
+import { ChevronDown } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
 import type { StepProps } from './PropertySteps';
-import styles from './TermsStep.module.css';
-function LinkedBadge() {
-  return (
-    <span className={styles.badge}>
-      <LinkIcon size={10} />
-      bước 2
-    </span>
-  );
-}
+import styles from './RentalTermsFields.module.css';
 function Section({
   title,
-  badge,
   count,
   children,
 }: {
   title: string;
-  badge?: boolean;
   count?: string;
   children: ReactNode;
 }) {
@@ -26,7 +16,6 @@ function Section({
     <section className={styles.section}>
       <div className={styles.heading}>
         <h2>{title}</h2>
-        {badge && <LinkedBadge />}
         {count && <span>{count}</span>}
       </div>
       {children}
@@ -37,13 +26,11 @@ function Row({
   label,
   hint,
   required,
-  linked,
   children,
 }: {
   label: string;
   hint?: string;
   required?: boolean;
-  linked?: boolean;
   children: ReactNode;
 }) {
   return (
@@ -54,7 +41,6 @@ function Row({
           {required && <span className={styles.required}> *</span>}
         </p>
         {hint && <small>{hint}</small>}
-        {linked && <LinkedBadge />}
       </div>
       <div className={styles.control}>{children}</div>
     </div>
@@ -239,63 +225,9 @@ function TimeRange({
     </div>
   );
 }
-export function TermsStep({ draft: d, update: u, errors: e }: StepProps) {
-  const name = useId();
+export function RentalTermsFields({ draft: d, update: u, errors: e }: StepProps) {
   return (
     <div className={styles.terms}>
-      <Section title="Thời gian nhận phòng" badge>
-        <p className={styles.linkNote}>
-          <LinkIcon size={12} />
-          Tình trạng nhận phòng đã khai ở bước 2. Thay đổi tại đây cập nhật cùng một trường, không
-          tạo thêm bản ghi mới.
-        </p>
-        <fieldset className={styles.availability}>
-          <legend>
-            Khi nào người thuê có thể nhận phòng? <span className={styles.required}>*</span>
-          </legend>
-          {[
-            ['now', 'Có thể nhận ngay', 'Căn nhà hiện đã sẵn sàng để người thuê chuyển vào.'],
-            [
-              'date',
-              'Nhận phòng từ ngày cụ thể',
-              'Căn nhà sẽ sẵn sàng cho thuê từ một ngày xác định.',
-            ],
-            [
-              'flexible',
-              'Thời gian linh hoạt',
-              'Thời điểm nhận phòng có thể trao đổi và thống nhất với chủ nhà.',
-            ],
-          ].map(([value, label, hint]) => (
-            <label key={value}>
-              <input
-                type="radio"
-                name={name}
-                checked={d.availability === value}
-                onChange={() => u('availability', value)}
-              />
-              <span className={styles.radioDot} />
-              <span>
-                <strong>{label}</strong>
-                <small>{hint}</small>
-              </span>
-            </label>
-          ))}
-        </fieldset>
-        {d.availability === 'date' && (
-          <div className={styles.date}>
-            <label htmlFor="terms-available-date">Ngày nhận phòng</label>
-            <input
-              id="terms-available-date"
-              type="date"
-              aria-label="Ngày nhận phòng"
-              value={d.availableDate}
-              aria-invalid={Boolean(e.availableDate)}
-              onChange={(ev) => u('availableDate', ev.target.value)}
-            />
-            {e.availableDate && <FieldError message={e.availableDate} />}
-          </div>
-        )}
-      </Section>
       <Section title="Thời hạn thuê và hợp đồng">
         <Row
           label="Thời hạn thuê tối thiểu"
@@ -348,7 +280,7 @@ export function TermsStep({ draft: d, update: u, errors: e }: StepProps) {
           </p>
         </Row>
       </Section>
-      <Section title="Số người ở và quy định sinh hoạt">
+      <Section title="Số người ở và quy định khác">
         <Row label="Số người ở tối đa" required hint="Tính cả người thuê chính.">
           <div className={styles.people}>
             <input
@@ -364,117 +296,40 @@ export function TermsStep({ draft: d, update: u, errors: e }: StepProps) {
           </div>
           {e.maxTenants && <FieldError message={e.maxTenants} />}
         </Row>
-        <p className={`${styles.linkNote} ${styles.rulesNote}`}>
-          <LinkIcon size={12} />
-          Ba quy định dưới đây đã khai ở bước 2. Sửa tại đây sẽ cập nhật cùng một trường.
-        </p>
-        <Row label="Quy định giờ giấc" required linked>
+        <Row label="Hút thuốc">
           <Radios
-            segmented
-            label="Quy định giờ giấc"
-            value={d.curfew}
-            options={['Tự do giờ giấc', 'Có quy định giờ giấc']}
-            onChange={(v) => u('curfew', v)}
+            label="Hút thuốc"
+            value={d.smoking}
+            options={[
+              'Không hút thuốc trong căn nhà',
+              'Chỉ tại khu vực được phép',
+              'Không có quy định riêng',
+            ]}
+            onChange={(v) => u('smoking', v)}
           />
-          {d.curfew === 'Có quy định giờ giấc' && (
-            <>
-              <TimeRange
-                start={d.closeTime}
-                end={d.openTime}
-                error={e.closeTime || e.openTime}
-                startLabel="Đóng"
-                endLabel="Mở"
-                onStart={(v) => u('closeTime', v)}
-                onEnd={(v) => u('openTime', v)}
-              />
-              <input
-                className={styles.noteInput}
-                aria-label="Ghi chú giờ giấc"
-                placeholder="Ghi chú thêm (không bắt buộc)"
-                maxLength={1000}
-                value={d.curfewNote || ''}
-                onChange={(ev) => u('curfewNote', ev.target.value)}
-              />
-            </>
-          )}
         </Row>
-        <Row label="Nuôi thú cưng" required linked>
+        <Row label="Tiếng ồn">
           <Radios
-            segmented
-            label="Nuôi thú cưng"
-            value={d.pets}
-            options={['Có', 'Không', 'Cần trao đổi trước']}
-            onChange={(v) => u('pets', v)}
+            label="Tiếng ồn"
+            value={d.noise}
+            options={[
+              'Tuân thủ nội quy chung',
+              { value: 'Có khung giờ hạn chế', label: 'Có khung giờ hạn chế tiếng ồn' },
+            ]}
+            onChange={(v) => u('noise', v)}
           />
-          {d.pets === 'Cần trao đổi trước' && (
-            <input
-              className={styles.noteInput}
-              aria-label="Ghi chú thú cưng"
-              placeholder="Điều kiện nuôi thú cưng (không bắt buộc)"
-              value={d.petsNote}
-              maxLength={1000}
-              onChange={(ev) => u('petsNote', ev.target.value)}
+          {d.noise === 'Có khung giờ hạn chế' && (
+            <TimeRange
+              start={d.quietStart}
+              end={d.quietEnd}
+              error={e.quietStart || e.quietEnd}
+              startLabel="Từ"
+              endLabel="Đến"
+              onStart={(v) => u('quietStart', v)}
+              onEnd={(v) => u('quietEnd', v)}
             />
           )}
         </Row>
-        <Row label="Nấu ăn" required linked>
-          <Radios
-            segmented
-            label="Nấu ăn"
-            value={d.cooking}
-            options={['Có', 'Không', 'Có điều kiện']}
-            onChange={(v) => u('cooking', v)}
-          />
-        </Row>
-        <div className={styles.other}>
-          <h3>Các quy định khác</h3>
-          <Row label="Khách đến thăm" hint={!d.visitors ? 'Chưa khai' : undefined}>
-            <Radios
-              label="Khách đến thăm"
-              value={d.visitors}
-              options={[
-                'Được phép',
-                { value: 'Cần thông báo', label: 'Được phép nhưng cần thông báo' },
-                { value: 'Có giới hạn', label: 'Có giới hạn theo nội quy' },
-              ]}
-              onChange={(v) => u('visitors', v)}
-            />
-          </Row>
-          <Row label="Hút thuốc">
-            <Radios
-              label="Hút thuốc"
-              value={d.smoking}
-              options={[
-                'Không hút thuốc trong căn nhà',
-                'Chỉ tại khu vực được phép',
-                'Không có quy định riêng',
-              ]}
-              onChange={(v) => u('smoking', v)}
-            />
-          </Row>
-          <Row label="Tiếng ồn">
-            <Radios
-              label="Tiếng ồn"
-              value={d.noise}
-              options={[
-                'Tuân thủ nội quy chung',
-                { value: 'Có khung giờ hạn chế', label: 'Có khung giờ hạn chế tiếng ồn' },
-              ]}
-              onChange={(v) => u('noise', v)}
-            />
-            {d.noise === 'Có khung giờ hạn chế' && (
-              <TimeRange
-                start={d.quietStart}
-                end={d.quietEnd}
-                error={e.quietStart || e.quietEnd}
-                startLabel="Từ"
-                endLabel="Đến"
-                onStart={(v) => u('quietStart', v)}
-                onEnd={(v) => u('quietEnd', v)}
-              />
-            )}
-          </Row>
-        </div>
       </Section>
       <Section title="Điều kiện và lưu ý khác" count={`${d.otherRules.length}/1.000`}>
         <label className={styles.textareaLabel} htmlFor="terms-other-rules">
