@@ -9,6 +9,8 @@ import { Filter, SearchInput, Status, Timeline } from './components/Collaboratio
 import { AssignWorkDialog } from './components/AdminWorkDialogs';
 import { ViewingDetail } from './components/ViewingDetail';
 import { AdminCollaboratorDirectory } from './AdminCollaboratorDirectory';
+import { CreateCollaboratorDialog } from '@/features/admin/components/CreateCollaboratorDialog';
+import { useRouter } from 'next/navigation';
 import { AssignmentTable } from './CollaboratorJobsView';
 import {
   ASSIGNMENT_STATES,
@@ -34,7 +36,9 @@ export function AdminCollaboratorsView({
 }: {
   section?: CollaboratorAdminSection;
 }) {
-  const { assignments, profiles, applications, requests, viewings, snapshot } = useCollaboration();
+  const { assignments, profiles, requests, viewings, snapshot } = useCollaboration();
+  const router = useRouter();
+  const [creatingCollaborator, setCreatingCollaborator] = useState(false);
   const [assign, setAssign] = useState<string | boolean>(false);
   const eligible = requests.filter(
     (r) =>
@@ -43,7 +47,6 @@ export function AdminCollaboratorsView({
       !assignments.some((a) => a.requestId === r.id && activeAssignment(a)),
   );
   const pending = assignments.filter((a) => a.status === 'pending_verification');
-  const pendingApps = applications.filter((a) => ['pending', 'changes'].includes(a.status));
   return (
     <div className="collaboration-workspace space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
@@ -56,10 +59,27 @@ export function AdminCollaboratorsView({
             Quản lý hồ sơ, phân công và theo dõi công việc dẫn khách của Cộng tác viên DWELL.
           </p>
         </div>
-        <Link href="/collaborator" className="ws-button">
-          Xem khu vực CTV →
-        </Link>
+        <div className="flex flex-wrap gap-2">
+          {section !== 'directory' && (
+            <button
+              type="button"
+              className="ws-button ws-button-primary"
+              onClick={() => setCreatingCollaborator(true)}
+            >
+              Tạo tài khoản CTV
+            </button>
+          )}
+          <Link href="/collaborator" className="ws-button">
+            Xem khu vực CTV →
+          </Link>
+        </div>
       </div>
+      {creatingCollaborator && (
+        <CreateCollaboratorDialog
+          onClose={() => setCreatingCollaborator(false)}
+          onCreated={() => router.push('/admin/collaborators/directory')}
+        />
+      )}
       <nav
         aria-label="Quản trị cộng tác viên"
         className="quick-areas flex gap-2 overflow-x-auto border-b border-border"
@@ -72,9 +92,7 @@ export function AdminCollaboratorsView({
             className={`shrink-0 border-b-2 px-3 py-3 text-sm ${section === key ? 'border-gold font-semibold' : 'border-transparent text-muted'}`}
           >
             {label}
-            {key === 'directory' && pendingApps.length > 0 ? (
-              <span className="ml-2 text-xs">{pendingApps.length}</span>
-            ) : key === 'assignments' && eligible.length > 0 ? (
+            {key === 'assignments' && eligible.length > 0 ? (
               <span className="ml-2 text-xs">{eligible.length}</span>
             ) : key === 'results' && pending.length > 0 ? (
               <span className="ml-2 text-xs">{pending.length}</span>
@@ -94,7 +112,9 @@ export function AdminCollaboratorsView({
       ) : (
         <div className="space-y-5">
           <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-            <StatCard label="Hồ sơ cần xét duyệt" value={pendingApps.length} icon={Users} />
+            <Link href="/admin/collaborators/directory" className="ws-button">
+              Tạo và quản lý tài khoản CTV →
+            </Link>
             <StatCard label="Nhu cầu chờ phân công" value={eligible.length} icon={Briefcase} />
             <StatCard
               label="Đang thực hiện"
@@ -107,7 +127,7 @@ export function AdminCollaboratorsView({
             <Panel title="Việc cần xử lý">
               <div className="space-y-3 p-5 text-sm">
                 <Link href="/admin/collaborators/directory" className="ws-link">
-                  {pendingApps.length} hồ sơ cần xét duyệt →
+                  Tạo và cấp tài khoản CTV →
                 </Link>
                 <br />
                 <button className="ws-link" onClick={() => setAssign(true)}>

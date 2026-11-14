@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { AdministrativeUnit, ListingLocation } from '@dwell/types';
-import { MapPin, LockKeyhole, CheckCircle, RefreshCw } from '@/components/ui/icons';
+import { MapPin, CheckCircle, RefreshCw } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
 import { useToast } from '@/components/providers/ToastProvider';
 import { ownerRequest } from '../data/listings.client';
@@ -295,7 +295,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         Địa điểm <span className="text-error">*</span>
       </legend>
       <p className={styles.hint}>
-        Chọn địa chỉ hành chính mới. Tin công khai chỉ hiển thị phường/xã và tỉnh/thành.
+        Nhập địa chỉ chính xác. Số nhà, tên đường và vị trí bản đồ sẽ hiển thị công khai.
       </p>
       <div className="mt-3 space-y-3 sm:mt-4 sm:space-y-4">
         <AddressSelect
@@ -348,8 +348,8 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
             required
             error={errors.address}
             leadingIcon={<MapPin size={15} />}
-            hintIcon={<LockKeyhole size={13} />}
-            hint="Số nhà, tên đường, hẻm hoặc thôn/ấp. Không hiển thị trong bản xem trước công khai."
+            hintIcon={<MapPin size={13} />}
+            hint="Nhập số nhà, tên đường, hẻm hoặc thôn/ấp; không chỉ ghi địa điểm gần đó. Địa chỉ này hiển thị công khai."
           >
             <input
               aria-label="Địa chỉ chi tiết"

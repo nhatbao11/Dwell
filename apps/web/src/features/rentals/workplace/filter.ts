@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import type {
   WorkplaceFilters,
   WorkplaceFacts,
@@ -167,9 +168,7 @@ export function listingFacts(listing: import('@dwell/types').RentalListing): Wor
     id: listing.id,
     roomId: listing.id,
     title: listing.title,
-    area: [listing.property.ward, listing.property.district, listing.property.province]
-      .filter(Boolean)
-      .join(', '),
+    area: fullPublicLocationLabel(listing.property),
     lat: listing.location.latitude,
     lng: listing.location.longitude,
     price: listing.basePriceMonthly,

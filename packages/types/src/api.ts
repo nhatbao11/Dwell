@@ -84,6 +84,11 @@ export interface LoginResult extends AuthTokens {
 }
 
 /** Real RBAC management API; public registration never accepts privileged roles. */
+export interface CreateCollaboratorRequest extends Omit<RegisterRequest, 'initialRole'> {
+  reason: string;
+  currentPassword: string;
+}
+
 export interface AccessUser {
   phone: string;
   emailVerifiedAt: string | null;

@@ -426,6 +426,7 @@ export async function handleAccess(
           (segments.length === 0 ||
             segments.length === 1 ||
             (segments.length === 2 && segments[1] === 'history'))) ||
+        (request.method === 'POST' && segments.length === 1 && segments[0] === 'collaborators') ||
         (['PUT', 'DELETE'].includes(request.method) &&
           segments.length === 3 &&
           segments[1] === 'roles' &&
@@ -496,7 +497,9 @@ export async function handleAccess(
         segments[0] === 'submissions' &&
         segments[2] === 'complete'
         ? 202
-        : 200,
+        : resource === 'users' && request.method === 'POST' && segments[0] === 'collaborators'
+          ? 201
+          : 200,
     );
     if (tokens) setTokens(res, tokens);
     return res;

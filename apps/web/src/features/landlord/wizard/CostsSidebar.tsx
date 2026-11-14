@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatRentalCost } from '@/lib/format';
 import { useRef } from 'react';
 import { RefreshCw, ArrowUpRight, X } from '@/components/ui/icons';
@@ -32,7 +33,11 @@ export function CostsSidebar({
                         f.mode === 'USAGE' ? `/${f.unit.replace(/^đ\//, '')}` : '',
                       )}
             </p>
-            <span data-mode={f.mode}>{FEE_MODES.find((m) => m.value === f.mode)?.label}</span>
+            {!(
+              f.amount !== '' &&
+              Number(f.amount) === 0 &&
+              ['FIXED', 'USAGE'].includes(f.mode)
+            ) && <span data-mode={f.mode}>{FEE_MODES.find((m) => m.value === f.mode)?.label}</span>}
           </dd>
         </div>
       ))}
@@ -53,7 +58,9 @@ export function CostsSidebar({
         )}
         <div>
           <p>{d.title || 'Tin chưa có tiêu đề'}</p>
-          <span>{[d.ward, d.province].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}</span>
+          <span>
+            {fullPublicLocationLabel({ ...d, addressLine: d.address }) || 'Chưa chọn khu vực'}
+          </span>
         </div>
       </div>
       <p className={styles.rent}>

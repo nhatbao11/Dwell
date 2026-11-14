@@ -222,7 +222,7 @@ test(
         ward: "Phường 25",
         address: "Đường D",
         poster: "Chủ nhà",
-        title: "Phòng trọ thoáng sáng gần trường đại học",
+        title: "Phòng trọ - Thoáng sáng gần trường đại học - Bến Thành",
         description:
           "Phòng trọ thoáng sáng, có cửa sổ, bếp riêng và không gian sinh hoạt yên tĩnh.",
         area: "25",
@@ -364,7 +364,7 @@ test(
       );
       const changedDraft = {
         ...draft,
-        title: "Nội dung mới chưa được kiểm duyệt",
+        title: "Phòng trọ - Nội dung mới chưa được kiểm duyệt - Bến Thành",
       };
       result = await req(
         `/landlord/listings/${listing.id}`,
@@ -500,11 +500,14 @@ test(
       );
       assert.equal(summaryPage.status, 200);
       assert.equal(summaryPage.data.length, 1);
-      // The full publisher address belongs to detail, not lightweight summaries.
+      // Published street addresses are shared by list and detail responses.
       const { addressLine, ...detailArea } = publicData.data.property;
       assert.equal(addressLine, draft.address);
-      assert.equal(summaryPage.data[0].property.addressLine, undefined);
-      assert.deepEqual(summaryPage.data[0].property, detailArea);
+      assert.equal(summaryPage.data[0].property.addressLine, draft.address);
+      assert.deepEqual(summaryPage.data[0].property, {
+        ...detailArea,
+        addressLine,
+      });
       for (const [key, value] of Object.entries(summaryPage.data[0]))
         if (key !== "image" && key !== "property")
           assert.deepEqual(value, publicData.data[key], key);

@@ -1,22 +1,31 @@
 # Khu vực cộng tác viên
 
-Giao diện dựng theo hai ảnh và tám file HTML tham chiếu. Đây là bản mẫu dùng dữ
-liệu trong bộ nhớ, chưa kết nối Supabase hoặc Backend.
+Tài khoản CTV tại `/admin/collaborators/directory` dùng Backend thật. Chỉ Admin được
+tạo tài khoản, đặt mật khẩu ban đầu và cấp vai trò `COLLABORATOR`; không có luồng tự
+đăng ký hoặc gửi hồ sơ xin làm CTV. Admin bàn giao thông tin đăng nhập qua kênh riêng.
+CTV đăng nhập bằng tài khoản được cấp và có thể đổi mật khẩu trong cài đặt tài khoản.
 
-| Đường dẫn | Nội dung |
-| --- | --- |
-| `/collaborator` | Tổng quan, việc mới, việc cần làm và lịch xem sắp tới |
-| `/collaborator/jobs` | Công việc đang xử lý; tìm kiếm, lọc, sắp xếp và phân trang |
-| `/collaborator/jobs/[id]` | Nhu cầu thuê, nhận/từ chối, liên hệ, lịch và báo cáo |
-| `/collaborator/schedule` | Hôm nay, tuần này, danh sách; đề xuất lịch và báo cáo buổi xem |
-| `/collaborator/history` | Công việc đã kết thúc, kết quả và xác minh của Admin |
-| `/collaborator/settings` | Hồ sơ chỉ đọc, lịch sẵn sàng, khu vực và trạng thái nhận việc |
-| `/admin/collaborators` | Tổng quan quản trị cộng tác viên |
-| `/admin/collaborators/directory` | Xét hồ sơ, danh sách CTV, ngừng/khôi phục quyền |
-| `/admin/collaborators/assignments` | Nhu cầu đủ điều kiện, phân công, tra cứu công việc |
-| `/admin/collaborators/assignments/[id]` | Thu hồi, chuyển giao, xác minh/yêu cầu bổ sung báo cáo |
-| `/admin/collaborators/schedule` | Tra cứu lịch theo CTV, thời gian, xác nhận và trạng thái |
-| `/admin/collaborators/results` | Hàng đợi xác minh và hiệu suất theo kỳ phân công |
+API `POST /api/v1/admin/users/collaborators` yêu cầu JWT Admin, mật khẩu hiện tại của
+Admin và lý do cấp tài khoản. Tạo user, vai trò và lịch sử trong cùng transaction;
+không trả mật khẩu/token, không tự đánh dấu liên hệ đã xác minh. Không cần migration mới.
+
+Các luồng phân công, lịch dẫn khách và báo cáo bên dưới vẫn là bản mẫu dùng dữ liệu
+trong bộ nhớ. Tạo tài khoản thật chưa tự tạo hồ sơ vận hành trong bộ dữ liệu mẫu này.
+
+| Đường dẫn                               | Nội dung                                                       |
+| --------------------------------------- | -------------------------------------------------------------- |
+| `/collaborator`                         | Tổng quan, việc mới, việc cần làm và lịch xem sắp tới          |
+| `/collaborator/jobs`                    | Công việc đang xử lý; tìm kiếm, lọc, sắp xếp và phân trang     |
+| `/collaborator/jobs/[id]`               | Nhu cầu thuê, nhận/từ chối, liên hệ, lịch và báo cáo           |
+| `/collaborator/schedule`                | Hôm nay, tuần này, danh sách; đề xuất lịch và báo cáo buổi xem |
+| `/collaborator/history`                 | Công việc đã kết thúc, kết quả và xác minh của Admin           |
+| `/collaborator/settings`                | Hồ sơ chỉ đọc, lịch sẵn sàng, khu vực và trạng thái nhận việc  |
+| `/admin/collaborators`                  | Tổng quan quản trị cộng tác viên                               |
+| `/admin/collaborators/directory`        | Tạo tài khoản CTV, tìm kiếm và mở chi tiết tài khoản thật      |
+| `/admin/collaborators/assignments`      | Nhu cầu đủ điều kiện, phân công, tra cứu công việc             |
+| `/admin/collaborators/assignments/[id]` | Thu hồi, chuyển giao, xác minh/yêu cầu bổ sung báo cáo         |
+| `/admin/collaborators/schedule`         | Tra cứu lịch theo CTV, thời gian, xác nhận và trạng thái       |
+| `/admin/collaborators/results`          | Hàng đợi xác minh và hiệu suất theo kỳ phân công               |
 
 ## Cách thử
 

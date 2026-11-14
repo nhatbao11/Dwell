@@ -20,7 +20,7 @@ import {
 import type { SavedListingItem } from '../../types';
 import { formatMoney } from '@/lib/format';
 import { hasAmenity } from '../../config/amenities';
-import { publicAreaLabel } from '@/lib/location-label';
+import { fullPublicLocationLabel } from '@/lib/location-label';
 
 interface SavedListingCardProps {
   item: SavedListingItem;
@@ -109,9 +109,11 @@ export function SavedListingCard({
           </h2>
 
           {/* Listing location line */}
-          <p className="mt-1 flex min-w-0 items-center gap-1 text-xs text-muted sm:mt-1.5 sm:gap-1.5 sm:text-sm">
-            <MapPin size={12} className="shrink-0 sm:size-[13px]" />
-            <span className="truncate">{publicAreaLabel(listing.property)}</span>
+          <p className="mt-1 flex min-w-0 items-start gap-1 text-xs text-muted sm:mt-1.5 sm:gap-1.5 sm:text-sm">
+            <MapPin size={12} className="mt-1 shrink-0 sm:mt-[3.5px] sm:size-[13px]" />
+            <span className="min-w-0 leading-5 break-words">
+              {fullPublicLocationLabel(listing.property)}
+            </span>
           </p>
 
           {/* Listing specs row */}

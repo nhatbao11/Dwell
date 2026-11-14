@@ -139,9 +139,9 @@ export function WorkplaceRoomCard({
             </Link>
           </h3>
 
-          <p className="mt-0.5 flex items-center gap-1 text-[11.5px] text-[#667085]">
-            <MapPin size={11} className="shrink-0" />
-            <span className="truncate">{facts.area || 'TP. Hồ Chí Minh'}</span>
+          <p className="mt-0.5 flex items-start gap-1 text-[11.5px] leading-5 text-[#667085]">
+            <MapPin size={11} className="mt-[4.5px] shrink-0" />
+            <span className="min-w-0 leading-5 break-words">{facts.area || 'TP. Hồ Chí Minh'}</span>
             <span className="text-[#D4DAE3]">·</span>
             <span className="num shrink-0 font-medium text-[#475467]">
               {listing.areaSqm} m² · {listing.typeLabel}

@@ -43,13 +43,15 @@ export function CostBreakdown({
               <p className="text-[13px] font-medium text-ink sm:text-body sm:font-normal">
                 {row.name}
               </p>
-              <p className="mt-0.5 text-[11.5px] text-muted sm:mt-1 sm:text-label">
-                {row.kind === 'UNKNOWN'
-                  ? 'Người đăng chưa cung cấp'
-                  : row.kind === 'USAGE'
-                    ? 'Theo lượng sử dụng'
-                    : `Theo mức phí đã khai báo (${row.unit})`}
-              </p>
+              {row.amount !== 0 && (
+                <p className="mt-0.5 text-[11.5px] text-muted sm:mt-1 sm:text-label">
+                  {row.kind === 'UNKNOWN'
+                    ? 'Người đăng chưa cung cấp'
+                    : row.kind === 'USAGE'
+                      ? 'Theo lượng sử dụng'
+                      : `Theo mức phí đã khai báo (${row.unit})`}
+                </p>
+              )}
             </dt>
             <dd className="max-w-[58%] shrink-0 text-right sm:max-w-[60%]">
               <p className="break-words text-[12.5px] font-medium tabular-nums text-ink sm:whitespace-nowrap sm:text-body">
@@ -62,15 +64,17 @@ export function CostBreakdown({
                         : '',
                     )}
               </p>
-              <span
-                className={`mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-caption sm:mt-1.5 sm:px-2 ${row.kind === 'FIXED' ? 'bg-info-soft text-info' : row.kind === 'USAGE' ? 'bg-warning-soft text-warning' : 'border border-dashed border-border text-muted'}`}
-              >
-                {row.kind === 'FIXED'
-                  ? 'Cố định'
-                  : row.kind === 'USAGE'
-                    ? 'Theo sử dụng'
-                    : 'Chưa cung cấp'}
-              </span>
+              {row.amount !== 0 && (
+                <span
+                  className={`mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-caption sm:mt-1.5 sm:px-2 ${row.kind === 'FIXED' ? 'bg-info-soft text-info' : row.kind === 'USAGE' ? 'bg-warning-soft text-warning' : 'border border-dashed border-border text-muted'}`}
+                >
+                  {row.kind === 'FIXED'
+                    ? 'Cố định'
+                    : row.kind === 'USAGE'
+                      ? 'Theo sử dụng'
+                      : 'Chưa cung cấp'}
+                </span>
+              )}
             </dd>
           </div>
         ))}
@@ -87,9 +91,11 @@ export function CostBreakdown({
             <p className="whitespace-nowrap text-[12.5px] font-medium tabular-nums text-ink sm:text-body">
               {formatRentalCost(listing.depositAmount)}
             </p>
-            <span className="mt-1 inline-block rounded bg-surface px-1.5 py-0.5 text-caption text-muted sm:mt-1.5 sm:px-2">
-              Một lần
-            </span>
+            {listing.depositAmount !== 0 && (
+              <span className="mt-1 inline-block rounded bg-surface px-1.5 py-0.5 text-caption text-muted sm:mt-1.5 sm:px-2">
+                Một lần
+              </span>
+            )}
           </div>
         </div>
       )}

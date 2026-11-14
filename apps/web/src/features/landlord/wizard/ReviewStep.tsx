@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatRentalCost } from '@/lib/format';
 import { FieldError } from '@/components/ui/FieldError';
 import { LockKeyhole, Info, Star, Phone, ArrowUpRight, Check } from '@/components/ui/icons';
@@ -42,21 +43,23 @@ function FeeLine({
   hint,
   amount,
   mode,
+  free = false,
 }: {
   name: string;
   hint?: string;
   amount: string;
   mode?: string;
+  free?: boolean;
 }) {
   return (
     <div className={styles.fee}>
       <div>
         <p>{name}</p>
-        {hint && <small>{hint}</small>}
+        {hint && !free && <small>{hint}</small>}
       </div>
       <div>
         <strong data-unknown={mode === 'UNKNOWN' || undefined}>{amount}</strong>
-        {mode && (
+        {mode && !free && (
           <span className={styles.tag} data-mode={mode}>
             {FEE_MODES.find((m) => m.value === mode)?.label}
           </span>
@@ -110,10 +113,7 @@ export function ReviewStep({
           </div>
           <div>
             <dt>Địa chỉ chi tiết</dt>
-            <dd className={styles.private}>
-              <LockKeyhole size={13} />
-              Được giữ kín trong bản xem trước công khai.
-            </dd>
+            <dd>{fullPublicLocationLabel({ ...d, addressLine: d.address }) || 'Chưa cung cấp'}</dd>
           </div>
         </dl>
       </ReviewBlock>
@@ -172,6 +172,7 @@ export function ReviewStep({
           hint="Thanh toán hằng tháng"
           amount={money(d.rent)}
           mode="FIXED"
+          free={d.rent !== '' && Number(d.rent) === 0}
         />
         {d.fees.map((f) => (
           <FeeLine
@@ -207,6 +208,7 @@ export function ReviewStep({
                       )
             }
             mode={f.mode}
+            free={f.amount !== '' && Number(f.amount) === 0 && ['FIXED', 'USAGE'].includes(f.mode)}
           />
         ))}
         <div className={styles.total}>

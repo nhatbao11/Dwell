@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedPreview, type ListingDraft, type LocalPhoto } from './model';
 export function DraftPreview({
@@ -34,7 +35,7 @@ export function DraftPreview({
           {d.title || `${d.type || 'Căn nhà'} · ${d.area || '—'} m²`}
         </p>
         <p className="mt-1 text-caption text-muted">
-          {[d.ward, d.district || d.province].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}
+          {fullPublicLocationLabel({ ...d, addressLine: d.address }) || 'Chưa chọn khu vực'}
         </p>
         <p className="mt-4 border-t border-border pt-3 text-lg font-semibold text-navy">
           {d.rent ? `${formatMoney(Number(d.rent))}/tháng` : 'Chưa nhập tiền thuê'}
@@ -80,9 +81,11 @@ export function DraftPreview({
                             ? formatRentalCost(Number(f.amount), f.unit.replace('đ', ''))
                             : 'Chưa nhập'}
                     </p>
-                    <span className="text-caption text-muted">
-                      {f.mode === 'FIXED' ? 'Cố định' : f.mode === 'USAGE' ? 'Theo sử dụng' : ''}
-                    </span>
+                    {!(f.amount !== '' && Number(f.amount) === 0) && (
+                      <span className="text-caption text-muted">
+                        {f.mode === 'FIXED' ? 'Cố định' : f.mode === 'USAGE' ? 'Theo sử dụng' : ''}
+                      </span>
+                    )}
                   </dd>
                 </div>
               ))}

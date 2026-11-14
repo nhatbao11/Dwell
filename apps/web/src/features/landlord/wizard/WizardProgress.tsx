@@ -1,7 +1,7 @@
 import type { RefObject } from 'react';
 import Link from 'next/link';
 import { Check, CircleAlert } from '@/components/ui/icons';
-import { STEPS, REVIEW_STEP, RECEIPT_STEP } from './model';
+import { STEPS, REVIEW_STEP } from './model';
 import styles from './WizardProgress.module.css';
 export function WizardProgress({
   step,
@@ -47,7 +47,7 @@ export function WizardProgress({
                   type="button"
                   aria-current={active ? 'step' : undefined}
                   data-complete={done || undefined}
-                  disabled={disabled || index === RECEIPT_STEP - 1}
+                  disabled={disabled}
                   onClick={() => onGo(index + 1)}
                 >
                   <span className={styles.indicator}>

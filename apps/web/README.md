@@ -186,8 +186,8 @@ Bắt đầu từ `/register` rồi `/login`. `/dashboard` điều hướng theo
 Danh tính tài khoản, tin đã lưu, hội thoại/lịch hẹn và tin chủ nhà lấy từ Nest:
 
 - Tin đã lưu: một `SavedDataProvider` dùng chung ở root. Bookmark trang chủ/chi tiết, trang Đã lưu, Tổng quan và badge sidebar đọc cùng nguồn. Khách có thể lưu tạm trên thiết bị; tài khoản TENANT đọc/ghi PostgreSQL qua REST API và nhận lại dữ liệu trên thiết bị khác. Sau đăng nhập, các mục khách hợp lệ được nhập vào tài khoản rồi xóa khỏi vùng khách. API tải 12 tin mỗi trang khi người dùng chuyển trang.
-- Trang Đã lưu mặc định là danh sách, có nút nổi bật “Xem trên bản đồ” mở DialogSurface riêng; không có nút Danh sách. Leaflet chỉ tải khi mở cửa sổ, dùng tọa độ public summary; các điểm gần nhau được gom theo mức zoom. Bản đồ tải 50 tin mỗi lượt qua cùng API saved, có nút tải thêm và thử lại. Chỉ khi chọn tin mới gọi BFF `/api/rentals/:id` → REST API public detail để hiện ảnh, giá, thông tin căn nhà và đầy đủ địa chỉ; không lưu detail vào localStorage. Tin thiếu tọa độ vẫn xem được trong Danh sách. Snapshot cục bộ giữ tọa độ công khai hợp lệ.
-- Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang provider khi mở ứng dụng. API chỉ trả public summary của tin còn công khai và phòng `AVAILABLE`; không lưu contact, gallery hoặc địa chỉ chi tiết. Xem [tài liệu module người thuê](../../docs/backend/11-tenant-saved.md).
+- Trang Đã lưu mặc định là danh sách, có nút nổi bật “Xem trên bản đồ” mở DialogSurface riêng; không có nút Danh sách. Leaflet chỉ tải khi mở cửa sổ, dùng tọa độ public summary; các điểm gần nhau được gom theo mức zoom. Bản đồ tải 50 tin mỗi lượt qua cùng API saved, có nút tải thêm và thử lại. Chỉ khi chọn tin mới gọi BFF `/api/rentals/:id` → REST API public detail để hiện ảnh, giá, thông tin căn nhà và đầy đủ địa chỉ; không lưu toàn bộ detail vào localStorage. Tin thiếu tọa độ vẫn xem được trong Danh sách. Snapshot cục bộ giữ tọa độ công khai hợp lệ.
+- Bookmark schema cũ `dwell:saved:<roomId>` được chuyển sang provider khi mở ứng dụng. API chỉ trả public summary của tin còn công khai và phòng `AVAILABLE`; không lưu contact hoặc gallery; có giữ địa chỉ đường phố đã công khai. Xem [tài liệu module người thuê](../../docs/backend/11-tenant-saved.md).
 - Hội thoại/lịch hẹn: REST API kiểm tra người tham gia, trạng thái phòng/tin và version lịch; WebSocket cập nhật trực tiếp, phiên bị thu hồi không tiếp tục nhận dữ liệu.
 - Bản nháp chủ nhà: nút Lưu nháp lưu localStorage, tách theo tài khoản/tin. Chỉ xác nhận gửi ở bước cuối mới ghi server.
 
@@ -200,8 +200,9 @@ Các segment quản lý dùng `instant = false` theo tài liệu Next.js đang c
 ## Khu vực cộng tác viên
 
 Mở `/collaborator` để xem công việc, lịch dẫn khách, lịch sử và cài đặt của CTV.
-Phía quản trị tại `/admin/collaborators` dùng chung trạng thái mẫu khi điều hướng
-client. Xem [hướng dẫn bản mẫu CTV](../../docs/collaborator-preview.md) để thử các luồng.
+Danh sách và tạo tài khoản tại `/admin/collaborators/directory` dùng API thật; chỉ Admin
+được tạo và cấp tài khoản CTV. Không có đăng ký CTV công khai. Các màn phân công,
+lịch và báo cáo vẫn dùng trạng thái mẫu khi điều hướng client. Xem [hướng dẫn bản mẫu CTV](../../docs/collaborator-preview.md) để thử các luồng.
 
 ## Tìm trọ quanh công ty và phản hồi
 
@@ -250,10 +251,12 @@ Khi chuyển qua lại các bước trong cùng trình đăng tin, form, tệp �
 
 ## SEO và tên miền Production
 
-- Tên miền chuẩn: `SITE_URL=https://well.vn`. Thương hiệu vẫn là Dwell. Mọi canonical, Open Graph, Twitter và sitemap dùng cùng origin này, không suy ra từ hostname request.
-- Chỉ trang chủ, danh sách tìm kiếm không có bộ lọc và tin công khai opt in index. Các trang tài khoản, đăng nhập, quản trị và tin không tồn tại giữ `noindex` từ layout gốc. Bộ lọc/sắp xếp có `noindex, follow`; mỗi trang phân trang có canonical riêng và liên kết HTML trước/sau.
+- Tên miền chuẩn: `SITE_URL=https://dwell.vn`. Thương hiệu vẫn là Dwell. Mọi canonical, Open Graph, Twitter và sitemap dùng cùng origin này, không suy ra từ hostname request.
+- Trang chủ, danh sách tìm kiếm có kết quả và không có bộ lọc, trang tỉnh/thành `/khu-vuc/[slug]` có tin thật và tin công khai opt in index. Các trang tài khoản, đăng nhập, quản trị và tin không tồn tại giữ `noindex` từ layout gốc. Bộ lọc/sắp xếp có `noindex, follow`; mỗi trang phân trang có canonical riêng và liên kết HTML trước/sau.
 - Điều kiện mở index: `NODE_ENV=production`, `VERCEL_ENV` trống hoặc `production`, dữ liệu thật (`RENTALS_DATA_SOURCE` khác `preview`), `SEO_INDEXING_ENABLED` khác `false`. Đặt `SEO_INDEXING_ENABLED=true` ở Vercel Production khi sẵn sàng ra mắt. Bản `.env.example` mặc định khóa ra mắt; biến này không thể mở index cho Preview hoặc fixtures.
 - Nếu tự host staging bằng production build, bắt buộc đặt `SEO_INDEXING_ENABLED=false`. Cấu hình header `X-Robots-Tag` được chốt khi build; thay biến môi trường phải build/deploy lại.
+- Trang khu vực dùng danh mục tỉnh/thành hữu hạn, SSR danh sách có phân trang và JSON-LD CollectionPage/BreadcrumbList. URL tỉnh/thành không hợp lệ hoặc không có tin trả 404; sitemap trang tĩnh bổ sung các tỉnh/thành có tin trong danh mục khu vực API.
+- Các trang riêng tư còn có header `X-Robots-Tag: noindex, nofollow`; `www.dwell.vn` redirect 308 về tên miền chuẩn và giữ đường dẫn/query.
 - `/robots.txt` khai báo `/sitemap.xml`. Sitemap index trỏ `/sitemaps/pages.xml` và các shard `/sitemaps/1.xml`, `/sitemaps/2.xml`, ... Mỗi shard gọi đúng một trang REST `/rentals?page=N&limit=50&sort=newest`. Chỉ xuất tin công khai từ API; dùng `updatedAt` thật, không tạo ngày cập nhật giả. API lỗi trả 503 để crawler thử lại, không xuất sitemap trống. Sitemap không hoạt động khi index bị tắt.
 - Dữ liệu có cấu trúc gồm Organization/WebSite, SearchResultsPage/ItemList, RealEstateListing/Accommodation và BreadcrumbList. Giá là giá thuê cơ bản theo tháng, không gộp tiền cọc hay phí. Địa chỉ có cấu trúc khớp địa chỉ công khai do chủ tin nhập. Không thêm đánh giá hay xác nhận chưa tồn tại. Schema không bảo đảm Google hiển thị rich result.
 - Ảnh chia sẻ mặc định tại `/share-image` (1200×630), dùng font tiếng Việt local. Trang phòng dùng ảnh của tin. Ảnh nội bộ và `*.r2.dev` dùng Next Image với AVIF/WebP. Nếu media dùng domain riêng, đặt `NEXT_PUBLIC_MEDIA_ORIGIN` đúng origin public và deploy lại; host legacy khác vẫn tải trực tiếp.
@@ -269,8 +272,8 @@ Browser test cần Chrome như các browser smoke test khác trong repo. Kiểm 
 
 Sau khi deploy Production:
 
-1. Trong Vercel thêm `well.vn` và `www.well.vn`; cấu hình DNS theo dashboard, chuyển hướng vĩnh viễn `www` về apex và kiểm tra HTTPS.
-2. Xác minh Domain Property `well.vn` trên Google Search Console bằng TXT; gửi `https://well.vn/sitemap.xml`.
+1. Trong Vercel thêm `dwell.vn` và `www.dwell.vn`; cấu hình DNS theo dashboard, chuyển hướng vĩnh viễn `www` về apex và kiểm tra HTTPS.
+2. Xác minh Domain Property `dwell.vn` trên Google Search Console bằng TXT; gửi `https://dwell.vn/sitemap.xml`.
 3. Dùng URL Inspection kiểm tra HTML trang chủ/phòng có nội dung, canonical đúng và không có `noindex`; thử trang account, bộ lọc, tin không tồn tại và Preview để xác nhận vẫn bị loại khỏi index.
 4. Kiểm tra `/share-image`, Google Rich Results Test, Schema Markup Validator và PageSpeed Insights trên di động. Đo Core Web Vitals bằng dữ liệu người dùng thực; không suy ra điểm tốc độ từ build.
 5. Theo dõi Pages, Sitemaps, Core Web Vitals và Performance trong Search Console. Ưu tiên tin thật, nội dung riêng và thông tin cập nhật; chỉ tạo landing page địa phương khi có nguồn phòng và nội dung phù hợp.
@@ -279,7 +282,7 @@ Sau khi deploy Production:
 
 Thông tin hỗ trợ được quản lý tại `src/config/contact.ts`: `hotrokhachhang.dwell@gmail.com`, `0868379377`. Footer, hộp thoại liên hệ và sidebar người thuê dùng chung cấu hình với liên kết `mailto:`/`tel:`.
 
-Trang chi tiết tin hiển thị `property.addressLine` từ revision đã xuất bản, ghép với phường/xã, quận/huyện cũ (nếu có) và tỉnh/thành. Địa chỉ đầy đủ công khai cho cả khách chưa đăng nhập. Payload danh sách vẫn chỉ có khu vực; số điện thoại chủ tin tiếp tục được che. Không lấy địa chỉ từ bản nháp chưa xuất bản.
+Trang chi tiết tin hiển thị `property.addressLine` từ revision đã xuất bản, ghép với phường/xã, quận/huyện cũ (nếu có) và tỉnh/thành. Địa chỉ đầy đủ công khai cho cả khách chưa đăng nhập. Payload danh sách cũng có địa chỉ đường phố đã công khai; số điện thoại chủ tin tiếp tục được che. Không lấy địa chỉ từ bản nháp chưa xuất bản.
 
 Web lấy WebSocket URL cùng ticket qua `/api/auth/websocket-ticket`; mặc định suy ra origin của `API_BASE_URL`. Nếu WebSocket dùng host riêng, đặt `NEXT_PUBLIC_API_WS_URL` đúng host API công khai, hỗ trợ HTTPS/WSS. Kết nối đi thẳng tới Nest `/communications`, không đi qua serverless Web của Vercel. Backend `WEB_ORIGINS` cần có origin website production.
 
@@ -288,3 +291,16 @@ Hội thoại tự nhận sự kiện mới, khôi phục kết nối và đối
 Khi chạy Web bằng Docker Compose, cache `.next` nằm trong volume `dwell-web-next`, tách khỏi `.next` trên máy. Có thể chạy build/typecheck local mà không ghi đè cache của dev server trong container. Sau khi thay đổi cấu hình volume, áp dụng bằng `docker compose up -d --no-deps web`.
 
 Trình đăng tin gộp điều kiện thuê vào bước 2, gồm thời hạn thuê/hợp đồng, gia hạn, báo trước khi trả phòng, số người tối đa, hút thuốc, tiếng ồn và quy định khác; không còn mục Khách đến thăm. Bước 5 là liên hệ/xem lại. Bước 6 chỉ có thông báo gửi thành công, thời gian kiểm duyệt dự kiến vài giờ và hai hành động Quay về trang chủ/Đăng tin mới; không có sidebar, bản xem trước hay thao tác công khai tại đây. Nháp cũ được chuyển số bước khi đọc và giữ thông tin đã nhập. Trên điện thoại, cột thông tin bên phải được ẩn ở mọi bước, gồm kết quả gửi tin. Đơn vị phí luôn hiển thị qua ô chọn có mũi tên và dòng giải thích bằng lời; mặc định điện theo kWh, nước theo m³, gửi xe theo xe/tháng.
+
+Màn hình mất mạng dùng chung tự hiện khi trình duyệt báo offline và tự đóng khi
+có mạng trở lại. Nút Thử lại kiểm tra kết nối mà không tải lại trang, giữ nguyên
+dữ liệu form đang nhập. Chức năng này áp dụng sau khi trang đã được tải.
+
+Tiêu đề khi gửi duyệt bắt buộc theo mẫu `Loại hình - Đặc điểm nổi bật - Khu vực`
+(15–100 ký tự). Bước 1 tự điền phần loại hình; đổi loại hình giữ phần nội dung
+đã nhập. API kiểm tra lại cấu trúc; bản nháp được phép chưa hoàn chỉnh, tin cũ
+không bị tự sửa tiêu đề.
+
+Thẻ tin, tin đã lưu, so sánh và bản xem trước hiển thị địa chỉ công khai đầy đủ.
+Trang chi tiết nhúng Google Maps theo tọa độ đã xác nhận, có liên kết mở bản đồ
+và chỉ đường. Tin cũ thiếu tọa độ tìm theo địa chỉ và ghi rõ đó là kết quả tìm kiếm.

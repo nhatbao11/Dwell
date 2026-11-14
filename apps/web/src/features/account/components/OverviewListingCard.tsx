@@ -5,7 +5,7 @@ import type { SavedListingItem } from '@/features/rentals/types';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
-import { publicAreaLabel } from '@/lib/location-label';
+import { fullPublicLocationLabel } from '@/lib/location-label';
 
 export function OverviewListingCard({
   item,
@@ -45,7 +45,9 @@ export function OverviewListingCard({
         </h3>
         <p className="mt-1 flex items-start gap-1 text-xs text-muted sm:mt-2 sm:gap-1.5 sm:text-label">
           <MapPin size={13} className="mt-0.5 shrink-0 sm:mt-1 sm:size-3.5" />
-          <span className="line-clamp-1">{publicAreaLabel(listing.property)}</span>
+          <span className="min-w-0 leading-5 break-words">
+            {fullPublicLocationLabel(listing.property)}
+          </span>
         </p>
         <p className="mt-1 text-xs text-muted sm:mt-2 sm:text-label">
           {listing.areaSqm} m²

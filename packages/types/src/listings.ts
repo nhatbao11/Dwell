@@ -4,7 +4,8 @@ import type { Property, Room } from './models';
 export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceMonthly' | 'maxTenants' | 'amenities'> {
   depositAmount: number | null;
   title: string;
-  property: Pick<Property, 'propertyType' | 'province' | 'district' | 'ward'>;
+  /** Published street address; optional for legacy summaries and local snapshots. */
+  property: Pick<Property, 'propertyType' | 'province' | 'district' | 'ward'> & Partial<Pick<Property, 'addressLine'>>;
   typeLabel: string;
   image: RentalListingImage;
   fees: RentalFee[];
@@ -13,7 +14,7 @@ export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceM
   availableFrom: string | null;
   minimumLeaseMonths: number;
   updatedAt: string;
-  /** Present for radius searches; exact public listing point used by the map. */
+  /** Exact public listing point when available, including standard list/detail requests. */
   location?: { latitude: number; longitude: number };
   /** Straight-line distance from the requested search point. */
   distanceKm?: number;
@@ -41,8 +42,6 @@ export interface RentalPhoto extends RentalListingImage {
 
 /** Detail-only fields stay separate from the lightweight listing summary. */
 export interface RentalListingDetail extends RentalListing {
-  /** Exact address supplied by the publisher; detail only, including anonymous requests. */
-  property: RentalListing['property'] & Partial<Pick<Property, 'addressLine'>>;
   video?: { url: string; seconds: number | null } | null;
   gallery: RentalPhoto[];
   bedroomDescription: string | null;

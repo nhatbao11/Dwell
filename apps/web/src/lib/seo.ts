@@ -27,6 +27,8 @@ export function publicPageMetadata({
         index: isIndexingEnabled() && index,
         follow: true,
         'max-image-preview': 'large',
+        'max-snippet': -1,
+        'max-video-preview': -1,
       },
     },
     openGraph: {
@@ -36,7 +38,13 @@ export function publicPageMetadata({
       locale: 'vi_VN',
       type: 'website',
       siteName: SITE_NAME,
-      images: [{ url: absoluteUrl(image), alt: title }],
+      images: [
+        {
+          url: absoluteUrl(image),
+          alt: title,
+          ...(image === '/share-image' ? { width: 1200, height: 630, type: 'image/png' } : {}),
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',

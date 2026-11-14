@@ -5,10 +5,8 @@ export const STEPS = [
   'Hình ảnh căn nhà',
   'Tiền thuê và các khoản phí',
   'Liên hệ và xem lại',
-  'Đã gửi tin',
 ];
-export const REVIEW_STEP = STEPS.length - 1;
-export const RECEIPT_STEP = STEPS.length;
+export const REVIEW_STEP = STEPS.length;
 export const DISTRICTS: Record<string, string[]> = {
   'Quận 1': ['Phường Bến Thành', 'Phường Đa Kao', 'Phường Tân Định'],
   'Quận Bình Thạnh': ['Phường 25', 'Phường 14', 'Phường 26'],
@@ -61,6 +59,19 @@ export const EQUIPMENT_OPTIONS = [
   'Sofa',
 ];
 export const BASIC_EQUIPMENT = ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'];
+
+export function withListingTitleType(title: string, type: string) {
+  if (!type) return title;
+  const body = title
+    .replace(/^(?:Phòng trọ|Studio|Căn hộ dịch vụ|Căn hộ)(?:\s*-\s*|\s+|$)/u, '')
+    .trim();
+  return `${type} - ${body}`;
+}
+
+export function hasStructuredListingTitle(title: string, type: string) {
+  const parts = title.split(' - ').map((part) => part.trim());
+  return parts.length === 3 && parts[0] === type && parts.every(Boolean);
+}
 
 const feeNames = ['Phí quản lý', 'Điện', 'Nước', 'Internet', 'Gửi xe máy'];
 export function createDraft(room?: ManagedRentalPreview): ListingDraft {
@@ -212,6 +223,8 @@ export function validateStep(
   if (step === 2) {
     if (d.title.trim().length < 15 || d.title.length > 100)
       errors.title = 'Tiêu đề cần từ 15 đến 100 ký tự.';
+    else if (!hasStructuredListingTitle(d.title, d.type))
+      errors.title = `Nhập đúng mẫu: ${d.type || 'Loại hình'} - Đặc điểm nổi bật - Khu vực.`;
     if (!Number.isFinite(Number(d.area)) || Number(d.area) <= 0)
       errors.area = 'Nhập diện tích lớn hơn 0.';
     if ((d.type === 'Căn hộ' || d.type === 'Căn hộ dịch vụ') && !d.bedrooms)

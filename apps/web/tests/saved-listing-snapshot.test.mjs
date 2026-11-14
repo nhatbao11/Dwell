@@ -64,3 +64,8 @@ test('saved snapshots retain valid map coordinates and omit malformed coordinate
     assert.equal(savedListingSnapshot({ ...listing, location }).location, undefined);
   }
 });
+
+test('saved snapshots preserve the newly public street address', () => {
+  const property = { ...listing.property, addressLine: '123 Nguyễn Trãi' };
+  assert.deepEqual(savedListingSnapshot({ ...listing, property }).property, property);
+});

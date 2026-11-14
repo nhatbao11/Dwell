@@ -204,7 +204,10 @@ test(
       await assert.rejects(
         service.prepare(owner.id, {
           ...input,
-          draft: { ...draft, title: "Nội dung khác đủ dài cho tin" },
+          draft: {
+            ...draft,
+            title: "Phòng trọ - Nội dung khác đủ dài - Bến Thành",
+          },
         }),
       );
       r = await req(

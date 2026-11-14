@@ -77,6 +77,9 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
       province: v.property.province,
       district: v.property.district,
       ward: v.property.ward,
+      ...(typeof v.property.addressLine === 'string'
+        ? { addressLine: v.property.addressLine }
+        : {}),
     },
     image: { src: v.image.src, alt: v.image.alt, credit: v.image.credit },
     amenities: [...v.amenities],

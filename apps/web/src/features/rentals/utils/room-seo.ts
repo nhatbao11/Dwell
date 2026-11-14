@@ -16,6 +16,7 @@ export function roomStructuredData(room: RentalListingDetail, url: string) {
           room.description.join(' ') ||
           `${room.typeLabel} tại ${fullPublicLocationLabel(room.property)}.`,
         inLanguage: 'vi-VN',
+        publisher: { '@id': absoluteUrl('/#organization') },
         dateModified: room.updatedAt,
         isPartOf: {
           '@type': 'WebSite',

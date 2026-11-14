@@ -79,7 +79,7 @@ export class PublicListingsService {
         province: d.province,
         district: d.district,
         ward: d.ward,
-        ...(detailed ? { addressLine: d.address } : {}),
+        addressLine: d.address,
       },
       typeLabel: d.type,
       image: image(coverPhoto!),
@@ -436,7 +436,7 @@ export class PublicListingsService {
         'draft',jsonb_build_object(
           'title',r.draft->'title','area',r.draft->'area','rent',r.draft->'rent',
           'deposit',r.draft->'deposit','maxTenants',r.draft->'maxTenants','amenities',r.draft->'amenities','equipment',r.draft->'equipment',
-          'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward',
+          'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward','address',r.draft->'address',
           'fees',r.draft->'fees','availability',r.draft->'availability','availableDate',r.draft->'availableDate','minLease',r.draft->'minLease'
         )
       ) ORDER BY page.sort_key ${direction},page.id)

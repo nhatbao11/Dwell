@@ -8,7 +8,7 @@ import type { SavedListingItem } from '../../types';
 import { formatDate, formatMoney, formatRentalCost } from '@/lib/format';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { hasAmenity } from '../../config/amenities';
-import { publicAreaLabel } from '@/lib/location-label';
+import { fullPublicLocationLabel } from '@/lib/location-label';
 
 interface CompareModalProps {
   isOpen: boolean;
@@ -194,7 +194,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {activeItems.map(({ listing }) => (
                   <td key={listing.id} className={`${cellClass} text-[#475467]`}>
-                    {publicAreaLabel(listing.property)}
+                    {fullPublicLocationLabel(listing.property)}
                   </td>
                 ))}
               </tr>

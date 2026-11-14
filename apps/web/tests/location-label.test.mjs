@@ -12,13 +12,13 @@ test('public location labels support two-level and legacy addresses without empt
     district: '',
     province: 'Thành phố Hồ Chí Minh',
   };
-  assert.equal(publicAreaLabel(current), 'Phường Bến Thành, Thành phố Hồ Chí Minh');
-  assert.equal(fullPublicLocationLabel(current), 'Phường Bến Thành, Thành phố Hồ Chí Minh');
+  assert.equal(publicAreaLabel(current), 'Phường Bến Thành, TP HCM');
+  assert.equal(fullPublicLocationLabel(current), 'Phường Bến Thành, TP HCM');
   assert.equal(searchableArea(current), 'Thành phố Hồ Chí Minh');
 
   const legacy = { ...current, district: 'Quận 1' };
   assert.equal(publicAreaLabel(legacy), 'Phường Bến Thành, Quận 1');
-  assert.equal(fullPublicLocationLabel(legacy), 'Phường Bến Thành, Quận 1, Thành phố Hồ Chí Minh');
+  assert.equal(fullPublicLocationLabel(legacy), 'Phường Bến Thành, Quận 1, TP HCM');
   assert.equal(searchableArea(legacy), 'Quận 1');
 });
 
@@ -29,17 +29,14 @@ test('detail labels include the publisher street address without empty or duplic
     district: '',
     province: 'Thành phố Hồ Chí Minh',
   };
-  assert.equal(
-    fullPublicLocationLabel(location),
-    '123 Nguyễn Trãi, Phường Bến Thành, Thành phố Hồ Chí Minh',
-  );
+  assert.equal(fullPublicLocationLabel(location), '123 Nguyễn Trãi, Phường Bến Thành, TP HCM');
   assert.equal(
     publicAreaLabel(location),
-    'Phường Bến Thành, Thành phố Hồ Chí Minh',
+    'Phường Bến Thành, TP HCM',
     'summary area labels do not grow a street address',
   );
   assert.equal(
     fullPublicLocationLabel({ ...location, addressLine: '', district: location.ward }),
-    'Phường Bến Thành, Thành phố Hồ Chí Minh',
+    'Phường Bến Thành, TP HCM',
   );
 });

@@ -227,32 +227,7 @@ export function transitionPreview(
       break;
     }
     case 'application': {
-      const app = data.applications.find((a) => a.id === action.id);
-      if (!app || !['pending', 'changes'].includes(app.status))
-        return fail('Hồ sơ không còn chờ xét duyệt.');
-      if (!needReason()) return fail('Nhập nhận xét xét duyệt ít nhất 10 ký tự.');
-      if (action.status === 'approved') {
-        const error = availabilityError(app.availability, app.areas);
-        if (error) return fail(error);
-        const id = `CTV-${eventId.slice(0, 6).toUpperCase()}`;
-        data.profiles.push({
-          id,
-          userId: `USR-${eventId.slice(0, 8)}`,
-          name: app.name,
-          phone: app.phone,
-          areas: app.areas,
-          approval: 'approved',
-          ready: false,
-          activatedAt: now,
-          availability: app.availability,
-          updatedAt: now,
-        });
-        app.collaboratorId = id;
-      }
-      app.status = action.status;
-      app.note = action.note.trim();
-      event(app.id, 'Xét duyệt hồ sơ', `${action.status}: ${action.note.trim()}`, true);
-      break;
+      return fail('CTV không tự đăng ký. Chỉ Admin tạo và cấp tài khoản qua quản lý CTV.');
     }
     case 'access': {
       const p = data.profiles.find((p) => p.id === action.id);

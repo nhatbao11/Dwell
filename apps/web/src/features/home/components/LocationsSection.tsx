@@ -3,6 +3,7 @@ import { ArrowUpRight } from '@/components/ui/icons';
 import type { RentalAreaSummary } from '@/features/rentals/types';
 import { listingSearchHref } from '@/lib/routes';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+import { rentalProvinceHref } from '@/features/rentals/utils/area-seo';
 
 export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
   const visibleAreas = areas.slice(0, 6);
@@ -41,6 +42,21 @@ export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
           </Link>
         ))}
       </div>
+      <nav
+        aria-label="Tìm phòng theo tỉnh thành"
+        className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-sm"
+      >
+        {[
+          ...new Set(areas.filter((area) => area.listingCount > 0).map((area) => area.province)),
+        ].map((province) => {
+          const href = rentalProvinceHref(province);
+          return href ? (
+            <Link key={province} href={href} className="text-link">
+              Xem tin tại {province}
+            </Link>
+          ) : null;
+        })}
+      </nav>
     </section>
   );
 }

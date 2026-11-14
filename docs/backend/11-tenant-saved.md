@@ -38,7 +38,7 @@ Response danh sách dùng envelope chung và `meta` gồm `page`, `limit`, `tota
 - Khi đăng nhập, provider nhập bookmark khách hợp lệ rồi tải trang đầu từ API.
 - Mutation cập nhật UI trước và được tuần tự hóa theo listing. Nếu API lỗi, provider hoàn tác đúng listing đó.
 - Mỗi request danh sách ghi lại phiên bản mutation lúc bắt đầu. Response cũ chỉ merge các listing chưa bị người dùng thay đổi trong lúc chờ, nên không ghi đè thao tác lưu/bỏ lưu mới hơn.
-- Contact, địa chỉ chi tiết, gallery và payload riêng tư không được lưu vào localStorage. Snapshot có thể giữ tọa độ công khai hợp lệ thay vì bỏ mất vị trí khi cache dữ liệu.
+- Contact, gallery và payload riêng tư không được lưu vào localStorage. Địa chỉ đường phố đã công khai được giữ cùng public summary. Snapshot có thể giữ tọa độ công khai hợp lệ thay vì bỏ mất vị trí khi cache dữ liệu.
 - Trang Đã lưu luôn hiển thị danh sách; nút “Xem trên bản đồ” mở cửa sổ modal rồi mới tải Leaflet và 50 tin đầu. Các điểm gần nhau được gom theo mức zoom, có bảng thông tin khi chọn điểm; nhóm nhiều vị trí có ô chọn tin và nút phóng to. Bảng tải public detail qua BFF `/api/rentals/:id` chỉ cho tin đang chọn, hiện đầy đủ địa chỉ công khai bằng `fullPublicLocationLabel`. Mọi quyền hiển thị vẫn do REST API `/api/v1/rentals/:id` kiểm tra, không lấy địa chỉ từ snapshot; tin đã ẩn báo lỗi và không giữ địa chỉ cũ. Tin thiếu tọa độ không được gán vị trí giả. Request bản đồ được hủy khi đóng cửa sổ hoặc đổi tài khoản; request detail hủy khi chọn tin khác.
 
 ## Trạng thái tin thay đổi

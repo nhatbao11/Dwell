@@ -6,7 +6,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
 import { getAmenity } from '@/features/rentals/config/amenities';
-import { publicAreaLabel } from '@/lib/location-label';
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 
 const AMENITY_DISPLAY_PRIORITY = [
@@ -117,11 +117,14 @@ export function RoomCard({
           </span>
         </h3>
         <p
-          className={`mt-1 flex items-center text-muted ${searchCard ? 'gap-1 text-[12px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
+          className={`mt-1 flex items-start text-muted ${searchCard ? 'gap-1 text-[12px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
         >
-          <MapPin size={12} className="shrink-0" />
-          <span className="truncate" title={publicAreaLabel(listing.property)}>
-            {publicAreaLabel(listing.property)}
+          <MapPin size={12} className="mt-1 shrink-0" />
+          <span
+            className="min-w-0 leading-5 break-words"
+            title={fullPublicLocationLabel(listing.property)}
+          >
+            {fullPublicLocationLabel(listing.property)}
           </span>
         </p>
         <div
