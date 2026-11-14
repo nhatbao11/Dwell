@@ -4,8 +4,6 @@ export function validateVideoMetadata(video: {
   videoWidth: number;
   videoHeight: number;
 }) {
-  if (!Number.isFinite(video.duration) || video.duration < 30)
-    throw new Error('Video cần dài từ 30 giây trở lên.');
   if (
     Math.max(video.videoWidth, video.videoHeight) < 1280 ||
     Math.min(video.videoWidth, video.videoHeight) < 720
