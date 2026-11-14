@@ -1,7 +1,7 @@
 // Run after a real-data Production build with SEO_INDEXING_ENABLED=true.
 // The local API fixture never publishes content or contacts a deployed backend.
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
+import { createServer, request as httpRequest } from 'node:http';
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -21,6 +21,7 @@ const rooms = Array.from({ length: 52 }, (_, i) => ({
   availableFrom: null,
   minimumLeaseMonths: 6,
   updatedAt: '2026-11-01T00:00:00Z',
+  location: { latitude: 10.8, longitude: 106.7 },
   property: {
     propertyType: 'MINI_APARTMENT',
     province: 'TP. Hồ Chí Minh',
@@ -31,12 +32,14 @@ const rooms = Array.from({ length: 52 }, (_, i) => ({
   image: { src: '/images/studio-loft.jpg', alt: 'Studio sáng thoáng', credit: '' },
 }));
 let unavailable = false;
+let emptyCatalog = false;
+let relatedUnavailable = false;
 const calls = [];
 const api = createServer((req, res) => {
   const url = new URL(req.url, 'http://localhost');
   calls.push(url);
   res.setHeader('Content-Type', 'application/json');
-  if (unavailable) {
+  if (unavailable || (relatedUnavailable && url.searchParams.has('district'))) {
     res.writeHead(503).end('{}');
     return;
   }
@@ -46,8 +49,10 @@ const api = createServer((req, res) => {
   else if (url.pathname === '/api/v1/rentals') {
     const page = Number(url.searchParams.get('page') || 1),
       limit = Number(url.searchParams.get('limit') || 9);
-    data = rooms.slice((page - 1) * limit, page * limit);
-    meta = { total: rooms.length, totalPages: Math.ceil(rooms.length / limit) };
+    const province = url.searchParams.get('province');
+    const matches = emptyCatalog || (province && !province.includes('Hồ Chí Minh')) ? [] : rooms;
+    data = matches.slice((page - 1) * limit, page * limit);
+    meta = { total: matches.length, totalPages: Math.ceil(matches.length / limit) };
   } else {
     const room = rooms.find((item) => url.pathname.endsWith(`/${item.id}`));
     if (!room) {
@@ -99,7 +104,7 @@ const server = spawn(
       VERCEL_ENV: 'production',
       SEO_INDEXING_ENABLED: 'true',
       RENTALS_DATA_SOURCE: 'api',
-      SITE_URL: 'https://well.vn',
+      SITE_URL: 'https://dwell.vn',
       API_BASE_URL: `http://127.0.0.1:${api.address().port}/api/v1`,
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -123,11 +128,28 @@ try {
     await delay(100);
   }
   const robots = await (await fetch(`${web}/robots.txt`)).text();
-  assert.match(robots, /Sitemap: https:\/\/well.vn\/sitemap.xml/);
+  assert.match(robots, /Sitemap: https:\/\/dwell.vn\/sitemap.xml/);
   assert.equal(robots.includes('Disallow: /\n'), false);
+  const redirect = await new Promise((resolve, reject) => {
+    const request = httpRequest(
+      `${web}/search?page=2`,
+      { headers: { host: 'www.dwell.vn' } },
+      (response) => {
+        response.resume();
+        resolve({ status: response.statusCode, location: response.headers.location });
+      },
+    );
+    request.on('error', reject);
+    request.end();
+  });
+  assert.equal(redirect.status, 308);
+  assert.equal(redirect.location, 'https://dwell.vn/search?page=2');
+  const staticSitemap = await (await fetch(`${web}/sitemaps/pages.xml`)).text();
+  assert.match(staticSitemap, /https:\/\/dwell.vn\/khu-vuc\/ho-chi-minh/);
+  assert.equal(staticSitemap.includes('/account'), false);
   const index = await fetch(`${web}/sitemap.xml`);
   assert.equal(index.status, 200);
-  assert.match(await index.text(), /https:\/\/well.vn\/sitemaps\/2.xml/);
+  assert.match(await index.text(), /https:\/\/dwell.vn\/sitemaps\/2.xml/);
   const first = await (await fetch(`${web}/sitemaps/1.xml`)).text();
   const second = await (await fetch(`${web}/sitemaps/2.xml`)).text();
   assert.equal((first.match(/<url>/g) || []).length, 50);
@@ -152,15 +174,34 @@ try {
 
   browser = await chromium.launch({ channel: 'chrome', headless: true, args: ['--no-sandbox'] });
   const page = await browser.newPage();
+  await page.route('https://www.google.com/maps?**', (route) =>
+    route.fulfill({
+      contentType: 'text/html',
+      body: '<html><body>Google Maps iframe fixture</body></html>',
+    }),
+  );
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${web}/`, { waitUntil: 'networkidle' });
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow');
   assert.equal(
     new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).href,
-    'https://well.vn/',
+    'https://dwell.vn/',
   );
   assert.match(await page.title(), /Tìm phòng trọ/);
+  assert.match(await page.locator('article').first().innerText(), /123 Nguyễn Trãi/);
+  const homeGraph = JSON.parse(
+    await page.locator('script[type="application/ld+json"]').textContent(),
+  );
+  assert.equal(
+    homeGraph['@graph'].find((node) => node['@type'] === 'WebSite').url,
+    'https://dwell.vn/',
+  );
+  await page
+    .getByRole('navigation', { name: 'Tìm phòng theo tỉnh thành' })
+    .getByRole('link')
+    .first()
+    .waitFor();
   assert.equal(
     await page
       .getByRole('link', { name: 'hotrokhachhang.dwell@gmail.com', exact: true })
@@ -174,16 +215,27 @@ try {
   await page.goto(`${web}/rooms/${rooms[0].id}`, { waitUntil: 'networkidle' });
   assert.equal(
     await page.locator('link[rel="canonical"]').getAttribute('href'),
-    `https://well.vn/rooms/${rooms[0].id}`,
+    `https://dwell.vn/rooms/${rooms[0].id}`,
   );
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow');
   const graph = JSON.parse(await page.locator('script[type="application/ld+json"]').textContent());
   assert.equal(graph['@graph'][0]['@type'], 'RealEstateListing');
   assert.equal(graph['@graph'][0].offers.priceSpecification.price, 3500000);
   assert.equal(graph['@graph'][0].mainEntity.address.streetAddress, '123 Nguyễn Trãi');
+  const mapFrame = page.locator('iframe[title^="Google Maps:"]');
+  assert.equal(new URL(await mapFrame.getAttribute('src')).searchParams.get('q'), '10.8,106.7');
+  const mapLink = page.getByRole('link', { name: 'Mở Google Maps', exact: false });
+  assert.equal(new URL(await mapLink.getAttribute('href')).searchParams.get('query'), '10.8,106.7');
+  assert.equal(await mapLink.getAttribute('target'), '_blank');
+  assert.equal(
+    new URL(
+      await page.getByRole('link', { name: 'Chỉ đường', exact: true }).getAttribute('href'),
+    ).searchParams.get('destination'),
+    '10.8,106.7',
+  );
   assert.match(
     await page.getByRole('heading', { name: /123 Nguyễn Trãi/ }).textContent(),
-    /123 Nguyễn Trãi, Phường Bến Thành, Quận 1, TP. Hồ Chí Minh/,
+    /123 Nguyễn Trãi, Phường Bến Thành, Quận 1, TP HCM/,
   );
   const imgSrc = await page
     .getByRole('button', { name: 'Phóng to ảnh chính' })
@@ -196,10 +248,62 @@ try {
       .locator('img')
       .evaluate((img) => img.naturalWidth > 0),
   );
+  relatedUnavailable = true;
+  await page.goto(`${web}/rooms/${rooms[0].id}`, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { level: 1, name: rooms[0].title, exact: true }).waitFor();
+  relatedUnavailable = false;
+  await page.goto(`${web}/khu-vuc/ho-chi-minh`, { waitUntil: 'networkidle' });
+  assert.equal(
+    await page.locator('link[rel="canonical"]').getAttribute('href'),
+    'https://dwell.vn/khu-vuc/ho-chi-minh',
+  );
+  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow');
+  await page
+    .getByRole('heading', { level: 1, name: /cho thuê tại Thành phố Hồ Chí Minh/ })
+    .waitFor();
+  const provinceGraph = JSON.parse(
+    await page.locator('script[type="application/ld+json"]').textContent(),
+  );
+  assert.equal(provinceGraph['@graph'][0]['@type'], 'CollectionPage');
+  assert.equal(provinceGraph['@graph'][0].mainEntity.itemListElement.length, 9);
+  for (const width of [375, 768, 1440]) {
+    await page.setViewportSize({ width, height: 1000 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+      `province page fits ${width}px`,
+    );
+    await page.screenshot({ path: `/tmp/dwell-seo-province-${width}.png`, fullPage: true });
+  }
+  await page
+    .getByRole('navigation', { name: 'Phân trang khu vực' })
+    .getByRole('link', { name: 'Trang sau' })
+    .click();
+  await page.waitForURL('**/khu-vuc/ho-chi-minh?page=2');
+  await page
+    .locator('link[rel="canonical"][href="https://dwell.vn/khu-vuc/ho-chi-minh?page=2"]')
+    .waitFor({ state: 'attached' });
+  for (const path of [
+    '/khu-vuc/not-a-place',
+    '/khu-vuc/ha-noi',
+    '/khu-vuc/ho-chi-minh?page=99999',
+  ]) {
+    const response = await fetch(`${web}${path}`, {
+      headers: { 'User-Agent': 'Google-InspectionTool' },
+    });
+    assert.equal(response.status, 404, path);
+    assert.match(await response.text(), /noindex/);
+    const streaming = await fetch(`${web}${path}`, { headers: { 'User-Agent': 'Googlebot' } });
+    assert.match(
+      await streaming.text(),
+      /noindex/,
+      `${path} stays excluded for streaming crawlers`,
+    );
+  }
   await page.goto(`${web}/search?page=2`, { waitUntil: 'networkidle' });
   assert.equal(
     await page.locator('link[rel="canonical"]').getAttribute('href'),
-    'https://well.vn/search?page=2',
+    'https://dwell.vn/search?page=2',
   );
   await page
     .getByRole('navigation', { name: 'Phân trang kết quả' })
@@ -230,6 +334,22 @@ try {
       ).some((value) => value.includes('noindex')),
       privatePath,
     );
+  }
+  emptyCatalog = true;
+  await page.goto(`${web}/search`, { waitUntil: 'networkidle' });
+  assert.match(await page.locator('meta[name="robots"]').getAttribute('content'), /noindex/);
+  emptyCatalog = false;
+  for (const path of [
+    '/login',
+    '/register',
+    '/account',
+    '/landlord',
+    '/admin/users',
+    '/collaborator',
+    '/api/rentals',
+  ]) {
+    const response = await fetch(`${web}${path}`, { redirect: 'manual' });
+    assert.match(response.headers.get('x-robots-tag') || '', /noindex/, path);
   }
   assert.deepEqual(errors, []);
   console.log(

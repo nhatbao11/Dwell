@@ -15,9 +15,9 @@ Khi chọn khu vực ảnh, gallery dùng một khung lớn chiếm toàn bộ c
 - Tiền thuê, phí, cọc, diện tích, nội thất, sức chứa, thời hạn tối thiểu, mô tả, tiện ích và quy định lấy từ snapshot công khai.
 - Gác lửng chỉ hiển thị nếu người đăng đã khai báo, không suy số phòng ngủ từ tiêu đề.
 - Người đăng lấy tên/tư cách từ snapshot; số điện thoại chỉ trả dạng che một phần. Tháng tham gia và số tin công khai còn hiệu lực lấy từ database.
-- Không trả số điện thoại đầy đủ, địa chỉ chi tiết hay tọa độ chính xác trong response công khai hiện tại.
+- Public summary/detail trả địa chỉ đường phố (`property.addressLine`) và tọa độ công khai của revision đã xuất bản. Không lấy địa chỉ từ bản nháp chưa được duyệt; số điện thoại đầy đủ tiếp tục được che.
 - Tin khác cùng khu vực dùng API thật. Nếu không có tin, hiển thị trạng thái trống.
-- Khách chưa đăng nhập lưu tạm bản tóm tắt công khai trên trình duyệt. Tài khoản TENANT đồng bộ lựa chọn qua `/api/v1/tenant/saved/listings`; khi đăng nhập, các mục khách hợp lệ được nhập vào tài khoản. Không lưu contact, địa chỉ chi tiết, gallery hay payload chi tiết. Danh sách API chỉ trả tin còn công khai và phòng `AVAILABLE`; giá/phí lấy từ summary hiện tại. Xem [luồng lưu tin](backend/11-tenant-saved.md).
+- Khách chưa đăng nhập lưu tạm bản tóm tắt công khai trên trình duyệt. Tài khoản TENANT đồng bộ lựa chọn qua `/api/v1/tenant/saved/listings`; khi đăng nhập, các mục khách hợp lệ được nhập vào tài khoản. Không lưu contact, gallery hay toàn bộ payload chi tiết; snapshot có giữ địa chỉ đường phố và tọa độ đã công khai. Danh sách API chỉ trả tin còn công khai và phòng `AVAILABLE`; giá/phí lấy từ summary hiện tại. Xem [luồng lưu tin](backend/11-tenant-saved.md).
 
 ## Phần chưa có dữ liệu/chức năng
 
@@ -27,7 +27,7 @@ Khi chọn khu vực ảnh, gallery dùng một khung lớn chiếm toàn bộ c
 | Kỳ thanh toán tiền thuê                               | Chưa có trường nghiệp vụ riêng; không tự suy từ giá thuê hằng tháng                                         |
 | Nhận khách nước ngoài                                 | Chưa có trường riêng; hiển thị Chưa có thông tin                                                            |
 | Điều kiện hoàn cọc, ngày nhận phòng, một số khoản phí | Có trường nhập nhưng tùy từng tin có thể chưa khai báo                                                      |
-| Ảnh khu vực/bản đồ công khai                          | Response hiện chưa cung cấp; không dùng ảnh stock thay dữ liệu thật                                         |
+| Bản đồ công khai                                      | Google Maps theo tọa độ công khai; thiếu tọa độ thì tìm theo địa chỉ và thông báo rõ                        |
 | Xác minh thực địa                                     | Chưa có dữ liệu xác minh; duyệt nội dung không được gắn thành nhãn xác minh                                 |
 | Liên hệ, mở đầy đủ điện thoại, hội thoại              | Chưa có API tương ứng. Nút liên hệ báo rõ chưa khả dụng, không mở hội thoại mẫu                             |
 | Báo cáo tin                                           | Chưa có API xử lý phản hồi thật; nút báo cáo thông báo chưa khả dụng, không đưa người dùng sang dữ liệu mẫu |
@@ -49,3 +49,25 @@ Khung xem lớn dùng lớp nền trắng dịu 94% và làm mờ nhẹ trang ph
 Khung xem khóa cuộn trang phía sau; đóng bằng Escape, nút đóng hoặc bấm ngoài khung trên desktop. Dải ảnh/video căn giữa và tự cuộn tới mục đang xem. Điện thoại hỗ trợ vuốt ngang để đổi ảnh; giữ thao tác điều khiển video gốc. Nút điều khiển có trạng thái focus khi dùng bàn phím và bố cục chừa vùng an toàn trên thiết bị.
 
 Nút Video trong bộ lọc hiển thị video ngay trong khung gallery trên trang, giữ nguyên kích thước như lọc khu vực ảnh. Chỉ nút “Xem video lớn” mới mở dialog và tạm dừng video trong trang.
+
+## Địa chỉ và Google Maps
+
+Thẻ tin dùng `fullPublicLocationLabel` để ghép số nhà/tên đường, phường/xã, quận/huyện
+cũ nếu có và tỉnh/thành. Các summary từ API danh sách, lưu tin và tìm gần nơi làm
+việc có cùng địa chỉ đã công khai; payload vẫn hữu hạn và có phân trang.
+
+Mục Địa chỉ trên trang chi tiết nhúng iframe Google Maps, ưu tiên `location.latitude`
+và `location.longitude` có giá trị hợp lệ. Tin cũ thiếu ghim dùng địa chỉ đầy đủ làm
+truy vấn tìm kiếm, có thông báo rõ; không tự tạo tọa độ. Có nút Mở Google Maps và
+Chỉ đường (Maps URLs với `api=1`), mở tab mới. Iframe tải lazy; các liên kết vẫn dùng
+được nếu nội dung Google bị chặn. Không dùng ảnh stock làm bản đồ.
+
+Màn hình công khai và bản xem trước đều cho thấy địa chỉ nhập ở bước 1. Gợi ý nhập
+địa chỉ yêu cầu số nhà, tên đường/hẻm/thôn ấp, không chỉ ghi địa điểm gần đó. Không
+tự bổ sung tên đường khi dữ liệu người đăng chỉ có mô tả gần một địa danh.
+
+Contract bổ sung `property.addressLine` vào public summary (giữ optional để tương
+thích tin/snapshot cũ), không cần migration; quy tắc gửi duyệt tiêu đề được áp dụng
+tại API cho cả Web/Mobile.
+
+[Google Maps URLs](https://developers.google.com/maps/documentation/urls/get-started)

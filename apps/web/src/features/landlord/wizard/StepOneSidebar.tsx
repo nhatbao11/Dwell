@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { Eye, LockKeyhole, MapPin } from '@/components/ui/icons';
 import { formatMoney } from '@/lib/format';
 import type { ListingDraft } from './model';
@@ -15,6 +16,7 @@ export function StepOneSidebar({ draft, photoCount }: { draft: ListingDraft; pho
         <ul>
           <li>Loại hình</li>
           <li>Phường/Xã và Tỉnh/Thành</li>
+          <li>Số nhà, tên đường và vị trí bản đồ</li>
           <li>Tiêu đề, mô tả, hình ảnh</li>
         </ul>
         <div className={styles.privateInfo}>
@@ -23,7 +25,6 @@ export function StepOneSidebar({ draft, photoCount }: { draft: ListingDraft; pho
             Không công khai
           </h3>
           <ul>
-            <li>Số nhà, tên đường</li>
             <li>Số điện thoại đầy đủ</li>
             <li>Email liên hệ</li>
           </ul>
@@ -44,7 +45,8 @@ export function StepOneSidebar({ draft, photoCount }: { draft: ListingDraft; pho
           </p>
           <p className="mt-1 flex items-start gap-1.5 text-muted">
             <MapPin size={13} className="mt-0.5 shrink-0" />
-            {[draft.ward, draft.province].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}
+            {fullPublicLocationLabel({ ...draft, addressLine: draft.address }) ||
+              'Chưa chọn khu vực'}
           </p>
           <dl className="mt-2.5 space-y-1.5 border-t border-border pt-2.5">
             <div className="flex justify-between gap-2">

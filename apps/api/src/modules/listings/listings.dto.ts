@@ -53,7 +53,14 @@ export class ListingDraftDto {
   @ApiProperty() @IsString() @MaxLength(1000) ward!: string;
   @ApiProperty() @IsString() @MaxLength(1000) address!: string;
   @ApiProperty() @IsString() @MaxLength(1000) poster!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) title!: string;
+  @ApiProperty({
+    example: "Phòng trọ - Có gác, cửa sổ thoáng - Bình Hưng Hòa",
+    description:
+      "Bản nháp có thể chưa hoàn chỉnh. Khi gửi duyệt: 15–100 ký tự theo cấu trúc Loại hình - Đặc điểm nổi bật - Khu vực, khớp loại hình đã chọn.",
+  })
+  @IsString()
+  @MaxLength(1000)
+  title!: string;
   @ApiProperty() @IsString() @MaxLength(1000) area!: string;
   @ApiPropertyOptional()
   @IsOptional()

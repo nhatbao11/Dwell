@@ -7,8 +7,10 @@ import { fullPublicLocationLabel, searchableArea } from '@/lib/location-label';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
 import { ShareListingButton } from '@/features/rentals/components/detail/ShareListingButton';
 import { ReportListingButton } from '@/features/rentals/components/detail/ReportListingButton';
+import { rentalProvinceHref } from '@/features/rentals/utils/area-seo';
 
 export function RoomHeading({ room }: { room: RentalListingDetail }) {
+  const provinceHref = rentalProvinceHref(room.property.province);
   return (
     <>
       <nav aria-label="Đường dẫn" className="room-breadcrumb pt-2.5 sm:pt-5">
@@ -64,13 +66,23 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
           <h1 className="mt-1.5 max-w-[720px] text-[17.5px] leading-[1.35] font-semibold tracking-[-.012em] text-wrap text-navy sm:mt-2.5 sm:text-[23px] lg:mt-3 lg:text-[28px] xl:text-[30px]">
             {room.title}
           </h1>
-          <div className="mt-1 flex flex-col gap-0.5 text-[12.5px] text-muted sm:mt-2 sm:text-[13.5px] lg:text-body xl:flex-row xl:flex-wrap xl:items-center xl:gap-x-2.5">
-            <span className="inline-flex items-start gap-1.5">
-              <MapPin size={14} className="mt-0.5 shrink-0 text-navy sm:mt-1 sm:size-[15px]" />
-              <span>{fullPublicLocationLabel(room.property)}</span>
+          <div className="mt-1 text-[12.5px] text-muted sm:mt-2 sm:text-[13.5px] lg:text-body">
+            <span className="flex items-start gap-1.5 leading-6">
+              <MapPin size={14} className="mt-[5px] shrink-0 text-navy" />
+              {provinceHref ? (
+                <Link
+                  href={provinceHref}
+                  className="min-w-0 break-words transition-colors hover:text-[#31588a]"
+                  title={`Xem tin tại ${room.property.province}`}
+                >
+                  {fullPublicLocationLabel(room.property)}
+                </Link>
+              ) : (
+                <span className="min-w-0 break-words">
+                  {fullPublicLocationLabel(room.property)}
+                </span>
+              )}
             </span>
-            <span className="hidden h-3.5 border-l border-border xl:block" aria-hidden="true" />
-            <span className="hidden text-label sm:inline">Địa chỉ do người đăng cung cấp.</span>
           </div>
         </div>
         <div className="room-heading-actions items-center gap-1.5 self-start sm:gap-2 lg:pt-6">

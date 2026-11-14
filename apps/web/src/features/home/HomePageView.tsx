@@ -22,6 +22,7 @@ import { LocationsSection } from './components/LocationsSection';
 import { RecentListings } from './components/RecentListings';
 import { HowItWorks } from './components/HowItWorks';
 import { LandlordCTA } from './components/LandlordCTA';
+import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/config/contact';
 
 async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
   const query = parseRentalSearchParams(await searchParams);
@@ -100,6 +101,15 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
               name: 'Dwell',
               url: absoluteUrl('/'),
               logo: absoluteUrl('/brand/logo-color.png'),
+              email: SUPPORT_EMAIL,
+              telephone: SUPPORT_PHONE,
+              contactPoint: {
+                '@type': 'ContactPoint',
+                contactType: 'customer support',
+                telephone: SUPPORT_PHONE,
+                email: SUPPORT_EMAIL,
+                availableLanguage: 'Vietnamese',
+              },
             },
             {
               '@type': 'WebSite',
@@ -109,6 +119,16 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
               description: SITE_DESCRIPTION,
               inLanguage: 'vi-VN',
               publisher: { '@id': absoluteUrl('/#organization') },
+            },
+            {
+              '@type': 'WebPage',
+              '@id': absoluteUrl('/#webpage'),
+              url: absoluteUrl('/'),
+              name: 'Tìm phòng trọ, studio và căn hộ cho thuê | Dwell',
+              description: SITE_DESCRIPTION,
+              inLanguage: 'vi-VN',
+              isPartOf: { '@id': absoluteUrl('/#website') },
+              about: { '@id': absoluteUrl('/#organization') },
             },
           ],
         }}

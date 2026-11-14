@@ -8,6 +8,7 @@ import { BehaviorTracker } from '@/components/analytics/BehaviorTracker';
 import { ToastProvider } from '@/components/providers/ToastProvider';
 import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
 import { getSavedRentalCatalog } from '@/features/rentals/data/rentals.server';
+import { OfflineScreen } from '@/components/ui/OfflineScreen';
 
 const beVietnam = localFont({
   src: [
@@ -55,6 +56,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
               <BehaviorTracker />
             </Suspense>
             {children}
+            <OfflineScreen />
           </SavedDataProvider>
         </ToastProvider>
       </body>

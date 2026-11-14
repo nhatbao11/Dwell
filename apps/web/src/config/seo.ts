@@ -1,6 +1,6 @@
 /** Canonical origin is explicit: never derive it from a request or preview hostname. */
 export function siteUrl(): string {
-  const url = new URL(process.env.SITE_URL || 'https://well.vn');
+  const url = new URL(process.env.SITE_URL || 'https://dwell.vn');
   if (
     url.protocol !== 'https:' ||
     url.username ||
@@ -9,7 +9,7 @@ export function siteUrl(): string {
     url.search ||
     url.hash
   )
-    throw new Error('SITE_URL must be an HTTPS origin, for example https://well.vn');
+    throw new Error('SITE_URL must be an HTTPS origin, for example https://dwell.vn');
   return url.origin;
 }
 

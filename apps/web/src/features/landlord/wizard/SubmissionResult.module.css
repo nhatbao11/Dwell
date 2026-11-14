@@ -3,30 +3,50 @@
   min-height: 100dvh;
   place-items: center;
   padding: 24px 16px;
-  background: #f7f9fc;
+  background: radial-gradient(ellipse at 50% 35%, #edf7f1, transparent 55%), #f7f9fc;
   color: #193158;
 }
 .card {
+  display: grid;
+  justify-items: center;
   width: 100%;
   max-width: 560px;
   border: 1px solid #e1e5eb;
-  border-radius: 20px;
+  border-radius: 24px;
   background: white;
   padding: 36px 24px;
   text-align: center;
-  box-shadow: 0 8px 32px #19315808;
+  box-shadow: 0 16px 48px #1931580a;
+  animation: cardEnter 420ms ease-out both;
 }
 .icon {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 20px;
+  width: 80px;
+  height: 80px;
+  margin: 8px auto 28px;
   border: 1px solid #c5e8d5;
   border-radius: 50%;
   background: #ecf8f1;
   color: #0f7a4d;
+  box-shadow: 0 0 0 8px #f4fbf7;
+  animation: iconEnter 550ms cubic-bezier(0.2, 1.4, 0.5, 1) 120ms both;
+}
+.icon::after {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid #a4dbbd;
+  border-radius: inherit;
+  content: '';
+  pointer-events: none;
+  animation: successRing 800ms ease-out 350ms both;
+}
+.icon :is(path, polyline) {
+  stroke-dasharray: 50;
+  stroke-dashoffset: 50;
+  animation: drawCheck 450ms ease-out 350ms forwards;
 }
 .card h1 {
   font-size: 24px;
@@ -35,14 +55,16 @@
   outline: none;
 }
 .card p {
-  margin-top: 14px;
+  max-width: 36ch;
+  margin-top: 12px;
   color: #667085;
   font-size: 14px;
   line-height: 1.75;
-  text-wrap: wrap;
+  text-wrap: pretty;
 }
 .actions {
   display: grid;
+  width: 100%;
   gap: 10px;
   margin-top: 28px;
 }
@@ -58,6 +80,9 @@
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
+  transition:
+    background-color 160ms ease,
+    border-color 160ms ease;
 }
 .home {
   background: #fdcb27;
@@ -77,6 +102,58 @@
 .actions > :focus-visible {
   outline: 2px solid #193158;
   outline-offset: 3px;
+}
+@keyframes cardEnter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes iconEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes drawCheck {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes successRing {
+  from {
+    opacity: 0.7;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.45);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .card,
+  .icon,
+  .icon::after,
+  .icon :is(path, polyline) {
+    animation: none;
+  }
+  .icon :is(path, polyline) {
+    stroke-dashoffset: 0;
+  }
+  .icon::after {
+    opacity: 0;
+  }
+  .actions > :is(a, button) {
+    transition: none;
+  }
 }
 @media (min-width: 640px) {
   .card {

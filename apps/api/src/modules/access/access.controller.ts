@@ -25,6 +25,7 @@ import {
   ApiUnauthorizedResponse,
   ApiParam,
   ApiConflictResponse,
+  ApiCreatedResponse,
 } from "@nestjs/swagger";
 import { AccessService } from "./access.service.js";
 import {
@@ -34,6 +35,8 @@ import {
   AccessUsersResponseDto,
   RoleChangeResponseDto,
   RoleAuditResponseDto,
+  CreateCollaboratorDto,
+  AccessUserDto,
 } from "./dto/access.dto.js";
 import { JwtAuthGuard } from "../auth/guards/jwt-auth.guard.js";
 import { RolesGuard } from "../auth/guards/roles.guard.js";
@@ -58,6 +61,25 @@ import type { AuthPrincipal } from "../auth/auth.interface.js";
 @Controller("admin/users")
 export class AccessController {
   constructor(private readonly access: AccessService) {}
+
+  @Post("collaborators")
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  @Header("Cache-Control", "no-store")
+  @ApiOperation({
+    summary:
+      "Admin tạo tài khoản CTV và cấp vai trò, có xác nhận mật khẩu và lịch sử",
+  })
+  @ApiCreatedResponse({
+    description:
+      "Tài khoản CTV đã tạo, không trả mật khẩu hoặc phiên đăng nhập",
+    type: AccessUserDto,
+  })
+  createCollaborator(
+    @CurrentUser() actor: AuthPrincipal,
+    @Body() input: CreateCollaboratorDto,
+  ) {
+    return this.access.createCollaborator(actor.user.id, input);
+  }
 
   @Get()
   @Header("Cache-Control", "no-store")

@@ -50,7 +50,7 @@ const production = {
   VERCEL_ENV: 'production',
   RENTALS_DATA_SOURCE: 'api',
   SEO_INDEXING_ENABLED: 'true',
-  SITE_URL: 'https://well.vn',
+  SITE_URL: 'https://dwell.vn',
 };
 
 test('only real production can opt in, including with an explicit true flag', (t) => {
@@ -79,9 +79,9 @@ test('canonical and share URLs use the trusted origin, including room images', (
     path: '/rooms/test',
     image: '/images/room.jpg',
   });
-  assert.equal(metadata.alternates.canonical, 'https://well.vn/rooms/test');
+  assert.equal(metadata.alternates.canonical, 'https://dwell.vn/rooms/test');
   assert.equal(metadata.openGraph.url, metadata.alternates.canonical);
-  assert.equal(metadata.openGraph.images[0].url, 'https://well.vn/images/room.jpg');
+  assert.equal(metadata.openGraph.images[0].url, 'https://dwell.vn/images/room.jpg');
   assert.equal(metadata.twitter.card, 'summary_large_image');
   assert.equal(metadata.robots.index, true);
   assert.equal(
@@ -99,10 +99,10 @@ test('canonical and share URLs use the trusted origin, including room images', (
     false,
   );
   for (const invalid of [
-    'http://well.vn',
-    'https://well.vn/path',
-    'https://user:pass@well.vn',
-    'https://well.vn?test=1',
+    'http://dwell.vn',
+    'https://dwell.vn/path',
+    'https://user:pass@dwell.vn',
+    'https://dwell.vn?test=1',
   ]) {
     process.env.SITE_URL = invalid;
     assert.throws(siteUrl);
@@ -120,10 +120,10 @@ test('sitemap escapes XML and uses real timestamps without inventing dates', (t)
   env(t, production);
   const index = sitemapIndex(2);
   assert.equal((index.match(/<sitemap>/g) || []).length, 3);
-  assert.match(index, /https:\/\/well.vn\/sitemaps\/2.xml/);
+  assert.match(index, /https:\/\/dwell.vn\/sitemaps\/2.xml/);
   const xml = sitemapUrls([
-    { url: 'https://well.vn/search?a=1&b=2', lastModified: '2026-11-01T10:00:00Z' },
-    { url: 'https://well.vn/', lastModified: 'bad date' },
+    { url: 'https://dwell.vn/search?a=1&b=2', lastModified: '2026-11-01T10:00:00Z' },
+    { url: 'https://dwell.vn/', lastModified: 'bad date' },
   ]);
   assert.match(xml, /a=1&amp;b=2/);
   assert.equal((xml.match(/<lastmod>/g) || []).length, 1);
@@ -154,30 +154,57 @@ test('listing schema uses visible monthly rent and public area with the publishe
     gallery: [],
     image: { src: '/room.jpg' },
   };
-  const data = roomStructuredData(room, 'https://well.vn/rooms/one');
+  const data = roomStructuredData(room, 'https://dwell.vn/rooms/one');
   const listing = data['@graph'][0];
   assert.equal(listing.offers.priceSpecification.price, 3500000);
   assert.equal(listing.offers.priceSpecification.unitText, 'tháng');
   assert.equal(listing.mainEntity.floorSize.unitCode, 'MTK');
-  assert.equal(data['@graph'][1].itemListElement.at(-1).item, 'https://well.vn/rooms/one');
+  assert.equal(data['@graph'][1].itemListElement.at(-1).item, 'https://dwell.vn/rooms/one');
   assert.equal(listing.mainEntity.address.streetAddress, 'PRIVATE ADDRESS');
   assert.equal(JSON.stringify(data).includes('aggregateRating'), false);
 });
 
 test('only local images and explicitly allowed HTTPS hosts use the optimizer', (t) => {
-  env(t, { NEXT_PUBLIC_MEDIA_ORIGIN: 'https://media.well.vn' });
+  env(t, { NEXT_PUBLIC_MEDIA_ORIGIN: 'https://media.dwell.vn' });
   for (const src of [
     '/room.jpg',
     'https://bucket.r2.dev/image.jpg',
-    'https://media.well.vn/image.jpg',
+    'https://media.dwell.vn/image.jpg',
   ])
     assert.equal(canOptimizeRentalImage(src), true, src);
   for (const src of [
     '//unknown.com/a.jpg',
-    'http://media.well.vn/a.jpg',
-    'https://media.well.vn.evil.com/a.jpg',
+    'http://media.dwell.vn/a.jpg',
+    'https://media.dwell.vn.evil.com/a.jpg',
     'https://r2.dev.evil.com/a.jpg',
     'https://legacy.example/a.jpg',
   ])
     assert.equal(canOptimizeRentalImage(src), false, src);
+});
+
+test('the canonical default is dwell.vn when deployment has no SITE_URL override', (t) => {
+  env(t, { SITE_URL: undefined });
+  assert.equal(siteUrl(), 'https://dwell.vn');
+});
+
+test('province SEO routes are finite, alias-safe and keep pagination canonical', async () => {
+  const propertyTypes =
+    'data:text/javascript,' +
+    encodeURIComponent(
+      'export const PropertyType={BOARDING_HOUSE:"BOARDING_HOUSE",MINI_APARTMENT:"MINI_APARTMENT",APARTMENT:"APARTMENT"};',
+    );
+  const options = await moduleUrl('features/rentals/config/search-options.ts', {
+    '@dwell/types': propertyTypes,
+  });
+  const { rentalProvinceBySlug, rentalProvinceHref, rentalProvincePageHref } = await import(
+    await moduleUrl('features/rentals/utils/area-seo.ts', { '../config/search-options': options })
+  );
+  assert.equal(rentalProvinceHref('TP. Hồ Chí Minh'), '/khu-vuc/ho-chi-minh');
+  assert.equal(rentalProvinceHref('79'), '/khu-vuc/ho-chi-minh');
+  assert.equal(rentalProvinceHref('Tỉnh Đắk Lắk'), '/khu-vuc/dak-lak');
+  assert.equal(rentalProvinceBySlug('ho-chi-minh').code, '79');
+  assert.equal(rentalProvinceBySlug('arbitrary-keyword-page'), undefined);
+  assert.equal(rentalProvinceHref('Unknown place'), null);
+  assert.equal(rentalProvincePageHref('/khu-vuc/ho-chi-minh', 1), '/khu-vuc/ho-chi-minh');
+  assert.equal(rentalProvincePageHref('/khu-vuc/ho-chi-minh', 2), '/khu-vuc/ho-chi-minh?page=2');
 });

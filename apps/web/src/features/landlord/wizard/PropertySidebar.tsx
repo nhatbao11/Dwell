@@ -1,3 +1,4 @@
+import { fullPublicLocationLabel } from '@/lib/location-label';
 import { MapPin, RefreshCw, Home, Sofa, AlertTriangle } from '@/components/ui/icons';
 import type { ListingDraft } from './model';
 import styles from './PropertySidebar.module.css';
@@ -34,7 +35,7 @@ export function PropertySidebar({ draft: d }: { draft: ListingDraft }) {
         <p className={styles.title}>{d.title || 'Tin chưa có tiêu đề'}</p>
         <p className={styles.location}>
           <MapPin size={13} />
-          {[d.ward, d.province].filter(Boolean).join(', ') || 'Chưa chọn khu vực'}
+          {fullPublicLocationLabel({ ...d, addressLine: d.address }) || 'Chưa chọn khu vực'}
         </p>
         <dl>
           {rows.map(([label, value]) => (

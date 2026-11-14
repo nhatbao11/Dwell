@@ -10,18 +10,7 @@ export async function getCollaborationPreview(): Promise<CollaborationData> {
     events.push({ id: `initial-${entityId}-${title}`, entityId, at, actor, title, note });
   }
   for (const profile of data.profiles)
-    add(profile.id, profile.activatedAt, 'Nguyễn Thu Trang', 'Phê duyệt hồ sơ cộng tác viên');
-  for (const application of data.applications) {
-    add(application.id, application.appliedAt, application.name, 'Gửi hồ sơ đăng ký');
-    if (application.note)
-      add(
-        application.id,
-        application.appliedAt,
-        'Nguyễn Thu Trang',
-        'Kết quả xét duyệt ban đầu',
-        application.note,
-      );
-  }
+    add(profile.id, profile.activatedAt, 'Nguyễn Thu Trang', 'Cấp tài khoản cộng tác viên (mẫu)');
   for (const job of data.assignments) {
     const actor =
       data.profiles.find((p) => p.id === job.collaboratorId)?.name ?? job.collaboratorId;

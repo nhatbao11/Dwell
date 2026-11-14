@@ -25,7 +25,7 @@ const owner = "a0000000-0000-4000-8000-000000000001";
 try {
   if (process.argv.includes("--seed")) {
     const draft = {
-      title: "Phòng trọ kiểm tra hiệu năng",
+      title: "Phòng trọ - Kiểm tra hiệu năng - Bến Thành",
       type: "Phòng trọ",
       area: "25",
       rent: "3000000",

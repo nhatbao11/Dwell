@@ -1,7 +1,7 @@
 import { BadRequestException } from "@nestjs/common";
 import type { ListingDraftDto } from "./listings.dto.js";
 
-/** Same fields and rules as the existing seven-step form; drafts may be incomplete. */
+/** Submission rules for every client; saved drafts may remain incomplete. */
 export function validateSubmission(d: ListingDraftDto) {
   const errors: string[] = [];
   for (const key of [
@@ -17,6 +17,15 @@ export function validateSubmission(d: ListingDraftDto) {
     errors.push("Loại hình không hợp lệ.");
   if (d.title.trim().length < 15 || d.title.length > 100)
     errors.push("Tiêu đề cần 15–100 ký tự.");
+  const titleParts = d.title.split(" - ").map((part) => part.trim());
+  if (
+    titleParts.length !== 3 ||
+    titleParts[0] !== d.type ||
+    !titleParts.every(Boolean)
+  )
+    errors.push(
+      "Tiêu đề phải theo cấu trúc: Loại hình - Đặc điểm nổi bật - Khu vực, đúng loại hình đã chọn.",
+    );
   if (d.description.trim().length < 50)
     errors.push("Mô tả cần ít nhất 50 ký tự.");
   const contact =

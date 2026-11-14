@@ -236,9 +236,23 @@ try {
     .getByRole('button', { name: 'Tiếp tục: Thông tin căn nhà', exact: true })
     .filter({ visible: true })
     .click();
+  assert.equal(
+    await page.getByLabel('Tiêu đề tin đăng', { exact: true }).inputValue(),
+    'Studio - ',
+  );
   await page
     .getByLabel('Tiêu đề tin đăng', { exact: true })
-    .fill('Studio thoáng sáng, có bếp và cửa sổ riêng');
+    .fill('Studio - Thoáng sáng, bếp và cửa sổ riêng - Bến Thành');
+  await nav().nth(0).click();
+  await page.getByRole('radio', { name: 'Phòng trọ', exact: true }).check();
+  await nav().nth(1).click();
+  assert.equal(
+    await page.getByLabel('Tiêu đề tin đăng', { exact: true }).inputValue(),
+    'Phòng trọ - Thoáng sáng, bếp và cửa sổ riêng - Bến Thành',
+  );
+  await nav().nth(0).click();
+  await page.getByRole('radio', { name: 'Studio', exact: true }).check();
+  await nav().nth(1).click();
   await page.getByLabel('Diện tích sử dụng', { exact: true }).fill('28');
   await page
     .getByLabel('Mô tả căn nhà', { exact: true })
@@ -288,7 +302,7 @@ try {
   assert.equal(await page.getByRole('textbox', { name: 'Thiết bị khác', exact: true }).count(), 0);
   await page.getByRole('radio', { name: 'Nội thất cơ bản', exact: true }).click();
   assert.equal(await equipment.locator('input:checked').count(), 3);
-  assert.equal(await nav().count(), 6, 'wizard has six steps after merging terms into property');
+  assert.equal(await nav().count(), 5, 'wizard has five steps ending with review');
   assert.equal(await page.getByRole('group', { name: 'Khách đến thăm', exact: true }).count(), 0);
   await page.getByRole('radio', { name: 'Có quy định giờ giấc', exact: true }).check();
   await page.getByLabel('Giờ đóng cửa', { exact: true }).fill('23:00');
@@ -440,6 +454,18 @@ try {
   await customAmount.fill('0');
   await customAmount.blur();
   assert.equal(await customAmount.inputValue(), 'Miễn phí', 'explicit zero displays as free');
+  const freeFeePreview = page
+    .locator('aside')
+    .last()
+    .getByText('Vệ sinh', { exact: true })
+    .first()
+    .locator('..');
+  assert.equal(await freeFeePreview.getByText('Miễn phí', { exact: true }).count(), 1);
+  assert.equal(
+    await freeFeePreview.locator('[data-mode]').count(),
+    0,
+    'free fee has no billing mode label',
+  );
   await customAmount.fill('12345');
   await customAmount.blur();
   assert.equal(await customAmount.inputValue(), '12.345', 'free amount remains editable');
@@ -569,8 +595,8 @@ try {
       .locator('main')
       .innerText()
       .then((text) => text.includes('96 Nguyễn Trãi')),
-    false,
-    'review does not expose private address',
+    true,
+    'review displays the published street address',
   );
   await page.getByLabel('Họ tên liên hệ', { exact: true }).fill('Nguyễn Văn An');
   await page.getByLabel('Số điện thoại liên hệ', { exact: true }).fill('123');
@@ -585,17 +611,17 @@ try {
   const tenantPreview = page.getByRole('dialog', { name: 'Xem trước tin đăng', exact: true });
   await tenantPreview.waitFor();
   assert.equal((await tenantPreview.innerText()).includes('0912345678'), false);
-  assert.equal((await tenantPreview.innerText()).includes('96 Nguyễn Trãi'), false);
+  assert.equal((await tenantPreview.innerText()).includes('96 Nguyễn Trãi'), true);
   await page.getByRole('button', { name: 'Đóng xem trước', exact: true }).click();
   for (const width of [375, 768, 1024, 1440]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.evaluate(() => window.scrollTo(0, 0));
     await checkControlSizes();
-    await page.screenshot({ path: `/tmp/dwell-step-six-${width}.png`, fullPage: true });
+    await page.screenshot({ path: `/tmp/dwell-step-five-${width}.png`, fullPage: true });
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
       true,
-      `step 6 fits ${width}px`,
+      `step 5 fits ${width}px`,
     );
   }
   await page.getByRole('button', { name: 'Sửa ở bước 1', exact: true }).click();
@@ -610,18 +636,10 @@ try {
     await page.getByRole('checkbox', { name: /Tôi xác nhận thông tin trên/ }).isChecked(),
     true,
   );
-  assert.equal(
-    await nav().nth(5).isDisabled(),
-    true,
-    'step 6 is the receipt and cannot be opened before submission',
-  );
+  assert.equal(await nav().count(), 5, 'posting has exactly five steps with no receipt step');
   await nav().nth(2).click();
   await page.getByRole('heading', { name: 'Hình ảnh căn nhà', exact: true, level: 1 }).waitFor();
-  assert.equal(
-    await nav().nth(5).getAttribute('data-complete'),
-    null,
-    'submission receipt is not completed before sending',
-  );
+  assert.equal(await nav().count(), 5, 'navigation keeps five steps when returning to edit media');
   await page.setViewportSize({ width: 375, height: 812 });
   await page
     .getByRole('button', { name: 'Lưu nháp', exact: true })

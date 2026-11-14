@@ -26,12 +26,14 @@ import {
   type AdminColumn,
 } from './components/AdminUI';
 import { UserManagementActions } from './components/UserManagementActions';
+import { CreateCollaboratorDialog } from './components/CreateCollaboratorDialog';
 import { ContactVerification } from './components/ContactVerification';
 import { adminDate } from './config';
 export function AdminUsersView() {
   const { session } = useSession();
   const { notify } = useToast();
   const [query, setQuery] = useState('');
+  const [creatingCollaborator, setCreatingCollaborator] = useState(false);
   const [filter, setFilter] = useState({
     q: '',
     group: '',
@@ -258,7 +260,14 @@ export function AdminUsersView() {
             Theo dõi tài khoản và hoạt động của người dùng trên DWELL.
           </p>
         </div>
-        <div className="flex w-full items-center gap-2 sm:w-auto">
+        <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+          <button
+            type="button"
+            className="button-primary"
+            onClick={() => setCreatingCollaborator(true)}
+          >
+            Tạo tài khoản CTV
+          </button>
           <button
             type="button"
             className="admin-button admin-icon-button"
@@ -518,6 +527,12 @@ export function AdminUsersView() {
           )
         )}
       </section>
+      {creatingCollaborator && (
+        <CreateCollaboratorDialog
+          onClose={() => setCreatingCollaborator(false)}
+          onCreated={() => void reload()}
+        />
+      )}
     </div>
   );
 }
