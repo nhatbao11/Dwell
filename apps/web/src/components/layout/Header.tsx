@@ -62,11 +62,13 @@ function ActiveDesktopNavigation({ items, activeNav }: { items: NavItem[]; activ
     activeNav ??
     (pathname === '/search' || pathname.startsWith('/search/')
       ? '/search'
-      : pathname === '/saved'
-        ? '/saved'
-        : pathname === '/' && hash === '#chi-phi'
-          ? '/#chi-phi'
-          : undefined);
+      : pathname === '/cam-nang' || pathname.startsWith('/cam-nang/')
+        ? '/cam-nang'
+        : pathname === '/saved'
+          ? '/saved'
+          : pathname === '/' && hash === '#chi-phi'
+            ? '/cam-nang'
+            : undefined);
 
   return <DesktopNavLinks items={items} currentNav={currentNav} />;
 }

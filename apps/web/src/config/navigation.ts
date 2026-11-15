@@ -33,7 +33,7 @@ export const ROLE_NAVIGATION_ACTIONS: Record<UserRole, RoleNavigationAction> = {
 
 export const COMMON_NAVIGATION = [
   { href: '/search', label: 'Tìm nhà' },
-  { href: '/#chi-phi', label: 'Cẩm nang thuê' },
+  { href: '/cam-nang', label: 'Cẩm nang thuê' },
 ];
 
 export const FOOTER_RENTAL_LINKS = [

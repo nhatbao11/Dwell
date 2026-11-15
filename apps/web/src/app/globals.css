@@ -600,7 +600,10 @@ dialog::backdrop {
 }
 
 .has-mobile-bottom-nav {
-  padding-bottom: calc(5.25rem + env(safe-area-inset-bottom));
+  padding-bottom: calc(3.625rem + env(safe-area-inset-bottom));
+}
+.has-mobile-bottom-nav:has(.room-page) {
+  padding-bottom: 0;
 }
 @media (min-width: 64rem) {
   .has-mobile-bottom-nav {
