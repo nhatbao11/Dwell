@@ -1002,6 +1002,18 @@ export function guideCollectionStructuredData(articles: RentalGuideArticle[]) {
           { '@type': 'ListItem', position: 2, name: 'Cẩm nang thuê', item: url },
         ],
       },
+      {
+        '@type': 'Organization',
+        '@id': absoluteUrl('/#organization'),
+        name: 'Dwell',
+        url: absoluteUrl('/'),
+        logo: {
+          '@type': 'ImageObject',
+          url: absoluteUrl('/icon-512.png'),
+          width: 512,
+          height: 512,
+        },
+      },
     ],
   };
 }
@@ -1040,7 +1052,9 @@ export function guideArticleStructuredData(article: RentalGuideArticle) {
           name: 'Dwell',
           logo: {
             '@type': 'ImageObject',
-            url: absoluteUrl('/brand/logo-color.png'),
+            url: absoluteUrl('/icon-512.png'),
+            width: 512,
+            height: 512,
           },
         },
         isPartOf: { '@id': absoluteUrl('/#website') },

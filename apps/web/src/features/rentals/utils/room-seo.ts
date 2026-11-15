@@ -74,6 +74,18 @@ export function roomStructuredData(room: RentalListingDetail, url: string) {
           { name: room.title, item: url },
         ].map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })),
       },
+      {
+        '@type': 'Organization',
+        '@id': absoluteUrl('/#organization'),
+        name: 'Dwell',
+        url: absoluteUrl('/'),
+        logo: {
+          '@type': 'ImageObject',
+          url: absoluteUrl('/icon-512.png'),
+          width: 512,
+          height: 512,
+        },
+      },
     ],
   };
 }

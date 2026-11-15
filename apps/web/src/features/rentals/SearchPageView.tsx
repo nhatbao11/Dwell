@@ -189,26 +189,45 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
       <JsonLd
         data={{
           '@context': 'https://schema.org',
-          '@type': 'SearchResultsPage',
-          url: absoluteUrl(rentalSearchHref(query)),
-          name: 'Tìm phòng trọ và nhà cho thuê',
-          inLanguage: 'vi-VN',
-          isPartOf: {
-            '@type': 'WebSite',
-            '@id': absoluteUrl('/#website'),
-            name: 'Dwell',
-            url: absoluteUrl('/'),
-          },
-          mainEntity: {
-            '@type': 'ItemList',
-            numberOfItems: result.listings.length,
-            itemListElement: result.listings.map((room, index) => ({
-              '@type': 'ListItem',
-              position: (query.page - 1) * RENTAL_PAGE_SIZE + index + 1,
-              name: room.title,
-              url: absoluteUrl(`/rooms/${encodeURIComponent(room.id)}`),
-            })),
-          },
+          '@graph': [
+            {
+              '@type': 'SearchResultsPage',
+              url: absoluteUrl(rentalSearchHref(query)),
+              name: 'Tìm phòng trọ, studio và căn hộ cho thuê | Dwell',
+              description:
+                'Tra cứu phòng trọ, studio và căn hộ cho thuê theo khu vực, ngân sách, diện tích và tiện ích với bảng kê chi phí cố định hàng tháng.',
+              inLanguage: 'vi-VN',
+              isPartOf: {
+                '@type': 'WebSite',
+                '@id': absoluteUrl('/#website'),
+                name: 'Dwell',
+                url: absoluteUrl('/'),
+              },
+              publisher: { '@id': absoluteUrl('/#organization') },
+              mainEntity: {
+                '@type': 'ItemList',
+                numberOfItems: result.listings.length,
+                itemListElement: result.listings.map((room, index) => ({
+                  '@type': 'ListItem',
+                  position: (query.page - 1) * RENTAL_PAGE_SIZE + index + 1,
+                  name: room.title,
+                  url: absoluteUrl(`/rooms/${encodeURIComponent(room.id)}`),
+                })),
+              },
+            },
+            {
+              '@type': 'Organization',
+              '@id': absoluteUrl('/#organization'),
+              name: 'Dwell',
+              url: absoluteUrl('/'),
+              logo: {
+                '@type': 'ImageObject',
+                url: absoluteUrl('/icon-512.png'),
+                width: 512,
+                height: 512,
+              },
+            },
+          ],
         }}
       />
       <RentalListingFeed

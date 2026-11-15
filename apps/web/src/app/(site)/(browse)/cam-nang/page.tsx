@@ -9,7 +9,7 @@ export function generateMetadata(): Metadata {
   return publicPageMetadata({
     title: 'Cẩm nang thuê phòng trọ, studio và căn hộ minh bạch',
     description:
-      'Kinh nghiệm tìm thuê phòng trọ, studio, căn hộ dịch vụ: cách kiểm tra phòng thực tế, cách tính tiền điện nước, hợp đồng thuê nhà và lưu ý đặt cọc an toàn.',
+      'Tổng hợp kinh nghiệm kiểm tra phòng trọ thực tế, cách tính tiền điện nước chuẩn, lưu ý đọc hợp đồng đặt cọc an toàn và thủ tục đăng ký tạm trú cho người đi thuê.',
     path: '/cam-nang',
     image: '/images/student-room.jpg',
   });
