@@ -43,8 +43,8 @@ test("public location facets support province and two-level ward searches", asyn
 
   await service.areas();
   const areasSql = areasQuery.strings.join(" ");
-  assert.match(areasSql, /NULLIF\(r\.draft->>'district'/);
-  assert.match(areasSql, /NULLIF\(r\.draft->>'ward'/);
+  assert.match(areasSql, /NULLIF\(btrim\(r\.draft->>'district'\),''\)/);
+  assert.match(areasSql, /NULLIF\(btrim\(r\.draft->>'ward'\),''\)/);
 });
 
 test("archiving withdraws every active submission state in the same transaction", async () => {
@@ -544,7 +544,15 @@ test(
       );
       const bedroomPage = await req("/rentals?bedrooms=1");
       assert.equal(bedroomPage.status, 200);
-      assert.equal(bedroomPage.meta.total, 0);
+      assert.equal(draft.bedrooms, "");
+      assert.equal(bedroomPage.meta.total, 1);
+      assert.equal(bedroomPage.data[0].id, listing.id);
+      for (const bedrooms of [2, 3]) {
+        const otherBedroomPage = await req(`/rentals?bedrooms=${bedrooms}`);
+        assert.equal(otherBedroomPage.status, 200);
+        assert.equal(otherBedroomPage.meta.total, 0);
+        assert.deepEqual(otherBedroomPage.data, []);
+      }
       const batch = await req(
         `/landlord/media?ids=${refs.map((ref) => ref.assetId).join(",")}`,
         "GET",
