@@ -101,6 +101,9 @@ export function MessagesView() {
         ownerRoleLabel: 'Người thuê',
         unread: thread.unread,
         unreadCount: thread.unreadCount,
+        counterpartLastReadAt: thread.counterpartLastReadAt,
+        lastMessageAt: thread.lastMessageAt,
+        lastMessageFromSelf: thread.lastMessageFromSelf,
         needsReply: thread.needsReply ?? last?.sender === 'tenant',
         kind: 'message',
         timeLabel: last ? `${last.dayLabel} · ${last.timeLabel}` : 'Hội thoại mới',
@@ -134,7 +137,10 @@ export function MessagesView() {
   const activeId = selectedThread?.id || contactThreads[0]?.id || '';
   const activeThread = contactThreads.find((thread) => thread.id === activeId);
   const mobileOpen = Boolean(selectedThread);
-  const unreadCount = threads.filter((thread) => thread.unread).length;
+  const unreadCount = threads.reduce(
+    (total, thread) => total + (thread.unread ? (thread.unreadCount ?? 1) : 0),
+    0,
+  );
 
   useEffect(() => {
     if (!mobileOpen) return;
@@ -245,6 +251,8 @@ export function MessagesView() {
             ? {
                 ...thread,
                 previewText: `Bạn: ${saved.content}`,
+                lastMessageAt: saved.createdAt,
+                lastMessageFromSelf: true,
                 messages: thread.messages.some((message) => message.id === saved.id)
                   ? thread.messages
                   : [

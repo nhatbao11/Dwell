@@ -8,10 +8,12 @@ export function ListingResultsContainer({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const searchParams = useSearchParams();
 
+  const searchKey = searchParams.toString();
+
   // Reset loading when searchParams change (server content updated)
   useEffect(() => {
     queueMicrotask(() => setIsLoading(false));
-  }, [searchParams]);
+  }, [searchKey]);
 
   // Listen to search loading events triggered by any filter/search submit or pagination
   useEffect(() => {
@@ -25,10 +27,10 @@ export function ListingResultsContainer({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('dwell:search-loading', handleLoading);
   }, []);
 
-  // Safety timeout: reset after 10s max so it never gets permanently stuck
+  // Safety timeout: reset after 4s max so it never gets stuck
   useEffect(() => {
     if (!isLoading) return;
-    const timer = setTimeout(() => setIsLoading(false), 10000);
+    const timer = setTimeout(() => setIsLoading(false), 4000);
     return () => clearTimeout(timer);
   }, [isLoading]);
 

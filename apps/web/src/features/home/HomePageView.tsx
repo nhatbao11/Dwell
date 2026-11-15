@@ -10,6 +10,7 @@ import {
 } from '@/features/rentals/data/rentals.server';
 import type { RentalSearchParams } from '@/features/rentals/types';
 import { Hero } from './components/Hero';
+import { BackToTop } from './components/BackToTop';
 import { FeaturedListings } from '@/features/rentals/components/search/FeaturedListings';
 import { RentalUnavailable } from '@/features/rentals/components/RentalUnavailable';
 import {
@@ -62,14 +63,13 @@ async function RecentSection({ transparency = false }: { transparency?: boolean 
   );
 }
 async function AreasSection() {
-  let areas;
+  let areas: import('@/features/rentals/types').RentalAreaSummary[] = [];
   try {
     areas = await getRentalAreas();
   } catch (error) {
     if (!(error instanceof RentalDataError)) throw error;
-    return null;
   }
-  return <LocationsSection areas={areas.slice(0, 6)} />;
+  return <LocationsSection areas={areas} />;
 }
 
 export function HomePageView({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
@@ -92,6 +92,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
         <HowItWorks />
         <HomeGuidesSection />
         <LandlordCTA />
+        <BackToTop />
       </main>
       <JsonLd
         data={{

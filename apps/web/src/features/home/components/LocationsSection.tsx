@@ -1,15 +1,71 @@
 import Link from 'next/link';
 import { ArrowUpRight, MapPin } from '@/components/ui/icons';
+import { DEFAULT_RENTAL_AREAS, normalizeRegion } from '@/features/rentals/config/search-options';
 import type { RentalAreaSummary } from '@/features/rentals/types';
 import { listingSearchHref } from '@/lib/routes';
 import { SectionHeading } from '@/components/ui/SectionHeading';
+
+const DEFAULT_LOCATIONS_LIMIT = 6;
 
 function formatProvinceShort(province: string) {
   return province.replace(/^Thành phố\s+/i, 'TP. ').replace(/^Tỉnh\s+/i, '');
 }
 
+function areaMergeKey(district: string, province: string) {
+  const trimmed = district.trim();
+  const isNumberedDistrict = /^quận\s+\d+$/i.test(trimmed);
+  const districtKey = isNumberedDistrict
+    ? trimmed.toLowerCase().replace(/\s+/g, ' ')
+    : `${/^(phường|xã|thị trấn)\b/i.test(trimmed) ? 'ward:' : 'area:'}${normalizeRegion(trimmed.replace(/^(quận|huyện)\s+/i, ''))}`;
+  return `${normalizeRegion(province)}::${districtKey}`;
+}
+
+function selectTopAreas(
+  areas: RentalAreaSummary[],
+  limit = DEFAULT_LOCATIONS_LIMIT,
+): RentalAreaSummary[] {
+  const merged = new Map<string, RentalAreaSummary>();
+
+  for (const item of areas) {
+    if (!item?.district || !item?.province) continue;
+    const key = areaMergeKey(item.district, item.province);
+    const existing = merged.get(key);
+    if (existing) {
+      existing.listingCount += item.listingCount || 0;
+    } else {
+      merged.set(key, {
+        district: item.district.trim(),
+        province: item.province.trim(),
+        listingCount: item.listingCount || 0,
+      });
+    }
+  }
+
+  const sorted = [...merged.values()].sort(
+    (a, b) => b.listingCount - a.listingCount || a.district.localeCompare(b.district, 'vi'),
+  );
+
+  if (sorted.length < limit) {
+    for (const fallback of DEFAULT_RENTAL_AREAS) {
+      if (sorted.length >= limit) break;
+      const key = areaMergeKey(fallback.district, fallback.province);
+      if (!merged.has(key)) {
+        const entry: RentalAreaSummary = {
+          district: fallback.district,
+          province: fallback.province,
+          listingCount: 0,
+        };
+        merged.set(key, entry);
+        sorted.push(entry);
+      }
+    }
+  }
+
+  return sorted.slice(0, limit);
+}
+
 export function LocationsSection({ areas }: { areas: RentalAreaSummary[] }) {
-  const visibleAreas = areas.slice(0, 6);
+  const visibleAreas = selectTopAreas(areas, DEFAULT_LOCATIONS_LIMIT);
   if (!visibleAreas.length) return null;
   return (
     <section id="khu-vuc" className="page-container section-space">

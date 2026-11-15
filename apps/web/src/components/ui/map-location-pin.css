@@ -1,0 +1,27 @@
+.dwell-location-picker-pin {
+  background: transparent;
+  border: 0;
+}
+
+.dwell-location-picker-pin span {
+  position: relative;
+  display: block;
+  width: 34px;
+  height: 34px;
+  border: 5px solid #fff;
+  border-radius: 50% 50% 50% 0;
+  background: #193158;
+  box-shadow: 0 5px 14px rgb(16 33 64 / 35%);
+  transform: rotate(-45deg);
+}
+
+.dwell-location-picker-pin span::after {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #ffca28;
+  content: '';
+}

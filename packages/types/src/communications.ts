@@ -26,6 +26,8 @@ export interface ConversationSummary {
   landlordId: string;
   status: ConversationStatus;
   lastMessageAt?: string;
+  /** Last time the other participant acknowledged reading this conversation. */
+  counterpartLastReadAt?: string | null;
   unreadCount: number;
   counterpart: {
     id: string;

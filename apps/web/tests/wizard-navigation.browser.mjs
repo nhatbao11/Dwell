@@ -485,10 +485,10 @@ try {
   await page.getByRole('button', { name: 'Xóa khoản phí Thang máy', exact: true }).click();
   const rentInput = page.getByLabel('Tiền thuê mỗi tháng', { exact: true });
   await rentInput.fill('4500000');
-  assert.equal(await rentInput.inputValue(), '4500000', 'no formatting while typing');
+  assert.equal(await rentInput.inputValue(), '4.500.000', 'format immediately while typing');
   await rentInput.evaluate((input) => input.setSelectionRange(1, 1));
   await page.keyboard.type('2');
-  assert.equal(await rentInput.inputValue(), '42500000');
+  assert.equal(await rentInput.inputValue(), '42.500.000');
   assert.equal(
     await rentInput.evaluate((input) => input.selectionStart),
     2,
@@ -504,7 +504,11 @@ try {
   assert.equal(await rentInput.inputValue(), '4500000', 'IME preedit stays untouched');
   await ime.send('Input.insertText', { text: '4500000' });
   await rentInput.blur();
-  assert.equal(await rentInput.inputValue(), '4.500.000', 'format only after leaving input');
+  assert.equal(
+    await rentInput.inputValue(),
+    '4.500.000',
+    'formatted value remains after leaving input',
+  );
   await ime.detach();
   await page
     .getByLabel('Cách tính Phí quản lý', { exact: true })

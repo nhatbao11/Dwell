@@ -32,6 +32,8 @@ import { MediaService } from "./media.service.js";
 import { SubmissionsService } from "./submissions.service.js";
 import {
   LocationQueryDto,
+  ReverseLocationQueryDto,
+  AddressLocationQueryDto,
   AdministrativeUnitsQueryDto,
   MediaBatchDto,
   DecisionDto,
@@ -323,6 +325,24 @@ export class PublicListingsController {
     private readonly administrativeUnits: AdministrativeUnitsService,
     private readonly geocoding: GeocodingService,
   ) {}
+  @Get("address-location")
+  @Header("Cache-Control", "private, no-store")
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: "Tìm tọa độ địa chỉ trong tỉnh và phường đã chọn" })
+  addressLocation(@Query() query: AddressLocationQueryDto) {
+    return this.geocoding.resolve({ ...query, mode: "forward" });
+  }
+  @Get("reverse-location")
+  @Header("Cache-Control", "private, no-store")
+  @Throttle({ default: { limit: 30, ttl: 60000 } })
+  @ApiOperation({ summary: "Xác định tỉnh/thành và phường/xã từ tọa độ GPS" })
+  @ApiResponse({
+    status: 200,
+    description: "Đơn vị hành chính chứa điểm theo ranh giới hai cấp",
+  })
+  reverseLocation(@Query() query: ReverseLocationQueryDto) {
+    return this.administrativeUnits.at(query.latitude, query.longitude);
+  }
   @Get("workplace-locations")
   @Header("Cache-Control", "public, max-age=300")
   @Throttle({ default: { limit: 30, ttl: 60000 } })

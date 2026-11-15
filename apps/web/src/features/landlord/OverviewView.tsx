@@ -1,4 +1,5 @@
 'use client';
+import { LANDLORD_PLANS_ENABLED } from '@/config/features';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -22,6 +23,7 @@ import { roomDetailsHref } from '@/lib/routes';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel, StateBadge } from './components/DashboardUI';
 import { RecentContacts } from './components/RecentContacts';
+import styles from './OverviewView.module.css';
 
 function formatAppointmentTime(iso: string) {
   const date = new Date(iso);
@@ -53,7 +55,6 @@ export function OverviewView() {
     counts?.published ?? listings.filter((item) => item.state === 'published').length;
   const pendingModerationCount =
     counts?.pending ?? listings.filter((item) => item.state === 'pending').length;
-  const approvedWaitingPublish = listings.filter((item) => item.state === 'approved');
   const totalListingsCount = counts?.all ?? listings.length;
 
   const unreadThreads = threads.filter((thread) => thread.unread);
@@ -72,13 +73,10 @@ export function OverviewView() {
   const pendingAppointments = upcomingAppointments.filter(
     (apt) => apt.status === 'PENDING' || apt.status === 'RESCHEDULE_PROPOSED',
   );
-  const appointmentsNeedingLandlordAction = pendingAppointments.filter(
-    (apt) => apt.proposedById !== session?.id,
+  const listingIssues = listings.filter((listing) =>
+    ['changes_requested', 'rejected'].includes(listing.server?.moderationStatus ?? ''),
   );
-
-  const listingIssues = listings.filter((l) => l.issue);
-  const totalActionsCount =
-    appointmentsNeedingLandlordAction.length + approvedWaitingPublish.length + listingIssues.length;
+  const totalActionsCount = listingIssues.length;
 
   const stats = [
     {
@@ -90,13 +88,13 @@ export function OverviewView() {
     },
     {
       label: 'Tin nhắn chưa đọc',
-      value: unreadThreads.length,
-      detail: `${awaitingReplyCount} hội thoại chờ phản hồi (tổng ${threads.length})`,
+      value: unreadThreads.reduce((total, thread) => total + (thread.unreadCount ?? 1), 0),
+      detail: `${awaitingReplyCount} hội thoại chờ phản hồi`,
       icon: MessageCircle,
       href: '/landlord/messages?status=unread',
     },
     {
-      label: 'Lịch xem phòng sắp tới',
+      label: 'Lịch hẹn sắp tới',
       value: confirmedAppointments.length,
       detail: `${pendingAppointments.length} đề xuất lịch đang chờ xác nhận`,
       icon: CalendarDays,
@@ -111,34 +109,42 @@ export function OverviewView() {
       icon: Gift,
       href: '/landlord/plans',
     },
-  ];
+  ].filter((item) => LANDLORD_PLANS_ENABLED || item.href !== '/landlord/plans');
 
   const recentListings = listings.slice(0, 3);
 
   return (
-    <>
+    <div className={styles.overview}>
       <PageHeading
         title="Tổng quan"
         description="Theo dõi hiệu quả tin đăng, lịch hẹn xem phòng và liên hệ thực tế từ người thuê."
         action
       />
 
-      <div className="mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-4 xl:grid-cols-4">
+      <div
+        className={`${styles.stats} mt-4 grid grid-cols-2 gap-2.5 sm:mt-7 sm:gap-4 ${LANDLORD_PLANS_ENABLED ? 'xl:grid-cols-4' : 'xl:grid-cols-3'}`}
+      >
         {stats.map(({ label, value, detail, icon: Icon, href }) => (
           <Link
             href={href}
             key={label}
-            className="flex min-w-0 flex-col rounded-xl border border-border bg-white p-3 transition-colors hover:border-navy/30 sm:p-4"
+            className={`${styles.stat} flex min-w-0 flex-col rounded-xl border border-border bg-white p-3 transition-colors hover:border-navy/30 sm:p-4`}
           >
-            <div className="flex items-start gap-1.5 text-xs font-medium text-navy sm:items-center sm:gap-2 sm:text-sm">
+            <div
+              className={`${styles.statLabel} flex items-start gap-1.5 text-xs font-medium text-navy sm:items-center sm:gap-2 sm:text-sm`}
+            >
               <Icon size={15} className="mt-0.5 shrink-0 sm:mt-0 sm:size-[17px]" />
               <span className="line-clamp-2 min-w-0 flex-1 leading-snug">{label}</span>
               <ArrowUpRight size={13} className="ml-auto shrink-0 text-muted sm:size-[15px]" />
             </div>
-            <p className="mt-2 text-xl font-semibold tabular-nums text-navy sm:mt-3 sm:text-3xl">
+            <p
+              className={`${styles.statValue} mt-2 text-xl font-semibold tabular-nums text-navy sm:mt-3 sm:text-3xl`}
+            >
               {value}
             </p>
-            <p className="mt-1 line-clamp-2 text-[11.5px] leading-4 text-muted sm:text-sm sm:leading-5">
+            <p
+              className={`${styles.statDetail} mt-1 line-clamp-2 text-[11.5px] leading-4 text-muted sm:text-sm sm:leading-5`}
+            >
               {detail}
             </p>
           </Link>
@@ -146,7 +152,9 @@ export function OverviewView() {
       </div>
 
       {/* Mobile quick-action bar for Landlord workspace */}
-      <div className="mt-3 grid grid-cols-3 gap-2 sm:hidden">
+      <div
+        className={`${styles.quickActions} mt-3 grid gap-2 sm:hidden ${LANDLORD_PLANS_ENABLED ? 'grid-cols-3' : 'grid-cols-2'}`}
+      >
         <Link
           href="/landlord/listings/new"
           className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-navy px-2.5 py-2 text-xs font-semibold text-white shadow-2xs transition-colors active:bg-navy/90"
@@ -154,13 +162,15 @@ export function OverviewView() {
           <Plus size={14} className="shrink-0 text-gold" />
           <span className="truncate">Đăng tin</span>
         </Link>
-        <Link
-          href="/landlord/plans"
-          className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
-        >
-          <Gift size={14} className="shrink-0 text-navy" />
-          <span className="truncate">Gói tin (Không giới hạn)</span>
-        </Link>
+        {LANDLORD_PLANS_ENABLED && (
+          <Link
+            href="/landlord/plans"
+            className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
+          >
+            <Gift size={14} className="shrink-0 text-navy" />
+            <span className="truncate">Gói tin (Không giới hạn)</span>
+          </Link>
+        )}
         <Link
           href="/landlord/settings"
           className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
@@ -170,130 +180,55 @@ export function OverviewView() {
         </Link>
       </div>
 
-      <div id="can-xu-ly" className="mt-7 scroll-mt-28 sm:mt-8">
-        <Panel
-          title="Việc cần xử lý"
-          description="Đề xuất lịch xem phòng, tin đã duyệt chờ công khai và các tin cần bổ sung thông tin."
-          action={
-            <span
-              className={`shrink-0 rounded-md px-2.5 py-1 text-caption font-medium tabular-nums ${totalActionsCount > 0 ? 'bg-warning-soft text-warning' : 'bg-surface text-muted'}`}
-            >
-              {totalActionsCount} việc
-            </span>
-          }
-          note="Tin đang trong hàng chờ duyệt được theo dõi tại mục Tin đăng."
-        >
-          {totalActionsCount > 0 ? (
+      {totalActionsCount > 0 && (
+        <div id="can-xu-ly" className={`${styles.panel} mt-7 scroll-mt-28 sm:mt-8`}>
+          <Panel
+            title="Việc cần xử lý"
+            description="Tin bị từ chối hoặc cần chỉnh sửa theo phản hồi của quản trị viên."
+            action={
+              <span className="shrink-0 rounded-md bg-warning-soft px-2.5 py-1 text-caption font-medium tabular-nums text-warning">
+                {totalActionsCount} việc
+              </span>
+            }
+          >
             <div className="divide-y divide-border">
-              {appointmentsNeedingLandlordAction.map((apt) => {
-                const thread = threadById.get(apt.conversationId);
-                const listingTitle =
-                  thread?.listing?.title ??
-                  listings.find((l) => l.id === apt.listingId)?.room.title ??
-                  'Tin đăng phòng trọ';
-                return (
-                  <div
-                    key={`apt-${apt.id}`}
-                    className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="rounded-md bg-warning-soft px-2 py-0.5 text-caption font-medium text-warning">
-                          {apt.status === 'RESCHEDULE_PROPOSED'
-                            ? 'Đề xuất đổi giờ xem'
-                            : 'Đề xuất lịch xem mới'}
-                        </span>
-                        <span className="text-sm font-medium text-ink">
-                          {thread?.name ?? 'Người thuê'}
-                        </span>
-                        <span className="text-caption text-muted">
-                          · {formatAppointmentTime(apt.scheduledAt)}
-                        </span>
-                      </div>
-                      <p className="mt-1 text-sm text-muted">
-                        {listingTitle}
-                        {apt.note ? ` · “${apt.note}”` : ''}
-                      </p>
-                    </div>
-                    <Link
-                      href={`/landlord/messages?conversation=${apt.conversationId}`}
-                      className="button-outline w-full shrink-0 text-sm sm:w-auto"
-                    >
-                      Xác nhận lịch
-                    </Link>
-                  </div>
-                );
-              })}
-
-              {approvedWaitingPublish.map((l) => (
+              {listingIssues.map((listing) => (
                 <div
-                  key={`approved-${l.id}`}
+                  key={listing.id}
                   className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4"
                 >
                   <div className="min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-success-soft px-2 py-0.5 text-caption font-medium text-success">
-                        Đã duyệt nội dung
-                      </span>
-                      <h3 className="text-body font-medium text-ink">{l.room.title}</h3>
-                    </div>
+                    <span className="mb-1 inline-flex rounded-md bg-warning-soft px-2 py-0.5 text-caption font-medium text-warning">
+                      {listing.server?.moderationStatus === 'rejected'
+                        ? 'Bị từ chối'
+                        : 'Yêu cầu chỉnh sửa'}
+                    </span>
+                    <h3 className="text-body font-medium text-ink">{listing.room.title}</h3>
                     <p className="mt-1 text-sm text-muted">
-                      Tin đã được kiểm duyệt, sẵn sàng bật hiển thị công khai cho người thuê tìm
-                      kiếm.
+                      {listing.server?.reason || 'Tin cần chỉnh sửa theo kết quả kiểm duyệt.'}
                     </p>
                   </div>
                   <Link
-                    href="/landlord/listings?status=approved"
+                    href={`/landlord/listings/new?edit=${listing.id}&step=5`}
                     className="button-outline w-full shrink-0 text-sm sm:w-auto"
                   >
-                    Đăng công khai
-                  </Link>
-                </div>
-              ))}
-
-              {listingIssues.map((l) => (
-                <div
-                  key={`issue-${l.id}`}
-                  className="flex flex-col gap-3 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 sm:py-4"
-                >
-                  <div className="min-w-0">
-                    <h3 className="text-body font-medium text-ink">{l.room.title}</h3>
-                    <p className="mt-1 text-sm text-muted">
-                      {l.issue === 'moderation'
-                        ? l.server?.reason || 'Tin cần chỉnh sửa theo kết quả kiểm duyệt.'
-                        : l.issue === 'fees'
-                          ? 'Chưa cung cấp đầy đủ thông tin các khoản phí.'
-                          : 'Thiếu hình ảnh theo yêu cầu đăng tin.'}
-                    </p>
-                  </div>
-                  <Link
-                    href={`/landlord/listings/new?edit=${l.id}&step=${l.issue === 'moderation' ? 6 : l.issue === 'fees' ? 4 : 3}`}
-                    className="button-outline w-full shrink-0 text-sm sm:w-auto"
-                  >
-                    {l.issue === 'moderation'
-                      ? 'Xem yêu cầu chỉnh sửa'
-                      : l.issue === 'fees'
-                        ? 'Bổ sung phí'
-                        : 'Bổ sung ảnh'}
+                    Chỉnh sửa tin
                   </Link>
                 </div>
               ))}
             </div>
-          ) : (
-            <p className="p-4 text-sm text-muted sm:p-5">
-              Hiện không có việc tồn đọng cần bạn xử lý ngay.
-            </p>
-          )}
-        </Panel>
-      </div>
+          </Panel>
+        </div>
+      )}
 
-      <div id="lich-xem-phong" className="mt-7 scroll-mt-28 sm:mt-8">
+      <div id="lich-xem-phong" className={`${styles.panel} mt-7 scroll-mt-28 sm:mt-8`}>
         <Panel
           title="Lịch xem phòng sắp tới"
           description="Các buổi hẹn xem phòng đã xác nhận hoặc đang chờ hai bên thống nhất."
           action={
             <Link href="/landlord/messages" className="text-link text-sm font-medium text-navy">
-              Quản lý trong Tin nhắn →
+              <span className="sm:hidden">Tin nhắn →</span>
+              <span className="hidden sm:inline">Quản lý trong Tin nhắn →</span>
             </Link>
           }
         >
@@ -352,18 +287,20 @@ export function OverviewView() {
             </div>
           ) : (
             <p className="p-4 text-sm text-muted sm:p-5">
-              Chưa có lịch hẹn xem phòng sắp tới. Bạn và người thuê có thể tạo hoặc xác nhận lịch
-              trực tiếp trong từng cuộc trò chuyện.
+              Chưa có lịch hẹn sắp tới. Bạn có thể hẹn xem phòng trong tin nhắn với người thuê.
             </p>
           )}
         </Panel>
       </div>
 
-      <div className="mt-7 sm:mt-8">
+      <div className={`${styles.panel} mt-7 sm:mt-8`}>
         <RecentContacts />
       </div>
 
-      <section className="mt-6 sm:mt-8" aria-labelledby="landlord-recent-listings">
+      <section
+        className={`${styles.recentListings} mt-6 sm:mt-8`}
+        aria-labelledby="landlord-recent-listings"
+      >
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="landlord-recent-listings" className="text-lg font-semibold text-navy">
@@ -374,7 +311,9 @@ export function OverviewView() {
             </p>
           </div>
           <Link href="/landlord/listings" className="text-link text-sm font-medium text-navy">
-            Quản lý tất cả tin ({totalListingsCount}) <ArrowRight size={15} />
+            <span className="sm:hidden">Tất cả ({totalListingsCount})</span>
+            <span className="hidden sm:inline">Quản lý tất cả tin ({totalListingsCount})</span>
+            <ArrowRight size={15} />
           </Link>
         </div>
 
@@ -392,9 +331,11 @@ export function OverviewView() {
               return (
                 <article
                   key={item.id}
-                  className="flex min-w-0 flex-row gap-3 overflow-hidden rounded-xl border border-border bg-white p-2.5 transition-colors hover:border-navy/30 sm:flex-col sm:gap-0 sm:p-0"
+                  className={`${styles.listing} flex min-w-0 flex-row gap-3 overflow-hidden rounded-xl border border-border bg-white p-2.5 transition-colors hover:border-navy/30 sm:flex-col sm:gap-0 sm:p-0`}
                 >
-                  <div className="relative h-[104px] w-[112px] shrink-0 overflow-hidden rounded-lg bg-surface sm:h-auto sm:w-full sm:aspect-[16/10] sm:rounded-none">
+                  <div
+                    className={`${styles.listingImage} relative h-[104px] w-[112px] shrink-0 overflow-hidden rounded-lg bg-surface sm:h-auto sm:w-full sm:aspect-[16/10] sm:rounded-none`}
+                  >
                     <Image
                       unoptimized
                       src={item.room.image.src}
@@ -407,9 +348,13 @@ export function OverviewView() {
                       <StateBadge state={item.state} />
                     </div>
                   </div>
-                  <div className="flex min-w-0 flex-1 flex-col justify-between py-0.5 sm:p-4">
-                    <div>
-                      <div className="flex items-center justify-between gap-1.5">
+                  <div
+                    className={`${styles.listingBody} flex min-w-0 flex-1 flex-col justify-between py-0.5 sm:p-4`}
+                  >
+                    <div className={styles.listingContent}>
+                      <div
+                        className={`${styles.listingPrice} flex items-center justify-between gap-1.5`}
+                      >
                         <p className="text-[15px] font-semibold tabular-nums text-navy sm:text-price">
                           {formatMoney(item.room.basePriceMonthly)}
                           <span className="ml-1 text-xs font-normal text-muted sm:text-label">
@@ -435,7 +380,7 @@ export function OverviewView() {
                         {item.room.typeLabel}
                       </p>
                     </div>
-                    <div className="mt-2 sm:mt-auto sm:pt-4">
+                    <div className={`${styles.listingFooter} mt-2 sm:mt-auto sm:pt-4`}>
                       <div className="flex items-center justify-between gap-2 border-t border-border pt-2 sm:pt-3">
                         <Link
                           href="/landlord/listings"
@@ -470,6 +415,6 @@ export function OverviewView() {
           </div>
         )}
       </section>
-    </>
+    </div>
   );
 }

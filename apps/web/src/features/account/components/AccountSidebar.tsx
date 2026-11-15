@@ -107,7 +107,7 @@ export function AccountSidebar() {
                   <span className="hidden lg:inline">{label}</span>
                   {href === contactMessagesHref() && unreadCount > 0 && (
                     <span className="rounded-full bg-error-soft px-1.5 py-0.5 text-[11px] leading-none font-semibold tabular-nums text-error lg:ml-auto lg:rounded-md lg:bg-surface lg:px-2 lg:text-caption lg:font-normal lg:text-navy">
-                      {unreadCount}
+                      {unreadCount > 9 ? '9+' : unreadCount}
                     </span>
                   )}
                   {href === '/saved' && (

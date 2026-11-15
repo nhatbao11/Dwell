@@ -200,30 +200,40 @@ export class SubmissionsService {
             },
           });
         }
+        if (
+          new Set(input.media.map((ref) => ref.assetId)).size !==
+          input.media.length
+        )
+          throw new BadRequestException("Các góc ảnh phải khác nhau.");
         const reused = await tx.mediaAsset.findMany({
           where: {
             ownerId,
             id: { in: input.media.map((r) => r.assetId) },
-            OR: [
-              { status: "READY", mediaKey: { not: null } },
-              {
-                status: { in: ["PENDING", "PROCESSING"] },
-                stagingKey: { startsWith: MEDIA_STAGING_PREFIX },
-                stagingDeletedAt: null,
-                expiresAt: { gt: new Date() },
-              },
-            ],
           },
         });
-        if (
-          reused.length !== input.media.length ||
-          input.media.some(
-            (r) =>
-              (r.slot === "video") !==
-              (reused.find((a) => a.id === r.assetId)?.kind === "VIDEO"),
-          )
-        )
-          throw new BadRequestException("Media tái sử dụng không hợp lệ.");
+        for (const ref of input.media) {
+          const asset = reused.find((item) => item.id === ref.assetId);
+          let problem: string | undefined;
+          if (!asset) problem = "không còn khả dụng";
+          else if ((ref.slot === "video") !== (asset.kind === "VIDEO"))
+            problem = "không đúng loại ảnh/video";
+          else if (asset.status === "REJECTED")
+            problem = "không đạt yêu cầu xử lý";
+          else if (asset.status !== "READY" || !asset.mediaKey) {
+            if (asset.expiresAt <= new Date()) problem = "đã hết hạn tải lên";
+            else if (
+              !["PENDING", "PROCESSING"].includes(asset.status) ||
+              !asset.stagingKey.startsWith(MEDIA_STAGING_PREFIX) ||
+              asset.stagingDeletedAt !== null
+            )
+              problem = "không còn khả dụng";
+          }
+          if (problem)
+            throw new BadRequestException({
+              code: "SUBMISSION_MEDIA_INVALID",
+              message: `${asset ? `Tệp “${asset.name}”` : "Một ảnh/video đã chọn"} ${problem}. Quay lại bước 3 để chọn lại tệp này; các tệp khác được giữ nguyên.`,
+            });
+        }
         const assets = await this.media.reserveBatch(
           ownerId,
           input.files.map(({ slot: _slot, ...v }) => v),

@@ -75,6 +75,7 @@ export async function markConversationRead(conversationId: string) {
     {},
     { resource: 'communications' },
   );
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event('dwell:communications:read'));
 }
 
 export async function createAppointment(

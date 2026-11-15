@@ -83,9 +83,13 @@ export function AddressSelect({
         disabled={disabled || loading}
         className={styles.selectTrigger}
         onClick={() => {
-          setOpen(!open);
+          const nextOpen = !open;
+          setOpen(nextOpen);
           setQuery('');
-          setActive(0);
+          if (nextOpen) {
+            const selectedIdx = options.findIndex((u) => u.name === value);
+            setActive(selectedIdx >= 0 ? selectedIdx : 0);
+          }
         }}
         onKeyDown={(event) => {
           if (['ArrowDown', 'ArrowUp'].includes(event.key)) {

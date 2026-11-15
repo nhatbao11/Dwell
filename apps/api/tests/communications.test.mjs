@@ -347,3 +347,46 @@ test("gateway announces readiness only after authentication and joining the reci
   await gateway.handleConnection(socket);
   assert.deepEqual(calls, [["disconnect"]]);
 });
+
+test("conversation summaries report the other participant's read acknowledgement", async () => {
+  const tenantRead = new Date("2026-11-15T10:00:00Z");
+  const landlordRead = new Date("2026-11-15T10:01:00Z");
+  const row = {
+    id: "conversation",
+    tenantId,
+    landlordId,
+    tenantLastReadAt: tenantRead,
+    landlordLastReadAt: landlordRead,
+    tenant: { id: tenantId, fullName: "Tenant" },
+    landlord: { id: landlordId, fullName: "Landlord" },
+    listing: {
+      id: "listing",
+      draft: { title: "Room" },
+      media: [],
+      cover: 0,
+      publications: [],
+      archivedAt: null,
+      owner: { disabledAt: null },
+      room: {
+        status: "AVAILABLE",
+        areaSqm: 20,
+        basePriceMonthly: 3000000,
+        property: { province: "", district: "", ward: "" },
+      },
+    },
+    messages: [],
+    appointments: [],
+  };
+  const service = new CommunicationsService(
+    {
+      conversation: { findMany: async () => [row] },
+      $queryRaw: async () => [],
+    },
+    {},
+    {},
+  );
+  const tenantView = await service.list(tenantId, { limit: 20 });
+  const landlordView = await service.list(landlordId, { limit: 20 });
+  assert.equal(tenantView.items[0].counterpartLastReadAt, landlordRead);
+  assert.equal(landlordView.items[0].counterpartLastReadAt, tenantRead);
+});

@@ -7,6 +7,7 @@ import { AuthField } from './AuthField';
 import { PasswordField } from './PasswordField';
 import { RoleSelector } from './RoleSelector';
 import { useAuthForm } from '../hooks/useAuthForm';
+import { applyInputFormat, formatPhoneInput } from '@/lib/input-format';
 
 export function RegisterForm() {
   const { values, errors, pending, update, handleBlur, handleSubmit } = useAuthForm('register');
@@ -45,7 +46,16 @@ export function RegisterForm() {
         maxLength={24}
         placeholder="0912 345 678"
         value={values.phone}
-        onChange={(e) => update('phone', e.target.value)}
+        onChange={(event) =>
+          update(
+            'phone',
+            applyInputFormat(
+              event.currentTarget,
+              formatPhoneInput,
+              (event.nativeEvent as InputEvent).inputType,
+            ),
+          )
+        }
         error={errors.phone}
         hint="Dùng để liên hệ khi trao đổi hoặc đặt lịch xem phòng."
       />

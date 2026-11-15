@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { RentalListing } from '@dwell/types';
 import type { RentalSearchQuery } from '../../types';
 import { RENTAL_PAGE_SIZE } from '../../config/search-options';
@@ -24,13 +24,17 @@ export function RentalListingFeed({
   const [page, setPage] = useState(query.page);
   const [isLoading, setIsLoading] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [userScrolled, setUserScrolled] = useState(false);
+  const sentinelRef = useRef<HTMLDivElement>(null);
+  const loadingRef = useRef(false);
 
   const startOffset = (query.page - 1) * RENTAL_PAGE_SIZE;
   const hasMore = startOffset + listings.length < total;
   const remaining = Math.max(0, total - startOffset - listings.length);
 
-  async function handleLoadMore() {
-    if (isLoading || !hasMore) return;
+  const handleLoadMore = useCallback(async () => {
+    if (loadingRef.current || !hasMore) return;
+    loadingRef.current = true;
     setIsLoading(true);
     setLoadError(null);
 
@@ -70,14 +74,46 @@ export function RentalListingFeed({
       if (!json.success || !Array.isArray(json.data)) {
         throw new Error('Dữ liệu không hợp lệ.');
       }
-      setListings((prev) => [...prev, ...json.data]);
+      setListings((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const nextItems = (json.data as RentalListing[]).filter((item) => !seen.has(item.id));
+        return [...prev, ...nextItems];
+      });
       setPage(nextPage);
     } catch {
       setLoadError('Tạm thời không tải được thêm tin đăng. Vui lòng thử lại.');
     } finally {
+      loadingRef.current = false;
       setIsLoading(false);
     }
-  }
+  }, [hasMore, page, query]);
+
+  useEffect(() => {
+    if (userScrolled) return;
+    const onScroll = () => {
+      if (window.scrollY > 8) {
+        setUserScrolled(true);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, [userScrolled]);
+
+  useEffect(() => {
+    if (!userScrolled || !hasMore || isLoading || loadError) return;
+    const el = sentinelRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) {
+          void handleLoadMore();
+        }
+      },
+      { rootMargin: '480px 0px' },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [userScrolled, hasMore, isLoading, loadError, handleLoadMore]);
 
   return (
     <>
@@ -86,11 +122,16 @@ export function RentalListingFeed({
         <p role="status" className="text-label text-muted">
           {total ? (
             <>
-              Hiển thị{' '}
-              <strong className="font-medium text-navy">
-                {startOffset + 1}–{startOffset + listings.length}
-              </strong>{' '}
-              trong {total} tin
+              <span className="sm:hidden">
+                <strong className="font-semibold text-navy">{total}</strong> phòng phù hợp
+              </span>
+              <span className="hidden sm:inline">
+                Hiển thị{' '}
+                <strong className="font-medium text-navy">
+                  {startOffset + 1}–{startOffset + listings.length}
+                </strong>{' '}
+                trong {total} tin
+              </span>
             </>
           ) : (
             '0 tin phù hợp'
@@ -106,8 +147,8 @@ export function RentalListingFeed({
         ))}
       </div>
 
-      {/* Load More Action Area */}
-      <div className="mt-8 flex flex-col items-center justify-center gap-3">
+      {/* Infinite Scroll Sentinel & Load More Fallback */}
+      <div ref={sentinelRef} className="mt-8 flex flex-col items-center justify-center gap-3">
         {hasMore && (
           <button
             type="button"

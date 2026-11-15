@@ -23,11 +23,13 @@ const wardsCache = new Map<string, WardOption[]>();
 
 export function LocationPlateSelector({
   province = '',
+  mobilePresentation = 'sheet',
   ward = '',
   areas = [],
   label = 'Địa điểm',
 }: {
   province?: string;
+  mobilePresentation?: 'sheet' | 'dropdown';
   ward?: string;
   areas?: { district: string; province: string }[];
   label?: string;
@@ -43,11 +45,11 @@ export function LocationPlateSelector({
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 639px)');
-    const sync = () => setIsMobileSheet(mql.matches);
+    const sync = () => setIsMobileSheet(mql.matches && mobilePresentation === 'sheet');
     sync();
     mql.addEventListener('change', sync);
     return () => mql.removeEventListener('change', sync);
-  }, []);
+  }, [mobilePresentation]);
   const [selectedProvince, setSelectedProvince] = useState(province);
   const [selectedWard, setSelectedWard] = useState(ward);
 
@@ -73,14 +75,13 @@ export function LocationPlateSelector({
   // Synchronize with external events from sidebar filter
   useEffect(() => {
     const handleProvinceChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ province: string }>;
+      const customEvent = e as CustomEvent<{ province: string; preserveWard?: boolean }>;
       if (customEvent.detail && typeof customEvent.detail.province === 'string') {
         const next = customEvent.detail.province;
-        setSelectedProvince((prev) => {
-          if (prev === next) return prev;
+        setSelectedProvince(next);
+        if (!customEvent.detail.preserveWard) {
           setSelectedWard('');
-          return next;
-        });
+        }
       }
     };
 
@@ -101,11 +102,22 @@ export function LocationPlateSelector({
 
   // Fetch wards whenever drillProvince changes and not cached
   useEffect(() => {
-    if (!drillProvince || wardsCache.has(drillProvince)) {
+    if (!drillProvince) {
+      return;
+    }
+    const cached = wardsCache.get(drillProvince);
+    if (cached) {
+      queueMicrotask(() => {
+        setWards(cached);
+        setLoadingWards(false);
+      });
       return;
     }
 
     let isSubscribed = true;
+    queueMicrotask(() => {
+      if (isSubscribed) setLoadingWards(true);
+    });
 
     fetch(`/api/administrative-units?province=${encodeURIComponent(drillProvince)}`)
       .then((res) => res.json())
@@ -151,7 +163,7 @@ export function LocationPlateSelector({
   useEffect(() => {
     if (open && window.matchMedia('(pointer: fine)').matches) {
       const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
+        searchInputRef.current?.focus({ preventScroll: true });
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -190,6 +202,14 @@ export function LocationPlateSelector({
 
   // Click > arrow in Level 1: drills down to Wards (Level 2)
   function handleDrillDownProvince(provName: string) {
+    const cached = wardsCache.get(provName);
+    if (cached) {
+      setWards(cached);
+      setLoadingWards(false);
+    } else {
+      setWards([]);
+      setLoadingWards(true);
+    }
     setDrillProvince(provName);
     setWardSearch('');
   }
@@ -206,7 +226,9 @@ export function LocationPlateSelector({
     setSelectedProvince(drillProvince);
     setSelectedWard(wardName);
     window.dispatchEvent(
-      new CustomEvent('dwell:province-change', { detail: { province: drillProvince } }),
+      new CustomEvent('dwell:province-change', {
+        detail: { province: drillProvince, preserveWard: true },
+      }),
     );
     window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: wardName } }));
   }
@@ -237,13 +259,13 @@ export function LocationPlateSelector({
     if (!drillProvince) return wards;
     const extraNames = Array.from(
       new Set([
-        ...(selectedProvince === drillProvince && selectedWard ? [selectedWard] : []),
         ...areas
           .filter((a) => {
             const p = findProvince(a.province);
             return (p ? p.name : a.province) === drillProvince && a.district !== drillProvince;
           })
           .map((a) => a.district),
+        ...(selectedProvince === drillProvince && selectedWard ? [selectedWard] : []),
       ]),
     ).filter((name) => !wards.some((w) => w.name === name));
 
@@ -279,7 +301,7 @@ export function LocationPlateSelector({
   return (
     <div
       ref={hostRef}
-      className={`${styles.field} ${styles.variantPlate} ${open ? styles.fieldOpen : ''}`}
+      className={`${styles.field} ${mobilePresentation === 'dropdown' ? styles.mobileDropdown : ''} ${styles.variantPlate} ${open ? styles.fieldOpen : ''}`}
       onClick={(event) => {
         const target = event.target as Element;
         if (target.closest('[data-location-popup]') || triggerRef.current?.contains(target)) return;

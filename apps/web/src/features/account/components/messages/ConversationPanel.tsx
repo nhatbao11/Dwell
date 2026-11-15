@@ -9,6 +9,7 @@ import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
 import { MessageBubble } from './MessageBubble';
+import { isMessageSeen } from './message-delivery';
 import { ConversationViewingCard } from './ConversationViewingCard';
 import type { CommunicationsStatus } from '../../hooks/useLiveCommunications';
 import { MessageComposer } from './MessageComposer';
@@ -301,6 +302,7 @@ export function ConversationPanel({
               showDate={entry.showDate}
               showNewDivider={entry.message.id === firstNewMessageId}
               outgoingSender={outgoingSender}
+              seen={isMessageSeen(entry.message.createdAt, thread.counterpartLastReadAt)}
             />
           );
         })}

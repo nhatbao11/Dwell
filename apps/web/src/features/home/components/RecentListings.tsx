@@ -5,7 +5,7 @@ import { formatDate, formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
-import { publicAreaLabel } from '@/lib/location-label';
+import { fullPublicLocationLabel } from '@/lib/location-label';
 
 export function RecentListings({ listings: recent }: { listings: RentalListing[] }) {
   const visible = recent.slice(0, 4);
@@ -54,7 +54,7 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
               </p>
 
               <h3
-                className="mt-1 hidden min-w-0 font-medium text-ink sm:mt-2 sm:line-clamp-2 sm:block sm:min-h-10 sm:text-[14.5px] sm:leading-5"
+                className="mt-1 hidden min-w-0 font-medium text-wrap text-ink sm:mt-2 sm:line-clamp-2 sm:block sm:min-h-10 sm:text-[14.5px] sm:leading-5"
                 title={listing.title}
               >
                 <span className="transition-colors group-hover:text-navy group-hover:underline group-hover:underline-offset-4">
@@ -63,11 +63,13 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
               </h3>
 
               <p
-                className="mt-1 flex items-center gap-1 text-[12.5px] leading-5 text-muted sm:mt-1.5 sm:text-[13px]"
-                title={publicAreaLabel(listing.property)}
+                className="mt-1 flex items-start gap-1 text-[12.5px] leading-5 text-muted sm:mt-1.5 sm:text-[13px]"
+                title={fullPublicLocationLabel(listing.property)}
               >
-                <MapPin size={12} className="hidden shrink-0 sm:inline-block" />
-                <span className="truncate">{publicAreaLabel(listing.property)}</span>
+                <MapPin size={12} className="mt-1 shrink-0" />
+                <span className="min-w-0 truncate sm:text-wrap sm:break-words">
+                  {fullPublicLocationLabel(listing.property)}
+                </span>
               </p>
 
               <div className="mt-auto hidden items-center justify-between gap-2 border-t border-border/80 pt-2.5 text-[11.5px] text-muted sm:mt-3 sm:flex">

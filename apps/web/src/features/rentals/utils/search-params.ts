@@ -37,7 +37,22 @@ export function parseRentalSearchParams(params: RentalSearchParams): RentalSearc
   let minPrice = positiveNumber(params.minPrice);
   let maxPrice = positiveNumber(params.maxPrice);
   const priceRange = singleValue(params.priceRange);
-  if (priceRange === 'max-5000000') {
+  if (priceRange === 'max-3000000') {
+    maxPrice = 3000000;
+    minPrice = undefined;
+  } else if (priceRange === '3000000-5000000') {
+    minPrice = 3000000;
+    maxPrice = 5000000;
+  } else if (priceRange === '5000000-8000000') {
+    minPrice = 5000000;
+    maxPrice = 8000000;
+  } else if (priceRange === '8000000-12000000') {
+    minPrice = 8000000;
+    maxPrice = 12000000;
+  } else if (priceRange === 'min-12000000') {
+    minPrice = 12000000;
+    maxPrice = undefined;
+  } else if (priceRange === 'max-5000000') {
     maxPrice = 5000000;
     minPrice = undefined;
   } else if (priceRange === 'max-10000000') {
@@ -107,23 +122,40 @@ export function rentalSearchHref(
 }
 
 export function getRentalFilterChips(query: RentalSearchQuery) {
-  const chips: { label: string; href: string }[] = [];
+  const chips: { key: string; label: string; href: string }[] = [];
   const add = (label: string, patch: Partial<RentalSearchQuery>) =>
-    chips.push({ label, href: rentalSearchHref(query, { ...patch, page: 1 }) });
-  if (query.province) add(`Tỉnh/TP: ${query.province}`, { province: '', ward: '', district: '' });
-  if (query.ward) add(`Khu vực: ${query.ward}`, { ward: '' });
+    chips.push({
+      key: `${Object.keys(patch).sort().join(':')}:${label}`,
+      label,
+      href: rentalSearchHref(query, { ...patch, page: 1 }),
+    });
+  if (query.province) add(query.province, { province: '', ward: '', district: '' });
+  if (query.ward) add(query.ward, { ward: '' });
   if (query.district && query.district !== query.province && query.district !== query.ward)
-    add(`Khu vực: ${query.district}`, { district: '' });
+    add(query.district, { district: '' });
+  // Legacy URLs can express the same type through several parameters.
+  // Show one chip and clear every matching parameter when it is removed.
+  const typePatches = new Map<string, Partial<RentalSearchQuery>>();
+  const addType = (label: string, patch: Partial<RentalSearchQuery>) =>
+    typePatches.set(label, { ...typePatches.get(label), ...patch });
   if (query.propertyType)
-    add(
+    addType(
       PROPERTY_TYPE_OPTIONS.find((o) => o.value === query.propertyType)?.label ||
         'Loại hình không có dữ liệu',
       { propertyType: '' },
     );
-  if (query.typeLabel) add(query.typeLabel, { typeLabel: '' });
-  query.types.forEach((type) => add(type, { types: query.types.filter((v) => v !== type) }));
-  if (query.minPrice) add(`Từ ${formatMoney(query.minPrice)}`, { minPrice: undefined });
-  if (query.maxPrice) add(`Đến ${formatMoney(query.maxPrice)}`, { maxPrice: undefined });
+  if (query.typeLabel) addType(query.typeLabel, { typeLabel: '' });
+  query.types.forEach((type) => addType(type, { types: query.types.filter((v) => v !== type) }));
+  typePatches.forEach((patch, label) => add(label, patch));
+  if (query.minPrice || query.maxPrice) {
+    const label =
+      query.minPrice && query.maxPrice
+        ? `${formatMoney(query.minPrice)} – ${formatMoney(query.maxPrice)}`
+        : query.minPrice
+          ? `Từ ${formatMoney(query.minPrice)}`
+          : `Đến ${formatMoney(query.maxPrice!)}`;
+    add(label, { minPrice: undefined, maxPrice: undefined });
+  }
   if (query.minArea) add(`Tối thiểu ${query.minArea} m²`, { minArea: undefined });
   if (query.maxArea) add(`Tối đa ${query.maxArea} m²`, { maxArea: undefined });
   if (query.furnishing)

@@ -135,8 +135,12 @@ export class FinanceService {
           orderBy: [{ at: "desc" }, { sid: "desc" }],
         }),
         this.db.userSearchLog.findMany({
+          where: {
+            userRole: { in: ["GUEST", "TENANT"] },
+            searchMode: { in: ["filter", "workplace"] },
+          },
           orderBy: [{ createdAt: "desc" }, { id: "desc" }],
-          take: 250,
+          take: 500,
         }),
         this.db.user.findMany({
           where: { disabledAt: null },
@@ -247,31 +251,56 @@ export class FinanceService {
       expected: s.expected,
     }));
 
-    const searchLogs = searchRows.map((l) => ({
-      id: l.id,
-      userId: l.userId,
-      visitorId: l.visitorId || "",
-      userName: l.userName || "Khách vãng lai",
-      userRole: (l.userRole || (l.userId ? "TENANT" : "GUEST")) as
-        "GUEST" | "TENANT" | "LANDLORD" | "ADMIN",
-      searchMode: l.searchMode as
-        | "filter"
-        | "workplace"
-        | "view_room"
-        | "save_room"
-        | "contact_landlord"
-        | "landlord_action",
-      keyword: l.keyword,
-      province: l.province,
-      district: l.district,
-      propertyType: l.propertyType,
-      minPrice: l.minPrice,
-      maxPrice: l.maxPrice,
-      radiusKm: l.radiusKm,
-      amenities: Array.isArray(l.amenities) ? (l.amenities as string[]) : [],
-      resultsCount: l.resultsCount,
-      createdAt: l.createdAt.toISOString(),
-    }));
+    const searchLogs = searchRows
+      .filter((l) => {
+        const role = l.userRole || (l.userId ? "TENANT" : "GUEST");
+        if (role !== "GUEST" && role !== "TENANT") return false;
+        if (l.searchMode !== "filter" && l.searchMode !== "workplace") {
+          return false;
+        }
+        const amenities = Array.isArray(l.amenities)
+          ? (l.amenities as string[]).filter(Boolean)
+          : [];
+        const kw = (l.keyword || "").trim();
+        if (kw === "Mở trang Tìm kiếm & Bộ lọc") return false;
+        const hasCriteria = Boolean(
+          (l.province && l.province.trim()) ||
+          (l.district && l.district.trim()) ||
+          (l.propertyType && l.propertyType.trim()) ||
+          (l.minPrice !== null && l.minPrice > 0) ||
+          (l.maxPrice !== null && l.maxPrice > 0) ||
+          (l.radiusKm !== null && l.radiusKm > 0) ||
+          amenities.length > 0 ||
+          kw.startsWith("Lọc phòng:") ||
+          kw.startsWith("Tìm quanh:"),
+        );
+        return hasCriteria;
+      })
+      .map((l) => ({
+        id: l.id,
+        userId: l.userId,
+        visitorId: l.visitorId || "",
+        userName: l.userName || "Khách vãng lai",
+        userRole: (l.userRole || (l.userId ? "TENANT" : "GUEST")) as
+          "GUEST" | "TENANT" | "LANDLORD" | "ADMIN",
+        searchMode: l.searchMode as
+          | "filter"
+          | "workplace"
+          | "view_room"
+          | "save_room"
+          | "contact_landlord"
+          | "landlord_action",
+        keyword: l.keyword,
+        province: l.province,
+        district: l.district,
+        propertyType: l.propertyType,
+        minPrice: l.minPrice,
+        maxPrice: l.maxPrice,
+        radiusKm: l.radiusKm,
+        amenities: Array.isArray(l.amenities) ? (l.amenities as string[]) : [],
+        resultsCount: l.resultsCount,
+        createdAt: l.createdAt.toISOString(),
+      }));
 
     return {
       packages,
@@ -499,22 +528,64 @@ export class FinanceService {
 
   async logSearch(dto: RecordUserSearchDto) {
     try {
+      const resolvedRole = dto.userRole || (dto.userId ? "TENANT" : "GUEST");
+      if (resolvedRole !== "GUEST" && resolvedRole !== "TENANT") {
+        return null;
+      }
+      const resolvedMode = dto.searchMode || "filter";
+      if (resolvedMode !== "filter" && resolvedMode !== "workplace") {
+        return null;
+      }
+
+      const province = (dto.province || "").trim();
+      const district = (dto.district || "").trim();
+      const propertyType = (dto.propertyType || "").trim();
+      const minPrice =
+        dto.minPrice !== undefined && dto.minPrice > 0 ? dto.minPrice : null;
+      const maxPrice =
+        dto.maxPrice !== undefined && dto.maxPrice > 0 ? dto.maxPrice : null;
+      const radiusKm =
+        dto.radiusKm !== undefined && dto.radiusKm > 0 ? dto.radiusKm : null;
+      const amenities = Array.isArray(dto.amenities)
+        ? dto.amenities.map((a) => a.trim()).filter(Boolean)
+        : [];
+      const keyword = (dto.keyword || "").trim();
+
+      if (keyword === "Mở trang Tìm kiếm & Bộ lọc") {
+        return null;
+      }
+
+      const hasCriteria = Boolean(
+        province ||
+        district ||
+        propertyType ||
+        minPrice !== null ||
+        maxPrice !== null ||
+        radiusKm !== null ||
+        amenities.length > 0 ||
+        keyword.startsWith("Lọc phòng:") ||
+        keyword.startsWith("Tìm quanh:"),
+      );
+      if (!hasCriteria) {
+        return null;
+      }
+
       await this.ensureTablesAndSeed();
       const row = await this.db.userSearchLog.create({
         data: {
           userId: dto.userId || null,
           visitorId: dto.visitorId || "",
           userName: dto.userName || "Khách chưa đăng nhập",
-          userRole: dto.userRole || (dto.userId ? "TENANT" : "GUEST"),
-          searchMode: dto.searchMode || "filter",
-          keyword: dto.keyword || "",
-          province: dto.province || "",
-          district: dto.district || "",
-          propertyType: dto.propertyType || "",
-          minPrice: dto.minPrice ?? null,
-          maxPrice: dto.maxPrice ?? null,
-          radiusKm: dto.radiusKm ?? null,
-          amenities: dto.amenities ?? [],
+          userRole: resolvedRole,
+          searchMode: resolvedMode,
+          keyword,
+          province,
+          district,
+          propertyType,
+          minPrice,
+          maxPrice,
+          radiusKm,
+          amenities,
           resultsCount: dto.resultsCount ?? 0,
         },
       });

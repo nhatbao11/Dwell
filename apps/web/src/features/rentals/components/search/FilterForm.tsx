@@ -50,6 +50,9 @@ export function FilterForm({
     }
 
     const targetUrl = `/search${params.toString() ? `?${params.toString()}` : ''}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    window.dispatchEvent(new CustomEvent('dwell:filter-close'));
+    if (targetUrl === currentUrl) return;
     window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
     startTransition(() => {
       router.push(targetUrl, { scroll: false });
