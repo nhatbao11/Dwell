@@ -1,4 +1,6 @@
 'use client';
+
+import { LANDLORD_PLANS_ENABLED } from '@/config/features';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -27,11 +29,14 @@ const primaryNavigation = [
 const accountNavigation = [
   { href: '/landlord/plans', label: 'Gói tin đang dùng', icon: Gift, meta: 'Miễn phí' },
   { href: '/landlord/guide', label: 'Hướng dẫn đăng tin', icon: BookOpen },
-];
+].filter((item) => LANDLORD_PLANS_ENABLED || item.href !== '/landlord/plans');
 export function LandlordShell({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { threads } = useLandlord();
-  const unread = threads.filter((t) => t.unread).length;
+  const unread = threads.reduce(
+    (total, thread) => total + (thread.unread ? (thread.unreadCount ?? 1) : 0),
+    0,
+  );
   const navRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
@@ -100,7 +105,7 @@ export function LandlordShell({ children }: { children: ReactNode }) {
                       <span>{label}</span>
                       {href === '/landlord/messages' && unread > 0 && (
                         <span className="rounded-full bg-error px-1.5 py-0.5 text-[11px] leading-none font-semibold text-white lg:ml-auto lg:rounded lg:bg-error-soft lg:text-caption lg:text-error">
-                          {unread}
+                          {unread > 9 ? '9+' : unread}
                         </span>
                       )}
                     </Link>

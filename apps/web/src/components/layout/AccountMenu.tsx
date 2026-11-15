@@ -97,28 +97,15 @@ export function AccountMenu() {
           className={`hidden text-white/65 transition-transform sm:block ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      <div
-        aria-hidden="true"
-        onClick={close}
-        className={`fixed inset-0 z-[65] bg-navy/45 backdrop-blur-[1px] transition-[opacity,visibility] duration-260 ease-out sm:hidden ${
-          open
-            ? 'visible pointer-events-auto opacity-100'
-            : 'invisible pointer-events-none opacity-0'
-        }`}
-      />
       <nav
         aria-label="Menu tài khoản"
         aria-hidden={!open}
-        className={`fixed inset-x-0 bottom-0 z-[70] w-full rounded-t-2xl border-t border-border bg-white p-3 pb-[max(1rem,env(safe-area-inset-bottom))] text-navy shadow-[0_-12px_36px_rgba(14,33,64,0.22)] transition-[transform,opacity,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:bottom-auto sm:mt-1.5 sm:w-64 sm:rounded-xl sm:border sm:p-2 sm:shadow-xl ${
+        className={`absolute top-full right-0 z-[70] mt-2 max-h-[calc(100dvh-5rem)] w-72 max-w-[calc(100vw-2rem)] origin-top-right overflow-y-auto overscroll-contain rounded-xl border border-border bg-white p-2 text-navy shadow-xl transition-[transform,opacity,visibility] duration-150 ease-out sm:mt-1.5 sm:w-64 ${
           open
-            ? 'visible pointer-events-auto translate-y-0 opacity-100 sm:scale-100'
-            : 'invisible pointer-events-none translate-y-full opacity-100 sm:translate-y-1 sm:scale-95 sm:opacity-0'
+            ? 'visible pointer-events-auto translate-y-0 scale-100 opacity-100'
+            : 'invisible pointer-events-none -translate-y-1 scale-95 opacity-0'
         }`}
       >
-        <div
-          aria-hidden="true"
-          className="mx-auto mb-2 h-1 w-9 rounded-full bg-[#D4DAE3] sm:hidden"
-        />
         <div className="border-b border-border px-3 py-2">
           <p className="truncate text-sm font-semibold text-navy">{session.name}</p>
           <p className="text-caption text-muted">{roleLabel}</p>
@@ -135,7 +122,7 @@ export function AccountMenu() {
             key={href}
             href={href}
             onClick={close}
-            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface"
           >
             <Icon size={16} />
             {label}
@@ -150,7 +137,7 @@ export function AccountMenu() {
                 role={role as UserRole}
                 href={roleHome(role as UserRole)}
                 onNavigate={close}
-                className={`flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm ${session.role === role ? 'bg-info-soft font-medium text-info' : ''}`}
+                className={`flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface ${session.role === role ? 'bg-info-soft font-medium text-info' : ''}`}
               >
                 <ArrowRightLeft size={15} className="shrink-0" />
                 <span className="flex-1">{WORKSPACE_LABELS[role]}</span>
@@ -163,7 +150,7 @@ export function AccountMenu() {
           <Link
             href={feedback.href}
             onClick={close}
-            className="flex min-h-10 items-center gap-2 rounded-lg px-3 text-[13.5px] hover:bg-surface sm:min-h-11 sm:text-sm"
+            className="flex min-h-11 items-center gap-2 rounded-lg px-3 text-sm hover:bg-surface"
           >
             <MessageSquare size={16} />
             {feedback.label}
@@ -191,7 +178,7 @@ export function AccountMenu() {
               setPending(false);
             }
           }}
-          className="flex min-h-10 w-full items-center gap-2 rounded-lg px-3 text-left text-[13.5px] text-error hover:bg-surface sm:min-h-11 sm:text-sm"
+          className="flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-error hover:bg-surface"
         >
           <LogOut size={16} />
           {pending ? 'Đang đăng xuất…' : 'Đăng xuất'}

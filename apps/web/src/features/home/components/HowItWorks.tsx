@@ -1,4 +1,5 @@
 import { Search, HousePlus } from '@/components/ui/icons';
+import styles from './HowItWorks.module.css';
 
 const lanes = [
   {
@@ -57,17 +58,26 @@ export function HowItWorks() {
         </div>
         <div className="mt-5 grid gap-6 sm:mt-8 sm:gap-10 lg:mt-10 lg:grid-cols-2 lg:gap-16">
           {lanes.map(({ icon: Icon, title, steps }) => (
-            <div key={title}>
-              <h3 className="flex items-center gap-2 text-label font-semibold tracking-wide text-muted uppercase sm:gap-2.5">
-                <Icon size={16} className="text-navy sm:size-[17px]" />
+            <div key={title} className={styles.lane}>
+              <h3
+                className={`${styles.laneTitle} flex items-center gap-2 text-label font-semibold tracking-wide text-muted uppercase sm:gap-2.5`}
+              >
+                <span className={styles.laneIcon}>
+                  <Icon size={16} className="text-navy sm:size-[17px]" />
+                </span>
                 {title}
               </h3>
-              <ol className="mt-3 divide-y divide-border border-y border-border sm:mt-4">
-                {steps.map((step) => (
+              <ol
+                className={`${styles.steps} mt-3 divide-y divide-border border-y border-border sm:mt-4`}
+              >
+                {steps.map((step, index) => (
                   <li
                     key={step.title}
-                    className="grid gap-1 py-3 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-4 sm:py-4 lg:grid-cols-1 xl:grid-cols-[132px_minmax(0,1fr)]"
+                    className={`${styles.step} grid gap-1 py-3 sm:grid-cols-[132px_minmax(0,1fr)] sm:gap-4 sm:py-4 lg:grid-cols-1 xl:grid-cols-[132px_minmax(0,1fr)]`}
                   >
+                    <span className={styles.stepNumber} aria-hidden="true">
+                      {index + 1}
+                    </span>
                     <h4 className="text-[13.5px] font-medium text-ink sm:text-body">
                       {step.title}
                     </h4>

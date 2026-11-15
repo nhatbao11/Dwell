@@ -1,7 +1,7 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useState, useEffect, useCallback, useTransition } from 'react';
+import { useRouter } from 'next/navigation';
 import { ChevronDown, MapPin, RotateCcw, Search, SlidersHorizontal } from '@/components/ui/icons';
 import {
   FILTER_AMENITIES,
@@ -139,10 +139,38 @@ export function RentalFilterFields({
   const initialWard =
     query.ward || (query.district && query.district !== initialProvince ? query.district : '');
 
+  const router = useRouter();
+  const [, startTransition] = useTransition();
   const [selectedProvince, setSelectedProvince] = useState(initialProvince);
   const [selectedWard, setSelectedWard] = useState(initialWard);
   const [wards, setWards] = useState<WardOption[]>(initialWards);
   const [loadingWards, setLoadingWards] = useState(false);
+  const [resetNonce, setResetNonce] = useState(0);
+  const [isReset, setIsReset] = useState(false);
+
+  // Prefetch /search so resetting filters is instant
+  useEffect(() => {
+    router.prefetch('/search');
+  }, [router]);
+
+  const handleResetFilters = useCallback(() => {
+    setIsReset(true);
+    setResetNonce((prev) => prev + 1);
+    setSelectedProvince('');
+    setSelectedWard('');
+    window.dispatchEvent(new CustomEvent('dwell:province-change', { detail: { province: '' } }));
+    window.dispatchEvent(new CustomEvent('dwell:ward-change', { detail: { ward: '' } }));
+    window.dispatchEvent(new CustomEvent('dwell:filter-close'));
+    const hasSearchQuery =
+      typeof window !== 'undefined' &&
+      (window.location.pathname !== '/search' || window.location.search !== '');
+    if (hasSearchQuery) {
+      window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
+      startTransition(() => {
+        router.replace('/search', { scroll: false });
+      });
+    }
+  }, [router]);
 
   // Sync state if query changes externally
   useEffect(() => {
@@ -152,24 +180,24 @@ export function RentalFilterFields({
       inferProvinceFromArea(query.ward, areas);
     const prov = provMatch ? provMatch.name : query.province || '';
     queueMicrotask(() => {
+      setIsReset(false);
       setSelectedProvince(prov);
       setSelectedWard(
         query.ward || (query.district && query.district !== prov ? query.district : ''),
       );
     });
-  }, [query.province, query.ward, query.district, areas]);
+  }, [query, areas]);
 
   // Bi-directional event synchronization with the top search bar
   useEffect(() => {
     const handleProvinceChange = (e: Event) => {
-      const customEvent = e as CustomEvent<{ province: string }>;
+      const customEvent = e as CustomEvent<{ province: string; preserveWard?: boolean }>;
       if (customEvent.detail && typeof customEvent.detail.province === 'string') {
         const next = customEvent.detail.province;
-        setSelectedProvince((prev) => {
-          if (prev === next) return prev;
+        setSelectedProvince(next);
+        if (!customEvent.detail.preserveWard) {
           setSelectedWard('');
-          return next;
-        });
+        }
       }
     };
     const handleWardChange = (e: Event) => {
@@ -178,13 +206,18 @@ export function RentalFilterFields({
         setSelectedWard(customEvent.detail.ward);
       }
     };
+    const handleFilterReset = () => {
+      handleResetFilters();
+    };
     window.addEventListener('dwell:province-change', handleProvinceChange);
     window.addEventListener('dwell:ward-change', handleWardChange);
+    window.addEventListener('dwell:filter-reset', handleFilterReset);
     return () => {
       window.removeEventListener('dwell:province-change', handleProvinceChange);
       window.removeEventListener('dwell:ward-change', handleWardChange);
+      window.removeEventListener('dwell:filter-reset', handleFilterReset);
     };
-  }, []);
+  }, [handleResetFilters]);
 
   // Load wards whenever selectedProvince changes
   useEffect(() => {
@@ -247,13 +280,13 @@ export function RentalFilterFields({
 
   const extraAreaNames = Array.from(
     new Set([
-      ...(selectedWard ? [selectedWard] : []),
       ...areas
         .filter((a) => {
           const p = findProvince(a.province);
           return (p ? p.name : a.province) === selectedProvince && a.district !== selectedProvince;
         })
         .map((a) => a.district),
+      ...(selectedWard ? [selectedWard] : []),
     ]),
   ).filter((name) => !wards.some((w) => w.name === name));
 
@@ -272,20 +305,40 @@ export function RentalFilterFields({
     })),
   ];
 
+  const activeQuery = isReset
+    ? {
+        ...query,
+        province: '',
+        ward: '',
+        district: '',
+        propertyType: '',
+        typeLabel: '',
+        minPrice: undefined,
+        maxPrice: undefined,
+        minArea: undefined,
+        maxArea: undefined,
+        types: [],
+        amenities: [],
+        furnishing: '',
+        bedrooms: undefined,
+        availableBy: '',
+      }
+    : query;
+
   const advancedCount =
-    query.amenities.length +
-    Number(Boolean(query.furnishing)) +
-    Number(Boolean(query.bedrooms)) +
-    Number(Boolean(query.availableBy));
-  const selectedTypes = getSelectedRentalTypes(query);
+    activeQuery.amenities.length +
+    Number(Boolean(activeQuery.furnishing)) +
+    Number(Boolean(activeQuery.bedrooms)) +
+    Number(Boolean(activeQuery.availableBy));
+  const selectedTypes = getSelectedRentalTypes(activeQuery);
   const [advancedOpen, setAdvancedOpen] = useState(true);
 
   return (
     <FilterForm
-      key={JSON.stringify(query)}
+      key={`${JSON.stringify(query)}-${resetNonce}`}
       className="flex min-h-0 flex-1 flex-col overflow-hidden"
     >
-      <input type="hidden" name="sort" value={query.sort} />
+      <input type="hidden" name="sort" value={activeQuery.sort} />
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-2 pb-4 [-webkit-overflow-scrolling:touch] sm:px-5 sm:pt-3">
         <div
           className={`items-center justify-between gap-2 ${
@@ -300,19 +353,14 @@ export function RentalFilterFields({
             {prefix === 'desktop' && <SlidersHorizontal size={15} />}
             Bộ lọc
           </h2>
-          <Link
-            href="/search"
-            scroll={false}
-            onClick={() => {
-              window.dispatchEvent(
-                new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
-              );
-            }}
+          <button
+            type="button"
+            onClick={handleResetFilters}
             className="text-link text-label text-muted"
           >
             <RotateCcw size={14} />
             Đặt lại
-          </Link>
+          </button>
         </div>
 
         {prefix === 'desktop' && (
@@ -370,8 +418,8 @@ export function RentalFilterFields({
           name="Price"
           title="Giá thuê mỗi tháng"
           unit="đ"
-          minValue={query.minPrice}
-          maxValue={query.maxPrice}
+          minValue={activeQuery.minPrice}
+          maxValue={activeQuery.maxPrice}
           prefix={prefix}
         />
 
@@ -397,8 +445,8 @@ export function RentalFilterFields({
           name="Area"
           title="Diện tích"
           unit="m²"
-          minValue={query.minArea}
-          maxValue={query.maxArea}
+          minValue={activeQuery.minArea}
+          maxValue={activeQuery.maxArea}
           prefix={prefix}
         />
 
@@ -438,7 +486,7 @@ export function RentalFilterFields({
                         type="radio"
                         name="furnishing"
                         value={option.value}
-                        defaultChecked={query.furnishing === option.value}
+                        defaultChecked={activeQuery.furnishing === option.value}
                       />
                       <span className="truncate">{option.label}</span>
                     </label>
@@ -458,7 +506,7 @@ export function RentalFilterFields({
                         type="checkbox"
                         name="amenities"
                         value={option.value}
-                        defaultChecked={query.amenities.includes(option.value)}
+                        defaultChecked={activeQuery.amenities.includes(option.value)}
                       />
                       <span className="truncate">{option.label}</span>
                     </label>
@@ -467,9 +515,7 @@ export function RentalFilterFields({
               </fieldset>
 
               <fieldset className="filter-group">
-                <legend className="filter-legend">
-                  Số phòng ngủ <span className="text-caption text-muted">(chưa có dữ liệu)</span>
-                </legend>
+                <legend className="filter-legend">Số phòng ngủ</legend>
                 <div className="clear-both flex flex-wrap gap-2">
                   {['', '1', '2', '3'].map((value) => (
                     <label key={value} className="filter-bedroom">
@@ -477,8 +523,7 @@ export function RentalFilterFields({
                         type="radio"
                         name="bedrooms"
                         value={value}
-                        disabled={value !== ''}
-                        defaultChecked={value === ''}
+                        defaultChecked={String(activeQuery.bedrooms || '') === value}
                       />
                       <span>{value === '' ? 'Tất cả' : value === '3' ? '3+' : value}</span>
                     </label>
@@ -494,7 +539,7 @@ export function RentalFilterFields({
                   id={`${prefix}-availableBy`}
                   name="availableBy"
                   type="date"
-                  defaultValue={query.availableBy}
+                  defaultValue={activeQuery.availableBy}
                   className="filter-input clear-both"
                 />
                 <p className="mt-2 text-caption text-muted">

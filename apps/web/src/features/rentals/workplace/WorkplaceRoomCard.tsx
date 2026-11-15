@@ -2,39 +2,14 @@
 
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
-import {
-  AppWindow,
-  Armchair,
-  Bath,
-  ChevronRight,
-  Clock,
-  CookingPot,
-  Heart,
-  Layers,
-  MapPin,
-  Navigation,
-  Snowflake,
-  Sun,
-  WashingMachine,
-  X,
-} from '@/components/ui/icons';
+import { ArrowUpRight, Heart, MapPin, Navigation, X } from '@/components/ui/icons';
+import { ContactLandlord } from '../components/detail/ContactLandlord';
 import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import { fixedMonthlyCost } from '../utils/costs';
 import { useSavedRoom } from '../hooks/useSavedRoom';
-import { hasFact, kmLabel } from './filter';
+import { kmLabel } from './filter';
 import type { WorkplaceListing } from './types';
-
-const AMENITY_DEFS: [string, string, typeof Bath][] = [
-  ['wc', 'WC riêng', Bath],
-  ['balcony', 'Ban công', Sun],
-  ['ac', 'Máy lạnh', Snowflake],
-  ['mezzanine', 'Gác lửng', Layers],
-  ['kitchen', 'Bếp riêng', CookingPot],
-  ['furniture', 'Nội thất', Armchair],
-  ['washer', 'Máy giặt', WashingMachine],
-  ['windows', 'Cửa sổ', AppWindow],
-];
 
 export function WorkplaceRoomCard({
   room,
@@ -49,19 +24,6 @@ export function WorkplaceRoomCard({
 }) {
   const { listing, facts, distance } = room;
   const { saved, toggleSaved } = useSavedRoom(listing.id, listing);
-
-  const chips: { label: string; Icon: typeof Bath }[] = [];
-  for (const [key, label, Icon] of AMENITY_DEFS) {
-    if (hasFact(facts.amenities[key])) {
-      chips.push({ label, Icon });
-    }
-  }
-  if (hasFact(facts.rules.freeHours)) {
-    chips.push({ label: 'Giờ tự do', Icon: Clock });
-  }
-
-  const visibleChips = chips.slice(0, 2);
-  const hiddenChipCount = Math.max(0, chips.length - visibleChips.length);
 
   return (
     <article
@@ -142,10 +104,9 @@ export function WorkplaceRoomCard({
           <p className="mt-0.5 flex items-start gap-1 text-[11.5px] leading-5 text-[#667085]">
             <MapPin size={11} className="mt-[4.5px] shrink-0" />
             <span className="min-w-0 leading-5 break-words">{facts.area || 'TP. Hồ Chí Minh'}</span>
-            <span className="text-[#D4DAE3]">·</span>
-            <span className="num shrink-0 font-medium text-[#475467]">
-              {listing.areaSqm} m² · {listing.typeLabel}
-            </span>
+          </p>
+          <p className="num mt-0.5 text-[11.5px] font-medium leading-5 text-[#475467]">
+            {listing.areaSqm} m² · {listing.typeLabel}
           </p>
 
           <p className="mt-1 flex items-baseline justify-between gap-1.5 whitespace-nowrap text-[11px] sm:text-[11.5px]">
@@ -157,34 +118,18 @@ export function WorkplaceRoomCard({
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-2 border-t border-[#EDF0F4] bg-[#F8FAFC] px-2.5 py-2 sm:px-3">
-        <div className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap">
-          {visibleChips.map(({ label, Icon }) => (
-            <span
-              key={label}
-              className="inline-flex items-center gap-1 rounded-md border border-[#E5E7EB] bg-white px-1.5 py-0.5 text-[11px] text-[#475467]"
-            >
-              <Icon size={11} className="text-[#667085]" />
-              {label}
-            </span>
-          ))}
-          {hiddenChipCount > 0 && (
-            <span
-              className="inline-flex rounded-md bg-[#EEF3FA] px-1.5 py-0.5 text-[11px] font-medium text-[#193158]"
-              aria-label={`Còn ${hiddenChipCount} tiện ích khác`}
-            >
-              +{hiddenChipCount}
-            </span>
-          )}
+      <div className="grid grid-cols-2 items-start gap-2 border-t border-[#EDF0F4] bg-white px-2.5 py-2 sm:px-3">
+        <div onClick={(event) => event.stopPropagation()}>
+          <ContactLandlord room={listing} label="Liên hệ" />
         </div>
 
         <Link
           href={roomDetailsHref(listing.id)}
           onClick={(e) => e.stopPropagation()}
-          className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#193158] px-3 text-[12px] font-semibold text-white shadow-2xs transition hover:bg-[#24426E] active:scale-[0.98]"
+          className="flex min-h-11 items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-2.5 text-[13.5px] font-semibold text-navy transition hover:bg-slate-50 sm:min-h-12 sm:py-3 sm:text-body"
         >
           Xem chi tiết
-          <ChevronRight size={13} />
+          <ArrowUpRight size={16} aria-hidden="true" />
         </Link>
       </div>
     </article>

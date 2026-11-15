@@ -168,6 +168,14 @@ export function inferProvinceFromArea(
 }
 
 export const RENTAL_DISTRICTS = ['TP. Thủ Đức', 'Quận 1', 'Quận 7', 'Bình Thạnh'] as const;
+export const DEFAULT_RENTAL_AREAS = [
+  { district: 'TP. Thủ Đức', province: 'TP. Hồ Chí Minh' },
+  { district: 'Quận 1', province: 'TP. Hồ Chí Minh' },
+  { district: 'Quận 7', province: 'TP. Hồ Chí Minh' },
+  { district: 'Bình Thạnh', province: 'TP. Hồ Chí Minh' },
+  { district: 'Quận 3', province: 'TP. Hồ Chí Minh' },
+  { district: 'Quận 10', province: 'TP. Hồ Chí Minh' },
+] as const;
 export const PROPERTY_TYPE_OPTIONS = [
   { value: PropertyType.BOARDING_HOUSE, label: 'Phòng trọ' },
   { value: PropertyType.MINI_APARTMENT, label: 'Studio' },

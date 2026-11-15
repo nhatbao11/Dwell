@@ -1,3 +1,4 @@
+import { conversationDeliveryLabel } from './message-delivery';
 import { CalendarDays, Search, SearchX, X } from '@/components/ui/icons';
 import { LoadingState } from '@/components/ui/LoadingState';
 import { useSession } from '@/lib/auth-session';
@@ -37,7 +38,10 @@ export function ConversationList({
       .replace(/Đ/g, 'D')
       .toLowerCase();
   const unread = (thread: ContactThread) => thread.unread && !readIds.has(thread.id);
-  const unreadTotal = threads.filter(unread).length;
+  const unreadTotal = threads.reduce(
+    (total, thread) => total + (unread(thread) ? (thread.unreadCount ?? 1) : 0),
+    0,
+  );
   const options: { value: MessageFilter; label: string; count: number }[] = [
     { value: 'all', label: 'Tất cả', count: threads.length },
     { value: 'unread', label: 'Chưa đọc', count: unreadTotal },
@@ -182,7 +186,7 @@ export function ConversationList({
                               aria-label="Chưa đọc"
                               className="shrink-0 rounded-full bg-[#1D4ED8] px-1.5 py-0.5 text-[10px] leading-none font-bold text-white"
                             >
-                              {badgeCount > 1 ? `${badgeCount} mới` : 'Tin mới'}
+                              {`${badgeCount > 9 ? '9+' : badgeCount} tin nhắn mới`}
                             </span>
                           )}
                         </span>
@@ -228,7 +232,7 @@ export function ConversationList({
                                   : 'text-muted/80'
                               }`}
                             >
-                              {thread.needsReply ? 'Chờ trả lời' : 'Đã xem'}
+                              {conversationDeliveryLabel(thread, audience)}
                             </span>
                           )}
                         </span>

@@ -43,7 +43,7 @@ const compiled = transpileModule(
   { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } },
 ).outputText;
 const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
-const { parseRentalSearchParams, rentalSearchHref } = await import(moduleUrl);
+const { parseRentalSearchParams, rentalSearchHref, getRentalFilterChips } = await import(moduleUrl);
 
 test('multi-value filters survive URL serialization and parsing', () => {
   const query = parseRentalSearchParams({
@@ -71,4 +71,31 @@ test('invalid multi-value filters are removed instead of broadening the allowlis
   });
   assert.deepEqual(query.types, ['Phòng trọ']);
   assert.deepEqual(query.amenities, ['wifi']);
+});
+
+test('duplicate type parameters produce one chip that clears all matching filters', () => {
+  const query = parseRentalSearchParams({
+    propertyType: 'BOARDING_HOUSE',
+    typeLabel: 'Phòng trọ',
+    types: ['Phòng trọ', 'Studio'],
+    minPrice: '3000000',
+    page: '2',
+  });
+  const chips = getRentalFilterChips(query);
+  const matching = chips.filter((chip) => chip.label === 'Phòng trọ');
+  assert.equal(matching.length, 1);
+  assert.equal(new Set(chips.map((chip) => chip.key)).size, chips.length);
+  const params = new URL(matching[0].href, 'http://localhost').searchParams;
+  assert.equal(params.has('propertyType'), false);
+  assert.equal(params.has('typeLabel'), false);
+  assert.deepEqual(params.getAll('types'), ['Studio']);
+  assert.equal(params.get('minPrice'), '3000000');
+  assert.equal(params.has('page'), false);
+});
+
+test('chips for distinct fields keep unique keys even when labels match', () => {
+  const query = parseRentalSearchParams({ province: 'Phòng trọ', typeLabel: 'Phòng trọ' });
+  const chips = getRentalFilterChips(query);
+  assert.equal(chips.length, 2);
+  assert.equal(new Set(chips.map((chip) => chip.key)).size, 2);
 });

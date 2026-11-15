@@ -13,7 +13,6 @@ import {
   CreditCard,
   FileText,
   Flag,
-  Gift,
   Home,
   LayoutDashboard,
   MessageCircle,
@@ -28,55 +27,9 @@ import {
   X,
   type LucideIcon,
 } from '@/components/ui/icons';
-import { accessRequest, useSession } from '@/lib/auth-session';
+import { useSession } from '@/lib/auth-session';
 import { RoleLink } from '@/components/session/RoleLink';
-
-function useUnreadConversationsCount(overrideCount?: number, enabled = true) {
-  const { session } = useSession();
-  const [fetchedUnread, setFetchedUnread] = useState(0);
-
-  useEffect(() => {
-    if (!enabled || typeof overrideCount === 'number' || !session?.id) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 1024px)').matches) return;
-    let active = true;
-    const readKey = `dwell:messages:read-ids:${session.id}`;
-    const check = () => {
-      void accessRequest<{ items?: { id?: string; unreadCount?: number }[] }>(
-        '/conversations?limit=50',
-        'GET',
-        undefined,
-        { resource: 'communications' },
-      )
-        .then((payload) => {
-          if (!active) return;
-          const items = Array.isArray(payload?.data?.items) ? payload.data.items : [];
-          let readSet = new Set<string>();
-          try {
-            const raw = localStorage.getItem(readKey);
-            if (raw) {
-              const parsed = JSON.parse(raw);
-              if (Array.isArray(parsed)) readSet = new Set(parsed);
-            }
-          } catch {
-            // ignore storage errors
-          }
-          const count = items.filter(
-            (item) => (item.unreadCount ?? 0) > 0 && item.id && !readSet.has(item.id),
-          ).length;
-          setFetchedUnread(count);
-        })
-        .catch(() => undefined);
-    };
-    check();
-    window.addEventListener('dwell:messages:read', check);
-    return () => {
-      active = false;
-      window.removeEventListener('dwell:messages:read', check);
-    };
-  }, [enabled, overrideCount, session?.id]);
-
-  return typeof overrideCount === 'number' ? overrideCount : session?.id ? fetchedUnread : 0;
-}
+import { useUnreadMessagesCount } from '@/components/providers/UnreadMessagesProvider';
 
 interface NavTab {
   key: string;
@@ -106,7 +59,6 @@ const ADMIN_ALL_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
 
 const LANDLORD_ACCOUNT_LINKS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: '/landlord', label: 'Tổng quan', icon: LayoutDashboard },
-  { href: '/landlord/plans', label: 'Mua gói & thanh toán', icon: Gift },
   { href: '/landlord/guide', label: 'Hướng dẫn đăng tin', icon: BookOpen },
   { href: '/landlord/feedback', label: 'Gửi phản hồi', icon: Flag },
   { href: '/landlord/settings', label: 'Cài đặt tài khoản', icon: Settings },
@@ -138,7 +90,8 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
     searchParams.has('conversation');
 
   const isVisible = !(isRoomDetail || isWizard || isAuthPage || isFullscreenChat);
-  const unreadCount = useUnreadConversationsCount(overrideUnread, isVisible);
+  const liveUnreadCount = useUnreadMessagesCount();
+  const unreadCount = overrideUnread ?? liveUnreadCount;
 
   useEffect(() => {
     if (!sheetOpen) return;

@@ -47,17 +47,15 @@ async function QuickAreas() {
     .slice(0, 4);
 
   return (
-    <div className="quick-areas flex min-w-0 flex-1 items-center gap-3 overflow-x-auto pb-0.5 xl:flex-none">
-      {sortedMainDistricts.map(({ district, province }, index) => (
-        <span key={district} className="flex shrink-0 items-center gap-3">
-          {index > 0 && <span aria-hidden="true" className="h-3 border-l border-border" />}
-          <Link
-            href={listingSearchHref(district, undefined, undefined, province)}
-            className="text-link min-h-9 shrink-0 text-label font-medium text-navy underline decoration-border underline-offset-4 hover:decoration-navy"
-          >
-            {district}
-          </Link>
-        </span>
+    <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-none">
+      {sortedMainDistricts.map(({ district, province }) => (
+        <Link
+          key={district}
+          href={listingSearchHref(district, undefined, undefined, province)}
+          className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface/80 px-3.5 py-1.5 text-label font-medium text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white active:scale-[0.98]"
+        >
+          {district}
+        </Link>
       ))}
     </div>
   );
@@ -95,8 +93,8 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
           </div>
         </div>
         <div className="page-container relative z-10">
-          <Suspense fallback={<SearchFormFields stickyOnScroll />}>
-            <SearchForm searchParams={searchParams} stickyOnScroll />
+          <Suspense fallback={<SearchFormFields mobileDropdowns />}>
+            <SearchForm searchParams={searchParams} mobileDropdowns />
           </Suspense>
         </div>
       </section>
@@ -106,9 +104,6 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
           <Suspense fallback={<div className="h-9 flex-1 animate-pulse rounded-full bg-surface" />}>
             <QuickAreas />
           </Suspense>
-          <p className="w-full text-caption text-muted xl:ml-auto xl:w-auto">
-            Ngân sách là tiền thuê, chưa gồm phí định kỳ.
-          </p>
         </div>
       </div>
     </>

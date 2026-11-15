@@ -2,7 +2,11 @@ import 'server-only';
 
 import type { RentalListing } from '@dwell/types';
 import { getMockBedroomCount, getMockRoomDetail } from './room-details';
-import { RENTAL_PAGE_SIZE, RENTAL_DISTRICTS, RENTAL_TYPE_LABELS } from '../config/search-options';
+import {
+  DEFAULT_RENTAL_AREAS,
+  RENTAL_PAGE_SIZE,
+  RENTAL_TYPE_LABELS,
+} from '../config/search-options';
 import type { RentalAreaSummary, RentalSearchQuery, RentalSearchResult } from '../types';
 import { MOCK_RENTAL_LISTINGS } from './rental-listings';
 
@@ -75,12 +79,33 @@ export function getMockRecentRentals(limit: number): RentalListing[] {
 }
 
 export function getMockRentalAreas(): RentalAreaSummary[] {
-  return RENTAL_DISTRICTS.map((district) => ({
-    district,
-    province: 'TP. Hồ Chí Minh',
-    listingCount: MOCK_RENTAL_LISTINGS.filter((listing) => listing.property.district === district)
-      .length,
-  }));
+  const counts = new Map<string, RentalAreaSummary>();
+  for (const listing of MOCK_RENTAL_LISTINGS) {
+    const district =
+      listing.property.district || listing.property.ward || listing.property.province;
+    const province = listing.property.province || 'TP. Hồ Chí Minh';
+    if (!district) continue;
+    const key = `${province}::${district}`;
+    const existing = counts.get(key);
+    if (existing) {
+      existing.listingCount += 1;
+    } else {
+      counts.set(key, { district, province, listingCount: 1 });
+    }
+  }
+  for (const fallback of DEFAULT_RENTAL_AREAS) {
+    const key = `${fallback.province}::${fallback.district}`;
+    if (!counts.has(key)) {
+      counts.set(key, {
+        district: fallback.district,
+        province: fallback.province,
+        listingCount: 0,
+      });
+    }
+  }
+  return [...counts.values()].sort(
+    (a, b) => b.listingCount - a.listingCount || a.district.localeCompare(b.district, 'vi'),
+  );
 }
 
 export function getMockRelatedRentals(room: RentalListing, limit: number): RentalListing[] {

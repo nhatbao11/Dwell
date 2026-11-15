@@ -408,6 +408,42 @@ export class PrepareSubmissionDto extends ListingWriteDto {
   files!: SubmissionFileDto[];
 }
 
+export class AddressLocationQueryDto {
+  @ApiProperty()
+  @IsString()
+  @MinLength(5)
+  @MaxLength(250)
+  address!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  province!: string;
+
+  @ApiProperty()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(200)
+  ward!: string;
+}
+
+export class ReverseLocationQueryDto {
+  @ApiProperty({ minimum: 7, maximum: 24 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(7)
+  @Max(24)
+  latitude!: number;
+
+  @ApiProperty({ minimum: 100, maximum: 118 })
+  @Type(() => Number)
+  @IsNumber()
+  @Min(100)
+  @Max(118)
+  longitude!: number;
+}
+
 export class LocationQueryDto {
   @ApiProperty({ enum: ["forward", "reverse", "verify"] })
   @IsIn(["forward", "reverse", "verify"])

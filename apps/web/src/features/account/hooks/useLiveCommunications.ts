@@ -2,7 +2,7 @@
 
 import { useEffect, useEffectEvent, useState } from 'react';
 import type { ConversationMessage, ViewingAppointment } from '@dwell/types';
-import { connectCommunications } from '../data/communications.client';
+import { retainCommunicationsConnection } from '../data/communications-connection';
 
 export type CommunicationsStatus = 'connecting' | 'connected' | 'reconnecting' | 'offline';
 
@@ -28,12 +28,18 @@ export function useLiveCommunications({
     let stopped = false;
     let opening = false;
     let syncing = false;
+    let syncAgain = false;
     let ticks = 0;
-    let socket: Awaited<ReturnType<typeof connectCommunications>> | undefined;
+    let connection: ReturnType<typeof retainCommunicationsConnection> | undefined;
+    let socket: Awaited<ReturnType<typeof retainCommunicationsConnection>['socket']> | undefined;
     const seen = new Set<string>();
     const visible = () => document.visibilityState === 'visible' && navigator.onLine;
     const sync = async () => {
-      if (stopped || syncing || !visible()) return;
+      if (stopped || !visible()) return;
+      if (syncing) {
+        syncAgain = true;
+        return;
+      }
       syncing = true;
       try {
         await reconcile();
@@ -41,6 +47,10 @@ export function useLiveCommunications({
         /* Keep messages/drafts and retry without a page reload. */
       } finally {
         syncing = false;
+        if (syncAgain && !stopped) {
+          syncAgain = false;
+          void sync();
+        }
       }
     };
     const ready = () => {
@@ -51,6 +61,16 @@ export function useLiveCommunications({
     const disconnected = () => {
       if (!stopped) setStatus(navigator.onLine ? 'reconnecting' : 'offline');
     };
+    const onMessage = (value: ConversationMessage) => {
+      if (stopped || seen.has(value.id)) return;
+      seen.add(value.id);
+      if (seen.size > 1000) seen.delete(seen.values().next().value!);
+      message(value);
+    };
+    const onAppointment = (value: ViewingAppointment) => {
+      if (!stopped) appointment(value);
+    };
+    const onRead = () => void sync();
     const open = async () => {
       if (stopped || opening || !visible()) return;
       if (socket) {
@@ -59,31 +79,22 @@ export function useLiveCommunications({
       }
       opening = true;
       try {
-        const connected = await connectCommunications();
-        if (stopped) {
-          connected.disconnect();
-          return;
-        }
+        connection = retainCommunicationsConnection(userId);
+        const connected = await connection.socket;
+        if (stopped) return;
         socket = connected;
         connected.on('connect', ready);
         connected.on('communications.ready', ready);
         connected.on('disconnect', disconnected);
         connected.on('connect_error', disconnected);
-        connected.on('message.created', (value: ConversationMessage) => {
-          if (stopped || seen.has(value.id)) return;
-          seen.add(value.id);
-          if (seen.size > 1000) seen.delete(seen.values().next().value!);
-          message(value);
-        });
-        connected.on('appointment.created', (value: ViewingAppointment) => {
-          if (!stopped) appointment(value);
-        });
-        connected.on('appointment.updated', (value: ViewingAppointment) => {
-          if (!stopped) appointment(value);
-        });
-        connected.on('conversation.read', () => void sync());
+        connected.on('message.created', onMessage);
+        connected.on('appointment.created', onAppointment);
+        connected.on('appointment.updated', onAppointment);
+        connected.on('conversation.read', onRead);
         if (connected.connected) ready();
       } catch {
+        connection?.release();
+        connection = undefined;
         disconnected();
       } finally {
         opening = false;
@@ -118,8 +129,15 @@ export function useLiveCommunications({
       window.removeEventListener('online', resume);
       window.removeEventListener('offline', offline);
       document.removeEventListener('visibilitychange', resume);
-      socket?.removeAllListeners();
-      socket?.disconnect();
+      socket?.off('connect', ready);
+      socket?.off('communications.ready', ready);
+      socket?.off('disconnect', disconnected);
+      socket?.off('connect_error', disconnected);
+      socket?.off('message.created', onMessage);
+      socket?.off('appointment.created', onAppointment);
+      socket?.off('appointment.updated', onAppointment);
+      socket?.off('conversation.read', onRead);
+      connection?.release();
     };
   }, [userId]);
   return status;

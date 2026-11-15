@@ -3,6 +3,7 @@
   border: 0;
 }
 .price {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -15,6 +16,18 @@
   font-weight: 600;
   box-shadow: 0 2px 6px #0003;
   white-space: nowrap;
+}
+.price::after {
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  width: 8px;
+  height: 8px;
+  border-right: 2px solid white;
+  border-bottom: 2px solid white;
+  background: inherit;
+  transform: translateX(-50%) rotate(45deg);
+  content: '';
 }
 .pin:focus .price,
 .pin:hover .price {

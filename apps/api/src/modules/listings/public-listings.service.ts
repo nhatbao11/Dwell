@@ -344,10 +344,11 @@ export class PublicListingsService {
       conditions.push(Prisma.sql`r.draft->>'furnishing'=${label}`);
     }
     if (q.bedrooms) {
+      const bedroomExpr = Prisma.sql`COALESCE(NULLIF(regexp_replace(COALESCE(r.draft->>'bedrooms', ''), '[^0-9]', '', 'g'), '')::int, 1)`;
       conditions.push(
         q.bedrooms >= 3
-          ? Prisma.sql`(r.draft->>'bedrooms')::numeric >= ${q.bedrooms}`
-          : Prisma.sql`(r.draft->>'bedrooms')::numeric = ${q.bedrooms}`,
+          ? Prisma.sql`${bedroomExpr} >= ${q.bedrooms}`
+          : Prisma.sql`${bedroomExpr} = ${q.bedrooms}`,
       );
     }
     if (q.availableBy)
@@ -476,13 +477,50 @@ export class PublicListingsService {
     );
   }
   areas() {
-    return this.cache.read("areas", 15000, () =>
-      this.db.$queryRaw<
+    return this.cache.read("areas", 15000, async () => {
+      const rows = await this.db.$queryRaw<
         { district: string; province: string; listingCount: number }[]
       >(
-        Prisma.sql`SELECT COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province') AS district,r.draft->>'province' AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(r.draft->>'district',''),NULLIF(r.draft->>'ward',''),r.draft->>'province'),r.draft->>'province' ORDER BY count(*) DESC LIMIT 10`,
-      ),
-    );
+        Prisma.sql`SELECT COALESCE(NULLIF(btrim(r.draft->>'district'),''),NULLIF(btrim(r.draft->>'ward'),''),btrim(r.draft->>'province')) AS district,btrim(r.draft->>'province') AS province,count(*)::int AS "listingCount" ${this.from([])} GROUP BY COALESCE(NULLIF(btrim(r.draft->>'district'),''),NULLIF(btrim(r.draft->>'ward'),''),btrim(r.draft->>'province')),btrim(r.draft->>'province') ORDER BY count(*) DESC`,
+      );
+      const normalize = (value: string) =>
+        (value || "")
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .toLowerCase()
+          .replace(/đ/g, "d")
+          .replace(/^(thanh pho|tinh|tp\.?|quan|huyen)\s*/i, "")
+          .replace(/[^a-z0-9]/g, "");
+      const merged = new Map<
+        string,
+        { district: string; province: string; listingCount: number }
+      >();
+      for (const row of rows) {
+        if (!row.district || !row.province) continue;
+        const trimmedDistrict = row.district.trim();
+        const isNumberedDistrict = /^quận\s+\d+$/i.test(trimmedDistrict);
+        const districtKey = isNumberedDistrict
+          ? trimmedDistrict.toLowerCase().replace(/\s+/g, " ")
+          : `${/^(phường|xã|thị trấn)\b/i.test(trimmedDistrict) ? "ward:" : "area:"}${normalize(trimmedDistrict)}`;
+        const provinceKey = normalize(row.province);
+        const key = `${provinceKey}::${districtKey}`;
+        const existing = merged.get(key);
+        if (existing) {
+          existing.listingCount += Number(row.listingCount) || 0;
+        } else {
+          merged.set(key, {
+            district: trimmedDistrict,
+            province: row.province.trim(),
+            listingCount: Number(row.listingCount) || 0,
+          });
+        }
+      }
+      return [...merged.values()].sort(
+        (a, b) =>
+          b.listingCount - a.listingCount ||
+          a.district.localeCompare(b.district, "vi"),
+      );
+    });
   }
   facets(q: PublicQueryDto) {
     return this.cache.read(`facets:${JSON.stringify(q)}`, 0, () =>

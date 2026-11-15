@@ -28,7 +28,7 @@ import {
   listingFacts,
 } from './filter';
 import type { WorkplaceFilters, WorkplaceLocation, WorkplacePreview } from './types';
-import type { RentalListing } from '@dwell/types';
+import type { AdministrativeUnit, ListingLocation, RentalListing } from '@dwell/types';
 import { SearchableSelect } from '@/features/rentals/components/search/SearchableSelect';
 import { VIETNAM_PROVINCES, type WardOption } from '@/features/rentals/data/administrative-units';
 
@@ -63,23 +63,25 @@ const WorkplaceLocationPicker = dynamic(() => import('./WorkplaceLocationPicker'
 });
 
 export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
-  const [place, setPlace] = useState<WorkplaceLocation>(data.locations[0]);
+  const [place, setPlace] = useState<WorkplaceLocation | null>(null);
   const [catalog, setCatalog] = useState<WorkplacePreview>({
     locations: data.locations,
     rooms: [],
   });
   const [radiusKm, setRadiusKm] = useState(DEFAULT_RADIUS_KM);
-  const [roomsLoading, setRoomsLoading] = useState(true);
+  const [roomsLoading, setRoomsLoading] = useState(false);
   const [roomsError, setRoomsError] = useState('');
-  const [pickerOpen, setPickerOpen] = useState(false);
-  const [pickerPoint, setPickerPoint] = useState(() => ({
-    lat: data.locations[0].lat,
-    lng: data.locations[0].lng,
-  }));
+  const [pickerOpen, setPickerOpen] = useState(true);
+  const [pickerPoint, setPickerPoint] = useState<{ lat: number; lng: number } | null>(null);
+  const [pickerCenter, setPickerCenter] = useState<{ lat: number; lng: number } | null>(null);
+  const [specificAddress, setSpecificAddress] = useState('');
+  const [addressLoading, setAddressLoading] = useState(false);
+  const addressSyncedRef = useRef('');
+  const addressRef = useRef('');
   const [pickerZoom, setPickerZoom] = useState(16);
   const [locating, setLocating] = useState(false);
   const [pickerError, setPickerError] = useState('');
-  const [provinceCode, setProvinceCode] = useState('79');
+  const [provinceCode, setProvinceCode] = useState('');
   const [wardCode, setWardCode] = useState('');
   const [wards, setWards] = useState<WardOption[]>([]);
   const [wardsLoading, setWardsLoading] = useState(false);
@@ -96,9 +98,10 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
 
   const { notify } = useToast();
   const typeMenuRef = useRef<HTMLDivElement>(null);
+  const locationRequestRef = useRef(0);
 
   const rooms = useMemo(
-    () => nearbyRooms(catalog, place, filters, 'distance', radiusKm),
+    () => (place ? nearbyRooms(catalog, place, filters, 'distance', radiusKm) : []),
     [catalog, place, filters, radiusKm],
   );
   const selectedRoom = useMemo(
@@ -116,13 +119,15 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
   }, [pickerOpen]);
 
   useEffect(() => {
+    if (!place) return;
+    const { lat, lng } = place;
     const controller = new AbortController();
     async function loadRooms() {
       setRoomsLoading(true);
       setRoomsError('');
       const params = new URLSearchParams({
-        latitude: String(place.lat),
-        longitude: String(place.lng),
+        latitude: String(lat),
+        longitude: String(lng),
         radiusKm: String(radiusKm),
         page: '1',
         limit: '50',
@@ -215,36 +220,208 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
     notify({ message: 'Đang tìm quanh vị trí đã chọn.' });
   };
 
+  const closeLocationPicker = () => {
+    locationRequestRef.current += 1;
+    setLocating(false);
+    setAddressLoading(false);
+    setPickerOpen(false);
+  };
+
   const openLocationPicker = () => {
-    setPickerPoint({ lat: place.lat, lng: place.lng });
+    locationRequestRef.current += 1;
+    setLocating(false);
+    setPickerPoint(place ? { lat: place.lat, lng: place.lng } : null);
+    setPickerCenter(place ? { lat: place.lat, lng: place.lng } : null);
     setPickerZoom(16);
     setPickerError('');
-    setWardsLoading(true);
+    setWardsLoading(Boolean(provinceCode));
     setPickerOpen(true);
   };
 
-  const useCurrentLocation = () => {
-    if (!navigator.geolocation) {
-      setPickerError('Trình duyệt này không hỗ trợ lấy vị trí hiện tại.');
-      return;
-    }
+  const syncPointArea = useCallback(
+    async (point: { lat: number; lng: number }, requestId: number) => {
+      const params = new URLSearchParams({
+        mode: 'reverse',
+        latitude: String(point.lat),
+        longitude: String(point.lng),
+      });
+      const response = await fetch(`/api/workplace?${params}`, {
+        signal: AbortSignal.timeout(15_000),
+      });
+      const body = (await response.json()) as ApiEnvelope<{
+        province: AdministrativeUnit;
+        ward: AdministrativeUnit;
+      }>;
+      if (!response.ok || !body.success || !body.data) throw new Error();
+      if (requestId !== locationRequestRef.current) return;
+      const { province, ward } = body.data;
+      const wardsResponse = await fetch(
+        `/api/administrative-units?provinceCode=${encodeURIComponent(province.code)}`,
+        { signal: AbortSignal.timeout(15_000) },
+      );
+      const wardsBody = (await wardsResponse.json()) as ApiEnvelope<WardOption[]>;
+      if (
+        !wardsResponse.ok ||
+        !wardsBody.success ||
+        !wardsBody.data?.some((item) => item.code === ward.code)
+      )
+        throw new Error();
+      if (requestId !== locationRequestRef.current) return;
+      addressSyncedRef.current = JSON.stringify([
+        addressRef.current.trim(),
+        province.code,
+        ward.code,
+      ]);
+      setWards(wardsBody.data);
+      setProvinceCode(province.code);
+      setWardCode(ward.code);
+    },
+    [],
+  );
+
+  const pickMapPoint = async (lat: number, lng: number) => {
+    const requestId = ++locationRequestRef.current;
     setLocating(true);
+    setAddressLoading(false);
+    setPickerPoint({ lat, lng });
     setPickerError('');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        setPickerPoint({ lat: coords.latitude, lng: coords.longitude });
-        setPickerZoom(17);
-        setLocating(false);
-      },
-      () => {
-        setPickerError('Không lấy được vị trí. Hãy cấp quyền vị trí hoặc chọn ghim thủ công.');
-        setLocating(false);
-      },
-      { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
-    );
+    try {
+      await syncPointArea({ lat, lng }, requestId);
+    } catch {
+      if (requestId === locationRequestRef.current)
+        setPickerError(
+          'Chưa xác định được tỉnh/phường tại điểm này. Hãy chọn lại điểm trong Việt Nam.',
+        );
+    } finally {
+      if (requestId === locationRequestRef.current) setLocating(false);
+    }
   };
 
+  const selectedProvinceName = VIETNAM_PROVINCES.find((item) => item.code === provinceCode)?.name;
+  const selectedWardName = wards.find((item) => item.code === wardCode)?.name;
+  useEffect(() => {
+    const key = JSON.stringify([specificAddress.trim(), provinceCode, wardCode]);
+    if (
+      !pickerOpen ||
+      !selectedProvinceName ||
+      !selectedWardName ||
+      specificAddress.trim().length < 5 ||
+      addressSyncedRef.current === key
+    )
+      return;
+    const controller = new AbortController();
+    const requestId = ++locationRequestRef.current;
+    const timer = setTimeout(async () => {
+      if (requestId !== locationRequestRef.current) return;
+      setAddressLoading(true);
+      setPickerError('');
+      try {
+        const params = new URLSearchParams({
+          mode: 'address',
+          address: specificAddress.trim(),
+          province: selectedProvinceName,
+          ward: selectedWardName,
+        });
+        const response = await fetch(`/api/workplace?${params}`, {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(15_000)]),
+        });
+        const body = (await response.json()) as ApiEnvelope<ListingLocation>;
+        if (!response.ok || !body.success || !body.data)
+          throw new Error(
+            body.error?.message ||
+              'Chưa tìm được địa chỉ. Bạn có thể chạm trên bản đồ để đặt ghim.',
+          );
+        if (requestId !== locationRequestRef.current) return;
+        addressSyncedRef.current = key;
+        setPickerPoint({ lat: body.data.latitude, lng: body.data.longitude });
+        setPickerCenter({ lat: body.data.latitude, lng: body.data.longitude });
+        setPickerZoom(17);
+        if (body.data.precision !== 'address')
+          setPickerError('Đã tìm được đường. Hãy chỉnh ghim đúng vị trí cần tìm.');
+      } catch (error) {
+        if (!controller.signal.aborted && requestId === locationRequestRef.current)
+          setPickerError(
+            error instanceof Error
+              ? error.message
+              : 'Chưa tìm được địa chỉ. Hãy đặt ghim trên bản đồ.',
+          );
+      } finally {
+        if (requestId === locationRequestRef.current) setAddressLoading(false);
+      }
+    }, 700);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+      setAddressLoading(false);
+    };
+  }, [pickerOpen, specificAddress, provinceCode, wardCode, selectedProvinceName, selectedWardName]);
+
+  const requestCurrentLocation = useCallback(
+    (applyToSearch = false) => {
+      const requestId = ++locationRequestRef.current;
+      if (!navigator.geolocation) {
+        setPickerError(
+          'Trình duyệt này không hỗ trợ lấy vị trí hiện tại. Hãy chọn vị trí thủ công.',
+        );
+        return;
+      }
+      setLocating(true);
+      setAddressLoading(false);
+      setPickerError('');
+      navigator.geolocation.getCurrentPosition(
+        async ({ coords }) => {
+          if (requestId !== locationRequestRef.current) return;
+          const point = { lat: coords.latitude, lng: coords.longitude };
+          setPickerPoint(point);
+          setPickerCenter(point);
+          setPickerZoom(17);
+          setProvinceCode('');
+          setWardCode('');
+          setWards([]);
+          setWardsLoading(false);
+          if (applyToSearch) {
+            setPlace({ name: 'Vị trí hiện tại', address: '', ...point });
+            setSelectedId(null);
+            setMapError(false);
+            setFitAll(true);
+          }
+          try {
+            await syncPointArea(point, requestId);
+          } catch {
+            if (requestId === locationRequestRef.current) {
+              setPickerError(
+                'Đã lấy được tọa độ nhưng chưa xác định được tỉnh/phường. Bạn có thể chọn khu vực thủ công hoặc xác nhận điểm trên bản đồ.',
+              );
+            }
+          } finally {
+            if (requestId === locationRequestRef.current) setLocating(false);
+          }
+        },
+        (error) => {
+          if (requestId !== locationRequestRef.current) return;
+          setPickerError(
+            error.code === 1
+              ? 'Bạn chưa cho phép truy cập vị trí. Hãy cấp quyền hoặc chọn vị trí thủ công.'
+              : 'Không lấy được vị trí hiện tại. Hãy thử lại hoặc chọn vị trí thủ công.',
+          );
+          setLocating(false);
+        },
+        { enableHighAccuracy: true, timeout: 10_000, maximumAge: 30_000 },
+      );
+    },
+    [syncPointArea],
+  );
+
+  useEffect(() => {
+    return () => {
+      locationRequestRef.current += 1;
+    };
+  }, []);
+
   const confirmPickerLocation = () => {
+    if (!pickerPoint) return;
+    locationRequestRef.current += 1;
+    setLocating(false);
     const selectedWardObj = wards.find((w) => w.code === wardCode);
     const selectedProvObj = VIETNAM_PROVINCES.find((p) => p.code === provinceCode);
     const labelName = selectedWardObj
@@ -252,7 +429,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
       : 'Vị trí đã chọn trên bản đồ';
     handleSelectPlace({
       name: labelName,
-      address: '',
+      address: specificAddress.trim(),
       lat: pickerPoint.lat,
       lng: pickerPoint.lng,
     });
@@ -287,7 +464,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
   return (
     <div
       className="workplace-workspace flex flex-col"
-      data-dwell-workplace-place={place.name}
+      data-dwell-workplace-place={place?.name || ''}
       data-dwell-workplace-radius={String(radiusKm)}
       data-dwell-workplace-total={roomsLoading ? '' : String(rooms.length)}
     >
@@ -301,13 +478,17 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <h1 className="truncate text-[14px] font-semibold text-[#193158] sm:text-[16px]">
-                  {place.name}
+                  {place?.name || 'Tìm phòng theo vị trí'}
                 </h1>
               </div>
               <p id="resultCount" className="num truncate text-[12px] text-[#667085]">
-                {roomsLoading
-                  ? 'Đang tải căn trọ trên bản đồ…'
-                  : `Có ${rooms.length} căn trọ trong bán kính ${radiusKm} km`}
+                {!place
+                  ? locating
+                    ? 'Đang lấy vị trí hiện tại…'
+                    : 'Chọn vị trí để xem phòng xung quanh'
+                  : roomsLoading
+                    ? 'Đang tải căn trọ trên bản đồ…'
+                    : `Có ${rooms.length} căn trọ trong bán kính ${radiusKm} km`}
               </p>
             </div>
           </div>
@@ -318,7 +499,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             className="flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-[#193158] px-3 text-[12.5px] font-semibold text-white transition-colors hover:bg-[#24426E] active:scale-[0.98] sm:px-3.5 sm:text-[13px]"
           >
             <MapPin size={14} />
-            <span>Đổi vị trí</span>
+            <span>{place ? 'Đổi vị trí' : 'Chọn vị trí'}</span>
           </button>
         </div>
 
@@ -465,133 +646,175 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
       {/* Full-Width Interactive Map Section */}
       <section className="mt-2.5 min-w-0 flex-1 sm:mt-3" aria-label="Bản đồ phòng trọ">
         <div className="relative h-[calc(100dvh-296px)] min-h-[380px] overflow-hidden rounded-2xl border border-[#E5E7EB] bg-white shadow-xs sm:h-[600px] lg:h-[640px]">
-          <WorkplaceMap
-            key={`${place.name}-${attempt}`}
-            place={place}
-            rooms={rooms}
-            selectedId={selectedId}
-            onSelect={handleSelectRoom}
-            onFailure={() => setMapError(true)}
-            onReady={() => setMapReady(true)}
-            recenter={recenter}
-            fitAll={fitAll}
-            radiusKm={radiusKm}
-          />
+          {place ? (
+            <>
+              <WorkplaceMap
+                key={`${place.name}-${attempt}`}
+                place={place}
+                rooms={rooms}
+                selectedId={selectedId}
+                onSelect={handleSelectRoom}
+                onFailure={() => setMapError(true)}
+                onReady={() => setMapReady(true)}
+                recenter={recenter}
+                fitAll={fitAll}
+                radiusKm={radiusKm}
+              />
 
-          {/* Top-Right Floating Map Controls */}
-          <div className="absolute top-2.5 right-2.5 z-[500] flex flex-wrap justify-end gap-1.5 sm:top-3 sm:right-3 sm:gap-2">
-            <button
-              type="button"
-              id="fitCompany"
-              onClick={() => {
-                setFitAll(false);
-                setRecenter((n) => n + 1);
-              }}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D4DAE3] bg-white/95 px-2.5 text-[11.5px] font-medium text-[#193158] shadow-sm backdrop-blur-xs transition-colors hover:border-[#193158]"
-            >
-              <Crosshair size={13} />
-              Về vị trí chọn
-            </button>
-            <button
-              type="button"
-              id="fitAll"
-              onClick={() => {
-                setFitAll(true);
-                setRecenter((n) => n + 1);
-              }}
-              className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D4DAE3] bg-white/95 px-2.5 text-[11.5px] font-medium text-[#193158] shadow-sm backdrop-blur-xs transition-colors hover:bg-[#F7F8FA]"
-            >
-              Xem tất cả ({roomsLoading ? '…' : rooms.length})
-            </button>
-          </div>
+              {/* Top-Right Floating Map Controls */}
+              <div className="absolute top-2.5 right-2.5 z-[500] flex flex-wrap justify-end gap-1.5 sm:top-3 sm:right-3 sm:gap-2">
+                <button
+                  type="button"
+                  id="fitCompany"
+                  onClick={() => {
+                    setFitAll(false);
+                    setRecenter((n) => n + 1);
+                  }}
+                  className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D4DAE3] bg-white/95 px-2.5 text-[11.5px] font-medium text-[#193158] shadow-sm backdrop-blur-xs transition-colors hover:border-[#193158]"
+                >
+                  <Crosshair size={13} />
+                  Về vị trí chọn
+                </button>
+                <button
+                  type="button"
+                  id="fitAll"
+                  onClick={() => {
+                    setFitAll(true);
+                    setRecenter((n) => n + 1);
+                  }}
+                  className="flex h-8 items-center gap-1.5 rounded-lg border border-[#D4DAE3] bg-white/95 px-2.5 text-[11.5px] font-medium text-[#193158] shadow-sm backdrop-blur-xs transition-colors hover:bg-[#F7F8FA]"
+                >
+                  Xem tất cả ({roomsLoading ? '…' : rooms.length})
+                </button>
+              </div>
 
-          {/* Subtle Guide Badge when no room pin is tapped */}
-          {!roomsLoading && rooms.length > 0 && !selectedRoom && (
-            <div className="pointer-events-none absolute bottom-3 left-1/2 z-[450] -translate-x-1/2 whitespace-nowrap rounded-full border border-[#D4DAE3]/80 bg-white/95 px-3.5 py-1.5 text-[11.5px] font-medium text-[#193158] shadow-md backdrop-blur-xs">
-              Chạm vào mức giá trên bản đồ để xem chi tiết căn trọ
-            </div>
-          )}
+              {/* Subtle Guide Badge when no room pin is tapped */}
+              {!roomsLoading && rooms.length > 0 && !selectedRoom && (
+                <div className="pointer-events-none absolute bottom-3 left-1/2 z-[450] -translate-x-1/2 whitespace-nowrap rounded-full border border-[#D4DAE3]/80 bg-white/95 px-3.5 py-1.5 text-[11.5px] font-medium text-[#193158] shadow-md backdrop-blur-xs">
+                  Chạm vào mức giá trên bản đồ để xem chi tiết căn trọ
+                </div>
+              )}
 
-          {/* Empty State Overlay on Map */}
-          {!roomsLoading && rooms.length === 0 && !mapError && (
-            <div
-              id="listState"
-              className="absolute inset-x-3 bottom-3 z-[550] mx-auto max-w-md rounded-2xl border border-[#E5E7EB] bg-white/98 p-4 text-center shadow-lg backdrop-blur-xs"
-            >
-              {isAnyFilterActive ? (
-                <>
-                  <FilterX size={22} className="mx-auto text-[#98A2B3]" />
-                  <p className="mt-1.5 text-[13.5px] font-semibold text-[#202938]">
-                    Không có căn trọ khớp bộ lọc trong bán kính {radiusKm} km
+              {/* Empty State Overlay on Map */}
+              {!roomsLoading && rooms.length === 0 && !mapError && (
+                <div
+                  id="listState"
+                  className="absolute inset-x-3 bottom-3 z-[550] mx-auto max-w-md rounded-2xl border border-[#E5E7EB] bg-white/98 p-4 text-center shadow-lg backdrop-blur-xs"
+                >
+                  {isAnyFilterActive ? (
+                    <>
+                      <FilterX size={22} className="mx-auto text-[#98A2B3]" />
+                      <p className="mt-1.5 text-[13.5px] font-semibold text-[#202938]">
+                        Không có căn trọ khớp bộ lọc trong bán kính {radiusKm} km
+                      </p>
+                      <button
+                        type="button"
+                        onClick={clearAllFilters}
+                        className="mt-2.5 inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#193158] px-3.5 text-[12px] font-semibold text-white"
+                      >
+                        Xóa bộ lọc
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <MapPinOff size={22} className="mx-auto text-[#98A2B3]" />
+                      <p className="mt-1.5 text-[13.5px] font-semibold text-[#202938]">
+                        {roomsError ||
+                          `Chưa có căn trọ trong bán kính ${radiusKm} km quanh vị trí này`}
+                      </p>
+                      <div className="mt-2.5 flex justify-center gap-2">
+                        {radiusKm < 10 && (
+                          <button
+                            type="button"
+                            onClick={() => setRadiusKm(10)}
+                            className="inline-flex h-8.5 items-center rounded-lg border border-[#D4DAE3] bg-white px-3 text-[12px] font-medium text-[#193158]"
+                          >
+                            Mở rộng 10 km
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={openLocationPicker}
+                          className="inline-flex h-8.5 items-center rounded-lg bg-[#193158] px-3.5 text-[12px] font-semibold text-white"
+                        >
+                          Chọn vị trí khác
+                        </button>
+                      </div>
+                    </>
+                  )}
+                </div>
+              )}
+
+              {/* Selected Room Floating Card on Map */}
+              {!roomsLoading && selectedRoom && (
+                <div className=" absolute inset-x-2.5 bottom-2.5 z-[600] sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-[460px] sm:-translate-x-1/2">
+                  <WorkplaceRoomCard
+                    room={selectedRoom}
+                    selected
+                    onClose={() => setSelectedId(null)}
+                  />
+                </div>
+              )}
+
+              {/* Map Error Overlay */}
+              {mapError && (
+                <div
+                  id="mapError"
+                  className="absolute inset-0 z-[700] flex flex-col items-center justify-center gap-2 bg-[#F7F8FA] px-8 text-center"
+                >
+                  <MapPinOff size={28} className="text-[#98A2B3]" />
+                  <p className="text-[13px] font-medium text-[#202938]">
+                    Bản đồ tạm thời chưa tải được. Vui lòng thử lại.
                   </p>
                   <button
                     type="button"
-                    onClick={clearAllFilters}
-                    className="mt-2.5 inline-flex h-8.5 items-center gap-1.5 rounded-lg bg-[#193158] px-3.5 text-[12px] font-semibold text-white"
+                    id="retryMap"
+                    aria-label="Tải lại bản đồ"
+                    title="Tải lại bản đồ"
+                    onClick={() => {
+                      setMapError(false);
+                      setMapReady(false);
+                      setAttempt((n) => n + 1);
+                    }}
+                    className="mt-1 inline-flex size-9 items-center justify-center rounded-lg border border-[#D4DAE3] bg-white text-[#193158] transition-colors hover:border-[#193158] hover:bg-slate-50"
                   >
-                    Xóa bộ lọc
+                    <RefreshCw size={15} />
                   </button>
-                </>
-              ) : (
-                <>
-                  <MapPinOff size={22} className="mx-auto text-[#98A2B3]" />
-                  <p className="mt-1.5 text-[13.5px] font-semibold text-[#202938]">
-                    {roomsError || `Chưa có căn trọ trong bán kính ${radiusKm} km quanh vị trí này`}
-                  </p>
-                  <div className="mt-2.5 flex justify-center gap-2">
-                    {radiusKm < 10 && (
-                      <button
-                        type="button"
-                        onClick={() => setRadiusKm(10)}
-                        className="inline-flex h-8.5 items-center rounded-lg border border-[#D4DAE3] bg-white px-3 text-[12px] font-medium text-[#193158]"
-                      >
-                        Mở rộng 10 km
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={openLocationPicker}
-                      className="inline-flex h-8.5 items-center rounded-lg bg-[#193158] px-3.5 text-[12px] font-semibold text-white"
-                    >
-                      Chọn vị trí khác
-                    </button>
-                  </div>
-                </>
+                </div>
               )}
-            </div>
-          )}
-
-          {/* Selected Room Floating Card on Map */}
-          {!roomsLoading && selectedRoom && (
-            <div className=" absolute inset-x-2.5 bottom-2.5 z-[600] sm:inset-x-auto sm:bottom-4 sm:left-1/2 sm:w-[460px] sm:-translate-x-1/2">
-              <WorkplaceRoomCard room={selectedRoom} selected onClose={() => setSelectedId(null)} />
-            </div>
-          )}
-
-          {/* Map Error Overlay */}
-          {mapError && (
-            <div
-              id="mapError"
-              className="absolute inset-0 z-[700] flex flex-col items-center justify-center gap-2 bg-[#F7F8FA] px-8 text-center"
-            >
-              <MapPinOff size={28} className="text-[#98A2B3]" />
-              <p className="text-[13px] font-medium text-[#202938]">
-                Bản đồ tạm thời chưa tải được. Vui lòng thử lại.
+            </>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">
+              {locating ? (
+                <Loader2 size={28} className="animate-spin text-navy" />
+              ) : (
+                <LocateFixed size={28} className="text-navy" />
+              )}
+              <h2 className="text-base font-semibold text-navy">
+                {locating ? 'Đang xác định vị trí của bạn' : 'Bạn muốn tìm phòng ở đâu?'}
+              </h2>
+              <p role="status" className="max-w-sm text-sm text-muted">
+                {locating
+                  ? 'Cho phép truy cập vị trí để tìm phòng quanh bạn.'
+                  : pickerError || 'Dùng vị trí hiện tại hoặc tự chọn khu vực cần tìm.'}
               </p>
-              <button
-                type="button"
-                id="retryMap"
-                aria-label="Tải lại bản đồ"
-                title="Tải lại bản đồ"
-                onClick={() => {
-                  setMapError(false);
-                  setMapReady(false);
-                  setAttempt((n) => n + 1);
-                }}
-                className="mt-1 inline-flex size-9 items-center justify-center rounded-lg border border-[#D4DAE3] bg-white text-[#193158] transition-colors hover:border-[#193158] hover:bg-slate-50"
-              >
-                <RefreshCw size={15} />
-              </button>
+              <div className="flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  disabled={locating}
+                  onClick={() => requestCurrentLocation(true)}
+                  className="button-primary min-h-10 px-4 text-sm disabled:opacity-60"
+                >
+                  Dùng vị trí hiện tại
+                </button>
+                <button
+                  type="button"
+                  onClick={openLocationPicker}
+                  className="button-outline min-h-10 px-4 text-sm"
+                >
+                  Chọn vị trí thủ công
+                </button>
+              </div>
             </div>
           )}
         </div>
@@ -637,7 +860,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             <button
               type="button"
               aria-label="Đóng bản đồ chọn vị trí"
-              onClick={() => setPickerOpen(false)}
+              onClick={closeLocationPicker}
               className="flex size-8 shrink-0 items-center justify-center rounded-lg text-[#667085] hover:bg-[#F4F5F7]"
             >
               <X size={18} />
@@ -646,6 +869,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
 
           <div className="grid grid-cols-2 gap-2 border-b border-[#E5E7EB] bg-[#F8FAFC] px-3 py-2.5 sm:gap-3 sm:px-5 sm:py-3">
             <SearchableSelect
+              mobilePresentation="dropdown"
               name="workplace-province"
               label="Tỉnh / Thành phố"
               value={provinceCode}
@@ -654,6 +878,10 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
                 label: province.name,
               }))}
               onChange={(code) => {
+                locationRequestRef.current += 1;
+                setLocating(false);
+                setAddressLoading(false);
+                setPickerPoint(null);
                 setProvinceCode(code);
                 setWardCode('');
                 setWards([]);
@@ -661,25 +889,33 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
                 setPickerError('');
                 const province = VIETNAM_PROVINCES.find((item) => item.code === code);
                 if (province?.latitude != null && province.longitude != null) {
-                  setPickerPoint({ lat: province.latitude, lng: province.longitude });
+                  setPickerPoint(null);
+                  setPickerCenter({ lat: province.latitude, lng: province.longitude });
                   setPickerZoom(11);
                 }
               }}
+              placeholder="Chọn tỉnh/thành"
               searchPlaceholder="Tìm tỉnh/thành..."
               variant="filter"
             />
 
             <SearchableSelect
+              mobilePresentation="dropdown"
               name="workplace-ward"
               label="Phường / Xã"
               value={wardCode}
               options={wards.map((ward) => ({ value: ward.code, label: ward.name }))}
               onChange={(code) => {
+                locationRequestRef.current += 1;
+                setLocating(false);
+                setAddressLoading(false);
+                setPickerPoint(null);
                 setWardCode(code);
                 setPickerError('');
                 const ward = wards.find((item) => item.code === code);
                 if (ward?.latitude != null && ward.longitude != null) {
-                  setPickerPoint({ lat: ward.latitude, lng: ward.longitude });
+                  setPickerPoint(null);
+                  setPickerCenter({ lat: ward.latitude, lng: ward.longitude });
                   setPickerZoom(15);
                 }
               }}
@@ -691,23 +927,58 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
               loadingMessage="Đang tải…"
               variant="filter"
             />
+            <div className="col-span-2">
+              <label
+                htmlFor="workplace-address"
+                className="mb-1 block text-xs font-medium text-[#344054]"
+              >
+                Địa chỉ cụ thể
+              </label>
+              <input
+                id="workplace-address"
+                type="text"
+                autoComplete="street-address"
+                maxLength={250}
+                value={specificAddress}
+                placeholder="Số nhà, tên đường…"
+                onChange={(event) => {
+                  locationRequestRef.current += 1;
+                  setLocating(false);
+                  setAddressLoading(false);
+                  setPickerPoint(null);
+                  setPickerError('');
+                  addressSyncedRef.current = '';
+                  addressRef.current = event.target.value;
+                  setSpecificAddress(event.target.value);
+                }}
+                className="h-10 w-full rounded-lg border border-[#D4DAE3] bg-white px-3 text-sm text-[#193158] outline-none focus:border-[#193158]"
+              />
+              <p role="status" className="mt-1 text-[11px] text-[#667085]">
+                {addressLoading
+                  ? 'Đang tìm địa chỉ trên bản đồ…'
+                  : 'Chọn tỉnh/phường rồi nhập địa chỉ, hoặc chạm bản đồ để đặt ghim.'}
+              </p>
+            </div>
           </div>
 
           <div className="relative min-h-0 flex-1 bg-[#EAEEF3]">
-            {pickerOpen && (
+            {pickerOpen && pickerCenter && (
               <WorkplaceLocationPicker
-                latitude={pickerPoint.lat}
-                longitude={pickerPoint.lng}
+                latitude={pickerCenter.lat}
+                longitude={pickerCenter.lng}
                 zoom={pickerZoom}
-                onChange={(lat, lng) => {
-                  setPickerPoint({ lat, lng });
-                  setPickerError('');
-                }}
+                point={pickerPoint}
+                onChange={(lat, lng) => void pickMapPoint(lat, lng)}
               />
+            )}
+            {!pickerCenter && (
+              <div className="flex h-full items-center justify-center px-6 text-center text-sm text-muted">
+                Chọn tỉnh/thành hoặc dùng vị trí hiện tại để mở bản đồ chọn vị trí.
+              </div>
             )}
             <button
               type="button"
-              onClick={useCurrentLocation}
+              onClick={() => requestCurrentLocation()}
               disabled={locating}
               className="absolute top-3 left-14 z-[500] flex h-9 items-center gap-1.5 rounded-lg border border-[#D4DAE3] bg-white px-3 text-[12px] font-medium text-[#193158] shadow-md transition-colors hover:bg-[#F7F8FA] disabled:cursor-wait disabled:opacity-70"
             >
@@ -725,7 +996,7 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
             <div className="flex items-center justify-end gap-2">
               <button
                 type="button"
-                onClick={() => setPickerOpen(false)}
+                onClick={closeLocationPicker}
                 className="h-10 flex-1 rounded-lg border border-[#D4DAE3] bg-white px-4 text-[13px] font-medium text-[#344054] hover:bg-[#F7F8FA] sm:flex-initial"
               >
                 Hủy
@@ -733,7 +1004,8 @@ export function WorkplaceSearchView({ data }: { data: WorkplacePreview }) {
               <button
                 type="button"
                 onClick={confirmPickerLocation}
-                className="h-10 flex-1 rounded-lg bg-[#193158] px-5 text-[13px] font-semibold text-white hover:bg-[#24426E] sm:flex-initial"
+                disabled={!pickerPoint || locating || addressLoading}
+                className="h-10 flex-1 rounded-lg bg-[#193158] px-5 text-[13px] font-semibold text-white hover:bg-[#24426E] disabled:cursor-not-allowed disabled:opacity-50 sm:flex-initial"
               >
                 Xác nhận vị trí
               </button>

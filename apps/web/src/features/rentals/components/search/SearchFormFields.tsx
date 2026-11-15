@@ -18,18 +18,23 @@ import { SearchableSelect, type SelectOption } from './SearchableSelect';
 
 const BASE_PRICE_OPTIONS: SelectOption[] = [
   { value: '', label: 'Mọi mức giá' },
-  { value: 'max-5000000', label: '< 5.000.000đ' },
-  { value: 'max-10000000', label: '< 10.000.000đ' },
-  { value: 'max-20000000', label: '< 20.000.000đ' },
-  { value: 'min-20000000', label: '> 20.000.000đ' },
+  { value: 'max-3000000', label: 'Dưới 3 tr' },
+  { value: '3000000-5000000', label: '3 – 5 tr' },
+  { value: '5000000-8000000', label: '5 – 8 tr' },
+  { value: '8000000-12000000', label: '8 – 12 tr' },
+  { value: 'min-12000000', label: 'Trên 12 tr' },
 ];
 
 function resolvePriceValue(priceRange?: string, maxPrice?: string, minPrice?: string): string {
-  if (priceRange === 'max-5000000' || maxPrice === '5000000') return 'max-5000000';
-  if (priceRange === 'max-10000000' || maxPrice === '10000000') return 'max-10000000';
-  if (priceRange === 'max-20000000' || maxPrice === '20000000') return 'max-20000000';
-  if (priceRange === 'min-20000000' || (minPrice === '20000000' && !maxPrice))
-    return 'min-20000000';
+  if (priceRange === 'max-3000000' || (!minPrice && maxPrice === '3000000')) return 'max-3000000';
+  if (priceRange === '3000000-5000000' || (minPrice === '3000000' && maxPrice === '5000000'))
+    return '3000000-5000000';
+  if (priceRange === '5000000-8000000' || (minPrice === '5000000' && maxPrice === '8000000'))
+    return '5000000-8000000';
+  if (priceRange === '8000000-12000000' || (minPrice === '8000000' && maxPrice === '12000000'))
+    return '8000000-12000000';
+  if (priceRange === 'min-12000000' || (minPrice === '12000000' && !maxPrice))
+    return 'min-12000000';
   return '';
 }
 
@@ -48,6 +53,7 @@ export function SearchFormFields({
   areas = [],
   collapsibleOnMobile = false,
   stickyOnScroll = false,
+  mobileDropdowns = false,
   children,
 }: {
   province?: string;
@@ -61,6 +67,7 @@ export function SearchFormFields({
   areas?: { district: string; province: string }[];
   collapsibleOnMobile?: boolean;
   stickyOnScroll?: boolean;
+  mobileDropdowns?: boolean;
   children?: ReactNode;
 }) {
   const currentPriceValue = resolvePriceValue(priceRange, maxPrice, minPrice);
@@ -145,9 +152,6 @@ export function SearchFormFields({
     const formData = new FormData(form);
     const params = new URLSearchParams();
 
-    // Trigger instant loading on the rooms listing container
-    window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
-
     const selectedPriceRange = String(formData.get('priceRange') || '').trim();
     for (const [key, value] of formData.entries()) {
       if (key !== 'priceRange' && typeof value === 'string' && value.trim())
@@ -156,14 +160,22 @@ export function SearchFormFields({
     if (selectedPriceRange || priceChanged) {
       params.delete('minPrice');
       params.delete('maxPrice');
-      if (selectedPriceRange.startsWith('max-'))
+      if (selectedPriceRange.startsWith('max-')) {
         params.set('maxPrice', selectedPriceRange.slice(4));
-      else if (selectedPriceRange.startsWith('min-'))
+      } else if (selectedPriceRange.startsWith('min-')) {
         params.set('minPrice', selectedPriceRange.slice(4));
+      } else if (selectedPriceRange.includes('-')) {
+        const [min, max] = selectedPriceRange.split('-');
+        if (min) params.set('minPrice', min);
+        if (max) params.set('maxPrice', max);
+      }
     }
     setMobileExpanded(false);
     setStickyExpanded(false);
     const targetUrl = `/search${params.toString() ? `?${params.toString()}` : ''}`;
+    const currentUrl = `${window.location.pathname}${window.location.search}`;
+    if (targetUrl === currentUrl) return;
+    window.dispatchEvent(new CustomEvent('dwell:search-loading', { detail: { loading: true } }));
     startTransition(() => {
       router.push(targetUrl, { scroll: false });
     });
@@ -201,11 +213,13 @@ export function SearchFormFields({
           province={initialProv}
           ward={initialWard}
           areas={areas}
+          mobilePresentation={mobileDropdowns && !inSheet ? 'dropdown' : 'sheet'}
           label="Địa điểm"
         />
       </div>
       <SearchableSelect
         name="propertyType"
+        mobilePresentation={mobileDropdowns && !inSheet ? 'dropdown' : 'sheet'}
         label="Loại hình"
         value={propertyType}
         options={[
@@ -218,6 +232,7 @@ export function SearchFormFields({
       />
       <SearchableSelect
         name="priceRange"
+        mobilePresentation={mobileDropdowns && !inSheet ? 'dropdown' : 'sheet'}
         label="Mức giá thuê"
         value={currentPriceValue}
         options={priceOptions()}

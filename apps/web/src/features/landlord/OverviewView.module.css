@@ -1,0 +1,197 @@
+@media (max-width: 639px) {
+  .overview {
+    min-width: 0;
+  }
+
+  .overview h1 {
+    font-size: 22px;
+    line-height: 1.35;
+    letter-spacing: -0.025em;
+  }
+
+  .stats {
+    gap: 10px;
+    margin-top: 16px;
+  }
+
+  .stat {
+    padding: 14px;
+  }
+
+  .statLabel {
+    min-height: 40px;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    line-height: 1.5;
+  }
+
+  .statLabel > svg:last-child {
+    display: none;
+  }
+
+  .statValue {
+    margin-top: 8px;
+    font-size: 26px;
+    line-height: 1.2;
+  }
+
+  .statDetail {
+    margin-top: 6px;
+    font-size: 12px;
+    line-height: 1.55;
+    -webkit-line-clamp: unset;
+  }
+
+  .stat:first-child {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-column: 1 / -1;
+    column-gap: 16px;
+    border-color: rgb(25 49 88 / 15%);
+    background: #f0f4fa;
+  }
+
+  .stat:first-child .statLabel {
+    min-height: 0;
+  }
+
+  .stat:first-child .statValue {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin: 0;
+    font-size: 32px;
+  }
+
+  .stat:first-child .statDetail {
+    grid-column: 1;
+  }
+
+  .quickActions > a {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .panel {
+    margin-top: 20px;
+  }
+
+  .panel > section > div:first-child {
+    flex-wrap: nowrap;
+    gap: 10px;
+    padding: 10px 14px;
+  }
+
+  .panel > section > div:first-child h2 {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .panel > section > div:first-child > div > p {
+    display: none;
+  }
+
+  .panel > section > div:first-child > a {
+    display: inline-flex;
+    min-height: 40px;
+    flex-shrink: 0;
+    align-items: center;
+    font-size: 13px;
+  }
+
+  .panel > section > p {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .panel > section > p:last-child:has(svg) {
+    display: none;
+  }
+
+  .panel :global(.button-outline) {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  .panel h3 {
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+    text-wrap: wrap;
+  }
+
+  .recentListings {
+    margin-top: 20px;
+  }
+
+  .recentListings > div:first-child {
+    align-items: center;
+    gap: 8px;
+  }
+
+  .recentListings h2 {
+    font-size: 16px;
+    line-height: 1.5;
+  }
+
+  .recentListings > div:first-child > a {
+    min-height: 40px;
+    font-size: 13px;
+  }
+
+  .listing {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 10px 12px;
+    padding: 12px;
+  }
+
+  .listingImage {
+    width: 88px;
+    height: 100%;
+    min-height: 100px;
+    max-height: 140px;
+  }
+
+  .listingBody {
+    display: contents;
+  }
+
+  .listingContent {
+    min-width: 0;
+  }
+
+  .listingPrice {
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+
+  .listingPrice > p {
+    width: 100%;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .listing h3 {
+    font-size: 14px;
+    line-height: 1.5;
+    text-wrap: wrap;
+  }
+
+  .listingFooter {
+    grid-column: 1 / -1;
+    margin-top: 0;
+  }
+
+  .listingFooter > div {
+    padding-top: 6px;
+  }
+
+  .listingFooter a {
+    display: inline-flex;
+    min-height: 40px;
+    align-items: center;
+    font-size: 13px;
+  }
+}

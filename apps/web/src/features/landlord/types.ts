@@ -42,6 +42,8 @@ export interface LandlordThread {
   unreadCount?: number;
   needsReply?: boolean;
   lastMessageAt?: string;
+  counterpartLastReadAt?: string | null;
+  lastMessageFromSelf?: boolean;
   previewText?: string;
   messages: ContactMessage[];
   viewing?: Partial<ViewingAppointment> & Pick<ViewingAppointment, 'id' | 'scheduledAt' | 'status'>;

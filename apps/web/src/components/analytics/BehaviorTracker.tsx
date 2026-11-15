@@ -2,12 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
-import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ShieldCheck } from '@/components/ui/icons';
 import { useSession } from '@/lib/auth-session';
 
 const CONSENT_STORAGE_KEY = 'dwell_cookie_consent';
 const VISITOR_STORAGE_KEY = 'dwell_visitor_id';
+const COOKIE_NOTICE_SEEN_KEY = 'dwell_cookie_notice_seen';
 const CONSENT_CHANGE_EVENT = 'dwell-consent-change';
 
 export type CookieConsentState = 'accepted' | 'essential' | null;
@@ -99,6 +100,26 @@ export function BehaviorTracker() {
     getConsentSnapshot,
     getConsentServerSnapshot,
   );
+  const [noticeVisible, setNoticeVisible] = useState(false);
+  const noticeInitialized = useRef(false);
+
+  useEffect(() => {
+    if (!ready || !pathname || pathname.startsWith('/admin') || noticeInitialized.current) return;
+    noticeInitialized.current = true;
+    if (getConsentSnapshot() !== null) return;
+    let seen = document.cookie
+      .split(';')
+      .some((part) => part.trim() === `${COOKIE_NOTICE_SEEN_KEY}=1`);
+    try {
+      seen ||= window.localStorage.getItem(COOKIE_NOTICE_SEEN_KEY) === '1';
+      window.localStorage.setItem(COOKIE_NOTICE_SEEN_KEY, '1');
+    } catch {
+      // The first-visit cookie also remembers the notice when local storage is unavailable.
+    }
+    document.cookie = `${COOKIE_NOTICE_SEEN_KEY}=1; path=/; max-age=31536000; SameSite=Lax`;
+    queueMicrotask(() => setNoticeVisible(!seen));
+  }, [ready, pathname]);
+
   const lastTrackedKeyRef = useRef<string>('');
 
   const resolveActor = useCallback(() => {
@@ -124,7 +145,7 @@ export function BehaviorTracker() {
     };
   }, [session]);
 
-  // Track route & filter interactions ONLY after session is ready and actual DOM results are rendered
+  // Track route & filter interactions ONLY for GUEST and TENANT when actual filter criteria are applied
   useEffect(() => {
     if (!ready || !pathname || pathname.startsWith('/admin')) return;
     const queryStr = searchParams?.toString() || '';
@@ -137,7 +158,87 @@ export function BehaviorTracker() {
       if (cancelled) return;
       const actor = resolveActor();
 
+      // Only track behavior of GUEST and TENANT
+      if (actor.userRole !== 'GUEST' && actor.userRole !== 'TENANT') {
+        return;
+      }
+
       if (pathname === '/search') {
+        const province = (searchParams.get('province') || '').trim();
+        const ward = (searchParams.get('ward') || '').trim();
+        const district = (searchParams.get('district') || '').trim();
+        const types = searchParams
+          .getAll('types')
+          .map((t) => t.trim())
+          .filter(Boolean);
+        const rawType =
+          types.join(', ') ||
+          (searchParams.get('typeLabel') || '').trim() ||
+          (searchParams.get('propertyType') || '').trim();
+        const typeLabel = mapPropertyTypeLabel(rawType);
+
+        let minPrice = searchParams.get('minPrice')
+          ? Number(searchParams.get('minPrice'))
+          : undefined;
+        let maxPrice = searchParams.get('maxPrice')
+          ? Number(searchParams.get('maxPrice'))
+          : undefined;
+        const priceRange = (searchParams.get('priceRange') || '').trim();
+        if (priceRange === 'max-3000000') {
+          minPrice = undefined;
+          maxPrice = 3000000;
+        } else if (priceRange === '3000000-5000000') {
+          minPrice = 3000000;
+          maxPrice = 5000000;
+        } else if (priceRange === '5000000-8000000') {
+          minPrice = 5000000;
+          maxPrice = 8000000;
+        } else if (priceRange === '8000000-12000000') {
+          minPrice = 8000000;
+          maxPrice = 12000000;
+        } else if (priceRange === 'min-12000000') {
+          minPrice = 12000000;
+          maxPrice = undefined;
+        }
+
+        const amenities = searchParams
+          .getAll('amenities')
+          .map((a) => a.trim())
+          .filter(Boolean);
+        const minArea = (searchParams.get('minArea') || '').trim();
+        const maxArea = (searchParams.get('maxArea') || '').trim();
+        const furnishing = (searchParams.get('furnishing') || '').trim();
+        const bedrooms = (searchParams.get('bedrooms') || '').trim();
+        const availableBy = (searchParams.get('availableBy') || '').trim();
+
+        const validMinPrice =
+          minPrice !== undefined && Number.isFinite(minPrice) && minPrice > 0
+            ? minPrice
+            : undefined;
+        const validMaxPrice =
+          maxPrice !== undefined && Number.isFinite(maxPrice) && maxPrice > 0
+            ? maxPrice
+            : undefined;
+
+        // Skip tracking if the filter is completely empty
+        const hasAnyFilter = Boolean(
+          province ||
+          ward ||
+          district ||
+          typeLabel ||
+          validMinPrice !== undefined ||
+          validMaxPrice !== undefined ||
+          amenities.length > 0 ||
+          minArea ||
+          maxArea ||
+          furnishing ||
+          bedrooms ||
+          availableBy,
+        );
+        if (!hasAnyFilter) {
+          return;
+        }
+
         const resultEl = document.querySelector('[data-dwell-search-total]');
         // Wait up to 3 seconds for Suspense <ListingResultsSection> to finish rendering actual result count
         if (!resultEl && attempts < 15) {
@@ -152,41 +253,38 @@ export function BehaviorTracker() {
         if (lastTrackedKeyRef.current === fullKey) return;
         lastTrackedKeyRef.current = fullKey;
 
-        const province = searchParams.get('province') || '';
-        const ward = searchParams.get('ward') || '';
-        const district = searchParams.get('district') || '';
-        const types = searchParams.getAll('types');
-        const rawType =
-          types.join(', ') ||
-          searchParams.get('typeLabel') ||
-          searchParams.get('propertyType') ||
-          '';
-        const typeLabel = mapPropertyTypeLabel(rawType);
-        const minPrice = searchParams.get('minPrice')
-          ? Number(searchParams.get('minPrice'))
-          : undefined;
-        const maxPrice = searchParams.get('maxPrice')
-          ? Number(searchParams.get('maxPrice'))
-          : undefined;
-        const amenities = searchParams.getAll('amenities');
-        const sort = searchParams.get('sort') || 'newest';
-
         const parts: string[] = [];
         if (ward || district || province) {
           parts.push([ward || district, province].filter(Boolean).join(', '));
         }
         if (typeLabel) parts.push(typeLabel);
-        if (sort && sort !== 'newest') parts.push(`Sắp xếp: ${sort}`);
+        if (validMinPrice !== undefined || validMaxPrice !== undefined) {
+          const minLabel = validMinPrice ? `${Math.round(validMinPrice / 100000) / 10}tr` : '0đ';
+          const maxLabel = validMaxPrice
+            ? `${Math.round(validMaxPrice / 100000) / 10}tr`
+            : 'Trên 12tr';
+          parts.push(
+            validMinPrice && validMaxPrice
+              ? `Giá ${minLabel}–${maxLabel}`
+              : validMaxPrice
+                ? `Giá dưới ${maxLabel}`
+                : `Giá từ ${minLabel}`,
+          );
+        }
+        if (bedrooms) parts.push(`${bedrooms === '3' ? '3+' : bedrooms} phòng ngủ`);
+        if (minArea || maxArea) {
+          parts.push(`DT ${minArea || '0'}–${maxArea || '∞'}m²`);
+        }
 
         sendTrackPayload({
           ...actor,
           searchMode: 'filter',
-          keyword: parts.length ? `Lọc phòng: ${parts.join(' · ')}` : 'Mở trang Tìm kiếm & Bộ lọc',
+          keyword: `Lọc phòng: ${parts.join(' · ') || 'Bộ lọc nâng cao'}`,
           province,
           district: ward || district,
           propertyType: typeLabel,
-          minPrice: Number.isFinite(minPrice) ? minPrice : undefined,
-          maxPrice: Number.isFinite(maxPrice) ? maxPrice : undefined,
+          minPrice: validMinPrice,
+          maxPrice: validMaxPrice,
           amenities,
           resultsCount: Number.isFinite(resultsCount) ? resultsCount : 0,
         });
@@ -201,8 +299,11 @@ export function BehaviorTracker() {
           timer = setTimeout(tryTrack, 250);
           return;
         }
-        const placeName =
-          workplaceEl?.getAttribute('data-dwell-workplace-place') || 'Vị trí làm việc / học tập';
+        const placeName = (workplaceEl?.getAttribute('data-dwell-workplace-place') || '').trim();
+        // Skip if workplace filter is empty
+        if (!placeName || placeName === 'Vị trí làm việc / học tập') {
+          return;
+        }
         const radiusStr = workplaceEl?.getAttribute('data-dwell-workplace-radius') || '5';
         const resultsCount = rawTotal ? Number(rawTotal) : 0;
 
@@ -220,77 +321,6 @@ export function BehaviorTracker() {
           radiusKm: Number(radiusStr) || 5,
           resultsCount: Number.isFinite(resultsCount) ? resultsCount : 0,
         });
-        return;
-      }
-
-      if (pathname.startsWith('/rooms/')) {
-        const roomEl = document.querySelector('[data-dwell-room-title]');
-        if (!roomEl && attempts < 10) {
-          attempts += 1;
-          timer = setTimeout(tryTrack, 200);
-          return;
-        }
-        const roomId = pathname.replace('/rooms/', '');
-        const fullKey = `room:${roomId}:${actor.userId || actor.visitorId}`;
-        if (lastTrackedKeyRef.current === fullKey) return;
-        lastTrackedKeyRef.current = fullKey;
-
-        const title =
-          roomEl?.getAttribute('data-dwell-room-title') || `Phòng #${roomId.slice(0, 8)}`;
-        const province = roomEl?.getAttribute('data-dwell-room-province') || '';
-        const district = roomEl?.getAttribute('data-dwell-room-district') || '';
-        const propertyType = roomEl?.getAttribute('data-dwell-room-type') || '';
-        const price = Number(roomEl?.getAttribute('data-dwell-room-price') || 0);
-
-        sendTrackPayload({
-          ...actor,
-          searchMode: 'view_room',
-          keyword: `Xem phòng: ${title}`,
-          province,
-          district,
-          propertyType,
-          maxPrice: price > 0 ? price : undefined,
-          resultsCount: 1,
-        });
-        return;
-      }
-
-      const fullKey = `${pathname}?${queryStr}:${actor.userId || actor.visitorId}`;
-      if (lastTrackedKeyRef.current === fullKey) return;
-      lastTrackedKeyRef.current = fullKey;
-
-      if (pathname === '/saved') {
-        sendTrackPayload({
-          ...actor,
-          searchMode: 'save_room',
-          keyword: 'Mở danh sách Tin đã lưu & So sánh phòng',
-          resultsCount: 1,
-        });
-        return;
-      }
-
-      if (pathname.startsWith('/account/messages') || pathname.startsWith('/account/viewings')) {
-        sendTrackPayload({
-          ...actor,
-          searchMode: 'contact_landlord',
-          keyword: pathname.startsWith('/account/messages')
-            ? 'Mở hộp thư nhắn tin với Chủ trọ'
-            : 'Mở quản lý Lịch hẹn xem phòng',
-          resultsCount: 1,
-        });
-        return;
-      }
-
-      if (pathname.startsWith('/landlord')) {
-        sendTrackPayload({
-          ...actor,
-          userRole: 'LANDLORD',
-          searchMode: 'landlord_action',
-          keyword: pathname.includes('/new')
-            ? 'Chủ trọ mở trình tạo tin đăng mới'
-            : 'Chủ trọ quản lý danh sách tin đăng',
-          resultsCount: 1,
-        });
       }
     };
 
@@ -301,62 +331,8 @@ export function BehaviorTracker() {
     };
   }, [ready, pathname, searchParams, resolveActor]);
 
-  // Track interactive button clicks (Save room, Contact landlord, Landlord wizard steps)
-  useEffect(() => {
-    if (!ready) return;
-    const handleClick = (e: MouseEvent) => {
-      const target = (e.target as HTMLElement | null)?.closest('button, a');
-      if (!target || window.location.pathname.startsWith('/admin')) return;
-      const label = (target.getAttribute('aria-label') || target.textContent || '')
-        .trim()
-        .replace(/\s+/g, ' ');
-      if (!label) return;
-
-      const lower = label.toLowerCase();
-      const actor = resolveActor();
-
-      if (lower.includes('lưu tin') || lower.includes('bỏ lưu') || lower.includes('lưu phòng')) {
-        sendTrackPayload({
-          ...actor,
-          searchMode: 'save_room',
-          keyword: `Tương tác: ${label.slice(0, 80)}`,
-          resultsCount: 1,
-        });
-      } else if (
-        lower.includes('nhắn tin') ||
-        lower.includes('liên hệ') ||
-        lower.includes('đặt lịch xem') ||
-        lower.includes('hẹn xem phòng') ||
-        lower.includes('gửi yêu cầu')
-      ) {
-        sendTrackPayload({
-          ...actor,
-          searchMode: 'contact_landlord',
-          keyword: `Liên hệ / Đặt lịch: ${label.slice(0, 80)}`,
-          resultsCount: 1,
-        });
-      } else if (
-        window.location.pathname.startsWith('/landlord') &&
-        (lower.includes('gửi duyệt') ||
-          lower.includes('đăng tin') ||
-          lower.includes('xuất bản') ||
-          lower.includes('lưu nháp'))
-      ) {
-        sendTrackPayload({
-          ...actor,
-          userRole: 'LANDLORD',
-          searchMode: 'landlord_action',
-          keyword: `Thao tác Chủ trọ: ${label.slice(0, 80)}`,
-          resultsCount: 1,
-        });
-      }
-    };
-
-    document.addEventListener('click', handleClick, { capture: true, passive: true });
-    return () => document.removeEventListener('click', handleClick, { capture: true });
-  });
-
   function acknowledgeCookieBanner() {
+    setNoticeVisible(false);
     try {
       window.localStorage.setItem(CONSENT_STORAGE_KEY, 'accepted');
       getOrCreateVisitorId();
@@ -366,7 +342,7 @@ export function BehaviorTracker() {
     }
   }
 
-  if (consent !== null || pathname?.startsWith('/admin')) {
+  if (!noticeVisible || consent !== null || pathname?.startsWith('/admin')) {
     return null;
   }
 

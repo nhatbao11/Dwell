@@ -275,7 +275,17 @@ export class MediaService implements OnModuleDestroy {
         const type = file
           ? await fileTypeFromFile(file)
           : await fileTypeFromBuffer(input!);
-        if (type?.mime !== asset.mime) throw new Error("Invalid file type");
+        // Browsers often infer MIME from the filename. Decode supported images by
+        // their actual bytes; the original is never published, only the encoded WebP.
+        const supportedImage = [
+          "image/jpeg",
+          "image/png",
+          "image/webp",
+        ].includes(type?.mime ?? "");
+        if (
+          asset.kind === "IMAGE" ? !supportedImage : type?.mime !== asset.mime
+        )
+          throw new Error("Invalid file type");
         if (asset.kind === "IMAGE") {
           const image = sharp(input!, {
             limitInputPixels: 40000000,

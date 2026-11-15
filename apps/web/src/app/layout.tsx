@@ -9,6 +9,7 @@ import { ToastProvider } from '@/components/providers/ToastProvider';
 import { SavedDataProvider } from '@/features/rentals/components/state/SavedDataProvider';
 import { getSavedRentalCatalog } from '@/features/rentals/data/rentals.server';
 import { OfflineScreen } from '@/components/ui/OfflineScreen';
+import { CommunicationsNotificationsProvider } from '@/features/account/components/messages/CommunicationsNotificationsProvider';
 
 const beVietnam = localFont({
   src: [
@@ -57,14 +58,16 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           Chuyển đến nội dung chính
         </a>
         <ToastProvider>
-          <SavedDataProvider catalog={catalog}>
-            <Suspense fallback={null}>
-              <SessionLifecycle />
-              <BehaviorTracker />
-            </Suspense>
-            {children}
-            <OfflineScreen />
-          </SavedDataProvider>
+          <CommunicationsNotificationsProvider>
+            <SavedDataProvider catalog={catalog}>
+              <Suspense fallback={null}>
+                <SessionLifecycle />
+                <BehaviorTracker />
+              </Suspense>
+              {children}
+              <OfflineScreen />
+            </SavedDataProvider>
+          </CommunicationsNotificationsProvider>
         </ToastProvider>
       </body>
     </html>

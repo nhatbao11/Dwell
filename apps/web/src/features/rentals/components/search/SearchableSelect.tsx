@@ -13,6 +13,7 @@ export interface SelectOption {
 
 export function SearchableSelect({
   name,
+  mobilePresentation = 'sheet',
   label,
   value: initialValue,
   options,
@@ -28,6 +29,7 @@ export function SearchableSelect({
   loadingMessage = 'Đang tải...',
 }: {
   name: string;
+  mobilePresentation?: 'sheet' | 'dropdown';
   label?: string;
   value: string;
   options: SelectOption[];
@@ -46,6 +48,7 @@ export function SearchableSelect({
   const host = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [isMobileSheet, setIsMobileSheet] = useState(false);
@@ -54,11 +57,11 @@ export function SearchableSelect({
 
   useEffect(() => {
     const mql = window.matchMedia('(max-width: 639px)');
-    const sync = () => setIsMobileSheet(mql.matches);
+    const sync = () => setIsMobileSheet(mql.matches && mobilePresentation === 'sheet');
     sync();
     mql.addEventListener('change', sync);
     return () => mql.removeEventListener('change', sync);
-  }, []);
+  }, [mobilePresentation]);
 
   // Keep internal state in sync with prop
   useEffect(() => {
@@ -99,15 +102,20 @@ export function SearchableSelect({
     return () => document.removeEventListener('pointerdown', close);
   }, [open]);
 
-  // Auto focus search input on open on desktop/fine-pointer devices only
+  // Auto focus search input on open on desktop/fine-pointer devices only, and scroll selected option into view
   useEffect(() => {
-    if (open && searchable && !disabled && window.matchMedia('(pointer: fine)').matches) {
+    if (!open) return;
+    if (listRef.current && value) {
+      const selectedEl = listRef.current.querySelector<HTMLElement>('[aria-selected="true"]');
+      selectedEl?.scrollIntoView({ block: 'nearest' });
+    }
+    if (searchable && !disabled && window.matchMedia('(pointer: fine)').matches) {
       const timer = setTimeout(() => {
-        searchInputRef.current?.focus();
+        searchInputRef.current?.focus({ preventScroll: true });
       }, 50);
       return () => clearTimeout(timer);
     }
-  }, [open, searchable, disabled]);
+  }, [open, searchable, disabled, value]);
 
   function choose(index: number) {
     const option = filteredOptions[index];
@@ -116,7 +124,7 @@ export function SearchableSelect({
     setOpen(false);
     setSearchTerm('');
     onChange?.(option.value);
-    trigger.current?.focus();
+    trigger.current?.focus({ preventScroll: true });
   }
 
   function move(step: number) {
@@ -141,7 +149,7 @@ export function SearchableSelect({
   return (
     <div
       ref={host}
-      className={`${styles.field} ${variantClass} ${disabled ? styles.disabled : ''}`}
+      className={`${styles.field} ${mobilePresentation === 'dropdown' ? styles.mobileDropdown : ''} ${variantClass} ${disabled ? styles.disabled : ''}`}
       onClick={(event) => {
         const target = event.target as Element;
         if (
@@ -282,6 +290,7 @@ export function SearchableSelect({
               )}
 
               <ul
+                ref={listRef}
                 id={`${id}-options`}
                 role="listbox"
                 aria-label={label || placeholder}

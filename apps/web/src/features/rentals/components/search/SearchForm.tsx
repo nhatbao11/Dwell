@@ -8,9 +8,11 @@ export { SearchFormFields } from './SearchFormFields';
 export async function SearchForm({
   searchParams,
   stickyOnScroll = false,
+  mobileDropdowns = false,
 }: {
   searchParams: Promise<RentalSearchParams>;
   stickyOnScroll?: boolean;
+  mobileDropdowns?: boolean;
 }) {
   const query = parseRentalSearchParams(await searchParams);
   let areas: { district: string; province: string }[] = [];
@@ -29,6 +31,7 @@ export async function SearchForm({
       minPrice={query.minPrice ? String(query.minPrice) : ''}
       areas={areas}
       stickyOnScroll={stickyOnScroll}
+      mobileDropdowns={mobileDropdowns}
     />
   );
 }

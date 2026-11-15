@@ -162,7 +162,7 @@ export default function SavedMapView({
             className: styles.pin,
             html: icon,
             iconSize: [94, 34],
-            iconAnchor: [47, 34],
+            iconAnchor: [47, 40],
           }),
         }).addTo(layer);
         marker.getElement()?.setAttribute('aria-label', label);

@@ -4,6 +4,7 @@ import { FieldError } from '@/components/ui/FieldError';
 import type { StepProps } from './PropertySteps';
 import type { FeeMode, DraftFee } from './model';
 import styles from './CostsStep.module.css';
+import { applyInputFormat, formatMoneyInput } from '@/lib/input-format';
 export const FEE_MODES: { value: FeeMode; label: string }[] = [
   { value: 'FIXED', label: 'Cố định' },
   { value: 'USAGE', label: 'Theo sử dụng' },
@@ -18,8 +19,7 @@ const FEE_UNITS = [
   { value: 'đ/xe/tháng', label: 'đ/xe/tháng', description: 'đồng cho mỗi xe mỗi tháng' },
   { value: 'đ/lần', label: 'đ/lần', description: 'đồng cho mỗi lần sử dụng' },
 ];
-export const formatAmount = (value: string) =>
-  value === '' ? '' : new Intl.NumberFormat('vi-VN').format(Number(value));
+export const formatAmount = formatMoneyInput;
 function Amount({
   label,
   value,
@@ -48,9 +48,14 @@ function Amount({
   const composing = useRef(false);
   const free = !prominent && value !== '' && Number(value) === 0;
 
-  function commit(raw: string) {
-    const digits = raw.replace(/[.\s]/g, '');
-    if (/^\d*$/.test(digits)) onChange(digits);
+  function commit(element: HTMLInputElement, inputType?: string) {
+    const digits = element.value.replace(/[.\s]/g, '');
+    if (/^\d*$/.test(digits)) {
+      setInput(
+        applyInputFormat(element, (raw) => formatAmount(raw.replace(/[.\s]/g, '')), inputType),
+      );
+      onChange(digits);
+    }
   }
 
   return (
@@ -83,18 +88,17 @@ function Amount({
           }}
           onCompositionEnd={(event) => {
             composing.current = false;
-            setInput(event.currentTarget.value);
-            commit(event.currentTarget.value);
+            commit(event.currentTarget);
           }}
           onChange={(event) => {
             // Preserve the IME's exact text and caret until it finishes composing.
-            setInput(event.target.value);
-            if (!composing.current && !(event.nativeEvent as InputEvent).isComposing)
-              commit(event.target.value);
+            if (composing.current || (event.nativeEvent as InputEvent).isComposing)
+              setInput(event.currentTarget.value);
+            else commit(event.currentTarget, (event.nativeEvent as InputEvent).inputType);
           }}
           onBlur={(event) => {
             composing.current = false;
-            commit(event.currentTarget.value);
+            commit(event.currentTarget);
             setEditing(false);
           }}
         />
