@@ -22,7 +22,7 @@ export function RelatedRooms({ listings, area }: { listings: RentalListing[]; ar
           Chưa có tin khác đang hiển thị trong khu vực này.
         </p>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-6 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+      <div className="mt-4 grid auto-cols-[calc((100%_-_0.75rem)/2)] grid-flow-col gap-3 overflow-x-auto pb-2 sm:mt-6 sm:auto-cols-auto sm:grid-flow-row sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3 lg:gap-6">
         {listings.map((item) => (
           <RoomCard key={item.id} listing={item} />
         ))}

@@ -3,8 +3,10 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { MessageSquare } from '@/components/ui/icons';
+import { useToast } from '@/components/providers/ToastProvider';
 import type { RentalListingDetail } from '@dwell/types';
 import { openConversation } from '@/features/account/data/communications.client';
+import { AuthRequestError } from '@/lib/auth-session';
 import { contactMessagesHref } from '@/lib/routes';
 
 export function ContactLandlord({
@@ -17,17 +19,25 @@ export function ContactLandlord({
   label?: string;
 }) {
   const router = useRouter();
+  const { notify } = useToast();
   const [pending, setPending] = useState(false);
-  const [error, setError] = useState('');
 
   async function contact() {
     setPending(true);
-    setError('');
     try {
       const conversationId = await openConversation(room.id);
       router.push(contactMessagesHref(conversationId));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Không thể mở hội thoại.');
+      const needsLogin = cause instanceof AuthRequestError && cause.status === 401;
+      notify({
+        id: 'contact-landlord',
+        tone: needsLogin ? 'info' : 'error',
+        message: needsLogin
+          ? 'Vui lòng đăng nhập để nhắn tin cho chủ nhà.'
+          : cause instanceof Error
+            ? cause.message
+            : 'Không thể mở hội thoại.',
+      });
     } finally {
       setPending(false);
     }
@@ -53,18 +63,6 @@ export function ContactLandlord({
             : label || (compact ? 'Nhắn chủ nhà' : 'Nhắn tin chủ nhà')}
         </span>
       </button>
-      {error && (
-        <p
-          role="alert"
-          className={
-            compact
-              ? 'absolute right-0 bottom-full mb-2 w-60 rounded-lg border border-error-border bg-error-soft px-3 py-2 text-xs text-error shadow-md'
-              : 'mt-2 text-sm text-error'
-          }
-        >
-          {error}
-        </p>
-      )}
     </div>
   );
 }
