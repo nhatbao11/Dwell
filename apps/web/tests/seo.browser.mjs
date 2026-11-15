@@ -197,11 +197,7 @@ try {
     homeGraph['@graph'].find((node) => node['@type'] === 'WebSite').url,
     'https://dwell.vn/',
   );
-  await page
-    .getByRole('navigation', { name: 'Tìm phòng theo tỉnh thành' })
-    .getByRole('link')
-    .first()
-    .waitFor();
+  await page.locator('#khu-vuc a').first().waitFor();
   assert.equal(
     await page
       .getByRole('link', { name: 'hotrokhachhang.dwell@gmail.com', exact: true })

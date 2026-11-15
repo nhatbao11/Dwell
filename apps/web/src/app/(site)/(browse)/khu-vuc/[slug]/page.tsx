@@ -28,7 +28,7 @@ export async function generateMetadata({
     if (!data) notFound();
     return publicPageMetadata({
       title: `Phòng trọ, studio và căn hộ cho thuê tại ${data.province.name}${query.page > 1 ? ` — Trang ${query.page}` : ''}`,
-      description: `Tìm phòng trọ, studio và căn hộ tại ${data.province.name}. Xem giá thuê, tiền cọc, diện tích và các khoản phí; liên hệ chủ nhà trên Dwell.`,
+      description: `Khám phá các phòng trọ, căn hộ studio và căn hộ dịch vụ đang mở cho thuê tại ${data.province.name}. Công khai rõ giá thuê cơ bản, diện tích, tiền cọc và từng khoản phí định kỳ trên Dwell.`,
       path: rentalProvincePageHref(`/khu-vuc/${slug}`, query.page),
     });
   } catch (error) {

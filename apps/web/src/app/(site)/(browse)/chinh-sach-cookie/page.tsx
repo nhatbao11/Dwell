@@ -1,15 +1,17 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { JsonLd } from '@/components/seo/JsonLd';
 import { SUPPORT_EMAIL, SUPPORT_PHONE, SUPPORT_PHONE_LABEL } from '@/config/contact';
+import { absoluteUrl } from '@/config/seo';
 import { publicPageMetadata } from '@/lib/seo';
 
 export const instant = false;
 
 export function generateMetadata(): Metadata {
   return publicPageMetadata({
-    title: 'Chính sách Cookie',
+    title: 'Chính sách Cookie & Quyền riêng tư',
     description:
-      'Tìm hiểu cách Dwell sử dụng cookie và các công nghệ tương tự nhằm duy trì hoạt động ổn định, bảo mật tài khoản và nâng cao trải nghiệm người dùng.',
+      'Quy định về cách Dwell sử dụng cookie và công nghệ lưu trữ trình duyệt nhằm duy trì bảo mật phiên đăng nhập, ghi nhớ tùy chọn và tối ưu trải nghiệm người dùng.',
     path: '/chinh-sach-cookie',
   });
 }
@@ -153,6 +155,50 @@ export default function CookiePolicyPage() {
           </section>
         </div>
       </article>
+      <JsonLd
+        data={{
+          '@context': 'https://schema.org',
+          '@graph': [
+            {
+              '@type': 'WebPage',
+              '@id': absoluteUrl('/chinh-sach-cookie#webpage'),
+              url: absoluteUrl('/chinh-sach-cookie'),
+              name: 'Chính sách Cookie & Quyền riêng tư | Dwell',
+              description:
+                'Quy định về cách Dwell sử dụng cookie và công nghệ lưu trữ trình duyệt nhằm duy trì bảo mật phiên đăng nhập, ghi nhớ tùy chọn và tối ưu trải nghiệm người dùng.',
+              inLanguage: 'vi-VN',
+              isPartOf: { '@id': absoluteUrl('/#website') },
+              publisher: { '@id': absoluteUrl('/#organization') },
+              breadcrumb: { '@id': absoluteUrl('/chinh-sach-cookie#breadcrumb') },
+            },
+            {
+              '@type': 'BreadcrumbList',
+              '@id': absoluteUrl('/chinh-sach-cookie#breadcrumb'),
+              itemListElement: [
+                { '@type': 'ListItem', position: 1, name: 'Trang chủ', item: absoluteUrl('/') },
+                {
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: 'Chính sách Cookie',
+                  item: absoluteUrl('/chinh-sach-cookie'),
+                },
+              ],
+            },
+            {
+              '@type': 'Organization',
+              '@id': absoluteUrl('/#organization'),
+              name: 'Dwell',
+              url: absoluteUrl('/'),
+              logo: {
+                '@type': 'ImageObject',
+                url: absoluteUrl('/icon-512.png'),
+                width: 512,
+                height: 512,
+              },
+            },
+          ],
+        }}
+      />
     </main>
   );
 }

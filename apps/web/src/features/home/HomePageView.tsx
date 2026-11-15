@@ -102,7 +102,13 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
               '@id': absoluteUrl('/#organization'),
               name: 'Dwell',
               url: absoluteUrl('/'),
-              logo: absoluteUrl('/brand/logo-color.png'),
+              logo: {
+                '@type': 'ImageObject',
+                url: absoluteUrl('/icon-512.png'),
+                width: 512,
+                height: 512,
+              },
+              image: absoluteUrl('/brand/logo-color.png'),
               email: SUPPORT_EMAIL,
               telephone: SUPPORT_PHONE,
               contactPoint: {
@@ -117,10 +123,19 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
               '@type': 'WebSite',
               '@id': absoluteUrl('/#website'),
               name: 'Dwell',
+              alternateName: 'Dwell Việt Nam',
               url: absoluteUrl('/'),
               description: SITE_DESCRIPTION,
               inLanguage: 'vi-VN',
               publisher: { '@id': absoluteUrl('/#organization') },
+              potentialAction: {
+                '@type': 'SearchAction',
+                target: {
+                  '@type': 'EntryPoint',
+                  urlTemplate: `${absoluteUrl('/search')}?district={search_term_string}`,
+                },
+                'query-input': 'required name=search_term_string',
+              },
             },
             {
               '@type': 'WebPage',
@@ -131,6 +146,63 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
               inLanguage: 'vi-VN',
               isPartOf: { '@id': absoluteUrl('/#website') },
               about: { '@id': absoluteUrl('/#organization') },
+            },
+            {
+              '@type': 'ItemList',
+              '@id': absoluteUrl('/#navigation'),
+              name: 'Danh mục chính trên Dwell',
+              itemListElement: [
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 1,
+                  name: 'Tìm phòng trọ, Studio & Căn hộ',
+                  description:
+                    'Tra cứu phòng trọ, studio và căn hộ theo khu vực, mức giá, diện tích và tiện ích với bảng kê chi phí cố định rõ ràng.',
+                  url: absoluteUrl('/search'),
+                },
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 2,
+                  name: 'Phòng trọ & Căn hộ tại TP. Hồ Chí Minh',
+                  description:
+                    'Khám phá các phòng trọ, studio và căn hộ dịch vụ đang mở cho thuê tại TP. Hồ Chí Minh với chi phí minh bạch.',
+                  url: absoluteUrl('/khu-vuc/ho-chi-minh'),
+                },
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 3,
+                  name: 'Cẩm nang thuê nhà minh bạch',
+                  description:
+                    'Kinh nghiệm kiểm tra phòng thực tế, cách tính tiền điện nước, lưu ý đọc hợp đồng đặt cọc và thủ tục đăng ký tạm trú.',
+                  url: absoluteUrl('/cam-nang'),
+                },
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 4,
+                  name: 'Kinh nghiệm xem phòng trọ & studio thực tế',
+                  description:
+                    '7 hạng mục cần kiểm tra trực tiếp khi đi xem phòng trọ, studio cho sinh viên và người đi làm để tránh phát sinh chi phí ẩn.',
+                  url: absoluteUrl(
+                    '/cam-nang/kinh-nghiem-thue-phong-tro-sinh-vien-nguoi-di-lam',
+                  ),
+                },
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 5,
+                  name: 'Cách tính tiền điện nước & chi phí thuê trọ',
+                  description:
+                    'Hướng dẫn phân biệt giá điện nước theo định mức, cách đọc đồng hồ riêng và công thức tính tổng chi phí cố định hàng tháng.',
+                  url: absoluteUrl('/cam-nang/cach-tinh-tien-dien-nuoc-va-chi-phi-thue-tro'),
+                },
+                {
+                  '@type': 'SiteNavigationElement',
+                  position: 6,
+                  name: 'Lưu ý hợp đồng thuê nhà & đặt cọc an toàn',
+                  description:
+                    'Các điều khoản quan trọng cần kiểm tra trong biên nhận đặt cọc và hợp đồng thuê phòng để bảo vệ quyền lợi hoàn cọc.',
+                  url: absoluteUrl('/cam-nang/luu-y-hop-dong-thue-nha-va-dat-coc-phong-tro'),
+                },
+              ],
             },
           ],
         }}

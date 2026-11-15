@@ -59,16 +59,16 @@ export function RoomCard({
 
   return (
     <article
-      className={`@container group relative isolate flex h-full min-w-0 overflow-hidden rounded-xl border border-border bg-white ${
+      className={`@container group relative isolate flex h-full min-w-0 flex-col overflow-hidden ${
         searchCard
-          ? 'flex-row transition-colors hover:border-[#c6cdd9] sm:flex-col'
-          : 'flex-col transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5'
+          ? 'rounded-2xl bg-transparent transition-colors sm:rounded-xl sm:border sm:border-border sm:bg-white sm:hover:border-[#c6cdd9]'
+          : 'rounded-xl border border-border bg-white transition-shadow duration-300 hover:border-navy/25 hover:shadow-lg hover:shadow-navy/5'
       }`}
     >
       <div
         className={`relative shrink-0 overflow-hidden bg-surface ${
           searchCard
-            ? 'w-[112px] self-stretch sm:w-full sm:self-auto sm:aspect-[4/3]'
+            ? 'aspect-square w-full rounded-2xl sm:aspect-[4/3] sm:rounded-none'
             : 'aspect-[16/10] max-h-52 sm:aspect-[4/3]'
         }`}
       >
@@ -79,24 +79,29 @@ export function RoomCard({
           priority={priority}
           sizes={
             searchCard
-              ? '(max-width: 639px) 120px, (max-width: 1023px) 50vw, 33vw'
+              ? '(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 33vw'
               : '(max-width: 639px) calc(100vw - 24px), (max-width: 1023px) 50vw, 33vw'
           }
           className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
         />
+        <span className="absolute top-2.5 left-2.5 z-10 rounded-md bg-navy/85 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-xs sm:top-3 sm:left-3 sm:text-xs">
+          {listing.typeLabel} · {listing.areaSqm} m²
+        </span>
         <SaveListingButton id={listing.id} title={listing.title} listing={listing} />
       </div>
-      <div className={`flex min-w-0 flex-1 flex-col ${searchCard ? 'p-2.5 sm:p-4' : 'p-3 sm:p-4'}`}>
+      <div
+        className={`flex min-w-0 flex-1 flex-col ${searchCard ? 'px-0.5 pt-2 pb-1 sm:p-4' : 'p-3 sm:p-4'}`}
+      >
         <p
-          className={`flex items-baseline gap-1 whitespace-nowrap font-semibold tabular-nums text-navy ${
+          className={`flex items-baseline gap-1 whitespace-nowrap font-bold tabular-nums text-navy sm:font-semibold ${
             searchCard
-              ? 'text-[16px] leading-none sm:text-[18.5px]'
+              ? 'text-[15px] leading-tight sm:text-[18.5px] sm:leading-none'
               : 'text-[15.5px] leading-tight sm:text-[17.5px]'
           }`}
         >
           {formatMoney(listing.basePriceMonthly)}
           <span
-            className={`${searchCard ? 'text-[11.5px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
+            className={`${searchCard ? 'text-[11px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
           >
             /tháng
           </span>
@@ -104,7 +109,7 @@ export function RoomCard({
         <h3
           className={`min-w-0 font-medium ${
             searchCard
-              ? 'mt-1 line-clamp-2 text-[13.5px] leading-[19px] sm:mt-2 sm:min-h-11 sm:text-[15px] sm:leading-[22px]'
+              ? 'sr-only sm:not-sr-only sm:mt-2 sm:min-h-11 sm:line-clamp-2 sm:text-[15px] sm:leading-[22px]'
               : 'mt-1.5 text-[13.5px] leading-5 sm:text-sm'
           }`}
           style={{ textWrap: 'wrap' }}
@@ -117,21 +122,24 @@ export function RoomCard({
           </span>
         </h3>
         <p
-          className={`mt-1 flex items-start text-muted ${searchCard ? 'gap-1 text-[12px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
+          className={`mt-1 flex items-start text-muted ${searchCard ? 'gap-1 text-[12.5px] sm:mt-1.5 sm:gap-1.5 sm:text-[13px]' : 'gap-1 text-xs leading-5'}`}
         >
-          <MapPin size={12} className="mt-1 shrink-0" />
+          <MapPin
+            size={12}
+            className={`mt-1 shrink-0 ${searchCard ? 'hidden sm:inline-block' : ''}`}
+          />
           <span
-            className="min-w-0 leading-5 break-words"
+            className={`min-w-0 leading-5 ${searchCard ? 'truncate sm:whitespace-normal sm:break-words' : 'break-words'}`}
             title={fullPublicLocationLabel(listing.property)}
           >
             {fullPublicLocationLabel(listing.property)}
           </span>
         </p>
         <div
-          className={`flex flex-wrap items-center gap-y-0.5 text-ink/85 ${
+          className={`flex-wrap items-center gap-y-0.5 text-ink/85 ${
             searchCard
-              ? 'mt-1 gap-x-2 text-[12px] sm:mt-2.5 sm:gap-x-2.5 sm:text-[13px]'
-              : 'mt-1.5 gap-x-2 text-xs leading-5'
+              ? 'mt-1 hidden gap-x-2 text-[12px] sm:mt-2.5 sm:flex sm:gap-x-2.5 sm:text-[13px]'
+              : 'mt-1.5 flex gap-x-2 text-xs leading-5'
           }`}
         >
           <span>{listing.areaSqm} m²</span>
@@ -182,7 +190,7 @@ export function RoomCard({
               : 'Chưa có ngày vào ở'}
           </p>
         )}
-        <div className="mt-auto pt-2 sm:pt-3">
+        <div className={searchCard ? 'mt-auto hidden pt-3 sm:block' : 'mt-auto pt-2 sm:pt-3'}>
           <div
             className={`flex items-baseline justify-between gap-1.5 whitespace-nowrap border-t border-border ${searchCard ? 'pt-1.5 sm:pt-2.5' : 'pt-2'}`}
           >

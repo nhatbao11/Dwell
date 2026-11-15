@@ -1,10 +1,10 @@
-import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight, CalendarDays, FileText } from '@/components/ui/icons';
+import { ArrowRight, CalendarDays, MapPin } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
 import { formatDate, formatMoney } from '@/lib/format';
-import { RoomDetailsLink } from '@/features/rentals/components/RoomDetailsLink';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { roomDetailsHref } from '@/lib/routes';
+import { RentalImage } from '@/features/rentals/components/RentalImage';
+import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
 import { publicAreaLabel } from '@/lib/location-label';
 
 export function RecentListings({ listings: recent }: { listings: RentalListing[] }) {
@@ -12,79 +12,80 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
   if (!visible.length) return null;
   return (
     <section id="moi-dang" className="page-container section-space">
-      <SectionHeading
-        title="Mới đăng gần đây"
-        description="Thời gian cập nhật lấy theo lần sửa tin gần nhất, không phải ngày đẩy tin."
-        action={
+      <div className="flex items-center justify-between gap-3 md:items-end md:gap-8">
+        <div className="min-w-0">
+          <h2 className="section-title">Mới đăng gần đây</h2>
+          <p className="mt-1 hidden max-w-[560px] text-[13px] leading-relaxed text-muted sm:mt-2 sm:block sm:text-body">
+            Thời gian cập nhật lấy theo lần sửa tin gần nhất, không phải ngày đẩy tin.
+          </p>
+        </div>
+        <div className="shrink-0 text-label font-medium text-navy">
           <Link href="/search" className="text-link">
-            Xem tin mới <ArrowRight size={16} />
+            <span>Xem tin mới</span>
+            <ArrowRight size={15} />
           </Link>
-        }
-      />
-      <div className="mt-4 divide-y divide-border border-y border-border sm:mt-6">
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:mt-7 sm:grid-cols-2 sm:gap-5 lg:grid-cols-4 lg:gap-6">
         {visible.map((listing) => (
           <article
             key={listing.id}
-            className="grid grid-cols-[88px_minmax(0,1fr)] items-start gap-x-3 gap-y-1 py-3 sm:grid-cols-[104px_minmax(0,1fr)_auto] sm:items-center sm:gap-x-5 sm:py-5 xl:grid-cols-[108px_minmax(0,1fr)_auto_auto] xl:gap-x-6"
+            className="group relative isolate flex h-full min-w-0 flex-col overflow-hidden rounded-2xl bg-transparent transition-all duration-200 sm:rounded-2xl sm:border sm:border-border sm:bg-white sm:shadow-2xs sm:hover:-translate-y-0.5 sm:hover:border-navy/30 sm:hover:shadow-md sm:hover:shadow-navy/5"
           >
-            <div className="relative row-span-2 aspect-[4/3] overflow-hidden rounded-lg bg-surface sm:row-span-1">
-              <Image
-                unoptimized
+            <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-2xl bg-surface sm:aspect-[4/3] sm:rounded-none">
+              <RentalImage
                 src={listing.image.src}
                 alt={listing.image.alt}
                 fill
-                sizes="(max-width: 639px) 88px, 108px"
-                className="object-cover"
+                sizes="(max-width: 639px) 50vw, (max-width: 1023px) 50vw, 25vw"
+                className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-[1.025]"
               />
+              <span className="absolute top-2.5 left-2.5 z-10 rounded-md bg-navy/85 px-2 py-0.5 text-[10.5px] font-medium text-white backdrop-blur-xs sm:top-3 sm:left-3 sm:text-xs">
+                {listing.typeLabel} · {listing.areaSqm} m²
+              </span>
+              <SaveListingButton id={listing.id} title={listing.title} listing={listing} />
             </div>
-            <div className="min-w-0">
-              <h3 className="text-card-title font-medium">
-                <RoomDetailsLink
-                  listing={listing}
-                  className="line-clamp-2 text-left hover:text-navy hover:underline"
-                />
-              </h3>
-              <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-label text-muted sm:mt-1.5">
-                <span className="truncate">{publicAreaLabel(listing.property)}</span>
-                <span className="text-border" aria-hidden="true">
-                  |
-                </span>
-                <span className="shrink-0">{listing.areaSqm} m²</span>
+
+            <div className="flex min-w-0 flex-1 flex-col px-0.5 pt-2 pb-1 sm:p-4">
+              <p className="flex items-baseline gap-1 whitespace-nowrap text-[15px] leading-tight font-bold tabular-nums text-navy sm:text-[17px] sm:font-semibold">
+                {formatMoney(listing.basePriceMonthly)}
+                <span className="text-[11px] font-normal text-muted sm:text-xs">/tháng</span>
               </p>
-              <div className="mt-1.5 hidden flex-wrap items-center gap-x-4 gap-y-1 text-caption text-muted sm:flex xl:hidden">
-                <span className="inline-flex items-center gap-1">
-                  <CalendarDays size={13} />
-                  {listing.availableFrom
-                    ? `Vào ở từ ${formatDate(listing.availableFrom)}`
-                    : 'Chưa có ngày vào ở'}
+
+              <h3
+                className="mt-1 hidden min-w-0 font-medium text-ink sm:mt-2 sm:line-clamp-2 sm:block sm:min-h-10 sm:text-[14.5px] sm:leading-5"
+                title={listing.title}
+              >
+                <span className="transition-colors group-hover:text-navy group-hover:underline group-hover:underline-offset-4">
+                  {listing.title}
                 </span>
-                <span className="inline-flex items-center gap-1">
-                  <FileText size={13} />
-                  Tối thiểu {listing.minimumLeaseMonths} tháng
+              </h3>
+
+              <p
+                className="mt-1 flex items-center gap-1 text-[12.5px] leading-5 text-muted sm:mt-1.5 sm:text-[13px]"
+                title={publicAreaLabel(listing.property)}
+              >
+                <MapPin size={12} className="hidden shrink-0 sm:inline-block" />
+                <span className="truncate">{publicAreaLabel(listing.property)}</span>
+              </p>
+
+              <div className="mt-auto hidden items-center justify-between gap-2 border-t border-border/80 pt-2.5 text-[11.5px] text-muted sm:mt-3 sm:flex">
+                <span className="inline-flex items-center gap-1 truncate">
+                  <CalendarDays size={12} className="shrink-0" />
+                  <span>Cập nhật {formatDate(listing.updatedAt)}</span>
+                </span>
+                <span className="shrink-0 font-medium text-navy">
+                  {listing.minimumLeaseMonths} tháng+
                 </span>
               </div>
             </div>
-            <div className="hidden items-center gap-5 text-label text-muted xl:flex">
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <CalendarDays size={15} />
-                {listing.availableFrom
-                  ? `Vào ở từ ${formatDate(listing.availableFrom)}`
-                  : 'Chưa có ngày vào ở'}
-              </span>
-              <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
-                <FileText size={15} />
-                Tối thiểu {listing.minimumLeaseMonths} tháng
-              </span>
-            </div>
-            <div className="col-start-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 min-w-0 sm:col-start-auto sm:block sm:text-right">
-              <p className="whitespace-nowrap text-base font-semibold tabular-nums text-navy sm:text-lg">
-                {formatMoney(listing.basePriceMonthly)}
-                <span className="ml-1 text-caption font-normal text-muted">/tháng</span>
-              </p>
-              <p className="text-caption text-muted sm:mt-1">
-                Cập nhật {formatDate(listing.updatedAt)}
-              </p>
-            </div>
+
+            <Link
+              href={roomDetailsHref(listing.id)}
+              aria-label={`Xem phòng: ${listing.title}`}
+              className="absolute inset-0 z-10 rounded-2xl focus-visible:ring-2 focus-visible:ring-navy focus-visible:ring-inset focus-visible:outline-none"
+            />
           </article>
         ))}
       </div>
