@@ -104,7 +104,7 @@ export function Footer({
                 </li>
               ))}
               <li>
-                <Link href="/#moi-dang">Tin mới đăng</Link>
+                <Link href="/khu-vuc/ho-chi-minh">Khu vực TP. Hồ Chí Minh</Link>
               </li>
               <li>
                 <Link href="/cam-nang">Cẩm nang thuê nhà</Link>

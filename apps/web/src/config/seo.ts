@@ -29,7 +29,7 @@ export function isIndexingEnabled(): boolean {
 
 export const SITE_NAME = 'Dwell';
 export const SITE_DESCRIPTION =
-  'Tìm phòng trọ, studio và căn hộ cho thuê. So sánh giá thuê, tiền cọc, tiện ích và từng khoản phí rõ ràng cùng Dwell.';
+  'Nền tảng tìm phòng trọ, căn hộ studio và căn hộ dịch vụ cho thuê minh bạch. Xem trước giá thuê cơ bản, tiền điện nước, phí dịch vụ và điều kiện đặt cọc trên từng tin đăng.';
 
 // Reserve one of the sitemap index's 50,000 entries for static public pages.
 export const MAX_SITEMAP_SHARDS = 49_999;

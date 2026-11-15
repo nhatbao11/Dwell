@@ -29,12 +29,14 @@ export async function generateMetadata({
   }
   const location = [query.ward, query.district || query.province].filter(Boolean).join(', ');
   const title = location
-    ? `Phòng trọ, nhà cho thuê tại ${location}`
-    : 'Tìm phòng trọ, studio và căn hộ';
+    ? `Phòng trọ, studio và căn hộ cho thuê tại ${location}`
+    : 'Tìm phòng trọ, studio và căn hộ cho thuê';
+  const description = location
+    ? `Danh sách phòng trọ, studio và căn hộ đang cho thuê tại ${location}. Xem rõ giá thuê cơ bản, tiền cọc, điện nước và phí dịch vụ hàng tháng trước khi đặt lịch xem phòng.`
+    : 'Tra cứu phòng trọ, studio và căn hộ cho thuê theo khu vực, ngân sách, diện tích và tiện ích. Xem trước bảng kê tiền thuê cơ bản, tiền cọc và chi phí cố định hàng tháng trên Dwell.';
   return publicPageMetadata({
     title: `${title}${query.page > 1 ? ` — Trang ${query.page}` : ''}`,
-    description:
-      'Tìm phòng theo khu vực, giá thuê, diện tích, nội thất và tiện ích. Xem tiền cọc và các khoản phí trước khi liên hệ chủ nhà.',
+    description,
     path: rentalSearchHref(query),
     // Arbitrary filter combinations are useful to visitors but create an unbounded crawl space.
     index,

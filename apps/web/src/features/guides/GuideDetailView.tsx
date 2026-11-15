@@ -274,18 +274,18 @@ export function GuideDetailView({
               Xem tất cả <ArrowRight size={15} />
             </Link>
           </div>
-          <div className="mt-3.5 grid grid-cols-1 gap-4 sm:mt-5 sm:grid-cols-3 sm:gap-5">
+          <div className="mt-3.5 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-5 sm:grid sm:grid-cols-3 sm:gap-5 sm:overflow-visible sm:pb-0">
             {relatedArticles.map((item) => (
               <article
                 key={item.slug}
-                className="group relative isolate flex flex-col overflow-hidden rounded-xl border border-border bg-white transition-colors hover:border-navy/30"
+                className="group relative isolate flex w-[80%] max-w-[280px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-white transition-colors hover:border-navy/30 sm:w-auto sm:max-w-none sm:shrink"
               >
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface">
                   <Image
                     src={item.heroImage.src}
                     alt={item.heroImage.alt}
                     fill
-                    sizes="(max-width: 639px) 100vw, 300px"
+                    sizes="(max-width: 639px) 280px, 300px"
                     className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.02]"
                   />
                   <span className="absolute top-2.5 left-2.5 rounded-md bg-navy/88 px-2.5 py-1 text-[11px] font-semibold text-white shadow-2xs backdrop-blur-xs">

@@ -34,9 +34,10 @@ export function FeaturedListings({
   } | null>(null);
   const wheelCooldownRef = useRef(0);
 
+  const mobileListings = listings.slice(0, 8);
   const pages: RentalListing[][] = [];
-  for (let i = 0; i < listings.length; i += 3) {
-    pages.push(listings.slice(i, i + 3));
+  for (let i = 0; i < mobileListings.length; i += 4) {
+    pages.push(mobileListings.slice(i, i + 4));
   }
   const pageCount = pages.length;
   const safeActivePage = pageCount > 0 ? Math.min(activePage, pageCount - 1) : 0;
@@ -191,13 +192,13 @@ export function FeaturedListings({
               {pages.map((group, pageIdx) => (
                 <div
                   key={pageIdx}
-                  className="grid w-full min-w-full shrink-0 basis-full grid-cols-1 gap-3"
+                  className="grid w-full min-w-full shrink-0 basis-full grid-cols-2 gap-x-3 gap-y-4"
                 >
                   {group.map((listing, idx) => (
                     <RoomCard
                       key={listing.id}
                       listing={listing}
-                      priority={pageIdx === 0 && idx < 3}
+                      priority={pageIdx === 0 && idx < 4}
                       showAvailability
                     />
                   ))}

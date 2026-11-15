@@ -23,18 +23,18 @@ export function HomeGuidesSection() {
           }
         />
 
-        <ul className="mt-4 grid grid-cols-1 gap-4 sm:mt-7 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+        <ul className="mt-4 flex snap-x snap-mandatory gap-3.5 overflow-x-auto pb-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-7 sm:grid sm:grid-cols-2 sm:gap-5 sm:overflow-visible sm:pb-0 lg:grid-cols-3 lg:gap-6">
           {guides.map((guide) => (
             <li
               key={guide.slug}
-              className="group relative isolate flex flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-md hover:shadow-navy/5 sm:rounded-2xl"
+              className="group relative isolate flex w-[80%] max-w-[296px] shrink-0 snap-start flex-col overflow-hidden rounded-xl border border-border bg-white shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-navy/30 hover:shadow-md hover:shadow-navy/5 sm:w-auto sm:max-w-none sm:shrink sm:rounded-2xl"
             >
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-surface">
                 <Image
                   src={guide.heroImage.src}
                   alt={guide.heroImage.alt}
                   fill
-                  sizes="(max-width: 639px) 100vw, (max-width: 1023px) 50vw, 33vw"
+                  sizes="(max-width: 639px) 296px, (max-width: 1023px) 50vw, 33vw"
                   className="object-cover transition-transform duration-300 motion-safe:group-hover:scale-[1.02]"
                 />
                 <span className="absolute top-2.5 left-2.5 rounded-md bg-navy/88 px-2.5 py-1 text-[11px] font-semibold text-white shadow-2xs backdrop-blur-xs sm:top-3 sm:left-3 sm:text-xs">

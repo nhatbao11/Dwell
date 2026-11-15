@@ -100,7 +100,7 @@ export function RentalListingFeed({
       </div>
 
       {/* Grid of Room Cards */}
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6">
+      <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
         {listings.map((listing, index) => (
           <RoomCard key={listing.id} listing={listing} priority={index < 2} showAvailability />
         ))}

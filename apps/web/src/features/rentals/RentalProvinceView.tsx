@@ -49,7 +49,7 @@ export function RentalProvinceView({
       </header>
       <section
         aria-label={`Tin cho thuê tại ${province.name}`}
-        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3"
+        className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3"
       >
         {result.listings.map((listing, index) => (
           <RoomCard key={listing.id} listing={listing} priority={index < 2} showAvailability />
@@ -94,8 +94,10 @@ export function RentalProvinceView({
               '@id': url,
               url,
               name: title,
+              description: `Danh sách phòng trọ, căn hộ studio và căn hộ dịch vụ đang cho thuê tại ${province.name} với bảng kê chi phí minh bạch.`,
               inLanguage: 'vi-VN',
               isPartOf: { '@id': absoluteUrl('/#website') },
+              publisher: { '@id': absoluteUrl('/#organization') },
               breadcrumb: { '@id': `${url}#breadcrumb` },
               mainEntity: {
                 '@type': 'ItemList',
@@ -116,6 +118,18 @@ export function RentalProvinceView({
                 { name: 'Tìm phòng', item: absoluteUrl('/search') },
                 { name: province.name, item: url },
               ].map((item, index) => ({ '@type': 'ListItem', position: index + 1, ...item })),
+            },
+            {
+              '@type': 'Organization',
+              '@id': absoluteUrl('/#organization'),
+              name: 'Dwell',
+              url: absoluteUrl('/'),
+              logo: {
+                '@type': 'ImageObject',
+                url: absoluteUrl('/icon-512.png'),
+                width: 512,
+                height: 512,
+              },
             },
           ],
         }}
