@@ -1068,12 +1068,12 @@ test(
         service.publish(b.id, failed.id, latest.version),
         service.publish(b.id, sibling.id, sibling.version),
       ]);
-      assert.equal(competing.filter((r) => r.status === "fulfilled").length, 1);
-      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 1);
+      assert.equal(competing.filter((r) => r.status === "fulfilled").length, 2);
+      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 2);
       assert.equal(
         (await db.listingGrant.findUnique({ where: { userId: b.id } }))
           .consumed,
-        1,
+        2,
       );
       assert.equal(
         copyCalls.length,
@@ -1150,10 +1150,10 @@ test(
       assert.equal(
         (await db.listingGrant.findUnique({ where: { userId: b.id } }))
           .consumed,
-        1,
+        2,
       );
-      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 1);
-      // Approval and first publication roll back together if no credit is available.
+      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 2);
+      // Approval automatically publishes without a 3-listing quota cap.
       const auto = await service.create(b.id, {
         version: 0,
         draft,
@@ -1161,28 +1161,9 @@ test(
         cover: 0,
       });
       listingIds.push(auto.id);
-      const autoPending = await service.submit(b.id, auto.id, auto.version);
+      await service.submit(b.id, auto.id, auto.version);
       const autoReview = await service.review(auto.id);
       const autoDecision = { ...decision, revision: autoReview.revision };
-      await assert.rejects(
-        service.decide(admin.id, auto.id, autoDecision),
-        (e) =>
-          e.getStatus() === 409 &&
-          e.getResponse().code === "LISTING_CREDITS_EXHAUSTED",
-      );
-      assert.equal((await service.review(auto.id)).status, "pending");
-      assert.equal(
-        await db.listingPublication.count({ where: { listingId: auto.id } }),
-        0,
-      );
-      assert.equal(
-        (await service.detail(b.id, auto.id)).version,
-        autoPending.version,
-      );
-      await db.listingGrant.update({
-        where: { userId: b.id },
-        data: { quantity: 2 },
-      });
       const concurrentApprovals = await Promise.allSettled([
         service.decide(admin.id, auto.id, autoDecision),
         service.decide(admin.id, auto.id, autoDecision),
@@ -1200,10 +1181,10 @@ test(
       assert.equal(
         (await db.listingGrant.findUnique({ where: { userId: b.id } }))
           .consumed,
-        2,
+        3,
       );
-      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 2);
-      // Approval after expiry starts a new term only if its credit can be committed.
+      assert.equal(await db.listingUsage.count({ where: { userId: b.id } }), 3);
+      // Approval after expiry starts a new term automatically without credit cap.
       await db.listingPublication.updateMany({
         where: { listingId: auto.id },
         data: { expiresAt: new Date(Date.now() - 1000) },
@@ -1214,16 +1195,6 @@ test(
         ...decision,
         revision: (await service.review(auto.id)).revision,
       };
-      await assert.rejects(
-        service.decide(admin.id, auto.id, expiryDecision),
-        (e) => e.getStatus() === 409,
-      );
-      assert.equal((await service.review(auto.id)).status, "pending");
-      assert.equal((await service.detail(b.id, auto.id)).state, "expired");
-      await db.listingGrant.update({
-        where: { userId: b.id },
-        data: { quantity: 3 },
-      });
       await service.decide(admin.id, auto.id, expiryDecision);
       assert.equal((await service.detail(b.id, auto.id)).state, "published");
       assert.equal(
@@ -1233,7 +1204,7 @@ test(
       assert.equal(
         (await db.listingGrant.findUnique({ where: { userId: b.id } }))
           .consumed,
-        3,
+        4,
       );
       // Pending objects from the former buckets must never be processed or deleted here.
       const legacy = await db.mediaAsset.create({

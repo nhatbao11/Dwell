@@ -104,10 +104,10 @@ export function OverviewView() {
     },
     {
       label: 'Lượt đăng miễn phí',
-      value: accountSummary ? accountSummary.remainingCredits : '—',
+      value: 'Không giới hạn',
       detail: accountSummary
-        ? `Đã dùng ${accountSummary.usedCredits}/${accountSummary.totalCredits} lượt được cấp`
-        : 'Đang đồng bộ hạn mức tài khoản…',
+        ? `Đã đăng công khai ${accountSummary.usedCredits} lượt miễn phí`
+        : 'Đăng tin miễn phí không giới hạn số lượng',
       icon: Gift,
       href: '/landlord/plans',
     },
@@ -159,7 +159,7 @@ export function OverviewView() {
           className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl border border-border bg-white px-2.5 py-2 text-xs font-medium text-navy transition-colors active:bg-surface"
         >
           <Gift size={14} className="shrink-0 text-navy" />
-          <span className="truncate">Gói tin ({accountSummary?.remainingCredits ?? 0})</span>
+          <span className="truncate">Gói tin (Không giới hạn)</span>
         </Link>
         <Link
           href="/landlord/settings"
