@@ -182,9 +182,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
                   name: 'Kinh nghiệm xem phòng trọ & studio thực tế',
                   description:
                     '7 hạng mục cần kiểm tra trực tiếp khi đi xem phòng trọ, studio cho sinh viên và người đi làm để tránh phát sinh chi phí ẩn.',
-                  url: absoluteUrl(
-                    '/cam-nang/kinh-nghiem-thue-phong-tro-sinh-vien-nguoi-di-lam',
-                  ),
+                  url: absoluteUrl('/cam-nang/kinh-nghiem-thue-phong-tro-sinh-vien-nguoi-di-lam'),
                 },
                 {
                   '@type': 'SiteNavigationElement',
