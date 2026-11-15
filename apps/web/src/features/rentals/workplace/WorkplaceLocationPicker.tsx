@@ -3,25 +3,19 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-
-function pickerIcon() {
-  return L.divIcon({
-    className: 'dwell-location-picker-pin',
-    html: '<span aria-hidden="true"></span>',
-    iconSize: [34, 42],
-    iconAnchor: [17, 40],
-  });
-}
+import { createLocationPinIcon } from '@/components/ui/map-location-pin';
 
 export default function WorkplaceLocationPicker({
   latitude,
   longitude,
   zoom,
+  point,
   onChange,
 }: {
   latitude: number;
   longitude: number;
   zoom: number;
+  point: { lat: number; lng: number } | null;
   onChange: (latitude: number, longitude: number) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -51,19 +45,7 @@ export default function WorkplaceLocationPicker({
       attribution: '&copy; OpenStreetMap contributors',
     }).addTo(map);
 
-    const marker = L.marker([latitude, longitude], {
-      icon: pickerIcon(),
-      draggable: true,
-      autoPan: true,
-    }).addTo(map);
-    markerRef.current = marker;
-    marker.on('dragend', () => {
-      const point = marker.getLatLng();
-      internalUpdate.current = true;
-      changeRef.current(point.lat, point.lng);
-    });
     map.on('click', (event) => {
-      marker.setLatLng(event.latlng);
       internalUpdate.current = true;
       changeRef.current(event.latlng.lat, event.latlng.lng);
     });
@@ -81,14 +63,35 @@ export default function WorkplaceLocationPicker({
   }, []);
 
   useEffect(() => {
-    if (internalUpdate.current) {
-      internalUpdate.current = false;
-      return;
-    }
-    const point: L.LatLngExpression = [latitude, longitude];
-    markerRef.current?.setLatLng(point);
-    mapRef.current?.setView(point, zoom, { animate: true });
+    mapRef.current?.setView([latitude, longitude], zoom, { animate: true });
   }, [latitude, longitude, zoom]);
 
-  return <div ref={host} className="h-full w-full" aria-label="Chọn vị trí công ty trên bản đồ" />;
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (!point) {
+      markerRef.current?.remove();
+      markerRef.current = null;
+      return;
+    }
+    if (!markerRef.current) {
+      const marker = L.marker([point.lat, point.lng], {
+        icon: createLocationPinIcon(),
+        draggable: true,
+        autoPan: true,
+      }).addTo(map);
+      markerRef.current = marker;
+      marker.on('dragend', () => {
+        const position = marker.getLatLng();
+        internalUpdate.current = true;
+        changeRef.current(position.lat, position.lng);
+      });
+    } else markerRef.current.setLatLng([point.lat, point.lng]);
+    if (!internalUpdate.current) map.setView([point.lat, point.lng], 17);
+    internalUpdate.current = false;
+  }, [point]);
+
+  return (
+    <div ref={host} className="h-full w-full" aria-label="Chọn vị trí tìm phòng trên bản đồ" />
+  );
 }

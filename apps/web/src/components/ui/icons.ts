@@ -19,6 +19,7 @@ export {
   ArrowLeft,
   ArrowRight,
   ArrowRightLeft,
+  ArrowUp,
   ArrowUpDown,
   ArrowUpRight,
   Banknote,

@@ -25,7 +25,8 @@ try {
   const owner = 'a0000000-0000-4000-8000-000000000001';
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('request', (r) => {
-    if (r.method() === 'POST') posts.push(r.url());
+    if (r.method() === 'POST' && new URL(r.url()).pathname.includes('/landlord/listings'))
+      posts.push(r.url());
   });
   await page.route('**/api/auth/**', async (route) => {
     const url = new URL(route.request().url());
@@ -134,7 +135,7 @@ try {
   await next.click();
   await page.getByRole('alert').filter({ hasText: 'Nhập địa chỉ chi tiết' }).waitFor();
   await address.fill('96 Nguyễn Trãi');
-  await page.waitForFunction(() => document.querySelector('.leaflet-interactive'));
+  await page.waitForFunction(() => document.querySelector('.dwell-location-picker-pin'));
   await confirm.click();
   await page.getByText(/Đã xác nhận vị trí:/).waitFor();
   assert.ok(lookups.some((q) => q.mode === 'forward' && q.ward === 'Phường Bến Thành'));
@@ -217,7 +218,7 @@ try {
   await choose(ward, 'Phường Hoàn Kiếm');
   await address.fill('12 Tràng Tiền');
   await confirm.waitFor({ state: 'visible' });
-  await page.waitForFunction(() => document.querySelector('.leaflet-interactive'));
+  await page.waitForFunction(() => document.querySelector('.dwell-location-picker-pin'));
   await confirm.click();
   await page.getByText(/Đã xác nhận vị trí:/).waitFor();
   await page.getByRole('radio', { name: 'Studio', exact: true }).check();

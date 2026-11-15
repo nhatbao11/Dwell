@@ -2,6 +2,7 @@
 import { useEffect, useRef } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
+import { createLocationPinIcon } from '@/components/ui/map-location-pin';
 export default function LocationPicker({
   latitude,
   longitude,
@@ -17,7 +18,7 @@ export default function LocationPicker({
   const pick = useRef(onPick);
   const initial = useRef({ latitude, longitude });
   const mapRef = useRef<L.Map | null>(null);
-  const marker = useRef<L.CircleMarker | null>(null);
+  const marker = useRef<L.Marker | null>(null);
   useEffect(() => {
     pick.current = onPick;
   }, [onPick]);
@@ -35,10 +36,10 @@ export default function LocationPicker({
       attribution:
         '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
     }).addTo(map);
-    if (selected) marker.current = L.circleMarker(center, { radius: 9 }).addTo(map);
+    if (selected) marker.current = L.marker(center, { icon: createLocationPinIcon() }).addTo(map);
     map.on('click', (event: L.LeafletMouseEvent) => {
       if (marker.current) marker.current.setLatLng(event.latlng);
-      else marker.current = L.circleMarker(event.latlng, { radius: 9 }).addTo(map);
+      else marker.current = L.marker(event.latlng, { icon: createLocationPinIcon() }).addTo(map);
       pick.current(event.latlng.lat, event.latlng.lng);
     });
     const observer = new ResizeObserver(() => map.invalidateSize({ pan: false }));
@@ -58,7 +59,7 @@ export default function LocationPicker({
       mapRef.current.setView([latitude!, longitude!], Math.max(17, mapRef.current.getZoom()));
       if (marker.current) marker.current.setLatLng([latitude!, longitude!]);
       else
-        marker.current = L.circleMarker([latitude!, longitude!], { radius: 9 }).addTo(
+        marker.current = L.marker([latitude!, longitude!], { icon: createLocationPinIcon() }).addTo(
           mapRef.current,
         );
     }

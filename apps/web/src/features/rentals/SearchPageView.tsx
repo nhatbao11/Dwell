@@ -36,6 +36,8 @@ export async function SearchPageView({
 }) {
   const query = parseRentalSearchParams(await searchParams);
   const targetLocation = query.province || query.district;
+  // Warm searchRentals in parallel with facets and areas to avoid a sequential waterfall.
+  void searchRentals(query).catch(() => {});
   let data;
   try {
     data = await Promise.all([
@@ -65,10 +67,9 @@ export async function SearchPageView({
   return (
     <>
       <main id="noi-dung" className="min-h-screen bg-surface/55 pb-16 sm:pb-20">
-        {/* Mobile (<640px): compact search bar scrolls naturally at top, action bar sticks under header.
-            Desktop (sm+): restores exact original sticky banner with page heading, actions, and search plate. */}
+        {/* Mobile keeps workplace search and filters on one row; desktop keeps the search plate. */}
         <div className="contents sm:sticky sm:top-[68px] sm:z-20 sm:flex sm:flex-col sm:border-b sm:border-border sm:bg-white sm:pt-5 sm:pb-5 sm:shadow-xs">
-          <div className="relative z-25 border-b border-border bg-white py-2 sm:order-2 sm:z-auto sm:mt-5 sm:border-0 sm:bg-transparent sm:p-0">
+          <div className="relative z-25 hidden border-b border-border bg-white py-2 sm:order-2 sm:block sm:z-auto sm:mt-5 sm:border-0 sm:bg-transparent sm:p-0">
             <div className="page-container">
               <SearchToolbar query={query} areas={areas} />
             </div>
@@ -86,7 +87,7 @@ export async function SearchPageView({
                   <RoleLink
                     role={UserRole.TENANT}
                     href="/account/search"
-                    className="inline-flex h-9 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-navy px-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-navy/90 active:scale-[0.98] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
+                    className="inline-flex h-10 min-w-0 items-center justify-center gap-1.5 rounded-lg bg-navy px-2.5 text-xs font-medium text-white shadow-xs transition hover:bg-navy/90 active:scale-[0.98] sm:inline-flex sm:h-10 sm:gap-2 sm:px-4 sm:text-sm"
                   >
                     <MapPin size={14} className="shrink-0 sm:size-4" />
                     <span className="truncate">Tìm nhà gần nơi làm việc</span>
@@ -108,14 +109,14 @@ export async function SearchPageView({
           {filterChips.length > 0 && (
             <div
               aria-label="Bộ lọc đang áp dụng"
-              className="quick-areas mb-3 flex items-center gap-1.5 overflow-x-auto pb-1 sm:hidden"
+              className="mb-3 flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:hidden"
             >
               {filterChips.map((chip) => (
                 <Link
-                  key={chip.label}
+                  key={chip.key}
                   href={chip.href}
                   scroll={false}
-                  className="inline-flex h-7 shrink-0 items-center gap-1 rounded-full border border-navy/20 bg-info-soft/80 pr-2 pl-2.5 text-xs font-medium text-navy transition hover:border-navy/40 hover:bg-info-soft"
+                  className="inline-flex min-h-9 shrink-0 items-center gap-1 whitespace-nowrap rounded-full border border-navy/20 bg-info-soft/80 pr-2 pl-2.5 text-xs font-medium text-navy transition hover:border-navy/40 hover:bg-info-soft"
                   aria-label={`Bỏ bộ lọc ${chip.label}`}
                 >
                   <span>{chip.label}</span>
@@ -241,7 +242,7 @@ async function ListingResultsSection({ query }: { query: RentalSearchQuery }) {
           </SearchSort>
         }
       />
-      <nav aria-label="Phân trang kết quả" className="mt-5 flex justify-center gap-5 text-sm">
+      <nav aria-label="Phân trang kết quả" className="sr-only">
         {query.page > 1 && (
           <Link
             prefetch={false}

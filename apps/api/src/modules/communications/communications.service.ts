@@ -267,6 +267,10 @@ export class CommunicationsService {
           ...counterpart,
           roleLabel: row.tenantId === userId ? "Chủ nhà" : "Người thuê",
         },
+        counterpartLastReadAt:
+          row.tenantId === userId
+            ? row.landlordLastReadAt
+            : row.tenantLastReadAt,
         listing: {
           id: row.listing.id,
           title: draft.title || "Tin cho thuê",

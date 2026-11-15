@@ -543,7 +543,7 @@ function WizardEditor({
         { item: video, slot: 'video' },
       ];
       const media = items.flatMap(({ item, slot }) => {
-        const assetId = item?.assetId || (item?.file ? uploaded.get(item.file) : undefined);
+        const assetId = item?.file ? uploaded.get(item.file) : item?.assetId;
         return assetId ? [{ slot, assetId }] : [];
       });
       const hasUnsavedFiles = items.some(
@@ -815,9 +815,8 @@ function WizardEditor({
         ...extras.map((value, i) => ({ ...value, slot: `extra-${i}` })),
         ...(video ? [{ ...video, slot: 'video' }] : []),
       ].map((item) =>
-        item.file && staged.has(item.file)
-          ? { ...item, assetId: staged.get(item.file)!, file: undefined }
-          : item,
+        // Only the current transfer pool can vouch for a local file's unexpired upload.
+        item.file ? { ...item, assetId: staged.get(item.file) } : item,
       );
       const result = await uploader.run(
         { listingId: savedId.current, version: savedVersion.current, draft, cover, items },
@@ -847,6 +846,19 @@ function WizardEditor({
       const message = cause instanceof Error ? cause.message : 'Không gửi được tin.';
       setSaveStatus('Nội dung được giữ. Sửa mục báo lỗi rồi bấm Gửi tin để thử lại.');
       if (
+        cause &&
+        typeof cause === 'object' &&
+        'code' in cause &&
+        cause.code === 'SUBMISSION_MEDIA_INVALID'
+      ) {
+        go(3);
+        setFeedback(message);
+        notify({
+          id: 'wizard-error',
+          tone: 'error',
+          message: 'Bước 3: Chọn lại ảnh/video được báo lỗi.',
+        });
+      } else if (
         cause &&
         typeof cause === 'object' &&
         'code' in cause &&

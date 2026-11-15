@@ -71,6 +71,9 @@ export interface ContactMessage {
   isNew?: boolean;
 }
 export interface ContactThreadSource extends OverviewConversation {
+  counterpartLastReadAt?: string | null;
+  lastMessageAt?: string;
+  lastMessageFromSelf?: boolean;
   ownerInitials: string;
   ownerRoleLabel?: 'Chủ nhà' | 'Người thuê';
   listTimeLabel: string;

@@ -134,6 +134,9 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             .toUpperCase(),
           unread: conversation.unreadCount > 0,
           unreadCount: conversation.unreadCount,
+          counterpartLastReadAt: conversation.counterpartLastReadAt,
+          lastMessageAt: last?.createdAt,
+          lastMessageFromSelf: last ? last.senderId === session?.id : undefined,
           needsReply: Boolean(last && last.senderId !== session?.id),
           kind: 'message' as const,
           timeLabel: last ? new Date(last.createdAt).toLocaleString('vi-VN') : 'Hội thoại mới',
@@ -232,6 +235,8 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             minute: '2-digit',
           }),
           content: message.senderId === session?.id ? `Bạn: ${message.content}` : message.content,
+          lastMessageAt: message.createdAt,
+          lastMessageFromSelf: message.senderId === session?.id,
           messages: thread.messages.some((item) => item.id === message.id)
             ? thread.messages
             : [...thread.messages, nextMsg],
@@ -348,7 +353,10 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
       document.removeEventListener('visibilitychange', markVisibleRead);
     };
   }, [activeId, mobileOpen, thread?.unread, markRead]);
-  const unreadCount = threads.filter((item) => item.unread && !readIds.has(item.id)).length;
+  const unreadCount = threads.reduce(
+    (total, item) => total + (item.unread && !readIds.has(item.id) ? (item.unreadCount ?? 1) : 0),
+    0,
+  );
   function select(id: string) {
     setFeedback('');
     markRead(id);
@@ -387,6 +395,8 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             ? {
                 ...item,
                 content: `Bạn: ${saved.content}`,
+                lastMessageAt: saved.createdAt,
+                lastMessageFromSelf: true,
                 messages: item.messages.some((message) => message.id === saved.id)
                   ? item.messages
                   : [

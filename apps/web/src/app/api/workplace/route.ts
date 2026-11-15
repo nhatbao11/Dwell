@@ -2,6 +2,9 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const allowed = new Set([
   'q',
+  'address',
+  'province',
+  'ward',
   'latitude',
   'longitude',
   'radiusKm',
@@ -19,7 +22,14 @@ const allowed = new Set([
 export async function GET(request: NextRequest) {
   const base = process.env.API_BASE_URL || 'http://127.0.0.1:4000/api/v1';
   const mode = request.nextUrl.searchParams.get('mode');
-  const path = mode === 'locations' ? '/rentals/workplace-locations' : '/rentals';
+  const path =
+    mode === 'address'
+      ? '/rentals/address-location'
+      : mode === 'reverse'
+        ? '/rentals/reverse-location'
+        : mode === 'locations'
+          ? '/rentals/workplace-locations'
+          : '/rentals';
   const params = new URLSearchParams();
   for (const [key, value] of request.nextUrl.searchParams) {
     if (allowed.has(key)) params.append(key, value);

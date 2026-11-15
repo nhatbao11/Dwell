@@ -188,6 +188,10 @@ export function LandlordProvider({
               .toUpperCase(),
             unread: conversation.unreadCount > 0,
             unreadCount: conversation.unreadCount,
+            counterpartLastReadAt: conversation.counterpartLastReadAt,
+            lastMessageFromSelf: conversation.lastMessage
+              ? conversation.lastMessage.senderId === sessionId
+              : undefined,
             needsReply: Boolean(
               conversation.lastMessage && conversation.lastMessage.senderId !== sessionId,
             ),
@@ -268,6 +272,7 @@ export function LandlordProvider({
             unreadCount: isUnreadNow ? (thread.unreadCount || 0) + 1 : 0,
             needsReply: isIncoming,
             lastMessageAt: message.createdAt,
+            lastMessageFromSelf: message.senderId === currentUserId,
             previewText:
               message.senderId === currentUserId ? `Bạn: ${message.content}` : message.content,
             messages: thread.messages.some((item) => item.id === message.id)

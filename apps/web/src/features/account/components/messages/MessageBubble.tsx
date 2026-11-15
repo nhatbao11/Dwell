@@ -5,11 +5,13 @@ export function MessageBubble({
   showDate,
   showNewDivider = false,
   outgoingSender = 'tenant',
+  seen = false,
 }: {
   message: ContactMessage;
   showDate: boolean;
   showNewDivider?: boolean;
   outgoingSender?: ContactMessage['sender'];
+  seen?: boolean;
 }) {
   const isOutgoing = message.sender === outgoingSender;
   const isNewIncoming = !isOutgoing && Boolean(message.isNew);
@@ -58,7 +60,7 @@ export function MessageBubble({
             {message.delivery === 'preview' ? (
               <span>· Bản nháp</span>
             ) : isOutgoing ? (
-              <span>· Đã gửi</span>
+              <span>· {seen ? 'Đã xem' : 'Đã gửi'}</span>
             ) : isNewIncoming ? (
               <span>· Mới</span>
             ) : null}

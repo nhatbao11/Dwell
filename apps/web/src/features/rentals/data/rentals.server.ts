@@ -54,28 +54,36 @@ function queryString(query: RentalSearchQuery) {
   return params.toString();
 }
 
+let cachedAdminWards: { code: string; name: string; provinceCode: string }[] | null = null;
+
+function loadAllAdminWards(): { code: string; name: string; provinceCode: string }[] {
+  if (cachedAdminWards) return cachedAdminWards;
+  try {
+    const filePath = path.join(process.cwd(), 'src/assets/vietnam-administrative-units.json');
+    if (fs.existsSync(filePath)) {
+      const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+      cachedAdminWards = Array.isArray(data.wards) ? data.wards : [];
+      return cachedAdminWards!;
+    }
+  } catch {
+    // fallback
+  }
+  return [];
+}
+
 export const getAdministrativeWards = cache(
   async (provinceNameOrCode: string): Promise<WardOption[]> => {
     if (!provinceNameOrCode) return [];
     const prov = findProvince(provinceNameOrCode);
     if (!prov) return [];
-    try {
-      const filePath = path.join(process.cwd(), 'src/assets/vietnam-administrative-units.json');
-      if (fs.existsSync(filePath)) {
-        const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
-        return (data.wards || [])
-          .filter((w: { provinceCode: string }) => w.provinceCode === prov.code)
-          .map((w: { code: string; name: string; provinceCode: string }) => ({
-            code: w.code,
-            name: w.name,
-            provinceCode: w.provinceCode,
-          }))
-          .sort((a: { name: string }, b: { name: string }) => a.name.localeCompare(b.name, 'vi'));
-      }
-    } catch {
-      // fallback
-    }
-    return [];
+    return loadAllAdminWards()
+      .filter((w) => w.provinceCode === prov.code)
+      .map((w) => ({
+        code: w.code,
+        name: w.name,
+        provinceCode: w.provinceCode,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'vi'));
   },
 );
 /** Explicit fixtures for admin areas whose REST modules are not implemented yet. */

@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useCallback, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import Link from 'next/link';
 import { RotateCcw, SlidersHorizontal, X } from '@/components/ui/icons';
 import type { RentalSearchQuery } from '../../types';
 import type { WardOption } from '../../data/administrative-units';
@@ -76,8 +75,10 @@ export function RentalFilters({
       }
     };
     window.addEventListener('dwell:search-loading', handleSearchLoading);
+    window.addEventListener('dwell:filter-close', handleSearchLoading);
     return () => {
       window.removeEventListener('dwell:search-loading', handleSearchLoading);
+      window.removeEventListener('dwell:filter-close', handleSearchLoading);
     };
   }, [isOpen, handleClose]);
 
@@ -113,20 +114,17 @@ export function RentalFilters({
               Bộ lọc tìm phòng
             </span>
             <div className="flex items-center gap-1">
-              <Link
-                href="/search"
-                scroll={false}
+              <button
+                type="button"
                 onClick={() => {
-                  window.dispatchEvent(
-                    new CustomEvent('dwell:search-loading', { detail: { loading: true } }),
-                  );
+                  window.dispatchEvent(new CustomEvent('dwell:filter-reset'));
                   handleClose();
                 }}
                 className="text-link flex min-h-8 items-center gap-1 px-2 text-xs font-medium text-muted hover:text-navy"
               >
                 <RotateCcw size={13} />
                 Đặt lại
-              </Link>
+              </button>
               <button
                 type="button"
                 onClick={handleClose}
@@ -172,7 +170,7 @@ export function RentalFilters({
       <button
         type="button"
         onClick={handleToggle}
-        className={`inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-xs transition active:scale-[0.98] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm ${
+        className={`inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-3 text-xs font-medium shadow-xs transition active:scale-[0.98] sm:h-10 sm:gap-2 sm:px-4 sm:text-sm ${
           isOpen
             ? 'border-navy bg-navy text-white hover:bg-navy/90'
             : 'border-border bg-white text-navy hover:border-[#B0B8C6] hover:bg-surface'
