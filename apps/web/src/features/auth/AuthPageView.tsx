@@ -9,6 +9,7 @@ export function AuthPageView({ mode }: { mode: AuthMode }) {
   const params = useSearchParams();
   const suffix = params.toString() ? `?${params}` : '';
   const roleParam = params.get('role') || '';
+  const emailParam = params.get('email') || '';
   const register = mode === 'register';
   return (
     <>
@@ -23,7 +24,11 @@ export function AuthPageView({ mode }: { mode: AuthMode }) {
             : 'Đăng nhập để tiếp tục hành trình tìm một nơi thuộc về bạn.'}
         </p>
       </div>
-      {register ? <RegisterForm key={roleParam} /> : <LoginForm />}
+      {register ? (
+        <RegisterForm key={`${roleParam}:${emailParam}`} />
+      ) : (
+        <LoginForm key={emailParam} />
+      )}
       <p className="mt-6 text-sm text-muted">
         {register ? 'Đã có tài khoản? ' : 'Chưa có tài khoản? '}
         <Link

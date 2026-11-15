@@ -22,6 +22,7 @@ import { LocationsSection } from './components/LocationsSection';
 import { RecentListings } from './components/RecentListings';
 import { HowItWorks } from './components/HowItWorks';
 import { LandlordCTA } from './components/LandlordCTA';
+import { HomeGuidesSection } from '@/features/guides/HomeGuidesSection';
 import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/config/contact';
 
 async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
@@ -89,6 +90,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
           <RecentSection />
         </Suspense>
         <HowItWorks />
+        <HomeGuidesSection />
         <LandlordCTA />
       </main>
       <JsonLd

@@ -7,12 +7,14 @@ export function publicPageMetadata({
   path,
   image = '/share-image',
   index = true,
+  type = 'website',
 }: {
   title: string;
   description: string;
   path: string;
   image?: string;
   index?: boolean;
+  type?: 'website' | 'article';
 }): Metadata {
   const url = absoluteUrl(path);
   const shareTitle = `${title} | ${SITE_NAME}`;
@@ -36,7 +38,7 @@ export function publicPageMetadata({
       description,
       url,
       locale: 'vi_VN',
-      type: 'website',
+      type,
       siteName: SITE_NAME,
       images: [
         {

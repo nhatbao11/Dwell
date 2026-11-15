@@ -3,11 +3,22 @@ import { getErrorMessage } from '@/lib/errors';
 import { workspaceRoleForPath } from '@/lib/auth-navigation';
 import { useRef, useState, type FormEvent, type FocusEvent } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { login, register, safeDestination, AuthRequestError } from '@/lib/auth-session';
+import { login, register, AuthRequestError } from '@/lib/auth-session';
 import { UserRole } from '@dwell/types';
 import type { AuthFieldName, AuthFormErrors, AuthFormValues, AuthMode } from '../types';
 import { normalizePhone, validateAuthForm } from '../utils/validation';
 import { useToast } from '@/components/providers/ToastProvider';
+
+const REGISTERED_EMAIL_STORAGE_KEY = 'dwell:registered-email';
+
+function readRegisteredEmailFallback(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return sessionStorage.getItem(REGISTERED_EMAIL_STORAGE_KEY)?.trim() || '';
+  } catch {
+    return '';
+  }
+}
 
 const initialValues: AuthFormValues = {
   fullName: '',
@@ -23,14 +34,19 @@ export function useAuthForm(mode: AuthMode) {
   const { notify } = useToast();
   const router = useRouter();
   const params = useSearchParams();
-  const [values, setValues] = useState<AuthFormValues>(() => ({
-    ...initialValues,
-    identifier: params.get('email') || '',
-    role:
-      params.get('role') === UserRole.LANDLORD || params.get('next')?.startsWith('/landlord')
-        ? UserRole.LANDLORD
-        : UserRole.TENANT,
-  }));
+  const emailFromUrl = params.get('email')?.trim() || '';
+  const [values, setValues] = useState<AuthFormValues>(() => {
+    const initialEmail = emailFromUrl || (mode === 'login' ? readRegisteredEmailFallback() : '');
+    return {
+      ...initialValues,
+      email: initialEmail,
+      identifier: initialEmail,
+      role:
+        params.get('role') === UserRole.LANDLORD || params.get('next')?.startsWith('/landlord')
+          ? UserRole.LANDLORD
+          : UserRole.TENANT,
+    };
+  });
   const [errors, setErrors] = useState<AuthFormErrors>({});
   const [pending, setPending] = useState(false);
   const submitting = useRef(false);
@@ -69,16 +85,23 @@ export function useAuthForm(mode: AuthMode) {
     setPending(true);
     try {
       if (mode === 'register') {
+        const normalizedEmail = values.email.trim().toLowerCase();
         const user = await register({
           fullName: values.fullName.trim(),
           phone: normalizePhone(values.phone),
-          email: values.email.trim().toLowerCase(),
+          email: normalizedEmail,
           password: values.password,
           initialRole: values.role,
         });
+        const registeredEmail = (user.email || normalizedEmail).trim().toLowerCase();
+        try {
+          sessionStorage.setItem(REGISTERED_EMAIL_STORAGE_KEY, registeredEmail);
+        } catch {
+          /* UI convenience only. */
+        }
         const query = new URLSearchParams({
           registered: '1',
-          email: user.email,
+          email: registeredEmail,
           role: values.role,
         });
         const destination = params.get('next');
@@ -91,17 +114,22 @@ export function useAuthForm(mode: AuthMode) {
         });
         router.replace(`/login?${query}`);
       } else {
-        const session = await login(
+        await login(
           { email: values.identifier.trim().toLowerCase(), password: values.password },
           workspaceRoleForPath(params.get('next')) || params.get('role'),
         );
+        try {
+          sessionStorage.removeItem(REGISTERED_EMAIL_STORAGE_KEY);
+        } catch {
+          /* ignore */
+        }
         setValues((current) => ({ ...current, password: '' }));
         notify({
           id: 'auth-login',
           tone: 'success',
           message: 'Đăng nhập thành công.',
         });
-        router.replace(safeDestination(params.get('next'), session));
+        router.replace('/');
       }
     } catch (cause) {
       if (cause instanceof AuthRequestError && cause.code === 'EMAIL_ALREADY_EXISTS')

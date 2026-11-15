@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useCallback, useEffect, useRef, useSyncExternalStore } from 'react';
 import { ShieldCheck } from '@/components/ui/icons';
@@ -382,12 +383,18 @@ export function BehaviorTracker() {
           </span>
           <div className="min-w-0">
             <p className="text-xs font-semibold text-navy sm:text-sm">
-              Thông báo sử dụng Cookie & Cá nhân hóa trải nghiệm
+              Trải nghiệm & Quyền riêng tư trên Dwell
             </p>
             <p className="mt-0.5 text-[11.5px] leading-relaxed text-muted sm:text-xs">
-              DWELL sử dụng cookie để cá nhân hóa trải nghiệm tìm phòng của bạn, lưu bộ lọc tìm kiếm
-              và phục vụ mục đích đo lường, phân tích. Bằng cách tiếp tục sử dụng trang web và dịch
-              vụ của chúng tôi, bạn đồng ý với việc sử dụng cookie của DWELL.
+              Chúng tôi sử dụng cookie và công nghệ tương tự để duy trì hoạt động ổn định, bảo mật
+              tài khoản và nâng cao trải nghiệm sử dụng các tính năng trên nền tảng. Xem thêm tại{' '}
+              <Link
+                href="/chinh-sach-cookie"
+                className="font-semibold text-navy underline underline-offset-2 hover:text-primary-hover"
+              >
+                Chính sách Cookie
+              </Link>
+              .
             </p>
           </div>
         </div>
