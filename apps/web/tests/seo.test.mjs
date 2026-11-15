@@ -208,3 +208,42 @@ test('province SEO routes are finite, alias-safe and keep pagination canonical',
   assert.equal(rentalProvincePageHref('/khu-vuc/ho-chi-minh', 1), '/khu-vuc/ho-chi-minh');
   assert.equal(rentalProvincePageHref('/khu-vuc/ho-chi-minh', 2), '/khu-vuc/ho-chi-minh?page=2');
 });
+
+test('rental guides provide rich SEO metadata, Article + FAQPage schema and canonical URLs', async (t) => {
+  env(t, production);
+  const {
+    getRentalGuides,
+    getRentalGuideBySlug,
+    guideArticleStructuredData,
+    guideCollectionStructuredData,
+  } = await import(
+    await moduleUrl('features/guides/data/guides.ts', { '@/config/seo': configUrl })
+  );
+  const guides = getRentalGuides();
+  assert.ok(guides.length >= 6);
+  const collection = guideCollectionStructuredData(guides);
+  assert.equal(collection['@graph'][0]['@type'], 'CollectionPage');
+  assert.equal(collection['@graph'][0].mainEntity.numberOfItems, guides.length);
+
+  for (const guide of guides) {
+    assert.equal(getRentalGuideBySlug(guide.slug)?.slug, guide.slug);
+    assert.ok(guide.heroImage.src.startsWith('/images/'));
+    assert.ok(guide.sections.length >= 3);
+    assert.ok(guide.faqs.length >= 2);
+    const metadata = publicPageMetadata({
+      title: guide.seoTitle,
+      description: guide.description,
+      path: `/cam-nang/${guide.slug}`,
+      image: guide.heroImage.src,
+      type: 'article',
+    });
+    assert.equal(metadata.alternates.canonical, `https://dwell.vn/cam-nang/${guide.slug}`);
+    assert.equal(metadata.openGraph.type, 'article');
+    const schema = guideArticleStructuredData(guide);
+    const articleNode = schema['@graph'].find((node) => node['@type'] === 'Article');
+    const faqNode = schema['@graph'].find((node) => node['@type'] === 'FAQPage');
+    assert.equal(articleNode.mainEntityOfPage, `https://dwell.vn/cam-nang/${guide.slug}`);
+    assert.ok(articleNode.image.includes(`https://dwell.vn${guide.heroImage.src}`));
+    assert.equal(faqNode.mainEntity.length, guide.faqs.length);
+  }
+});

@@ -467,7 +467,9 @@ export function RentalFilterFields({
               </fieldset>
 
               <fieldset className="filter-group">
-                <legend className="filter-legend">Số phòng ngủ</legend>
+                <legend className="filter-legend">
+                  Số phòng ngủ <span className="text-caption text-muted">(chưa có dữ liệu)</span>
+                </legend>
                 <div className="clear-both flex flex-wrap gap-2">
                   {['', '1', '2', '3'].map((value) => (
                     <label key={value} className="filter-bedroom">
@@ -475,7 +477,8 @@ export function RentalFilterFields({
                         type="radio"
                         name="bedrooms"
                         value={value}
-                        defaultChecked={String(query.bedrooms ?? '') === value}
+                        disabled={value !== ''}
+                        defaultChecked={value === ''}
                       />
                       <span>{value === '' ? 'Tất cả' : value === '3' ? '3+' : value}</span>
                     </label>

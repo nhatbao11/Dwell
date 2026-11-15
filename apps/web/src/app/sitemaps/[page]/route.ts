@@ -5,6 +5,7 @@ import {
   getRentalAreas,
   RentalDataError,
 } from '@/features/rentals/data/rentals.server';
+import { getRentalGuides } from '@/features/guides/data/guides';
 import { rentalProvinceHref } from '@/features/rentals/utils/area-seo';
 import { sitemapUrls, sitemapUnavailable, xmlResponse } from '@/lib/sitemap';
 
@@ -20,13 +21,25 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pag
   try {
     if (page === 'pages.xml') {
       const areas = await getRentalAreas();
-      const paths = new Set(['/']);
-      if (areas.some((area) => area.listingCount > 0)) paths.add('/search');
+      const entries = new Map<string, { url: string; lastModified?: string }>([
+        ['/', { url: absoluteUrl('/') }],
+        ['/cam-nang', { url: absoluteUrl('/cam-nang') }],
+      ]);
+      if (areas.some((area) => area.listingCount > 0)) {
+        entries.set('/search', { url: absoluteUrl('/search') });
+      }
       for (const area of areas) {
         const path = rentalProvinceHref(area.province);
-        if (path && area.listingCount > 0) paths.add(path);
+        if (path && area.listingCount > 0) entries.set(path, { url: absoluteUrl(path) });
       }
-      return xmlResponse(sitemapUrls([...paths].map((path) => ({ url: absoluteUrl(path) }))));
+      for (const guide of getRentalGuides()) {
+        const path = `/cam-nang/${guide.slug}`;
+        entries.set(path, {
+          url: absoluteUrl(path),
+          lastModified: guide.updatedAt,
+        });
+      }
+      return xmlResponse(sitemapUrls([...entries.values()]));
     }
     const number = Number.parseInt(page);
     const result = await getRentalSitemapPage(number);
