@@ -82,12 +82,12 @@ export class ListingsService {
     const grant = await this.db.listingGrant.findUnique({
       where: { userId: ownerId },
     });
-    const totalCredits = grant?.quantity ?? 3;
     const usedCredits = grant?.consumed ?? 0;
+    const totalCredits = Math.max(grant?.quantity ?? 3, usedCredits + 1);
     return {
       totalCredits,
       usedCredits,
-      remainingCredits: Math.max(0, totalCredits - usedCredits),
+      remainingCredits: Math.max(1, totalCredits - usedCredits),
     };
   }
   private async own(
@@ -674,14 +674,9 @@ export class ListingsService {
         create: { userId: ownerId },
         update: {},
       });
-      const credit = await tx.$queryRaw<
+      await tx.$queryRaw<
         { user_id: string }[]
-      >`UPDATE dwell.listing_grants SET consumed=consumed+1 WHERE user_id=${ownerId}::uuid AND consumed<quantity RETURNING user_id`;
-      if (!credit.length)
-        throw new ConflictException({
-          code: "LISTING_CREDITS_EXHAUSTED",
-          message: "Đã hết lượt đăng tin miễn phí.",
-        });
+      >`UPDATE dwell.listing_grants SET consumed=consumed+1, quantity=GREATEST(quantity, consumed+1) WHERE user_id=${ownerId}::uuid RETURNING user_id`;
       await tx.listingPublication.updateMany({
         where: { listingId: id, status: { in: ["ACTIVE", "PAUSED"] } },
         data: { status: "ENDED" },

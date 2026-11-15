@@ -15,7 +15,6 @@ export function PlansView() {
   const { listings, accountSummary } = useLandlord();
   const [tab, setTab] = useState('usage');
   const pending = listings.filter((l) => l.state === 'pending');
-  const remaining = accountSummary?.remainingCredits ?? 0;
   return (
     <>
       <PageHeading
@@ -27,25 +26,25 @@ export function PlansView() {
           {
             title: 'Lượt miễn phí',
             mobileTitle: 'Miễn phí',
-            value: remaining,
+            value: 'Không giới hạn',
             icon: Gift,
             note: accountSummary
-              ? `Đã dùng ${accountSummary.usedCredits}/${accountSummary.totalCredits} lượt được cấp một lần.`
-              : 'Đang tải số lượt thực tế.',
+              ? `Đã đăng công khai ${accountSummary.usedCredits} tin miễn phí.`
+              : 'Đăng tin miễn phí không giới hạn số lượng.',
           },
           {
             title: 'Lượt đã mua',
             mobileTitle: 'Đã mua',
-            value: 0,
+            value: '0 lượt',
             icon: Ticket,
             note: 'Chưa kết nối mua lượt và thanh toán.',
           },
           {
             title: 'Tổng lượt có thể sử dụng',
             mobileTitle: 'Khả dụng',
-            value: remaining,
+            value: 'Không giới hạn',
             icon: Layers,
-            note: 'Chỉ trừ lượt khi công khai tin thành công.',
+            note: 'Tài khoản được đăng tin miễn phí không giới hạn số lượng.',
           },
         ].map(({ title, mobileTitle, value, icon: Icon, note }) => (
           <div
@@ -57,19 +56,9 @@ export function PlansView() {
               <span className="truncate sm:hidden">{mobileTitle}</span>
               <span className="hidden sm:inline">{title}</span>
             </p>
-            <p className="mt-1.5 text-lg font-semibold tabular-nums text-navy sm:mt-4 sm:text-3xl">
+            <p className="mt-1.5 text-lg font-semibold tabular-nums text-navy sm:mt-4 sm:text-2xl">
               {value}
-              <span className="ml-1 text-[11px] font-normal text-muted sm:ml-2 sm:text-sm">
-                <span className="sm:hidden">lượt</span>
-                <span className="hidden sm:inline">lượt còn có thể đăng</span>
-              </span>
             </p>
-            <progress
-              aria-label={`${title}: ${value} lượt còn lại`}
-              value={value}
-              max={title === 'Lượt miễn phí' ? 3 : 5}
-              className="mt-4 hidden h-1.5 w-full accent-navy sm:block"
-            />
             <p className="mt-4 hidden text-sm text-muted sm:block">{note}</p>
           </div>
         ))}
@@ -167,8 +156,8 @@ export function PlansView() {
       <section className="mt-6 sm:mt-8">
         <h2 className="mb-3 text-[16px] font-semibold text-navy sm:mb-4 sm:text-xl">Gói của tôi</h2>
         <Panel
-          title={`Lượt miễn phí · Còn ${remaining} lượt đăng`}
-          description="Lượt chào mừng dành cho tài khoản chủ nhà"
+          title="Lượt miễn phí · Không giới hạn lượt đăng"
+          description="Quyền lợi đăng tin miễn phí không giới hạn dành cho tài khoản chủ nhà"
           action={
             <Link href="/landlord/listings/new" className="button-outline text-sm">
               Đăng tin mới →
@@ -177,10 +166,10 @@ export function PlansView() {
         >
           <div className="grid grid-cols-2 gap-3.5 p-3.5 text-[13px] sm:grid-cols-4 sm:gap-5 sm:p-5 sm:text-sm">
             {[
-              ['Tổng lượt', accountSummary?.totalCredits ?? '…'],
+              ['Hạn mức đăng tin', 'Không giới hạn'],
               ['Đã đăng thành công', accountSummary?.usedCredits ?? '…'],
               ['Đang chờ duyệt', pending.length],
-              ['Còn có thể đăng', remaining],
+              ['Còn có thể đăng', 'Không giới hạn'],
             ].map(([label, value]) => (
               <div key={label}>
                 <p className="text-caption text-muted">{label}</p>
