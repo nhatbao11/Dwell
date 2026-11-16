@@ -27,6 +27,7 @@ import { formatMoney, formatDate } from '@/lib/format';
 import { publicAreaLabel } from '@/lib/location-label';
 import { useLandlord } from './components/LandlordProvider';
 import { StateBadge, PageHeading } from './components/DashboardUI';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { LocalDraftsPanel } from './components/LocalDraftsPanel';
 import { ownerRequest } from './data/listings.client';
 import { managedListing } from './data/listing-mapping';
@@ -490,10 +491,10 @@ export function ListingsView() {
                 : 'Chọn Xem tất cả tin để kiểm tra các tin ở trạng thái khác.'}
             </p>
             {status === 'all' ? (
-              <Link href="/landlord/listings/new" className="button-primary mt-4">
+              <PostListingLink className="button-primary mt-4">
                 <Plus size={17} />
                 Đăng tin cho thuê
-              </Link>
+              </PostListingLink>
             ) : (
               <button onClick={() => filter('all')} className="button-outline mt-4" type="button">
                 Xem tất cả tin

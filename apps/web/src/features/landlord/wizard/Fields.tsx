@@ -1,6 +1,7 @@
 import { useId, cloneElement, isValidElement, type ReactNode, type ReactElement } from 'react';
 import { FieldError } from '@/components/ui/FieldError';
 export function Field({
+  id: propId,
   label,
   required,
   hint,
@@ -9,6 +10,7 @@ export function Field({
   hintIcon,
   children,
 }: {
+  id?: string;
   label: string;
   required?: boolean;
   hint?: string;
@@ -17,17 +19,24 @@ export function Field({
   hintIcon?: ReactNode;
   children: ReactNode;
 }) {
-  const id = useId();
+  const generatedId = useId();
+  const id = propId || generatedId;
   const controlId = isValidElement<{ id?: string }>(children) ? children.props.id || id : id;
+  const existingClassName =
+    isValidElement(children) && typeof children.props === 'object' && children.props !== null
+      ? (children.props as { className?: string }).className || ''
+      : '';
   const control = isValidElement(children)
     ? cloneElement(
         children as ReactElement<{
           id?: string;
+          className?: string;
           'aria-invalid'?: boolean;
           'aria-describedby'?: string;
         }>,
         {
           id: controlId,
+          ...(leadingIcon ? { className: `${existingClassName} !pl-9`.trim() } : {}),
           'aria-invalid': Boolean(error),
           'aria-describedby':
             [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') ||

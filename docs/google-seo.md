@@ -19,6 +19,9 @@ Với phản hồi streaming đã gửi header, Next.js có thể giữ HTTP 200
 tồn tại nhưng vẫn chèn noindex; kiểm thử xác nhận noindex cho Googlebot và HTTP 404
 cho Google-InspectionTool nhận metadata trước nội dung.
 
+`/khu-vuc/ho-chi-minh` đã được gỡ (kể cả `?page=N`): trả trang không tồn tại
+và noindex, không còn liên kết nội bộ, dữ liệu điều hướng JSON-LD hoặc mục sitemap.
+
 Root layout tiếp tục mặc định noindex; chỉ trang công khai opt in. Robots không chặn
 crawl trang tài khoản để crawler đọc được noindex; quyền truy cập do xác thực API
 kiểm soát. Không tạo trang SEO từ mọi tổ hợp bộ lọc hoặc dữ liệu mẫu.

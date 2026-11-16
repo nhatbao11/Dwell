@@ -1,5 +1,5 @@
-import Link from 'next/link';
 import { Plus, Info } from '@/components/ui/icons';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import type { ReactNode } from 'react';
 import type { ListingState } from '../types';
 export const STATE_LABELS: Record<ListingState, string> = {
@@ -38,13 +38,10 @@ export function PageHeading({
         <p className="mt-1.5 hidden text-body text-muted sm:mt-2 sm:block">{description}</p>
       </div>
       {action && (
-        <Link
-          href="/landlord/listings/new"
-          className="button-solid hidden shrink-0 sm:inline-flex sm:w-auto"
-        >
+        <PostListingLink className="button-solid hidden shrink-0 sm:inline-flex sm:w-auto">
           <Plus size={17} />
           Đăng tin mới
-        </Link>
+        </PostListingLink>
       )}
     </div>
   );

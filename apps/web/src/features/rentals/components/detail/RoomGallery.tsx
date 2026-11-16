@@ -7,6 +7,7 @@ import { ChevronLeft, ChevronRight, Images, Info, Maximize2, Play, X } from '@/c
 import type { RentalPhoto, RentalPhotoCategory } from '@dwell/types';
 
 const labels: Record<RentalPhotoCategory, string> = {
+  SPACE: 'Mặt bằng',
   LIVING: 'Phòng ở',
   KITCHEN: 'Bếp',
   BATHROOM: 'Phòng tắm',

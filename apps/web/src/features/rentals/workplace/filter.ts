@@ -206,7 +206,7 @@ export function listingFacts(listing: import('@dwell/types').RentalListing): Wor
       freeHours: 'unknown',
       noLandlord: 'unknown',
       pets: 'unknown',
-      maxPeople: listing.maxTenants,
+      maxPeople: listing.maxTenants ?? '',
     },
     status: 'published',
   };

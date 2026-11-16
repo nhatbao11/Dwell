@@ -182,7 +182,9 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                 </th>
                 {activeItems.map(({ listing }) => (
                   <td key={listing.id} className={`${cellClass} text-ink`}>
-                    Tối đa {listing.maxTenants} người
+                    {listing.maxTenants == null
+                      ? 'Mặt bằng kinh doanh'
+                      : `Tối đa ${listing.maxTenants} người`}
                   </td>
                 ))}
               </tr>

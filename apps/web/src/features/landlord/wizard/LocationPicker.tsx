@@ -73,7 +73,7 @@ export default function LocationPicker({
       ref={host}
       role="region"
       aria-label="Chọn vị trí căn trọ trên bản đồ"
-      className="relative z-0 h-72 w-full rounded-xl border border-border sm:h-80"
+      className="relative z-0 h-[340px] w-full overflow-hidden rounded-xl border border-border sm:h-[420px] lg:h-[460px]"
     />
   );
 }

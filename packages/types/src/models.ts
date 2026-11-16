@@ -68,7 +68,7 @@ export interface Room {
   areaSqm: number;
   basePriceMonthly: number;
   depositAmount: number;
-  maxTenants: number;
+  maxTenants: number | null;
   electricityRate: number; // VNĐ / kWh
   waterRate: number;       // VNĐ / m3 hoặc VNĐ / người
   serviceFeeMonthly?: number; // Phí rác, bảo vệ, wifi

@@ -145,7 +145,7 @@ try {
   assert.equal(redirect.status, 308);
   assert.equal(redirect.location, 'https://dwell.vn/search?page=2');
   const staticSitemap = await (await fetch(`${web}/sitemaps/pages.xml`)).text();
-  assert.match(staticSitemap, /https:\/\/dwell.vn\/khu-vuc\/ho-chi-minh/);
+  assert.equal(staticSitemap.includes('/khu-vuc/ho-chi-minh'), false);
   assert.equal(staticSitemap.includes('/account'), false);
   const index = await fetch(`${web}/sitemap.xml`);
   assert.equal(index.status, 200);
@@ -183,6 +183,7 @@ try {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
   await page.goto(`${web}/`, { waitUntil: 'networkidle' });
+  assert.equal((await page.content()).includes('/khu-vuc/ho-chi-minh'), false);
   assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow');
   assert.equal(
     new URL(await page.locator('link[rel="canonical"]').getAttribute('href')).href,
@@ -248,38 +249,9 @@ try {
   await page.goto(`${web}/rooms/${rooms[0].id}`, { waitUntil: 'networkidle' });
   await page.getByRole('heading', { level: 1, name: rooms[0].title, exact: true }).waitFor();
   relatedUnavailable = false;
-  await page.goto(`${web}/khu-vuc/ho-chi-minh`, { waitUntil: 'networkidle' });
-  assert.equal(
-    await page.locator('link[rel="canonical"]').getAttribute('href'),
-    'https://dwell.vn/khu-vuc/ho-chi-minh',
-  );
-  assert.equal(await page.locator('meta[name="robots"]').getAttribute('content'), 'index, follow');
-  await page
-    .getByRole('heading', { level: 1, name: /cho thuê tại Thành phố Hồ Chí Minh/ })
-    .waitFor();
-  const provinceGraph = JSON.parse(
-    await page.locator('script[type="application/ld+json"]').textContent(),
-  );
-  assert.equal(provinceGraph['@graph'][0]['@type'], 'CollectionPage');
-  assert.equal(provinceGraph['@graph'][0].mainEntity.itemListElement.length, 9);
-  for (const width of [375, 768, 1440]) {
-    await page.setViewportSize({ width, height: 1000 });
-    assert.equal(
-      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
-      true,
-      `province page fits ${width}px`,
-    );
-    await page.screenshot({ path: `/tmp/dwell-seo-province-${width}.png`, fullPage: true });
-  }
-  await page
-    .getByRole('navigation', { name: 'Phân trang khu vực' })
-    .getByRole('link', { name: 'Trang sau' })
-    .click();
-  await page.waitForURL('**/khu-vuc/ho-chi-minh?page=2');
-  await page
-    .locator('link[rel="canonical"][href="https://dwell.vn/khu-vuc/ho-chi-minh?page=2"]')
-    .waitFor({ state: 'attached' });
   for (const path of [
+    '/khu-vuc/ho-chi-minh',
+    '/khu-vuc/ho-chi-minh?page=2',
     '/khu-vuc/not-a-place',
     '/khu-vuc/ha-noi',
     '/khu-vuc/ho-chi-minh?page=99999',

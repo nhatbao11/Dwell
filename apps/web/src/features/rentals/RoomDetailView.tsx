@@ -21,6 +21,9 @@ interface RoomDetailViewProps {
 }
 
 export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
+  const isCommercial =
+    room.typeLabel === 'Mặt bằng' || room.property?.propertyType === 'COMMERCIAL_SPACE';
+
   return (
     <div
       className="room-page"
@@ -48,11 +51,15 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
             <RoomDescription room={room} />
             <RoomAmenities room={room} />
             <RoomLocation room={room} />
-            <RoomVerification roomId={room.id} title={room.title} />
+            <RoomVerification roomId={room.id} title={room.title} isCommercial={isCommercial} />
           </div>
           <RoomSidebar key={`sidebar-${room.id}`} room={room} />
         </div>
-        <RelatedRooms listings={relatedRooms} area={searchableArea(room.property)} />
+        <RelatedRooms
+          listings={relatedRooms}
+          area={searchableArea(room.property)}
+          isCommercial={isCommercial}
+        />
       </main>
       <JsonLd
         data={roomStructuredData(room, absoluteUrl(`/rooms/${encodeURIComponent(room.id)}`))}

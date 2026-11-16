@@ -1,3 +1,4 @@
+import { validateListingMedia } from "./listing-media-validation.js";
 import { readDraft, storedDraft } from "./listing-draft.js";
 import {
   BadRequestException,
@@ -290,18 +291,11 @@ export class ListingsService {
     const draft = readDraft(row.draft);
     validateSubmission(draft);
     const refs = row.media as unknown as MediaRefDto[];
-    for (const slot of [
-      "photo-0",
-      "photo-1",
-      "photo-2",
-      "photo-3",
-      "photo-4",
-      "video",
-    ])
-      if (!refs.some((r) => r.slot === slot))
-        throw new BadRequestException("Cần đủ 5 góc ảnh và video.");
-    if (!refs.some((r) => r.slot === `photo-${row.cover}`))
-      throw new BadRequestException("Chọn ảnh bìa hợp lệ.");
+    validateListingMedia(
+      draft.type,
+      refs.map((ref) => ref.slot),
+      row.cover,
+    );
     if (
       await this.db.listingRevision.findFirst({
         where: {
@@ -701,7 +695,7 @@ export class ListingsService {
           areaSqm: d.area,
           basePriceMonthly: d.rent,
           depositAmount: d.deposit || null,
-          maxTenants: Number(d.maxTenants),
+          maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
         },
       });
       await tx.listing.update({ where: { id }, data: { roomId: room.id } });
@@ -713,7 +707,7 @@ export class ListingsService {
           areaSqm: d.area,
           basePriceMonthly: d.rent,
           depositAmount: d.deposit || null,
-          maxTenants: Number(d.maxTenants),
+          maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
         },
       });
       await tx.property.update({

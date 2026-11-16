@@ -54,13 +54,19 @@ export function LocalDraftsPanel() {
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm font-medium text-navy">{draft.title}</p>
               <p className="mt-0.5 text-caption text-muted sm:mt-1">
-                Bước {draft.step || 1}/{STEPS.length}
+                {draft.kind === 'commercial'
+                  ? 'Mặt bằng kinh doanh · 1 bước'
+                  : `Bước ${draft.step || 1}/${STEPS.length}`}
               </p>
             </div>
             <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <Link
                 className="inline-flex min-h-9 items-center justify-center rounded-lg border border-border px-3 text-xs font-medium text-navy transition-colors hover:border-navy hover:bg-surface sm:min-h-10 sm:px-3.5 sm:text-sm"
-                href={`/landlord/listings/new?draft=${encodeURIComponent(draft.id)}&step=${draft.step || 1}`}
+                href={
+                  draft.kind === 'commercial'
+                    ? `/landlord/listings/new?kind=commercial&draft=${encodeURIComponent(draft.id)}`
+                    : `/landlord/listings/new?draft=${encodeURIComponent(draft.id)}&step=${draft.step || 1}`
+                }
               >
                 Mở nháp
               </Link>

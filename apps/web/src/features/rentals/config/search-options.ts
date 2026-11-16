@@ -180,9 +180,10 @@ export const PROPERTY_TYPE_OPTIONS = [
   { value: PropertyType.BOARDING_HOUSE, label: 'Phòng trọ' },
   { value: PropertyType.MINI_APARTMENT, label: 'Studio' },
   { value: PropertyType.APARTMENT, label: 'Căn hộ & căn hộ dịch vụ' },
+  { value: PropertyType.COMMERCIAL_SPACE, label: 'Mặt bằng' },
 ];
 
-export const RENTAL_TYPE_LABELS = ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Căn hộ'];
+export const RENTAL_TYPE_LABELS = ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Căn hộ', 'Mặt bằng'];
 export const FILTER_AMENITIES = [
   { value: 'air_conditioner', label: 'Máy lạnh' },
   { value: 'wifi', label: 'Internet' },

@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { UserRole } from '@dwell/types';
 import { useSession, initials } from '@/lib/auth-session';
 import { RoleLink } from '@/components/session/RoleLink';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { COMMON_NAVIGATION, ROLE_NAVIGATION_ACTIONS } from '@/config/navigation';
 import Image from 'next/image';
 import Link from 'next/link';
@@ -133,14 +134,21 @@ export function Header({ activeNav, wide = false }: { activeNav?: string; wide?:
               </div>
             </>
           )}
-          <RoleLink
-            role={actionRole}
-            href={action.href}
-            className={`hidden sm:flex items-center gap-1.5 rounded-[8px] bg-gold px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-navy transition-colors hover:bg-[#F5BE10]`}
-          >
-            <ActionIcon size={15} />
-            <span>{action.label}</span>
-          </RoleLink>
+          {action.href === '/landlord/listings/new' ? (
+            <PostListingLink className="hidden sm:flex items-center gap-1.5 rounded-[8px] bg-gold px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-navy transition-colors hover:bg-[#F5BE10]">
+              <ActionIcon size={15} />
+              <span>{action.label}</span>
+            </PostListingLink>
+          ) : (
+            <RoleLink
+              role={actionRole}
+              href={action.href}
+              className="hidden sm:flex items-center gap-1.5 rounded-[8px] bg-gold px-3 py-2.5 text-[13.5px] sm:px-4 font-semibold text-navy transition-colors hover:bg-[#F5BE10]"
+            >
+              <ActionIcon size={15} />
+              <span>{action.label}</span>
+            </RoleLink>
+          )}
           <MobileNavigation
             items={navigationItems}
             authenticated={Boolean(user)}

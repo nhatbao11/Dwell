@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { ArrowUpRight, Menu, X } from '@/components/ui/icons';
 import type { LucideIcon } from '@/components/ui/icons';
 import Link from 'next/link';
@@ -109,15 +110,25 @@ export function MobileNavigation({
             </Link>
           ),
         )}
-        <RoleLink
-          role={action.role}
-          href={action.href}
-          onNavigate={() => setOpen(false)}
-          className="mt-3.5 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-[13.5px] font-semibold text-navy sm:hidden"
-        >
-          <ActionIcon size={16} />
-          {action.label}
-        </RoleLink>
+        {action.href === '/landlord/listings/new' ? (
+          <PostListingLink
+            onNavigate={() => setOpen(false)}
+            className="mt-3.5 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-[13.5px] font-semibold text-navy sm:hidden"
+          >
+            <ActionIcon size={16} />
+            {action.label}
+          </PostListingLink>
+        ) : (
+          <RoleLink
+            role={action.role}
+            href={action.href}
+            onNavigate={() => setOpen(false)}
+            className="mt-3.5 flex min-h-10 items-center justify-center gap-2 rounded-lg bg-gold px-4 py-2.5 text-[13.5px] font-semibold text-navy sm:hidden"
+          >
+            <ActionIcon size={16} />
+            {action.label}
+          </RoleLink>
+        )}
         {!authenticated && (
           <div className="grid grid-cols-2 gap-2.5 pt-3 md:hidden">
             <Link

@@ -69,3 +69,14 @@ test('saved snapshots preserve the newly public street address', () => {
   const property = { ...listing.property, addressLine: '123 Nguyễn Trãi' };
   assert.deepEqual(savedListingSnapshot({ ...listing, property }).property, property);
 });
+
+test('commercial snapshots retain unknown occupancy and negotiated lease without inventing values', () => {
+  const commercial = {
+    ...listing,
+    typeLabel: 'Mặt bằng',
+    property: { ...listing.property, propertyType: 'COMMERCIAL_SPACE' },
+    maxTenants: null,
+    minimumLeaseMonths: null,
+  };
+  assert.deepEqual(savedListingSnapshot(commercial), commercial);
+});
