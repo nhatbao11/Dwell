@@ -122,7 +122,9 @@ export function SavedListingCard({
             <span className="h-3 w-px bg-border" />
             <span>{listing.typeLabel}</span>
             <span className="hidden h-3 w-px bg-border sm:inline" />
-            <span className="hidden sm:inline">Tối đa {listing.maxTenants} người</span>
+            {listing.maxTenants != null && (
+              <span className="hidden sm:inline">Tối đa {listing.maxTenants} người</span>
+            )}
           </div>
 
           {/* Listing amenities row */}

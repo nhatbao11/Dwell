@@ -14,7 +14,8 @@
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css}\" \"tests/**/*.mjs\" \"*.{json,mjs,ts}\" README.md",
     "test": "node --experimental-strip-types --test tests/*.test.mjs",
     "test:seo-browser": "node tests/seo.browser.mjs",
-    "test:video-browser": "node tests/video-preview.browser.mjs"
+    "test:video-browser": "node tests/video-preview.browser.mjs",
+    "test:commercial-browser": "node tests/commercial.browser.mjs"
   },
   "dependencies": {
     "@dwell/types": "*",

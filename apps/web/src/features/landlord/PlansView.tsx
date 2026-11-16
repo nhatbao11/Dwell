@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
-import Link from 'next/link';
 import { Gift, Ticket, Layers, CalendarDays, Info } from '@/components/ui/icons';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel, StateBadge } from './components/DashboardUI';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { formatMoney, formatDate } from '@/lib/format';
 const offers = [
   { name: 'Đăng tin lẻ', price: 29000, count: 1, days: 30 },
@@ -159,9 +159,7 @@ export function PlansView() {
           title="Lượt miễn phí · Không giới hạn lượt đăng"
           description="Quyền lợi đăng tin miễn phí không giới hạn dành cho tài khoản chủ nhà"
           action={
-            <Link href="/landlord/listings/new" className="button-outline text-sm">
-              Đăng tin mới →
-            </Link>
+            <PostListingLink className="button-outline text-sm">Đăng tin mới →</PostListingLink>
           }
         >
           <div className="grid grid-cols-2 gap-3.5 p-3.5 text-[13px] sm:grid-cols-4 sm:gap-5 sm:p-5 sm:text-sm">

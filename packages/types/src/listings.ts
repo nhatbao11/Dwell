@@ -12,7 +12,7 @@ export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceM
   costNote: string;
   fixedCostBasis?: string;
   availableFrom: string | null;
-  minimumLeaseMonths: number;
+  minimumLeaseMonths: number | null;
   updatedAt: string;
   /** Exact public listing point when available, including standard list/detail requests. */
   location?: { latitude: number; longitude: number };
@@ -33,7 +33,7 @@ export interface RentalListingImage {
   credit: string;
 }
 
-export type RentalPhotoCategory = 'LIVING' | 'KITCHEN' | 'BATHROOM' | 'ENTRANCE';
+export type RentalPhotoCategory = 'SPACE' | 'LIVING' | 'KITCHEN' | 'BATHROOM' | 'ENTRANCE';
 
 export interface RentalPhoto extends RentalListingImage {
   id: string;

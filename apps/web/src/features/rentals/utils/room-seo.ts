@@ -26,7 +26,7 @@ export function roomStructuredData(room: RentalListingDetail, url: string) {
         },
         breadcrumb: { '@id': `${url}#breadcrumb` },
         mainEntity: {
-          '@type': 'Accommodation',
+          '@type': room.typeLabel === 'Mặt bằng' ? 'Place' : 'Accommodation',
           name: room.title,
           image: room.gallery.length
             ? room.gallery.map((photo) => absoluteUrl(photo.src))

@@ -15,6 +15,7 @@ import {
   Flag,
 } from '@/components/ui/icons';
 import { AccountMenu } from '@/components/layout/AccountMenu';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { Footer } from '@/components/layout/Footer';
 import { MobileBottomNav } from '@/components/layout/MobileBottomNav';
 import { useLandlord } from './LandlordProvider';
@@ -70,13 +71,10 @@ export function LandlordShell({ children }: { children: ReactNode }) {
           </div>
           <div className="flex items-center gap-2">
             <AccountMenu />
-            <Link
-              href="/landlord/listings/new"
-              className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-gold px-3 text-[13.5px] font-semibold text-navy transition-colors hover:bg-[#f1bf1c] sm:flex sm:min-h-11 sm:gap-2 sm:px-4 sm:text-sm"
-            >
+            <PostListingLink className="hidden min-h-10 items-center gap-1.5 rounded-lg bg-gold px-3 text-[13.5px] font-semibold text-navy transition-colors hover:bg-[#f1bf1c] sm:flex sm:min-h-11 sm:gap-2 sm:px-4 sm:text-sm">
               <Plus size={17} className="shrink-0" />
               <span>Đăng tin cho thuê</span>
-            </Link>
+            </PostListingLink>
           </div>
         </div>
       </header>

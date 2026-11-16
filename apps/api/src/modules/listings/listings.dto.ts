@@ -17,6 +17,7 @@ import {
   MinLength,
   Matches,
   ValidateNested,
+  ValidateIf,
 } from "class-validator";
 export class FeeDto {
   @ApiProperty() @IsString() @MaxLength(100) id!: string;
@@ -56,7 +57,7 @@ export class ListingDraftDto {
   @ApiProperty({
     example: "Phòng trọ - Có gác, cửa sổ thoáng - Bình Hưng Hòa",
     description:
-      "Bản nháp có thể chưa hoàn chỉnh. Khi gửi duyệt: 15–100 ký tự theo cấu trúc Loại hình - Đặc điểm nổi bật - Khu vực, khớp loại hình đã chọn.",
+      "Bản nháp có thể chưa hoàn chỉnh. Khi gửi duyệt: 15–100 ký tự; nhà ở dùng cấu trúc Loại hình - Đặc điểm nổi bật - Khu vực. Mặt bằng dùng tiêu đề tự do.",
   })
   @IsString()
   @MaxLength(1000)
@@ -67,58 +68,319 @@ export class ListingDraftDto {
   @IsString()
   @MaxLength(100)
   bedrooms?: string;
-  @ApiProperty() @IsString() @MaxLength(1000) loft!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) loftArea!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) bathroom!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) kitchen!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) balcony!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) window!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) furnishing!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) entrance!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) curfew!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  loft!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  loftArea!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  bathroom!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  kitchen!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  balcony!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  window!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  furnishing!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  entrance!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  curfew!: string;
   @ApiPropertyOptional()
   @IsOptional()
   @IsString()
   @MaxLength(1000)
   curfewNote?: string;
-  @ApiProperty() @IsString() @MaxLength(1000) closeTime!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) openTime!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) pets!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) petsNote!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) cooking!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  closeTime!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  openTime!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  pets!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  petsNote!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  cooking!: string;
   @ApiProperty() @IsString() @MaxLength(1000) availability!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) availableDate!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  availableDate!: string;
   @ApiProperty() @IsString() @MaxLength(10000) description!: string;
   @ApiProperty() @IsString() @MaxLength(1000) rent!: string;
   @ApiProperty() @IsString() @MaxLength(1000) deposit!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) depositBasis!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) depositPolicy!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) minLease!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) contractMonths!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) renewal!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) noticeDays!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) maxTenants!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) visitors!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) smoking!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) noise!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) quietStart!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) quietEnd!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) otherRules!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  depositBasis!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  depositPolicy!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  minLease!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  contractMonths!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  renewal!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  noticeDays!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  maxTenants!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  visitors!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  smoking!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  noise!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  quietStart!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  quietEnd!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  otherRules!: string;
   @ApiProperty() @IsString() @MaxLength(1000) contactName!: string;
   @ApiProperty() @IsString() @MaxLength(1000) phone!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) email!: string;
+  @ApiPropertyOptional({
+    description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
+  })
+  @ValidateIf(
+    (draft: ListingDraftDto, value: unknown) =>
+      draft.type !== "Mặt bằng" || value !== undefined,
+  )
+  @IsString()
+  @MaxLength(1000)
+  email!: string;
   @ApiProperty({ type: [String] })
   @IsArray()
   @ArrayMaxSize(40)
   @IsString({ each: true })
   @MaxLength(100, { each: true })
-  equipment!: string[];
+  equipment: string[] = [];
   @ApiProperty({ type: [String] })
   @IsArray()
   @ArrayMaxSize(40)
   @IsString({ each: true })
   @MaxLength(100, { each: true })
-  amenities!: string[];
+  amenities: string[] = [];
   @ApiProperty() @IsBoolean() consent!: boolean;
   @ApiProperty() @IsBoolean() mediaConsent!: boolean;
   @ApiProperty({ type: [FeeDto] })
@@ -126,7 +388,7 @@ export class ListingDraftDto {
   @ArrayMaxSize(30)
   @ValidateNested({ each: true })
   @Type(() => FeeDto)
-  fees!: FeeDto[];
+  fees: FeeDto[] = [];
 }
 export class MediaRefDto {
   @ApiProperty() @IsUUID() assetId!: string;

@@ -11,8 +11,14 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
   )
     return;
   if (
-    [v.areaSqm, v.basePriceMonthly, v.maxTenants, v.minimumLeaseMonths].some(
+    [v.areaSqm, v.basePriceMonthly].some(
       (n) => typeof n !== 'number' || !Number.isFinite(n) || n < 0,
+    )
+  )
+    return;
+  if (
+    [v.maxTenants, v.minimumLeaseMonths].some(
+      (n) => n !== null && (typeof n !== 'number' || !Number.isFinite(n) || n < 0),
     )
   )
     return;
@@ -58,9 +64,9 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
     typeLabel: v.typeLabel!,
     areaSqm: v.areaSqm!,
     basePriceMonthly: v.basePriceMonthly!,
-    maxTenants: v.maxTenants!,
+    maxTenants: v.maxTenants ?? null,
     depositAmount: v.depositAmount!,
-    minimumLeaseMonths: v.minimumLeaseMonths!,
+    minimumLeaseMonths: v.minimumLeaseMonths ?? null,
     availableFrom: v.availableFrom!,
     updatedAt: v.updatedAt!,
     costNote: v.costNote!,

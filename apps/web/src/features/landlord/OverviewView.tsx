@@ -22,6 +22,7 @@ import { publicAreaLabel } from '@/lib/location-label';
 import { roomDetailsHref } from '@/lib/routes';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading, Panel, StateBadge } from './components/DashboardUI';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { RecentContacts } from './components/RecentContacts';
 import styles from './OverviewView.module.css';
 
@@ -155,13 +156,10 @@ export function OverviewView() {
       <div
         className={`${styles.quickActions} mt-3 grid gap-2 sm:hidden ${LANDLORD_PLANS_ENABLED ? 'grid-cols-3' : 'grid-cols-2'}`}
       >
-        <Link
-          href="/landlord/listings/new"
-          className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-navy px-2.5 py-2 text-xs font-semibold text-white shadow-2xs transition-colors active:bg-navy/90"
-        >
+        <PostListingLink className="flex min-h-10 items-center justify-center gap-1.5 rounded-xl bg-navy px-2.5 py-2 text-xs font-semibold text-white shadow-2xs transition-colors active:bg-navy/90">
           <Plus size={14} className="shrink-0 text-gold" />
           <span className="truncate">Đăng tin</span>
-        </Link>
+        </PostListingLink>
         {LANDLORD_PLANS_ENABLED && (
           <Link
             href="/landlord/plans"
@@ -408,10 +406,10 @@ export function OverviewView() {
             <p className="mt-1.5 text-sm text-muted">
               Tạo tin đăng đầu tiên với đầy đủ chi phí và hình ảnh thực tế để kết nối người thuê.
             </p>
-            <Link href="/landlord/listings/new" className="button-primary mt-4">
+            <PostListingLink className="button-primary mt-4">
               <Plus size={17} />
               Đăng tin cho thuê ngay
-            </Link>
+            </PostListingLink>
           </div>
         )}
       </section>

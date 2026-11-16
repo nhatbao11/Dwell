@@ -145,6 +145,7 @@ export interface LocalDraftSummary {
   title: string;
   at: string;
   step: number;
+  kind?: 'commercial';
   wizardVersion?: number;
 }
 export function localDraftKey(ownerId: string, id: string) {
@@ -170,6 +171,7 @@ export function listLocalDrafts(storage: DraftStorage, ownerId: string): LocalDr
         )
         .map((entry) => ({
           ...entry,
+          kind: entry.kind === 'commercial' ? ('commercial' as const) : undefined,
           step: restoreWizardStep(entry.step, entry.wizardVersion),
           wizardVersion: LISTING_WIZARD_VERSION,
         }));
@@ -206,6 +208,7 @@ export function saveNamedLocalDraft(
     title: value.draft.title.trim() || 'Tin chưa có tiêu đề',
     at: savedAt,
     step: value.step || 1,
+    ...(value.draft.type === 'Mặt bằng' ? { kind: 'commercial' as const } : {}),
   });
   storage.setItem(indexKey(ownerId), JSON.stringify(entries));
   return savedAt;

@@ -199,10 +199,11 @@ test('province SEO routes are finite, alias-safe and keep pagination canonical',
   const { rentalProvinceBySlug, rentalProvinceHref, rentalProvincePageHref } = await import(
     await moduleUrl('features/rentals/utils/area-seo.ts', { '../config/search-options': options })
   );
-  assert.equal(rentalProvinceHref('TP. Hồ Chí Minh'), '/khu-vuc/ho-chi-minh');
-  assert.equal(rentalProvinceHref('79'), '/khu-vuc/ho-chi-minh');
+  assert.equal(rentalProvinceHref('TP. Hồ Chí Minh'), null);
+  assert.equal(rentalProvinceHref('79'), null);
   assert.equal(rentalProvinceHref('Tỉnh Đắk Lắk'), '/khu-vuc/dak-lak');
-  assert.equal(rentalProvinceBySlug('ho-chi-minh').code, '79');
+  assert.equal(rentalProvinceBySlug('ho-chi-minh'), undefined);
+  assert.equal(rentalProvinceBySlug('dak-lak').code, '66');
   assert.equal(rentalProvinceBySlug('arbitrary-keyword-page'), undefined);
   assert.equal(rentalProvinceHref('Unknown place'), null);
   assert.equal(rentalProvincePageHref('/khu-vuc/ho-chi-minh', 1), '/khu-vuc/ho-chi-minh');

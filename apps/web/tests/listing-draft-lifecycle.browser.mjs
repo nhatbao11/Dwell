@@ -33,17 +33,31 @@ const listing = {
 };
 const submissions = [];
 let currentListing = listing;
-const browser = await chromium.launch({
-  channel: 'chrome',
-  headless: true,
-  args: ['--no-sandbox'],
-});
+const executablePath =
+  process.env.CHROME_PATH || '/home/bao/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome';
+let browser;
+try {
+  browser = await chromium.launch({
+    channel: 'chrome',
+    headless: true,
+    args: ['--no-sandbox'],
+  });
+} catch {
+  browser = await chromium.launch({
+    executablePath,
+    headless: true,
+    args: ['--no-sandbox'],
+  });
+}
 try {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('dialog', (dialog) => dialog.dismiss());
-  await page.addInitScript(() => localStorage.setItem('dwell_cookie_consent', 'essential'));
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'onLine', { value: true });
+    localStorage.setItem('dwell_cookie_consent', 'essential');
+  });
   await page.route('**/api/auth/**', async (route) => {
     const request = route.request();
     const url = new URL(request.url());
@@ -273,6 +287,10 @@ try {
   await page.getByRole('link', { name: 'Quay về trang chủ', exact: true }).click();
   await page.waitForURL(baseUrl + '/');
   await page.getByRole('link', { name: 'Đăng tin cho thuê', exact: true }).first().click();
+  await page
+    .getByRole('button', { name: /Cho thuê nhà ở/ })
+    .first()
+    .click();
   await page.waitForURL('**/landlord/listings/new');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('Kiểm tra nút quay lại');
   await page.evaluate(() => window.history.back());

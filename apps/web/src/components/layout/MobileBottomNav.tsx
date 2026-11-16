@@ -29,6 +29,7 @@ import {
 } from '@/components/ui/icons';
 import { useSession } from '@/lib/auth-session';
 import { RoleLink } from '@/components/session/RoleLink';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { useUnreadMessagesCount } from '@/components/providers/UnreadMessagesProvider';
 
 interface NavTab {
@@ -333,7 +334,15 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
                 </>
               );
 
-              return tab.role ? (
+              return tab.href === '/landlord/listings/new' ? (
+                <PostListingLink
+                  key={tab.key}
+                  ariaCurrent={active ? 'page' : undefined}
+                  className="flex h-full flex-col items-center justify-center"
+                >
+                  {centerContent}
+                </PostListingLink>
+              ) : tab.role ? (
                 <RoleLink
                   key={tab.key}
                   role={tab.role}

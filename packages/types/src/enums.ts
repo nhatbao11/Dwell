@@ -13,6 +13,7 @@ export enum RoomStatus {
 }
 
 export enum PropertyType {
+  COMMERCIAL_SPACE = 'COMMERCIAL_SPACE', // Mặt bằng kinh doanh
   BOARDING_HOUSE = 'BOARDING_HOUSE', // Dãy nhà trọ truyền thống
   MINI_APARTMENT = 'MINI_APARTMENT', // Chung cư mini
   APARTMENT = 'APARTMENT',           // Căn hộ dịch vụ / Chung cư

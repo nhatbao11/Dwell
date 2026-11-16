@@ -164,14 +164,6 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
                 {
                   '@type': 'SiteNavigationElement',
                   position: 2,
-                  name: 'Phòng trọ & Căn hộ tại TP. Hồ Chí Minh',
-                  description:
-                    'Khám phá các phòng trọ, studio và căn hộ dịch vụ đang mở cho thuê tại TP. Hồ Chí Minh với chi phí minh bạch.',
-                  url: absoluteUrl('/khu-vuc/ho-chi-minh'),
-                },
-                {
-                  '@type': 'SiteNavigationElement',
-                  position: 3,
                   name: 'Cẩm nang thuê nhà minh bạch',
                   description:
                     'Kinh nghiệm kiểm tra phòng thực tế, cách tính tiền điện nước, lưu ý đọc hợp đồng đặt cọc và thủ tục đăng ký tạm trú.',
@@ -179,7 +171,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
                 },
                 {
                   '@type': 'SiteNavigationElement',
-                  position: 4,
+                  position: 3,
                   name: 'Kinh nghiệm xem phòng trọ & studio thực tế',
                   description:
                     '7 hạng mục cần kiểm tra trực tiếp khi đi xem phòng trọ, studio cho sinh viên và người đi làm để tránh phát sinh chi phí ẩn.',
@@ -187,7 +179,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
                 },
                 {
                   '@type': 'SiteNavigationElement',
-                  position: 5,
+                  position: 4,
                   name: 'Cách tính tiền điện nước & chi phí thuê trọ',
                   description:
                     'Hướng dẫn phân biệt giá điện nước theo định mức, cách đọc đồng hồ riêng và công thức tính tổng chi phí cố định hàng tháng.',
@@ -195,7 +187,7 @@ export function HomePageView({ searchParams }: { searchParams: Promise<RentalSea
                 },
                 {
                   '@type': 'SiteNavigationElement',
-                  position: 6,
+                  position: 5,
                   name: 'Lưu ý hợp đồng thuê nhà & đặt cọc an toàn',
                   description:
                     'Các điều khoản quan trọng cần kiểm tra trong biên nhận đặt cọc và hợp đồng thuê phòng để bảo vệ quyền lợi hoàn cọc.',

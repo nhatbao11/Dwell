@@ -13,12 +13,15 @@ export function provinceSlug(name: string): string {
 }
 
 export function rentalProvinceBySlug(slug: string) {
+  // Retired public URL: do not render it or advertise it to crawlers again.
+  if (slug === 'ho-chi-minh') return undefined;
   return VIETNAM_PROVINCES.find((province) => provinceSlug(province.name) === slug);
 }
 
 export function rentalProvinceHref(nameOrCode: string): string | null {
   const province = findProvince(nameOrCode);
-  return province ? `/khu-vuc/${provinceSlug(province.name)}` : null;
+  const slug = province && provinceSlug(province.name);
+  return slug && rentalProvinceBySlug(slug) ? `/khu-vuc/${slug}` : null;
 }
 
 export function rentalProvincePageHref(path: string, page = 1): string {

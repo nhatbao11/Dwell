@@ -22,6 +22,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
   const { notify } = useToast();
   const listing = listings.find((l) => l.id === listingId);
   const real = listingReviews[listingId];
+  const commercial = real?.draft.type === 'Mặt bằng';
   const reviewKey = `${listingId}:${real?.revision || 0}`;
   const draft = reviews[reviewKey] ?? {
     groups: Array.from({ length: 6 }, (_, i) => {
@@ -172,29 +173,36 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             />
           </Panel>
           <Panel
-            title="Thông tin căn nhà"
+            title={commercial ? 'Thông tin mặt bằng' : 'Thông tin căn nhà'}
             description="Thông tin trong phiên bản đã gửi duyệt."
             footer="Thông tin do người đăng cung cấp."
           >
             <p className="px-5 pt-4 text-sm leading-6">{listing.description}</p>
             <DetailRows
-              rows={[
-                ['Tiêu đề', listing.title],
-                ['Diện tích', `${listing.areaSqm} m²`],
-                ['Số phòng ngủ', real?.draft.bedrooms || 'Chưa cung cấp'],
-                [
-                  'Gác lửng',
-                  real?.draft.loft === 'Có'
-                    ? `Có · ${real.draft.loftArea || '—'} m²`
-                    : real?.draft.loft || 'Chưa cung cấp',
-                ],
-                ['Số phòng vệ sinh', real?.draft.bathroom || 'Chưa cung cấp'],
-                ['Khu bếp', real?.draft.kitchen || 'Chưa cung cấp'],
-                ['Nội thất', real?.draft.furnishing || 'Chưa cung cấp'],
-                ['Ban công', real?.draft.balcony || 'Chưa cung cấp'],
-                ['Cửa sổ', real?.draft.window || 'Chưa cung cấp'],
-                ['Lối đi', real?.draft.entrance || 'Chưa cung cấp'],
-              ]}
+              rows={
+                commercial
+                  ? [
+                      ['Tiêu đề', listing.title],
+                      ['Diện tích', `${listing.areaSqm} m²`],
+                    ]
+                  : [
+                      ['Tiêu đề', listing.title],
+                      ['Diện tích', `${listing.areaSqm} m²`],
+                      ['Số phòng ngủ', real?.draft.bedrooms || 'Chưa cung cấp'],
+                      [
+                        'Gác lửng',
+                        real?.draft.loft === 'Có'
+                          ? `Có · ${real.draft.loftArea || '—'} m²`
+                          : real?.draft.loft || 'Chưa cung cấp',
+                      ],
+                      ['Số phòng vệ sinh', real?.draft.bathroom || 'Chưa cung cấp'],
+                      ['Khu bếp', real?.draft.kitchen || 'Chưa cung cấp'],
+                      ['Nội thất', real?.draft.furnishing || 'Chưa cung cấp'],
+                      ['Ban công', real?.draft.balcony || 'Chưa cung cấp'],
+                      ['Cửa sổ', real?.draft.window || 'Chưa cung cấp'],
+                      ['Lối đi', real?.draft.entrance || 'Chưa cung cấp'],
+                    ]
+              }
             />
             <div className="flex flex-wrap gap-2 p-5">
               {[...(real?.draft.equipment || []), ...(real?.draft.amenities || [])].map((a) => (
@@ -206,8 +214,12 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             <div className="space-y-3 p-5">
               <div className="flex flex-wrap gap-2 text-xs">
                 <Badge tone="info">{gallery.length} ảnh</Badge>
-                <Badge tone="info">Video {duration}</Badge>
-                <span className="text-muted">Tối thiểu 5 ảnh và video tổng quan.</span>
+                <Badge tone="info">{video ? `Video ${duration}` : 'Không có video'}</Badge>
+                <span className="text-muted">
+                  {commercial
+                    ? 'Tối thiểu 3 ảnh thực tế; video không bắt buộc.'
+                    : 'Tối thiểu 5 ảnh và video tổng quan.'}
+                </span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
                 {gallery.map(({ url: src, cover }, i) => (
@@ -234,24 +246,26 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                   </button>
                 ))}
               </div>
-              <section aria-label="Video tổng quan" className="space-y-2">
-                <h3 className="text-sm font-medium">Video tổng quan · {duration}</h3>
-                {video?.url ? (
-                  <video
-                    src={video.url}
-                    controls
-                    playsInline
-                    preload="metadata"
-                    aria-label="Video tổng quan căn nhà"
-                    className="aspect-video max-h-[70vh] w-full rounded-lg bg-black object-contain"
-                  />
-                ) : (
-                  <Alert tone="warning">
-                    Video chưa sẵn sàng để xem. Tải lại trang trước khi đánh giá nhóm hình ảnh và
-                    video.
-                  </Alert>
-                )}
-              </section>
+              {(!commercial || video) && (
+                <section aria-label="Video tổng quan" className="space-y-2">
+                  <h3 className="text-sm font-medium">Video tổng quan · {duration}</h3>
+                  {video?.url ? (
+                    <video
+                      src={video.url}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      aria-label="Video tổng quan căn nhà"
+                      className="aspect-video max-h-[70vh] w-full rounded-lg bg-black object-contain"
+                    />
+                  ) : (
+                    <Alert tone="warning">
+                      Video chưa sẵn sàng để xem. Tải lại trang trước khi đánh giá nhóm hình ảnh và
+                      video.
+                    </Alert>
+                  )}
+                </section>
+              )}
             </div>
           </Panel>
           <Panel
@@ -308,67 +322,88 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
             footer="Điều kiện thuê do chủ nhà khai báo, chưa xác nhận với người thuê."
           >
             <DetailRows
-              rows={[
-                ['Thời hạn thuê', `Tối thiểu ${real?.draft.minLease || '—'} tháng`],
-                [
-                  'Nhận phòng từ',
-                  real?.draft.availability === 'now'
-                    ? 'Có thể nhận ngay'
-                    : real?.draft.availability === 'date'
-                      ? real.draft.availableDate || 'Chưa chọn ngày'
-                      : 'Linh hoạt',
-                ],
-                ['Số người ở', `Tối đa ${real?.draft.maxTenants || '—'} người`],
-                [
-                  'Quy định',
-                  [real?.draft.pets, real?.draft.smoking, real?.draft.curfew]
-                    .filter(Boolean)
-                    .join(' · '),
-                ],
-                [
-                  'Thời hạn hợp đồng',
-                  real?.draft.contractMonths
-                    ? `${real.draft.contractMonths} tháng`
-                    : 'Chưa cung cấp',
-                ],
-                ['Gia hạn', real?.draft.renewal || 'Chưa cung cấp'],
-                [
-                  'Báo trước khi trả phòng',
-                  real?.draft.noticeDays
-                    ? /^\d+$/.test(real.draft.noticeDays)
-                      ? `${real.draft.noticeDays} ngày`
-                      : real.draft.noticeDays
-                    : 'Chưa cung cấp',
-                ],
-                [
-                  'Giờ đóng / mở cửa',
-                  real?.draft.curfew === 'Có quy định giờ giấc'
-                    ? `${real.draft.closeTime} – ${real.draft.openTime}`
-                    : 'Không giới hạn',
-                ],
-                ['Ghi chú giờ giấc', real?.draft.curfewNote || 'Chưa cung cấp'],
-                [
-                  'Thú cưng',
-                  [real?.draft.pets, real?.draft.petsNote].filter(Boolean).join(' · ') ||
-                    'Chưa cung cấp',
-                ],
-                ['Nấu ăn', real?.draft.cooking || 'Chưa cung cấp'],
-                [
-                  'Tiếng ồn',
-                  [
-                    real?.draft.noise,
-                    real?.draft.noise === 'Có khung giờ hạn chế' &&
-                    real?.draft.quietStart &&
-                    real?.draft.quietEnd
-                      ? `${real.draft.quietStart} – ${real.draft.quietEnd}`
-                      : '',
-                  ]
-                    .filter(Boolean)
-                    .join(' · ') || 'Chưa cung cấp',
-                ],
-                ['Chính sách cọc', real?.draft.depositPolicy || 'Chưa cung cấp'],
-                ['Quy định khác', real?.draft.otherRules || 'Chưa cung cấp'],
-              ]}
+              rows={
+                commercial
+                  ? [
+                      [
+                        'Thời hạn thuê',
+                        real?.draft.minLease
+                          ? `Tối thiểu ${real.draft.minLease} tháng`
+                          : 'Thỏa thuận',
+                      ],
+                      [
+                        'Bàn giao',
+                        real?.draft.availability === 'now'
+                          ? 'Có thể bàn giao ngay'
+                          : real?.draft.availability === 'date'
+                            ? real.draft.availableDate || 'Chưa chọn ngày'
+                            : 'Thỏa thuận',
+                      ],
+                      ['Chính sách cọc', real?.draft.depositPolicy || 'Chưa cung cấp'],
+                      ['Điều kiện sử dụng', real?.draft.otherRules || 'Chưa cung cấp'],
+                    ]
+                  : [
+                      ['Thời hạn thuê', `Tối thiểu ${real?.draft.minLease || '—'} tháng`],
+                      [
+                        'Nhận phòng từ',
+                        real?.draft.availability === 'now'
+                          ? 'Có thể nhận ngay'
+                          : real?.draft.availability === 'date'
+                            ? real.draft.availableDate || 'Chưa chọn ngày'
+                            : 'Linh hoạt',
+                      ],
+                      ['Số người ở', `Tối đa ${real?.draft.maxTenants || '—'} người`],
+                      [
+                        'Quy định',
+                        [real?.draft.pets, real?.draft.smoking, real?.draft.curfew]
+                          .filter(Boolean)
+                          .join(' · '),
+                      ],
+                      [
+                        'Thời hạn hợp đồng',
+                        real?.draft.contractMonths
+                          ? `${real.draft.contractMonths} tháng`
+                          : 'Chưa cung cấp',
+                      ],
+                      ['Gia hạn', real?.draft.renewal || 'Chưa cung cấp'],
+                      [
+                        'Báo trước khi trả phòng',
+                        real?.draft.noticeDays
+                          ? /^\d+$/.test(real.draft.noticeDays)
+                            ? `${real.draft.noticeDays} ngày`
+                            : real.draft.noticeDays
+                          : 'Chưa cung cấp',
+                      ],
+                      [
+                        'Giờ đóng / mở cửa',
+                        real?.draft.curfew === 'Có quy định giờ giấc'
+                          ? `${real.draft.closeTime} – ${real.draft.openTime}`
+                          : 'Không giới hạn',
+                      ],
+                      ['Ghi chú giờ giấc', real?.draft.curfewNote || 'Chưa cung cấp'],
+                      [
+                        'Thú cưng',
+                        [real?.draft.pets, real?.draft.petsNote].filter(Boolean).join(' · ') ||
+                          'Chưa cung cấp',
+                      ],
+                      ['Nấu ăn', real?.draft.cooking || 'Chưa cung cấp'],
+                      [
+                        'Tiếng ồn',
+                        [
+                          real?.draft.noise,
+                          real?.draft.noise === 'Có khung giờ hạn chế' &&
+                          real?.draft.quietStart &&
+                          real?.draft.quietEnd
+                            ? `${real.draft.quietStart} – ${real.draft.quietEnd}`
+                            : '',
+                        ]
+                          .filter(Boolean)
+                          .join(' · ') || 'Chưa cung cấp',
+                      ],
+                      ['Chính sách cọc', real?.draft.depositPolicy || 'Chưa cung cấp'],
+                      ['Quy định khác', real?.draft.otherRules || 'Chưa cung cấp'],
+                    ]
+              }
             />
           </Panel>
           <Panel
@@ -545,7 +580,12 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
         </AdminDialog>
       )}
       {media && (
-        <AdminDialog open wide title="Ảnh minh họa căn nhà" onClose={() => setMedia(null)}>
+        <AdminDialog
+          open
+          wide
+          title={commercial ? 'Ảnh mặt bằng' : 'Ảnh minh họa căn nhà'}
+          onClose={() => setMedia(null)}
+        >
           <div className="relative aspect-[4/3]">
             <Image
               unoptimized
