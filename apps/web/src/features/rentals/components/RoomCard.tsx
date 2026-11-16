@@ -147,11 +147,15 @@ export function RoomCard({
           <span className="min-w-0 truncate" title={listing.typeLabel}>
             {listing.typeLabel}
           </span>
-          <span aria-hidden="true" className="hidden h-3 border-l border-border sm:inline" />
-          <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
-            {!searchCard && <Users size={12} className="text-muted" />}
-            Tối đa {listing.maxTenants} người
-          </span>
+          {listing.maxTenants != null && (
+            <>
+              <span aria-hidden="true" className="hidden h-3 border-l border-border sm:inline" />
+              <span className="hidden shrink-0 items-center gap-1 sm:inline-flex">
+                {!searchCard && <Users size={12} className="text-muted" />}
+                Tối đa {listing.maxTenants} người
+              </span>
+            </>
+          )}
         </div>
         <div
           className={`flex min-h-5 items-center overflow-hidden text-muted ${

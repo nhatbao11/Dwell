@@ -47,16 +47,21 @@ export class PublicListingsService {
           ? row.thumbnailKey
           : `media/${m.assetId}.webp`,
       ),
-      alt: `${d.title} · ${m.slot === "photo-2" ? "Nhà vệ sinh" : m.slot === "photo-3" ? "Khu vực bếp" : m.slot === "photo-4" ? "Lối vào" : "Phòng ở"}`,
+      alt:
+        d.type === "Mặt bằng"
+          ? `${d.title} · Mặt bằng cho thuê`
+          : `${d.title} · ${m.slot === "photo-2" ? "Nhà vệ sinh" : m.slot === "photo-3" ? "Khu vực bếp" : m.slot === "photo-4" ? "Lối vào" : "Phòng ở"}`,
       credit: "Chủ nhà cung cấp",
       category:
-        m.slot === "photo-2"
-          ? "BATHROOM"
-          : m.slot === "photo-3"
-            ? "KITCHEN"
-            : m.slot === "photo-4"
-              ? "ENTRANCE"
-              : "LIVING",
+        d.type === "Mặt bằng"
+          ? "SPACE"
+          : m.slot === "photo-2"
+            ? "BATHROOM"
+            : m.slot === "photo-3"
+              ? "KITCHEN"
+              : m.slot === "photo-4"
+                ? "ENTRANCE"
+                : "LIVING",
     });
     const photos = refs.filter((m) => m.slot !== "video");
     const coverPhoto =
@@ -67,15 +72,17 @@ export class PublicListingsService {
       areaSqm: Number(d.area),
       basePriceMonthly: Number(d.rent),
       depositAmount: d.deposit === "" ? null : Number(d.deposit),
-      maxTenants: Number(d.maxTenants),
+      maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
       amenities: [...new Set([...(d.amenities || []), ...(d.equipment || [])])],
       property: {
         propertyType:
-          d.type === "Phòng trọ"
-            ? "BOARDING_HOUSE"
-            : d.type === "Studio"
-              ? "MINI_APARTMENT"
-              : "APARTMENT",
+          d.type === "Mặt bằng"
+            ? "COMMERCIAL_SPACE"
+            : d.type === "Phòng trọ"
+              ? "BOARDING_HOUSE"
+              : d.type === "Studio"
+                ? "MINI_APARTMENT"
+                : "APARTMENT",
         province: d.province,
         district: d.district,
         ward: d.ward,
@@ -114,7 +121,7 @@ export class PublicListingsService {
           : d.availability === "now"
             ? row.submittedAt.toISOString()
             : null,
-      minimumLeaseMonths: Number(d.minLease),
+      minimumLeaseMonths: d.minLease ? Number(d.minLease) : null,
       updatedAt: row.submittedAt,
       ...(row.latitude !== undefined && row.longitude !== undefined
         ? { location: { latitude: row.latitude, longitude: row.longitude } }
@@ -126,7 +133,7 @@ export class PublicListingsService {
               d.loft === "Có"
                 ? `Gác lửng${d.loftArea ? ` ${d.loftArea} m²` : ""}`
                 : null,
-            furnishingDescription: d.furnishing,
+            furnishingDescription: d.furnishing || null,
             description: [d.description],
             paymentTerms: null,
             foreignTenantsAllowed: null,
@@ -290,7 +297,7 @@ export class PublicListingsService {
         conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
       if (q.propertyType)
         conditions.push(
-          Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' ELSE 'APARTMENT' END)=${q.propertyType}`,
+          Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' WHEN 'Mặt bằng' THEN 'COMMERCIAL_SPACE' ELSE 'APARTMENT' END)=${q.propertyType}`,
         );
     }
     for (const [field, min, max] of [
@@ -344,6 +351,7 @@ export class PublicListingsService {
       conditions.push(Prisma.sql`r.draft->>'furnishing'=${label}`);
     }
     if (q.bedrooms) {
+      conditions.push(Prisma.sql`r.draft->>'type' <> 'Mặt bằng'`);
       const bedroomExpr = Prisma.sql`COALESCE(NULLIF(regexp_replace(COALESCE(r.draft->>'bedrooms', ''), '[^0-9]', '', 'g'), '')::int, 1)`;
       conditions.push(
         q.bedrooms >= 3

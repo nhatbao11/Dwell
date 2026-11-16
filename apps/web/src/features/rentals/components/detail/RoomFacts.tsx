@@ -1,12 +1,30 @@
 import type { RentalListingDetail } from '@dwell/types';
+import { formatDate } from '@/lib/format';
 
 export function RoomFacts({ room }: { room: RentalListingDetail }) {
-  const facts = [
-    { label: 'Diện tích', value: `${room.areaSqm} m²` },
-    { label: 'Loại hình', value: room.typeLabel },
-    { label: 'Phòng ngủ', value: room.bedroomDescription ?? 'Chưa cung cấp' },
-    { label: 'Nội thất', value: room.furnishingDescription ?? 'Chưa cung cấp' },
-  ];
+  const isCommercial =
+    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
+
+  const facts = isCommercial
+    ? [
+        { label: 'Diện tích sử dụng', value: `${room.areaSqm} m²` },
+        { label: 'Loại mặt bằng', value: 'Mặt bằng kinh doanh' },
+        {
+          label: 'Thời điểm bàn giao',
+          value: room.availableFrom ? formatDate(room.availableFrom) : 'Có thể bàn giao ngay',
+        },
+        {
+          label: 'Hợp đồng tối thiểu',
+          value: room.minimumLeaseMonths ? `${room.minimumLeaseMonths} tháng` : 'Thỏa thuận',
+        },
+      ]
+    : [
+        { label: 'Diện tích', value: `${room.areaSqm} m²` },
+        { label: 'Loại hình', value: room.typeLabel },
+        { label: 'Phòng ngủ', value: room.bedroomDescription ?? 'Chưa cung cấp' },
+        { label: 'Nội thất', value: room.furnishingDescription ?? 'Chưa cung cấp' },
+      ];
+
   return (
     <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-border bg-border sm:grid-cols-4">
       {facts.map((fact) => (

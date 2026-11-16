@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, CircleDashed, MapPin } from '@/components/ui/icons';
+import { ChevronRight, CircleDashed, MapPin, Store } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { listingSearchHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';
@@ -8,48 +8,60 @@ import { SaveListingButton } from '@/features/rentals/components/SaveListingButt
 import { ShareListingButton } from '@/features/rentals/components/detail/ShareListingButton';
 import { ReportListingButton } from '@/features/rentals/components/detail/ReportListingButton';
 import { rentalProvinceHref } from '@/features/rentals/utils/area-seo';
+import { RoomBackButton } from '@/features/rentals/components/detail/RoomBackButton';
 
 export function RoomHeading({ room }: { room: RentalListingDetail }) {
   const provinceHref = rentalProvinceHref(room.property.province);
+  const isCommercial =
+    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
   return (
     <>
-      <nav aria-label="Đường dẫn" className="room-breadcrumb pt-2.5 sm:pt-5">
-        <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-muted sm:text-label">
-          <li>
-            <Link href="/" className="text-link">
-              Trang chủ
-            </Link>
-          </li>
-          <li aria-hidden="true">
-            <ChevronRight size={13} />
-          </li>
-          <li>
-            <Link
-              href={listingSearchHref(undefined, room.property.propertyType, room.typeLabel)}
-              className="text-link"
-            >
-              Cho thuê {room.typeLabel.toLocaleLowerCase('vi-VN')}
-            </Link>
-          </li>
-          <li aria-hidden="true">
-            <ChevronRight size={13} />
-          </li>
-          <li>
-            <Link href={listingSearchHref(searchableArea(room.property))} className="text-link">
-              {searchableArea(room.property)}
-            </Link>
-          </li>
-          <li aria-hidden="true" className="hidden sm:list-item">
-            <ChevronRight size={14} />
-          </li>
-          <li aria-current="page" className="hidden sm:list-item">
-            Tin đăng
-          </li>
-        </ol>
-      </nav>
+      <div className="flex items-start gap-2 pt-2.5 sm:gap-3 sm:pt-5">
+        <RoomBackButton />
+        <nav aria-label="Đường dẫn" className="room-breadcrumb min-w-0 flex-1 pt-1.5">
+          <ol className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-caption text-muted sm:text-label">
+            <li>
+              <Link href="/" className="text-link">
+                Trang chủ
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight size={13} />
+            </li>
+            <li>
+              <Link
+                href={listingSearchHref(undefined, room.property.propertyType, room.typeLabel)}
+                className="text-link"
+              >
+                Cho thuê {room.typeLabel.toLocaleLowerCase('vi-VN')}
+              </Link>
+            </li>
+            <li aria-hidden="true">
+              <ChevronRight size={13} />
+            </li>
+            <li>
+              <Link href={listingSearchHref(searchableArea(room.property))} className="text-link">
+                {searchableArea(room.property)}
+              </Link>
+            </li>
+            <li aria-hidden="true" className="hidden sm:list-item">
+              <ChevronRight size={14} />
+            </li>
+            <li aria-current="page" className="hidden sm:list-item">
+              Tin đăng
+            </li>
+          </ol>
+        </nav>
+      </div>
       <div className="mt-1.5 flex flex-col justify-between gap-2.5 sm:mt-2 sm:gap-4 lg:flex-row lg:gap-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            {isCommercial && (
+              <span className="inline-flex items-center gap-1 rounded-md bg-navy/10 px-2 py-0.5 text-[11px] font-semibold text-navy sm:text-caption">
+                <Store size={12} />
+                Mặt bằng kinh doanh
+              </span>
+            )}
             <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-navy/25 px-2 py-0.5 text-[11px] text-muted sm:text-caption">
               <CircleDashed size={12} />
               Thông tin do người đăng cung cấp

@@ -5,12 +5,24 @@ import { RoomCard } from '@/features/rentals/components/RoomCard';
 import { listingSearchHref } from '@/lib/routes';
 import { SectionHeading } from '@/components/ui/SectionHeading';
 
-export function RelatedRooms({ listings, area }: { listings: RentalListing[]; area: string }) {
+export function RelatedRooms({
+  listings,
+  area,
+  isCommercial = false,
+}: {
+  listings: RentalListing[];
+  area: string;
+  isCommercial?: boolean;
+}) {
   return (
     <section className="mt-7 border-t border-border py-6 sm:mt-12 sm:py-10 lg:mt-14 lg:py-12">
       <SectionHeading
-        title={`Tin khác ở ${area}`}
-        description="Các tin đang hiển thị trong cùng khu vực."
+        title={isCommercial ? `Mặt bằng cho thuê khác tại ${area}` : `Tin khác ở ${area}`}
+        description={
+          isCommercial
+            ? 'Các mặt bằng kinh doanh đang hiển thị trong cùng khu vực.'
+            : 'Các tin đang hiển thị trong cùng khu vực.'
+        }
         action={
           <Link href={listingSearchHref(area)} className="text-link">
             Xem tất cả <ArrowRight size={16} />

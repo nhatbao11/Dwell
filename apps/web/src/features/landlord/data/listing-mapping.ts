@@ -17,15 +17,17 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     areaSqm: Number(d.area || 0),
     basePriceMonthly: Number(d.rent || 0),
     depositAmount: d.deposit === '' ? null : Number(d.deposit),
-    maxTenants: Number(d.maxTenants || 1),
+    maxTenants: d.type === 'Mặt bằng' ? null : Number(d.maxTenants || 1),
     amenities: d.amenities,
     property: {
       propertyType:
-        d.type === 'Phòng trọ'
-          ? PropertyType.BOARDING_HOUSE
-          : d.type === 'Studio'
-            ? PropertyType.MINI_APARTMENT
-            : PropertyType.APARTMENT,
+        d.type === 'Mặt bằng'
+          ? PropertyType.COMMERCIAL_SPACE
+          : d.type === 'Phòng trọ'
+            ? PropertyType.BOARDING_HOUSE
+            : d.type === 'Studio'
+              ? PropertyType.MINI_APARTMENT
+              : PropertyType.APARTMENT,
       province: d.province,
       district: d.district,
       ward: d.ward,
@@ -36,13 +38,15 @@ export function managedListing(entry: OwnerListing): ManagedListing {
       ...image(asset!.url!),
       id: ref.assetId,
       category:
-        ref.slot === 'photo-2'
-          ? 'BATHROOM'
-          : ref.slot === 'photo-3'
-            ? 'KITCHEN'
-            : ref.slot === 'photo-4'
-              ? 'ENTRANCE'
-              : 'LIVING',
+        d.type === 'Mặt bằng'
+          ? 'SPACE'
+          : ref.slot === 'photo-2'
+            ? 'BATHROOM'
+            : ref.slot === 'photo-3'
+              ? 'KITCHEN'
+              : ref.slot === 'photo-4'
+                ? 'ENTRANCE'
+                : 'LIVING',
     })),
     fees: d.fees.map((f) =>
       f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'
@@ -51,7 +55,7 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     ),
     costNote: 'Chi phí do chủ nhà khai báo',
     availableFrom: d.availability === 'date' ? d.availableDate : null,
-    minimumLeaseMonths: Number(d.minLease || 1),
+    minimumLeaseMonths: d.minLease ? Number(d.minLease) : null,
     updatedAt: entry.updatedAt,
     bedroomDescription: null,
     furnishingDescription: d.furnishing,

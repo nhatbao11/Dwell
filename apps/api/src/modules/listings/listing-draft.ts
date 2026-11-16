@@ -1,6 +1,27 @@
 import type { ListingDraftDto } from "./listings.dto.js";
 
 const OPTIONAL_TEXT = [
+  "loft",
+  "bathroom",
+  "kitchen",
+  "balcony",
+  "window",
+  "furnishing",
+  "entrance",
+  "curfew",
+  "pets",
+  "cooking",
+  "depositBasis",
+  "depositPolicy",
+  "minLease",
+  "contractMonths",
+  "renewal",
+  "noticeDays",
+  "maxTenants",
+  "visitors",
+  "smoking",
+  "noise",
+
   "bedrooms",
   "loftArea",
   "curfewNote",
@@ -16,13 +37,22 @@ const OPTIONAL_TEXT = [
 
 /** Storage omits unused optional fields; API responses hydrate empty form inputs. */
 export function readDraft(value: unknown): ListingDraftDto {
+  const supplied = Object.fromEntries(
+    Object.entries(value as Partial<ListingDraftDto>).filter(
+      ([, field]) => field !== undefined,
+    ),
+  ) as Partial<ListingDraftDto>;
   return {
+    fees: [],
+    amenities: [],
+    equipment: [],
     ...Object.fromEntries(OPTIONAL_TEXT.map((key) => [key, ""])),
-    ...(value as ListingDraftDto),
+    ...supplied,
   } as ListingDraftDto;
 }
 
 export function storedDraft(input: ListingDraftDto) {
+  input = readDraft(input);
   const draft: Partial<ListingDraftDto> = { ...input };
   draft.amenities = input.amenities.filter(
     (value) => value.trim() && value.trim() !== "Khác",
@@ -59,5 +89,31 @@ export function storedDraft(input: ListingDraftDto) {
       name: fee.name.trim(),
       amount: ["UNKNOWN", "NEGOTIATED"].includes(fee.mode) ? "" : fee.amount,
     }));
+  if (input.type === "Mặt bằng") {
+    delete draft.bedrooms;
+    delete draft.loft;
+    delete draft.loftArea;
+    delete draft.bathroom;
+    delete draft.kitchen;
+    delete draft.balcony;
+    delete draft.window;
+    delete draft.furnishing;
+    delete draft.curfew;
+    delete draft.curfewNote;
+    delete draft.closeTime;
+    delete draft.openTime;
+    delete draft.pets;
+    delete draft.petsNote;
+    delete draft.cooking;
+    delete draft.contractMonths;
+    delete draft.renewal;
+    delete draft.noticeDays;
+    delete draft.maxTenants;
+    delete draft.visitors;
+    delete draft.smoking;
+    delete draft.noise;
+    delete draft.quietStart;
+    delete draft.quietEnd;
+  }
   return draft;
 }

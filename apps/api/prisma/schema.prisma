@@ -274,7 +274,7 @@ model Room {
  areaSqm Decimal @map("area_sqm") @db.Decimal(10,2)
  basePriceMonthly Decimal @map("base_price_monthly") @db.Decimal(14,0)
  depositAmount Decimal? @map("deposit_amount") @db.Decimal(14,0)
- maxTenants Int @map("max_tenants")
+ maxTenants Int? @map("max_tenants")
  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)
  listing Listing?
  conversations Conversation[]

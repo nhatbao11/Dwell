@@ -6,6 +6,7 @@ import { FOOTER_RENTAL_LINKS } from '@/config/navigation';
 import { listingSearchHref } from '@/lib/routes';
 import { UserRole } from '@dwell/types';
 import { RoleLink } from '@/components/session/RoleLink';
+import { PostListingLink } from '@/components/session/PostListingLink';
 import { DialogAction } from '@/components/ui/DialogAction';
 
 export function Footer({
@@ -104,9 +105,6 @@ export function Footer({
                 </li>
               ))}
               <li>
-                <Link href="/khu-vuc/ho-chi-minh">Khu vực TP. Hồ Chí Minh</Link>
-              </li>
-              <li>
                 <Link href="/cam-nang">Cẩm nang thuê nhà</Link>
               </li>
             </ul>
@@ -115,9 +113,7 @@ export function Footer({
             <h3 className="footer-title">Dành cho chủ nhà</h3>
             <ul className="footer-links">
               <li>
-                <RoleLink role={UserRole.LANDLORD} href="/landlord/listings/new">
-                  Đăng tin cho thuê
-                </RoleLink>
+                <PostListingLink>Đăng tin cho thuê</PostListingLink>
               </li>
               <li>
                 <RoleLink role={UserRole.LANDLORD} href="/landlord">

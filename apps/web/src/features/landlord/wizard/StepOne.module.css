@@ -583,8 +583,9 @@
 .selectField input {
   padding-right: 36px;
 }
-.addressField input {
-  padding-left: 36px;
+.addressField input,
+.addressField .locationInput {
+  padding-left: 38px !important;
 }
 .locationInput::-webkit-calendar-picker-indicator {
   opacity: 0;

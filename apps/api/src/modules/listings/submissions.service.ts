@@ -1,3 +1,5 @@
+import { readDraft } from "./listing-draft.js";
+import { validateListingMedia } from "./listing-media-validation.js";
 import { storedDraft } from "./listing-draft.js";
 import {
   BadRequestException,
@@ -99,6 +101,7 @@ export class SubmissionsService {
     };
   }
   async prepare(ownerId: string, input: PrepareSubmissionDto) {
+    input.draft = readDraft(input.draft);
     const hash = createHash("sha256")
       .update(JSON.stringify(canonical(input)))
       .digest("hex");
@@ -120,22 +123,7 @@ export class SubmissionsService {
       ...input.files.map((v) => v.slot),
       ...input.media.map((v) => v.slot),
     ];
-    if (
-      slots.length > 26 ||
-      new Set(slots).size !== slots.length ||
-      ![
-        "photo-0",
-        "photo-1",
-        "photo-2",
-        "photo-3",
-        "photo-4",
-        "video",
-        `photo-${input.cover}`,
-      ].every((v) => slots.includes(v))
-    )
-      throw new BadRequestException(
-        "Cần đủ 5 góc ảnh, video và ảnh bìa hợp lệ.",
-      );
+    validateListingMedia(input.draft.type, slots, input.cover);
     if (
       input.files.some(
         (v) => (v.slot === "video") !== v.mime.startsWith("video/"),

@@ -142,8 +142,8 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         setResolved(JSON.stringify([addressKey, result.latitude, result.longitude]));
         setStatus(
           result.precision === 'street'
-            ? 'Chỉ tìm thấy tên đường, chưa xác định được số nhà. Chỉnh ghim đúng căn trọ rồi xác nhận.'
-            : 'Đã tìm thấy vị trí gợi ý theo địa chỉ. Kiểm tra ghim đúng căn trọ rồi xác nhận.',
+            ? 'Chỉ tìm thấy tên đường, chưa xác định được số nhà. Chỉnh ghim đúng bất động sản rồi xác nhận.'
+            : 'Đã tìm thấy vị trí gợi ý theo địa chỉ. Kiểm tra ghim đúng bất động sản rồi xác nhận.',
         );
       } catch (error) {
         if (!controller.signal.aborted && version === revision.current) {
@@ -162,8 +162,8 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           });
           setStatus(
             hasPin
-              ? 'Chưa tìm được vị trí mới. Ghim vẫn ở vị trí cũ; kiểm tra và chỉnh ghim đúng căn trọ trước khi xác nhận.'
-              : 'Bạn có thể chạm bản đồ để chọn vị trí căn trọ. Địa chỉ chi tiết đã nhập được giữ nguyên.',
+              ? 'Chưa tìm được vị trí mới. Ghim vẫn ở vị trí cũ; kiểm tra và chỉnh ghim đúng bất động sản trước khi xác nhận.'
+              : 'Bạn có thể chạm bản đồ để chọn vị trí bất động sản. Địa chỉ chi tiết đã nhập được giữ nguyên.',
           );
         }
       } finally {
@@ -234,7 +234,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
       update('district', '');
       setResolved(JSON.stringify([nextKey, latitude, longitude]));
       setStatus(
-        'Đã cập nhật tỉnh/thành và phường/xã theo ghim. Địa chỉ chi tiết được giữ nguyên; kiểm tra rồi xác nhận vị trí căn trọ.',
+        'Đã cập nhật tỉnh/thành và phường/xã theo ghim. Địa chỉ chi tiết được giữ nguyên; kiểm tra rồi xác nhận vị trí bất động sản.',
       );
     } catch (error) {
       if (!controller.signal.aborted && version === revision.current) {
@@ -356,7 +356,7 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
               autoComplete="street-address"
               required
               maxLength={250}
-              className={styles.locationInput}
+              className={`${styles.locationInput} !pl-9`}
               value={d.address}
               placeholder="Ví dụ: 96/12 Nguyễn Trãi"
               onChange={(event) => {
@@ -368,15 +368,15 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
         </div>
       </div>
       <div
-        className="mt-4 space-y-2.5 rounded-xl border border-border p-3 sm:mt-5 sm:space-y-3 sm:p-4"
+        className="mt-4 space-y-2.5 overflow-hidden rounded-xl border border-border p-3 sm:mt-5 sm:space-y-3 sm:p-4"
         aria-busy={busy}
       >
         <p className="text-[13.5px] font-medium text-navy sm:text-[14px]">
-          Vị trí căn nhà trên bản đồ <span className="text-error">*</span>
+          Vị trí bất động sản trên bản đồ <span className="text-error">*</span>
         </p>
         <p className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]">
-          Nhập hoặc sửa địa chỉ chi tiết để tìm vị trí gợi ý. Chạm bản đồ để chỉnh ghim đúng căn
-          trọ; tỉnh/thành và phường/xã sẽ cập nhật theo ghim, địa chỉ chi tiết được giữ nguyên.
+          Nhập hoặc sửa địa chỉ chi tiết để tìm vị trí gợi ý. Chạm bản đồ để chỉnh ghim đúng bất
+          động sản; tỉnh/thành và phường/xã sẽ cập nhật theo ghim, địa chỉ chi tiết được giữ nguyên.
         </p>
         <LocationPicker
           latitude={d.latitude}
@@ -391,11 +391,13 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
           onClick={() => void confirm()}
         >
           {busy ? <RefreshCw size={16} className="animate-spin" /> : <MapPin size={16} />}
-          <span>Tôi xác nhận ghim đúng vị trí căn trọ</span>
+          <span>
+            Tôi xác nhận ghim đúng vị trí {d.type === 'Mặt bằng' ? 'mặt bằng' : 'bất động sản'}
+          </span>
         </button>
         <p className="text-[12px] leading-[18px] text-muted sm:text-[12.5px] sm:leading-[19px]">
-          Xác nhận vị trí giúp tin đăng hiển thị đúng khu vực và người thuê dễ dàng tìm thấy căn trọ
-          của bạn.
+          Xác nhận vị trí giúp tin đăng hiển thị đúng khu vực và người thuê dễ dàng tìm thấy{' '}
+          {d.type === 'Mặt bằng' ? 'mặt bằng' : 'bất động sản'} của bạn.
         </p>
         {d.locationConfirmed && (
           <p className="flex items-start gap-2 text-[13px] text-success sm:text-sm">

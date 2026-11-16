@@ -78,7 +78,9 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
                   <span>Cập nhật {formatDate(listing.updatedAt)}</span>
                 </span>
                 <span className="shrink-0 font-medium text-navy">
-                  {listing.minimumLeaseMonths} tháng+
+                  {listing.minimumLeaseMonths == null
+                    ? 'Thời hạn thỏa thuận'
+                    : `${listing.minimumLeaseMonths} tháng+`}
                 </span>
               </div>
             </div>

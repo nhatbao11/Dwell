@@ -14,6 +14,7 @@ import {
 } from '@/components/ui/icons';
 import { STEPS } from './wizard/model';
 import { PageHeading } from './components/DashboardUI';
+import { PostListingLink } from '@/components/session/PostListingLink';
 const preparation = [
   {
     title: 'Thông tin căn nhà',
@@ -133,10 +134,10 @@ export function GuideView() {
             Chuẩn bị thông tin căn nhà, hình ảnh và các khoản chi phí để bắt đầu.
           </p>
         </div>
-        <Link href="/landlord/listings/new" className="button-primary w-full shrink-0 sm:w-auto">
+        <PostListingLink className="button-primary w-full shrink-0 sm:w-auto">
           <Plus size={16} />
           Bắt đầu đăng tin
-        </Link>
+        </PostListingLink>
       </div>
       <section className="mt-6 sm:mt-9">
         <h2 className="text-[16px] font-semibold text-navy sm:text-xl">
@@ -295,10 +296,10 @@ export function GuideView() {
             Bắt đầu với {STEPS.length} bước rõ ràng, xem lại trước khi gửi.
           </p>
         </div>
-        <Link href="/landlord/listings/new" className="button-primary w-full shrink-0 sm:w-auto">
+        <PostListingLink className="button-primary w-full shrink-0 sm:w-auto">
           <Plus size={16} />
           Bắt đầu đăng tin
-        </Link>
+        </PostListingLink>
       </div>
     </>
   );

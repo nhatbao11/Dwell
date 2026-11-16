@@ -1,5 +1,6 @@
 'use client';
 
+import { CommercialListingForm } from '../CommercialListingForm';
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
 import { useState, useEffect, useRef, useMemo, useCallback, useSyncExternalStore } from 'react';
@@ -125,7 +126,17 @@ export function ListingWizard() {
         </Link>
       </main>
     );
-  return (
+  const commercial =
+    entry?.draft?.type === 'Mặt bằng' ||
+    selectedLocal?.draft?.type === 'Mặt bằng' ||
+    params.get('kind') === 'commercial';
+  return commercial ? (
+    <CommercialListingForm
+      key={`${session?.id || 'guest'}:${edit || 'new'}:${localId || ''}`}
+      localId={localId || undefined}
+      initial={entry?.server}
+    />
+  ) : (
     <WizardEditor
       key={`${session?.id || 'guest'}:${edit || 'new'}:${localId || ''}`}
       localId={localId || undefined}
@@ -1450,7 +1461,7 @@ function WizardEditor({
             <button
               type="button"
               onClick={() => setPreview(false)}
-              className="icon-button"
+              className="icon-button -mr-1.5 size-8 shrink-0"
               aria-label="Đóng xem trước"
             >
               <X size={20} />

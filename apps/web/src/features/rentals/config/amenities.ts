@@ -22,6 +22,10 @@ import {
   Shirt,
   ShieldCheck,
   LockKeyhole,
+  Store,
+  Zap,
+  DoorOpen,
+  Bath,
 } from '@/components/ui/icons';
 
 export const amenityDetails = {
@@ -53,9 +57,34 @@ export const amenityDetails = {
     label: 'Hệ thống phòng cháy chữa cháy',
     shortLabel: 'PCCC',
   },
+  storefront: {
+    icon: Store,
+    label: 'Mặt tiền kinh doanh',
+    shortLabel: 'Mặt tiền',
+  },
+  private_entrance: {
+    icon: DoorOpen,
+    label: 'Lối đi riêng biệt',
+    shortLabel: 'Lối đi riêng',
+  },
+  private_restroom: {
+    icon: Bath,
+    label: 'Nhà vệ sinh riêng',
+    shortLabel: 'WC riêng',
+  },
+  three_phase_power: {
+    icon: Zap,
+    label: 'Nguồn điện 3 pha',
+    shortLabel: 'Điện 3 pha',
+  },
 };
 
 const amenityAliases: Record<string, keyof typeof amenityDetails> = {
+  'Mặt tiền': 'storefront',
+  'Lối đi riêng': 'private_entrance',
+  'WC riêng': 'private_restroom',
+  'Điện 3 pha': 'three_phase_power',
+  'Chỗ để xe': 'parking',
   'Wifi/Internet': 'wifi',
   'Chỗ để xe máy': 'parking',
   'Chỗ để ô tô': 'car_parking',
