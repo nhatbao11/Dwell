@@ -101,7 +101,9 @@ function HorizontalListingCarousel({
             >
               <Icon size={16} />
             </span>
-            <h2 className="section-title truncate leading-none">{title}</h2>
+            <h2 className="section-title min-w-0 truncate py-1 leading-snug sm:leading-normal">
+              {title}
+            </h2>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -134,7 +136,7 @@ function HorizontalListingCarousel({
 
             <Link
               href={viewAllHref}
-              className="inline-flex items-center gap-1.5 text-label leading-none font-medium text-navy transition-colors hover:text-[#31588a]"
+              className="inline-flex items-center gap-1.5 py-1 text-label font-medium text-navy transition-colors hover:text-[#31588a]"
             >
               <span className="sm:hidden">Xem thêm</span>
               <span className="hidden sm:inline">{viewAllLabel}</span>
