@@ -142,9 +142,7 @@ function HorizontalListingCarousel({
               href={viewAllHref}
               className="inline-flex items-center gap-1.5 py-1 text-label font-medium text-navy transition-colors hover:text-[#31588a]"
             >
-              <span className="sm:hidden">
-                Xem thêm{listings.length > 0 ? ` (${listings.length})` : ''}
-              </span>
+              <span className="sm:hidden">Xem thêm</span>
               <span className="hidden sm:inline">{viewAllLabel}</span>
               <ArrowRight size={15} className="shrink-0" />
             </Link>
