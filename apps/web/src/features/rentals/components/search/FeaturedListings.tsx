@@ -34,6 +34,7 @@ function HorizontalListingCarousel({
   viewAllLabel,
   emptyMessage,
   priorityFirstRow = false,
+  iconContainerClassName,
 }: {
   title: string;
   description: string;
@@ -43,6 +44,7 @@ function HorizontalListingCarousel({
   viewAllLabel: string;
   emptyMessage: string;
   priorityFirstRow?: boolean;
+  iconContainerClassName?: string;
 }) {
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
@@ -92,10 +94,16 @@ function HorizontalListingCarousel({
       <div>
         <div className="flex items-center justify-between gap-3 sm:gap-6">
           <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
-            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-info-soft text-navy sm:size-8">
+            <span
+              className={`inline-flex size-7 shrink-0 items-center justify-center rounded-lg sm:size-8 ${
+                iconContainerClassName ?? 'bg-info-soft text-navy'
+              }`}
+            >
               <Icon size={16} />
             </span>
-            <h2 className="section-title truncate leading-none">{title}</h2>
+            <h2 className="section-title min-w-0 truncate py-1 leading-snug sm:leading-normal">
+              {title}
+            </h2>
           </div>
 
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
@@ -128,7 +136,7 @@ function HorizontalListingCarousel({
 
             <Link
               href={viewAllHref}
-              className="inline-flex items-center gap-1.5 text-label leading-none font-medium text-navy transition-colors hover:text-[#31588a]"
+              className="inline-flex items-center gap-1.5 py-1 text-label font-medium text-navy transition-colors hover:text-[#31588a]"
             >
               <span className="sm:hidden">Xem thêm</span>
               <span className="hidden sm:inline">{viewAllLabel}</span>
@@ -180,7 +188,7 @@ function HorizontalListingCarousel({
               e.stopPropagation();
             }
           }}
-          className="mt-3.5 flex gap-3 overflow-x-auto scroll-smooth pb-2 snap-x snap-mandatory overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-6 sm:gap-5 lg:gap-7"
+          className="mt-6 flex gap-3 overflow-x-auto scroll-smooth pb-3 snap-x snap-mandatory overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-7 sm:gap-5 sm:pb-2 lg:gap-7"
         >
           {listings.map((listing, idx) => (
             <div
@@ -225,99 +233,108 @@ export function FeaturedListings({
   const hasAny = residential.length > 0 || commercial.length > 0;
 
   return (
-    <section id="tin-noi-bat" className="page-container pt-6 sm:pt-14">
-      {active && (
-        <div className="mb-5 flex flex-wrap items-center gap-2 sm:mb-7">
-          {badges.map((b) => (
-            <span
-              key={String(b)}
-              className="rounded-full bg-surface px-3 py-1.5 text-label text-navy"
-            >
-              {b}
-            </span>
-          ))}
-          <Link href="/#tin-noi-bat" className="text-link px-2 py-1.5 text-label">
-            <X size={13} />
-            Xóa bộ lọc
-          </Link>
-        </div>
-      )}
+    <div id="tin-noi-bat" className="pt-6 sm:pt-14">
+      <div className="page-container">
+        {active && (
+          <div className="mb-5 flex flex-wrap items-center gap-2 sm:mb-7">
+            {badges.map((b) => (
+              <span
+                key={String(b)}
+                className="rounded-full bg-surface px-3 py-1.5 text-label text-navy"
+              >
+                {b}
+              </span>
+            ))}
+            <Link href="/#tin-noi-bat" className="text-link px-2 py-1.5 text-label">
+              <X size={13} />
+              Xóa bộ lọc
+            </Link>
+          </div>
+        )}
 
-      <p role="status" className={active ? 'mb-4 text-label text-muted sm:mb-6' : 'sr-only'}>
-        {total} tin đăng{active ? ' phù hợp' : ''}
-      </p>
+        <p role="status" className={active ? 'mb-4 text-label text-muted sm:mb-6' : 'sr-only'}>
+          {total} tin đăng{active ? ' phù hợp' : ''}
+        </p>
 
-      {hasAny ? (
-        <div className="space-y-8 sm:space-y-12">
-          {(!active || residential.length > 0) && (
+        {(!active || residential.length > 0) && (
+          <HorizontalListingCarousel
+            title="Thuê nhà ở"
+            description="Phòng trọ, studio, căn hộ dịch vụ và căn hộ ghi rõ tiền thuê cùng các khoản phí cố định đã biết."
+            icon={Home}
+            listings={residential}
+            viewAllHref="/search?types=Ph%C3%B2ng+tr%E1%BB%8D%2CStudio%2CC%C4%83n+h%E1%BB%99+d%E1%BB%8Bch+v%E1%BB%A5%2CC%C4%83n+h%E1%BB%99"
+            viewAllLabel="Xem tất cả nhà ở"
+            emptyMessage="Chưa có tin thuê nhà ở phù hợp với bộ lọc hiện tại."
+            priorityFirstRow
+          />
+        )}
+
+        {!hasAny && (
+          <div className="mt-5 rounded-xl border border-dashed border-border bg-surface py-16 text-center sm:mt-7">
+            <SearchX size={32} className="mx-auto text-navy" />
+            <h3 className="mt-4 font-medium text-navy">Chưa tìm thấy không gian phù hợp</h3>
+            <p className="mx-auto mt-2 max-w-sm px-4 text-body leading-6 text-muted">
+              Thử mở rộng ngân sách hoặc chọn khu vực khác. Hiện có {totalAvailable} tin đang công
+              khai.
+            </p>
+            <Link href="/#tin-noi-bat" className="button-outline mt-6 inline-flex">
+              Xem tất cả tin đăng <ArrowRight size={15} />
+            </Link>
+          </div>
+        )}
+      </div>
+
+      {(!active || commercial.length > 0) && (
+        <section
+          aria-label="Thuê mặt bằng kinh doanh"
+          className="mt-8 border-y border-border/80 bg-[#f0f4f9] py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14"
+        >
+          <div className="page-container">
             <HorizontalListingCarousel
-              title="Thuê nhà ở nổi bật"
-              description="Phòng trọ, studio, căn hộ dịch vụ và căn hộ ghi rõ tiền thuê cùng các khoản phí cố định đã biết."
-              icon={Home}
-              listings={residential}
-              viewAllHref="/search?types=Ph%C3%B2ng+tr%E1%BB%8D%2CStudio%2CC%C4%83n+h%E1%BB%99+d%E1%BB%8Bch+v%E1%BB%A5%2CC%C4%83n+h%E1%BB%99"
-              viewAllLabel="Xem tất cả nhà ở"
-              emptyMessage="Chưa có tin thuê nhà ở phù hợp với bộ lọc hiện tại."
-              priorityFirstRow
+              title="Thuê mặt bằng kinh doanh"
+              description="Mặt bằng cửa hàng, showroom, văn phòng và kiot tại vị trí thuận lợi, minh bạch diện tích và điều kiện bàn giao."
+              icon={Store}
+              listings={commercial}
+              viewAllHref={listingSearchHref(undefined, PropertyType.COMMERCIAL_SPACE, 'Mặt bằng')}
+              viewAllLabel="Xem tất cả mặt bằng"
+              emptyMessage="Chưa có tin mặt bằng kinh doanh đang hiển thị."
+              iconContainerClassName="bg-white text-navy shadow-xs border border-border/70"
             />
-          )}
-
-          {(!active || commercial.length > 0) && (
-            <div className="border-t border-border pt-7 sm:pt-10">
-              <HorizontalListingCarousel
-                title="Thuê mặt bằng kinh doanh"
-                description="Mặt bằng cửa hàng, showroom, văn phòng và kiot tại vị trí thuận lợi, minh bạch diện tích và điều kiện bàn giao."
-                icon={Store}
-                listings={commercial}
-                viewAllHref={listingSearchHref(
-                  undefined,
-                  PropertyType.COMMERCIAL_SPACE,
-                  'Mặt bằng',
-                )}
-                viewAllLabel="Xem tất cả mặt bằng"
-                emptyMessage="Chưa có tin mặt bằng kinh doanh đang hiển thị."
-              />
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="mt-5 rounded-xl border border-dashed border-border bg-surface py-16 text-center sm:mt-7">
-          <SearchX size={32} className="mx-auto text-navy" />
-          <h3 className="mt-4 font-medium text-navy">Chưa tìm thấy không gian phù hợp</h3>
-          <p className="mx-auto mt-2 max-w-sm px-4 text-body leading-6 text-muted">
-            Thử mở rộng ngân sách hoặc chọn khu vực khác. Hiện có {totalAvailable} tin đang công
-            khai.
-          </p>
-          <Link href="/#tin-noi-bat" className="button-outline mt-6 inline-flex">
-            Xem tất cả tin đăng <ArrowRight size={15} />
-          </Link>
-        </div>
+          </div>
+        </section>
       )}
-    </section>
+    </div>
   );
 }
 
 export function FeaturedListingsSkeleton() {
   return (
-    <section className="page-container pt-6 sm:pt-14" aria-label="Đang tải tin đăng">
-      <div className="space-y-8 sm:space-y-12">
-        {[1, 2].map((section) => (
-          <div
-            key={section}
-            className={section === 2 ? 'border-t border-border pt-7 sm:pt-10' : ''}
-          >
-            <div className="h-7 w-56 animate-pulse rounded-lg bg-surface" />
-            <div className="mt-3.5 flex gap-3 overflow-hidden sm:mt-6 sm:gap-5 lg:gap-7">
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-surface sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
-                />
-              ))}
-            </div>
-          </div>
-        ))}
+    <div className="pt-6 sm:pt-14" aria-label="Đang tải tin đăng">
+      <div className="page-container">
+        <div className="h-7 w-56 animate-pulse rounded-lg bg-surface" />
+        <div className="mt-6 flex gap-3 overflow-hidden sm:mt-7 sm:gap-5 lg:gap-7">
+          {[1, 2, 3].map((n) => (
+            <div
+              key={n}
+              className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-surface sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
+            />
+          ))}
+        </div>
       </div>
-    </section>
+
+      <div className="mt-8 border-y border-border/80 bg-[#f0f4f9] py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14">
+        <div className="page-container">
+          <div className="h-7 w-56 animate-pulse rounded-lg bg-white" />
+          <div className="mt-6 flex gap-3 overflow-hidden sm:mt-7 sm:gap-5 lg:gap-7">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-white sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }
