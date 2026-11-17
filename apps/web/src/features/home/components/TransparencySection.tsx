@@ -23,7 +23,7 @@ const principles = [
 ];
 export function TransparencySection({ listing }: { listing: RentalListing }) {
   return (
-    <section id="chi-phi" className="mt-8 bg-surface py-8 sm:mt-16 sm:py-14 xl:mt-24 xl:py-24">
+    <section id="chi-phi" className="border-t border-border bg-surface py-8 sm:py-14 xl:py-20">
       <div className="page-container grid gap-6 sm:gap-8 lg:grid-cols-[5fr_7fr] lg:gap-12 xl:gap-16">
         <div>
           <h2 className="section-title max-w-md">Ba điều bạn thấy trước khi gọi chủ nhà</h2>
