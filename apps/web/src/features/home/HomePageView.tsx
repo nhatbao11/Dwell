@@ -1,6 +1,7 @@
 import { JsonLd } from '@/components/seo/JsonLd';
 import { absoluteUrl, SITE_DESCRIPTION } from '@/config/seo';
 import { Suspense } from 'react';
+import { PropertyType } from '@dwell/types';
 import { FeaturedListingsSkeleton } from '@/features/rentals/components/search/FeaturedListings';
 import {
   getRecentRentals,
@@ -28,9 +29,55 @@ import { SUPPORT_EMAIL, SUPPORT_PHONE } from '@/config/contact';
 
 async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalSearchParams> }) {
   const query = parseRentalSearchParams(await searchParams);
-  let result;
+  const active = isRentalSearchActive(query);
+  let residentialOnly: import('@dwell/types').RentalListing[];
+  let commercialOnly: import('@dwell/types').RentalListing[];
+  let total: number;
+  let totalAvailable: number;
+
   try {
-    result = await searchRentals(query);
+    if (active) {
+      const result = await searchRentals(query);
+      residentialOnly = result.listings
+        .filter(
+          (l) =>
+            l.typeLabel !== 'Mặt bằng' && l.property.propertyType !== PropertyType.COMMERCIAL_SPACE,
+        )
+        .slice(0, 12);
+      commercialOnly = result.listings
+        .filter(
+          (l) =>
+            l.typeLabel === 'Mặt bằng' || l.property.propertyType === PropertyType.COMMERCIAL_SPACE,
+        )
+        .slice(0, 12);
+      total = result.total;
+      totalAvailable = result.totalAvailable;
+    } else {
+      const [residentialResult, commercialResult] = await Promise.all([
+        searchRentals({
+          ...query,
+          types: ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Căn hộ'],
+          propertyType: '',
+          typeLabel: '',
+        }),
+        searchRentals({
+          ...query,
+          types: [],
+          propertyType: PropertyType.COMMERCIAL_SPACE,
+          typeLabel: 'Mặt bằng',
+        }),
+      ]);
+
+      residentialOnly = residentialResult.listings
+        .filter(
+          (l) =>
+            l.typeLabel !== 'Mặt bằng' && l.property.propertyType !== PropertyType.COMMERCIAL_SPACE,
+        )
+        .slice(0, 12);
+      commercialOnly = commercialResult.listings.slice(0, 12);
+      total = residentialResult.total + commercialResult.total;
+      totalAvailable = residentialResult.totalAvailable + commercialResult.totalAvailable;
+    }
   } catch (error) {
     if (!(error instanceof RentalDataError)) throw error;
     return (
@@ -39,12 +86,16 @@ async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalS
       </section>
     );
   }
+
   return (
     <FeaturedListings
-      {...result}
-      listings={result.listings.slice(0, 9)}
-      active={isRentalSearchActive(query)}
-      badges={getRentalSearchBadges(query)}
+      residentialListings={residentialOnly}
+      commercialListings={commercialOnly}
+      listings={[...residentialOnly, ...commercialOnly]}
+      total={total}
+      totalAvailable={totalAvailable}
+      active={active}
+      badges={active ? getRentalSearchBadges(query) : []}
     />
   );
 }

@@ -1,246 +1,285 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowRight, SearchX, X } from '@/components/ui/icons';
-import type { RentalListing } from '@dwell/types';
+import {
+  ArrowRight,
+  ChevronLeft,
+  ChevronRight,
+  Home,
+  SearchX,
+  Store,
+  X,
+} from '@/components/ui/icons';
+import { PropertyType, type RentalListing } from '@dwell/types';
 import { RoomCard } from '@/features/rentals/components/RoomCard';
-import { SectionHeading } from '@/components/ui/SectionHeading';
+import { listingSearchHref } from '@/lib/routes';
 
 interface FeaturedListingsProps {
   listings: RentalListing[];
+  residentialListings?: RentalListing[];
+  commercialListings?: RentalListing[];
   total: number;
   totalAvailable: number;
   active: boolean;
   badges: string[];
 }
 
+function HorizontalListingCarousel({
+  title,
+  description,
+  icon: Icon,
+  listings,
+  viewAllHref,
+  viewAllLabel,
+  emptyMessage,
+  priorityFirstRow = false,
+}: {
+  title: string;
+  description: string;
+  icon: typeof Home;
+  listings: RentalListing[];
+  viewAllHref: string;
+  viewAllLabel: string;
+  emptyMessage: string;
+  priorityFirstRow?: boolean;
+}) {
+  const scrollerRef = useRef<HTMLDivElement | null>(null);
+  const [canScrollLeft, setCanScrollLeft] = useState(false);
+  const [canScrollRight, setCanScrollRight] = useState(false);
+  const dragStateRef = useRef<{
+    isDown: boolean;
+    startX: number;
+    scrollLeft: number;
+    dragged: boolean;
+  }>({
+    isDown: false,
+    startX: 0,
+    scrollLeft: 0,
+    dragged: false,
+  });
+
+  const updateScrollState = useCallback(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const maxScrollLeft = el.scrollWidth - el.clientWidth;
+    setCanScrollLeft(el.scrollLeft > 6);
+    setCanScrollRight(maxScrollLeft - el.scrollLeft > 6);
+  }, []);
+
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    updateScrollState();
+    el.addEventListener('scroll', updateScrollState, { passive: true });
+    const ro = new ResizeObserver(updateScrollState);
+    ro.observe(el);
+    return () => {
+      el.removeEventListener('scroll', updateScrollState);
+      ro.disconnect();
+    };
+  }, [listings.length, updateScrollState]);
+
+  const scrollByStep = (direction: -1 | 1) => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const step = Math.max(280, Math.round(el.clientWidth * 0.82));
+    el.scrollBy({ left: direction * step, behavior: 'smooth' });
+  };
+
+  return (
+    <div className="min-w-0">
+      <div>
+        <div className="flex items-center justify-between gap-3 sm:gap-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+            <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-info-soft text-navy sm:size-8">
+              <Icon size={16} />
+            </span>
+            <h2 className="section-title truncate leading-none">{title}</h2>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+            {listings.length > 1 && (
+              <div
+                className="hidden items-center gap-1.5 sm:flex"
+                role="group"
+                aria-label={`Điều hướng ${title}`}
+              >
+                <button
+                  type="button"
+                  aria-label="Lướt sang trái"
+                  disabled={!canScrollLeft}
+                  onClick={() => scrollByStep(-1)}
+                  className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-white text-navy transition-colors hover:border-navy hover:bg-surface disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronLeft size={17} />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Lướt sang phải"
+                  disabled={!canScrollRight}
+                  onClick={() => scrollByStep(1)}
+                  className="inline-flex size-9 items-center justify-center rounded-full border border-border bg-white text-navy transition-colors hover:border-navy hover:bg-surface disabled:cursor-not-allowed disabled:opacity-35"
+                >
+                  <ChevronRight size={17} />
+                </button>
+              </div>
+            )}
+
+            <Link
+              href={viewAllHref}
+              className="inline-flex items-center gap-1.5 text-label leading-none font-medium text-navy transition-colors hover:text-[#31588a]"
+            >
+              <span className="sm:hidden">Xem thêm</span>
+              <span className="hidden sm:inline">{viewAllLabel}</span>
+              <ArrowRight size={15} className="shrink-0" />
+            </Link>
+          </div>
+        </div>
+        <p className="mt-2 hidden max-w-[580px] text-body leading-relaxed text-muted sm:block">
+          {description}
+        </p>
+      </div>
+
+      {listings.length > 0 ? (
+        <div
+          ref={scrollerRef}
+          onMouseDown={(e) => {
+            if (e.button !== 0 || !scrollerRef.current) return;
+            dragStateRef.current = {
+              isDown: true,
+              startX: e.pageX - scrollerRef.current.offsetLeft,
+              scrollLeft: scrollerRef.current.scrollLeft,
+              dragged: false,
+            };
+          }}
+          onMouseMove={(e) => {
+            const state = dragStateRef.current;
+            const el = scrollerRef.current;
+            if (!state.isDown || !el) return;
+            const x = e.pageX - el.offsetLeft;
+            const walk = x - state.startX;
+            if (Math.abs(walk) > 8) {
+              state.dragged = true;
+              el.scrollLeft = state.scrollLeft - walk;
+            }
+          }}
+          onMouseUp={() => {
+            dragStateRef.current.isDown = false;
+            window.setTimeout(() => {
+              dragStateRef.current.dragged = false;
+            }, 0);
+          }}
+          onMouseLeave={() => {
+            dragStateRef.current.isDown = false;
+          }}
+          onDragStart={(e) => e.preventDefault()}
+          onClickCapture={(e) => {
+            if (dragStateRef.current.dragged) {
+              e.preventDefault();
+              e.stopPropagation();
+            }
+          }}
+          className="mt-3.5 flex gap-3 overflow-x-auto scroll-smooth pb-2 snap-x snap-mandatory overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-6 sm:gap-5 lg:gap-7"
+        >
+          {listings.map((listing, idx) => (
+            <div
+              key={listing.id}
+              className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(50%-10px)] lg:w-[calc((100%-56px)/3)]"
+            >
+              <RoomCard listing={listing} priority={priorityFirstRow && idx < 4} showAvailability />
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-8 text-center sm:mt-5 sm:py-10">
+          <p className="text-sm text-muted">{emptyMessage}</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export function FeaturedListings({
   listings,
+  residentialListings,
+  commercialListings,
   total,
   totalAvailable,
   active,
   badges,
 }: FeaturedListingsProps) {
-  const [activePage, setActivePage] = useState(0);
-  const [dragOffset, setDragOffset] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
-  const gestureRef = useRef<{
-    startX: number;
-    startY: number;
-    lastDx: number;
-    locked: 'x' | 'y' | null;
-    moved: boolean;
-  } | null>(null);
-  const wheelCooldownRef = useRef(0);
+  const residential =
+    residentialListings ??
+    listings.filter(
+      (l) =>
+        l.typeLabel !== 'Mặt bằng' && l.property.propertyType !== PropertyType.COMMERCIAL_SPACE,
+    );
+  const commercial =
+    commercialListings ??
+    listings.filter(
+      (l) =>
+        l.typeLabel === 'Mặt bằng' || l.property.propertyType === PropertyType.COMMERCIAL_SPACE,
+    );
 
-  const mobileListings = listings.slice(0, 8);
-  const pages: RentalListing[][] = [];
-  for (let i = 0; i < mobileListings.length; i += 4) {
-    pages.push(mobileListings.slice(i, i + 4));
-  }
-  const pageCount = pages.length;
-  const safeActivePage = pageCount > 0 ? Math.min(activePage, pageCount - 1) : 0;
+  const hasAny = residential.length > 0 || commercial.length > 0;
 
-  const beginSwipe = (clientX: number, clientY: number) => {
-    if (pageCount <= 1) return;
-    gestureRef.current = {
-      startX: clientX,
-      startY: clientY,
-      lastDx: 0,
-      locked: null,
-      moved: false,
-    };
-    setIsDragging(true);
-  };
-
-  const moveSwipe = (clientX: number, clientY: number) => {
-    const g = gestureRef.current;
-    if (!g || pageCount <= 1) return;
-    const dx = clientX - g.startX;
-    const dy = clientY - g.startY;
-
-    if (!g.locked) {
-      if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
-      g.locked = Math.abs(dx) >= Math.abs(dy) ? 'x' : 'y';
-    }
-    if (g.locked === 'x') {
-      if (Math.abs(dx) > 8) g.moved = true;
-      g.lastDx = dx;
-      const atEdge =
-        (safeActivePage === 0 && dx > 0) || (safeActivePage === pageCount - 1 && dx < 0);
-      setDragOffset(atEdge ? dx * 0.28 : dx);
-    }
-  };
-
-  const endSwipe = () => {
-    const g = gestureRef.current;
-    if (!g) return;
-    const dx = g.lastDx;
-    const wasHorizontal = g.locked === 'x';
-    setIsDragging(false);
-    setDragOffset(0);
-    if (wasHorizontal) {
-      if (dx <= -32 && safeActivePage < pageCount - 1) {
-        setActivePage(safeActivePage + 1);
-      } else if (dx >= 32 && safeActivePage > 0) {
-        setActivePage(safeActivePage - 1);
-      }
-    }
-    window.setTimeout(() => {
-      gestureRef.current = null;
-    }, 0);
-  };
-
-  useEffect(() => {
-    if (pageCount <= 1 || isDragging) return;
-    if (typeof window !== 'undefined' && window.matchMedia('(min-width: 640px)').matches) return;
-    const timer = window.setInterval(() => {
-      setActivePage((prev) => (prev + 1) % pageCount);
-    }, 10_000);
-    return () => window.clearInterval(timer);
-  }, [pageCount, isDragging, safeActivePage]);
   return (
     <section id="tin-noi-bat" className="page-container pt-6 sm:pt-14">
-      <div className="flex items-center justify-between gap-3 md:items-end md:gap-8">
-        <div className="min-w-0">
-          <h2 className="section-title">{active ? 'Kết quả tìm nhà' : 'Tin đăng nổi bật'}</h2>
-          <p className="mt-2 hidden max-w-[560px] text-body leading-relaxed text-muted sm:block">
-            Mỗi thẻ ghi tiền thuê và phần phí định kỳ đã biết, để bạn so sánh trước khi liên hệ chủ
-            nhà.
-          </p>
-        </div>
-        <div className="shrink-0 text-label font-medium text-navy">
-          <Link href="/search" className="text-link">
-            <span className="sm:hidden">Xem thêm</span>
-            <span className="hidden sm:inline">Xem tất cả tin đăng</span>
-            <ArrowRight size={15} />
-          </Link>
-        </div>
-      </div>
       {active && (
-        <div className="mt-4 flex flex-wrap items-center gap-2 sm:mt-6">
+        <div className="mb-5 flex flex-wrap items-center gap-2 sm:mb-7">
           {badges.map((b) => (
             <span
               key={String(b)}
-              className="rounded-full bg-surface px-3 py-2 text-label text-navy"
+              className="rounded-full bg-surface px-3 py-1.5 text-label text-navy"
             >
               {b}
             </span>
           ))}
-          <Link href="/#tin-noi-bat" className="text-link px-2 py-2 text-label">
+          <Link href="/#tin-noi-bat" className="text-link px-2 py-1.5 text-label">
             <X size={13} />
             Xóa bộ lọc
           </Link>
         </div>
       )}
-      <p role="status" className={active ? 'mt-3 text-label text-muted sm:mt-4' : 'sr-only'}>
+
+      <p role="status" className={active ? 'mb-4 text-label text-muted sm:mb-6' : 'sr-only'}>
         {total} tin đăng{active ? ' phù hợp' : ''}
       </p>
-      {listings.length ? (
-        <>
-          <div className="mt-3.5 overflow-hidden sm:hidden">
-            <div
-              onTouchStart={(e) => {
-                const touch = e.touches[0];
-                beginSwipe(touch.clientX, touch.clientY);
-              }}
-              onTouchMove={(e) => {
-                const touch = e.touches[0];
-                moveSwipe(touch.clientX, touch.clientY);
-              }}
-              onTouchEnd={endSwipe}
-              onTouchCancel={endSwipe}
-              onMouseDown={(e) => {
-                if (e.button !== 0) return;
-                beginSwipe(e.clientX, e.clientY);
-              }}
-              onMouseMove={(e) => {
-                if (!isDragging) return;
-                moveSwipe(e.clientX, e.clientY);
-              }}
-              onMouseUp={endSwipe}
-              onMouseLeave={() => {
-                if (isDragging) endSwipe();
-              }}
-              onDragStart={(e) => e.preventDefault()}
-              onClickCapture={(e) => {
-                if (gestureRef.current?.moved) {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }
-              }}
-              onWheel={(e) => {
-                if (pageCount <= 1) return;
-                if (Math.abs(e.deltaX) > Math.abs(e.deltaY) && Math.abs(e.deltaX) > 22) {
-                  const now = Date.now();
-                  if (now - wheelCooldownRef.current < 450) return;
-                  wheelCooldownRef.current = now;
-                  if (e.deltaX > 0 && safeActivePage < pageCount - 1) {
-                    setActivePage(safeActivePage + 1);
-                  } else if (e.deltaX < 0 && safeActivePage > 0) {
-                    setActivePage(safeActivePage - 1);
-                  }
-                }
-              }}
-              style={{
-                transform: `translate3d(calc(-${safeActivePage * 100}% - ${safeActivePage * 12}px + ${dragOffset}px), 0, 0)`,
-                transition: isDragging ? 'none' : 'transform 560ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-              className="flex w-full cursor-grab items-start gap-3 pb-1 touch-pan-y select-none active:cursor-grabbing will-change-transform"
-            >
-              {pages.map((group, pageIdx) => (
-                <div
-                  key={pageIdx}
-                  className="grid w-full min-w-full shrink-0 basis-full grid-cols-2 gap-x-3 gap-y-4"
-                >
-                  {group.map((listing, idx) => (
-                    <RoomCard
-                      key={listing.id}
-                      listing={listing}
-                      priority={pageIdx === 0 && idx < 4}
-                      showAvailability
-                    />
-                  ))}
-                </div>
-              ))}
+
+      {hasAny ? (
+        <div className="space-y-8 sm:space-y-12">
+          {(!active || residential.length > 0) && (
+            <HorizontalListingCarousel
+              title="Thuê nhà ở nổi bật"
+              description="Phòng trọ, studio, căn hộ dịch vụ và căn hộ ghi rõ tiền thuê cùng các khoản phí cố định đã biết."
+              icon={Home}
+              listings={residential}
+              viewAllHref="/search?types=Ph%C3%B2ng+tr%E1%BB%8D%2CStudio%2CC%C4%83n+h%E1%BB%99+d%E1%BB%8Bch+v%E1%BB%A5%2CC%C4%83n+h%E1%BB%99"
+              viewAllLabel="Xem tất cả nhà ở"
+              emptyMessage="Chưa có tin thuê nhà ở phù hợp với bộ lọc hiện tại."
+              priorityFirstRow
+            />
+          )}
+
+          {(!active || commercial.length > 0) && (
+            <div className="border-t border-border pt-7 sm:pt-10">
+              <HorizontalListingCarousel
+                title="Thuê mặt bằng kinh doanh"
+                description="Mặt bằng cửa hàng, showroom, văn phòng và kiot tại vị trí thuận lợi, minh bạch diện tích và điều kiện bàn giao."
+                icon={Store}
+                listings={commercial}
+                viewAllHref={listingSearchHref(
+                  undefined,
+                  PropertyType.COMMERCIAL_SPACE,
+                  'Mặt bằng',
+                )}
+                viewAllLabel="Xem tất cả mặt bằng"
+                emptyMessage="Chưa có tin mặt bằng kinh doanh đang hiển thị."
+              />
             </div>
-            {pageCount > 1 && (
-              <div
-                className="mt-3.5 flex items-center justify-center gap-1"
-                role="group"
-                aria-label="Trang tin nổi bật"
-              >
-                {pages.map((_, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    aria-label={`Trang ${idx + 1}`}
-                    aria-current={safeActivePage === idx ? 'true' : undefined}
-                    onClick={() => {
-                      setDragOffset(0);
-                      setActivePage(idx);
-                    }}
-                    className="inline-flex items-center justify-center p-1"
-                  >
-                    <span
-                      className={`rounded-full transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                        safeActivePage === idx
-                          ? 'h-2.5 w-7 bg-navy shadow-2xs'
-                          : 'size-2.5 bg-[#B8C4D4] hover:bg-navy/50'
-                      }`}
-                    />
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-          <div className="mt-7 hidden grid-cols-2 gap-5 sm:grid lg:grid-cols-3 lg:gap-7">
-            {listings.slice(0, 6).map((listing, i) => (
-              <RoomCard key={listing.id} listing={listing} priority={i < 3} showAvailability />
-            ))}
-          </div>
-        </>
+          )}
+        </div>
       ) : (
         <div className="mt-5 rounded-xl border border-dashed border-border bg-surface py-16 text-center sm:mt-7">
           <SearchX size={32} className="mx-auto text-navy" />
@@ -260,11 +299,23 @@ export function FeaturedListings({
 
 export function FeaturedListingsSkeleton() {
   return (
-    <section className="page-container pt-10 sm:pt-14" aria-label="Đang tải tin đăng">
-      <SectionHeading title="Tin đăng nổi bật" />
-      <div className="mt-7 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
-        {[1, 2, 3].map((n) => (
-          <div key={n} className="h-[420px] animate-pulse rounded-xl bg-surface" />
+    <section className="page-container pt-6 sm:pt-14" aria-label="Đang tải tin đăng">
+      <div className="space-y-8 sm:space-y-12">
+        {[1, 2].map((section) => (
+          <div
+            key={section}
+            className={section === 2 ? 'border-t border-border pt-7 sm:pt-10' : ''}
+          >
+            <div className="h-7 w-56 animate-pulse rounded-lg bg-surface" />
+            <div className="mt-3.5 flex gap-3 overflow-hidden sm:mt-6 sm:gap-5 lg:gap-7">
+              {[1, 2, 3].map((n) => (
+                <div
+                  key={n}
+                  className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-surface sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
+                />
+              ))}
+            </div>
+          </div>
         ))}
       </div>
     </section>

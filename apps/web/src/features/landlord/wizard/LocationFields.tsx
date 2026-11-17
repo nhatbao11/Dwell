@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import type { AdministrativeUnit, ListingLocation } from '@dwell/types';
 import { MapPin, CheckCircle, RefreshCw } from '@/components/ui/icons';
@@ -50,11 +50,26 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
   useEffect(() => {
     current.current = { d, update };
   });
-  const province = provinces.find((p) => regionKey(p.name) === regionKey(d.province));
-  const wardOptions = wards.provinceCode === province?.code ? wards.items : [];
-  const selectedWard = wardOptions.find((w) => w.name === d.ward);
-  const addressKey = key(d.province, d.ward, d.address);
-  const signature = JSON.stringify([addressKey, d.latitude, d.longitude]);
+  const province = useMemo(
+    () => provinces.find((p) => regionKey(p.name) === regionKey(d.province)),
+    [provinces, d.province],
+  );
+  const wardOptions = useMemo(
+    () => (wards.provinceCode === province?.code ? wards.items : []),
+    [wards.items, wards.provinceCode, province?.code],
+  );
+  const selectedWard = useMemo(
+    () => wardOptions.find((w) => w.name === d.ward),
+    [wardOptions, d.ward],
+  );
+  const addressKey = useMemo(
+    () => key(d.province, d.ward, d.address),
+    [d.province, d.ward, d.address],
+  );
+  const signature = useMemo(
+    () => JSON.stringify([addressKey, d.latitude, d.longitude]),
+    [addressKey, d.latitude, d.longitude],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -356,7 +371,8 @@ export function LocationFields({ draft: d, update, errors }: StepProps) {
               autoComplete="street-address"
               required
               maxLength={250}
-              className={`${styles.locationInput} !pl-9`}
+              className={styles.locationInput}
+              style={{ paddingLeft: '38px' }}
               value={d.address}
               placeholder="Ví dụ: 96/12 Nguyễn Trãi"
               onChange={(event) => {

@@ -1,35 +1,35 @@
 import type { RentalListingDetail } from '@dwell/types';
-import { formatDate, formatRentalCost } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 
 export function RoomConditions({ room }: { room: RentalListingDetail }) {
   const isCommercial =
     room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
 
-  const rows = isCommercial
+  const rows: [string, string][] = isCommercial
     ? [
         [
           'Thời hạn thuê tối thiểu',
           room.minimumLeaseMonths == null ? 'Thỏa thuận' : `${room.minimumLeaseMonths} tháng`,
         ],
         [
-          'Thời điểm bàn giao',
+          'Ngày có thể bàn giao',
           room.availableFrom ? formatDate(room.availableFrom) : 'Có thể bàn giao ngay',
         ],
-        [
-          'Tiền cọc mặt bằng',
-          room.depositAmount == null ? 'Thỏa thuận' : formatRentalCost(room.depositAmount),
-        ],
-        ...(room.paymentTerms ? [['Kỳ thanh toán', room.paymentTerms]] : []),
-        ...(room.depositReturnPolicy
-          ? [['Điều kiện hoàn cọc', room.depositReturnPolicy]]
-          : [['Điều kiện hoàn cọc', 'Theo thỏa thuận hai bên trong hợp đồng']]),
+        ...(room.paymentTerms && room.paymentTerms !== 'Chưa cung cấp'
+          ? ([['Kỳ thanh toán', room.paymentTerms]] as [string, string][])
+          : []),
       ]
     : [
         [
           'Thời hạn thuê tối thiểu',
           room.minimumLeaseMonths == null ? 'Thỏa thuận' : `${room.minimumLeaseMonths} tháng`,
         ],
-        ['Số người ở tối đa', `${room.maxTenants} người`],
+        [
+          'Số người ở tối đa',
+          typeof room.maxTenants === 'number' && room.maxTenants > 0
+            ? `${room.maxTenants} người`
+            : 'Chưa cung cấp',
+        ],
         ['Tình trạng nội thất', room.furnishingDescription || 'Chưa cung cấp'],
         [
           'Ngày có thể vào ở',
@@ -46,14 +46,10 @@ export function RoomConditions({ room }: { room: RentalListingDetail }) {
         ],
       ];
 
-  const hasRules = room.houseRules.length > 0;
-
   return (
     <section className="detail-section">
       <div className="flex flex-wrap items-end justify-between gap-2">
-        <h2 className="detail-title">
-          {isCommercial ? 'Điều kiện thuê & Bàn giao mặt bằng' : 'Điều kiện thuê'}
-        </h2>
+        <h2 className="detail-title">Điều kiện thuê</h2>
         <p className="text-caption text-muted">
           Do người đăng cung cấp · cập nhật {formatDate(room.updatedAt)}
         </p>
@@ -72,16 +68,14 @@ export function RoomConditions({ room }: { room: RentalListingDetail }) {
             </dd>
           </div>
         ))}
-        {(!isCommercial || hasRules) && (
+        {(!isCommercial || room.houseRules.length > 0) && (
           <div
             data-testid="room-house-rules"
             className="flex flex-col gap-1.5 border-b border-border py-2.5 sm:col-span-2 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6 sm:py-3.5"
           >
-            <dt className="shrink-0 text-label text-muted">
-              {isCommercial ? 'Lưu ý từ chủ mặt bằng' : 'Yêu cầu khác của chủ nhà'}
-            </dt>
+            <dt className="shrink-0 text-label text-muted">Yêu cầu khác của chủ nhà</dt>
             <dd className="whitespace-pre-line text-label font-medium text-ink sm:text-right">
-              {hasRules ? room.houseRules.join('; ') : 'Chưa cung cấp'}
+              {room.houseRules.length ? room.houseRules.join('; ') : 'Chưa cung cấp'}
             </dd>
           </div>
         )}

@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { ChevronRight, CircleDashed, MapPin, Store } from '@/components/ui/icons';
+import { ChevronRight, CircleDashed, MapPin } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { listingSearchHref } from '@/lib/routes';
 import { formatDate } from '@/lib/format';
@@ -12,8 +12,6 @@ import { RoomBackButton } from '@/features/rentals/components/detail/RoomBackBut
 
 export function RoomHeading({ room }: { room: RentalListingDetail }) {
   const provinceHref = rentalProvinceHref(room.property.province);
-  const isCommercial =
-    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
   return (
     <>
       <div className="flex items-start gap-2 pt-2.5 sm:gap-3 sm:pt-5">
@@ -56,12 +54,6 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
       <div className="mt-1.5 flex flex-col justify-between gap-2.5 sm:mt-2 sm:gap-4 lg:flex-row lg:gap-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            {isCommercial && (
-              <span className="inline-flex items-center gap-1 rounded-md bg-navy/10 px-2 py-0.5 text-[11px] font-semibold text-navy sm:text-caption">
-                <Store size={12} />
-                Mặt bằng kinh doanh
-              </span>
-            )}
             <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-navy/25 px-2 py-0.5 text-[11px] text-muted sm:text-caption">
               <CircleDashed size={12} />
               Thông tin do người đăng cung cấp
@@ -97,7 +89,7 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
             </span>
           </div>
         </div>
-        <div className="room-heading-actions items-center gap-1.5 self-start sm:gap-2 lg:pt-6">
+        <div className="room-heading-actions shrink-0 items-center gap-1.5 self-start sm:gap-2 lg:pt-6">
           <SaveListingButton id={room.id} title={room.title} listing={room} variant="outline" />
           <ShareListingButton id={room.id} title={room.title} />
           <ReportListingButton roomId={room.id} title={room.title} variant="heading" />
