@@ -73,8 +73,8 @@ export function ReportListingButton({
       }}
       className={
         variant === 'heading'
-          ? 'button-outline text-muted transition-colors hover:border-error/40 hover:bg-error-soft/50 hover:text-error sm:border-transparent sm:bg-transparent sm:px-2.5 sm:hover:border-transparent sm:hover:bg-transparent'
-          : 'text-link px-2 py-2 text-label text-muted transition-colors hover:text-error'
+          ? 'button-outline text-muted shrink-0 whitespace-nowrap transition-colors hover:border-error/40 hover:bg-error-soft/50 hover:text-error sm:border-transparent sm:bg-transparent sm:px-2.5 sm:hover:border-transparent sm:hover:bg-transparent'
+          : 'text-link px-2 py-2 text-label text-muted shrink-0 whitespace-nowrap transition-colors hover:text-error'
       }
     >
       <Flag size={16} className="shrink-0" />

@@ -3,18 +3,12 @@ import type { RentalListingDetail } from '@dwell/types';
 import { getAmenity } from '@/features/rentals/config/amenities';
 
 export function RoomAmenities({ room }: { room: RentalListingDetail }) {
-  const isCommercial =
-    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
   const present = [...new Set([...room.amenities, ...room.additionalAmenities])];
   return (
     <section className="detail-section">
-      <h2 className="detail-title">{isCommercial ? 'Đặc điểm & Hạ tầng mặt bằng' : 'Tiện ích'}</h2>
+      <h2 className="detail-title">Tiện ích</h2>
       {!present.length && !room.unavailableAmenities.length && (
-        <p className="mt-3 text-label text-muted sm:mt-4">
-          {isCommercial
-            ? 'Chủ mặt bằng chưa liệt kê hạ tầng bổ sung.'
-            : 'Người đăng chưa cung cấp tiện ích.'}
-        </p>
+        <p className="mt-3 text-label text-muted sm:mt-4">Người đăng chưa cung cấp tiện ích.</p>
       )}
       <ul className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2 sm:mt-4 sm:gap-x-6 sm:gap-y-2.5 xl:grid-cols-3">
         {present.map((key) => {

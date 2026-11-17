@@ -1,8 +1,6 @@
 import type { RentalListingDetail } from '@dwell/types';
 
 export function RoomDescription({ room }: { room: RentalListingDetail }) {
-  const isCommercial =
-    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
   return (
     <section className="detail-section">
       <h2 className="detail-title">Mô tả</h2>
@@ -14,9 +12,7 @@ export function RoomDescription({ room }: { room: RentalListingDetail }) {
         )}
       </div>
       <p className="mt-3 text-caption text-muted sm:mt-4">
-        {isCommercial
-          ? 'Phần mô tả do người đăng viết. DWELL không kiểm tra tình trạng pháp lý và hiện trạng thực tế của mặt bằng.'
-          : 'Phần mô tả do người đăng viết. DWELL không kiểm tra tình trạng thực tế của căn nhà.'}
+        Phần mô tả do người đăng viết. DWELL không kiểm tra tình trạng thực tế của căn nhà.
       </p>
     </section>
   );

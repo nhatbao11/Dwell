@@ -1,60 +1,64 @@
 import Link from 'next/link';
-import { CircleDashed, ImageIcon, ReceiptText } from '@/components/ui/icons';
+import {
+  BedDouble,
+  Building2,
+  CircleDashed,
+  Home,
+  ImageIcon,
+  ReceiptText,
+  Sofa,
+  Store,
+} from '@/components/ui/icons';
 import { Suspense } from 'react';
+import { PropertyType } from '@dwell/types';
 import { SearchForm, SearchFormFields } from '@/features/rentals/components/search/SearchForm';
 import type { RentalSearchParams } from '@/features/rentals/types';
 import { listingSearchHref } from '@/lib/routes';
-import { RENTAL_DISTRICTS, normalizeRegion } from '@/features/rentals/config/search-options';
-import { getRentalAreas, RentalDataError } from '@/features/rentals/data/rentals.server';
 
-const PRIORITY_MAIN_DISTRICTS = [
-  'TP. Thủ Đức',
-  'Quận 1',
-  'Quận 7',
-  'Bình Thạnh',
-  'Quận 3',
-  'Quận 10',
-  'Phú Nhuận',
-  'Tân Bình',
-].map(normalizeRegion);
+const QUICK_CATEGORIES = [
+  {
+    label: 'Phòng trọ',
+    propertyType: PropertyType.BOARDING_HOUSE,
+    typeLabel: 'Phòng trọ',
+    icon: Home,
+  },
+  {
+    label: 'Studio',
+    propertyType: PropertyType.MINI_APARTMENT,
+    typeLabel: 'Studio',
+    icon: BedDouble,
+  },
+  {
+    label: 'Căn hộ dịch vụ',
+    propertyType: PropertyType.APARTMENT,
+    typeLabel: 'Căn hộ dịch vụ',
+    icon: Sofa,
+  },
+  {
+    label: 'Căn hộ',
+    propertyType: PropertyType.APARTMENT,
+    typeLabel: 'Căn hộ',
+    icon: Building2,
+  },
+  {
+    label: 'Mặt bằng kinh doanh',
+    propertyType: PropertyType.COMMERCIAL_SPACE,
+    typeLabel: 'Mặt bằng',
+    icon: Store,
+  },
+] as const;
 
-async function QuickAreas() {
-  let areas: { district: string; province?: string; listingCount: number }[];
-  try {
-    areas = await getRentalAreas();
-  } catch (error) {
-    if (!(error instanceof RentalDataError)) throw error;
-    areas = RENTAL_DISTRICTS.map((district) => ({
-      district,
-      province: 'Thành phố Hồ Chí Minh',
-      listingCount: 0,
-    }));
-  }
-
-  // Chỉ giữ các quận/thành phố chính (bỏ cấp phường/xã lẻ) và lấy tối đa 4 quận tiêu biểu
-  const districtOnly = areas.filter(
-    ({ district }) => !/^(phường|xã|thị trấn)\b/i.test(district.trim()),
-  );
-  const sortedMainDistricts = [...(districtOnly.length ? districtOnly : areas)]
-    .sort((a, b) => {
-      const rankA = PRIORITY_MAIN_DISTRICTS.indexOf(normalizeRegion(a.district));
-      const rankB = PRIORITY_MAIN_DISTRICTS.indexOf(normalizeRegion(b.district));
-      const scoreA = rankA === -1 ? 999 : rankA;
-      const scoreB = rankB === -1 ? 999 : rankB;
-      if (scoreA !== scoreB) return scoreA - scoreB;
-      return b.listingCount - a.listingCount;
-    })
-    .slice(0, 4);
-
+function QuickCategories() {
   return (
     <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden xl:flex-none">
-      {sortedMainDistricts.map(({ district, province }) => (
+      {QUICK_CATEGORIES.map(({ label, propertyType, typeLabel, icon: Icon }) => (
         <Link
-          key={district}
-          href={listingSearchHref(district, undefined, undefined, province)}
-          className="inline-flex min-h-8 shrink-0 items-center justify-center rounded-full border border-border bg-surface/80 px-3.5 py-1.5 text-label font-medium text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white active:scale-[0.98]"
+          key={label}
+          href={listingSearchHref(undefined, propertyType, typeLabel)}
+          className="inline-flex min-h-8.5 shrink-0 items-center justify-center gap-1.5 rounded-full border border-border bg-surface/80 px-3.5 py-1.5 text-label font-medium text-navy transition-colors hover:border-navy hover:bg-navy hover:text-white active:scale-[0.98]"
         >
-          {district}
+          <Icon size={14} className="shrink-0 opacity-85" />
+          <span>{label}</span>
         </Link>
       ))}
     </div>
@@ -76,8 +80,9 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
               <h1 id="hero-title" className="hero-title">
                 Tìm nơi thuộc về bạn.
               </h1>
-              <p className="mt-2 max-w-[440px] text-[13.5px] leading-relaxed text-info-border sm:mt-4 sm:text-base sm:leading-[1.75]">
-                Tìm phòng trọ, studio và căn hộ phù hợp với thông tin rõ ràng và chi phí minh bạch.
+              <p className="mt-2 max-w-[460px] text-[13.5px] leading-relaxed text-info-border sm:mt-4 sm:text-base sm:leading-[1.75]">
+                Tìm phòng trọ, studio, căn hộ và mặt bằng kinh doanh phù hợp với thông tin rõ ràng
+                và chi phí minh bạch.
               </p>
             </div>
             <ul className="hidden space-y-4 border-l border-white/15 pb-1.5 pl-8 lg:block">
@@ -101,9 +106,7 @@ export function Hero({ searchParams }: { searchParams: Promise<RentalSearchParam
       <div className="page-container pt-3.5 sm:pt-5">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-border pb-3.5 sm:pb-4">
           <span className="shrink-0 text-label text-muted">Tìm nhanh:</span>
-          <Suspense fallback={<div className="h-9 flex-1 animate-pulse rounded-full bg-surface" />}>
-            <QuickAreas />
-          </Suspense>
+          <QuickCategories />
         </div>
       </div>
     </>

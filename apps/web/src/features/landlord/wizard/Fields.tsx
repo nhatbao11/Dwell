@@ -31,12 +31,23 @@ export function Field({
         children as ReactElement<{
           id?: string;
           className?: string;
+          style?: React.CSSProperties;
           'aria-invalid'?: boolean;
           'aria-describedby'?: string;
         }>,
         {
           id: controlId,
-          ...(leadingIcon ? { className: `${existingClassName} !pl-9`.trim() } : {}),
+          className: existingClassName,
+          ...(leadingIcon
+            ? {
+                style: {
+                  ...((children.props as { style?: React.CSSProperties }).style || {}),
+                  paddingLeft:
+                    (children.props as { style?: React.CSSProperties }).style?.paddingLeft ||
+                    '38px',
+                },
+              }
+            : {}),
           'aria-invalid': Boolean(error),
           'aria-describedby':
             [hint ? `${id}-hint` : '', error ? `${id}-error` : ''].filter(Boolean).join(' ') ||
