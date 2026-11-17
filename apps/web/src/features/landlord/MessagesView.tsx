@@ -13,6 +13,7 @@ import { markConversationRead, sendMessage } from '@/features/account/data/commu
 import type { ContactThread } from '@/features/account/types';
 import { useSession } from '@/lib/auth-session';
 import { useMessageHistory } from '@/features/account/hooks/useMessageHistory';
+import { useVisualViewport } from '@/features/account/hooks/useVisualViewport';
 import { AppointmentStatus, type ConversationMessage } from '@dwell/types';
 import { useLandlord } from './components/LandlordProvider';
 import { PageHeading } from './components/DashboardUI';
@@ -137,6 +138,7 @@ export function MessagesView() {
   const activeId = selectedThread?.id || contactThreads[0]?.id || '';
   const activeThread = contactThreads.find((thread) => thread.id === activeId);
   const mobileOpen = Boolean(selectedThread);
+  const viewport = useVisualViewport(mobileOpen);
   const unreadCount = threads.reduce(
     (total, thread) => total + (thread.unread ? (thread.unreadCount ?? 1) : 0),
     0,
@@ -324,7 +326,14 @@ export function MessagesView() {
           />
         </div>
         <div
-          className={`${mobileOpen ? 'fixed inset-0 z-[9990] flex h-dvh bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+          className={`${mobileOpen ? 'fixed inset-x-0 z-[9990] flex bg-white lg:static lg:z-auto lg:h-auto' : 'hidden lg:flex'} min-h-0 min-w-0 flex-col`}
+          style={
+            mobileOpen
+              ? viewport.height > 0
+                ? { top: `${viewport.top}px`, height: `${viewport.height}px` }
+                : { top: 0, height: '100dvh' }
+              : undefined
+          }
         >
           {threadsLoading ? (
             <LoadingState label="Đang tải nội dung hội thoại…" className="flex-1" />
@@ -334,6 +343,7 @@ export function MessagesView() {
               history={history}
               connectionStatus={connectionStatus}
               mobileOpen={mobileOpen}
+              isKeyboardOpen={viewport.isKeyboardOpen}
               draft={drafts[activeId] || ''}
               onDraftChange={(value) => setDrafts((current) => ({ ...current, [activeId]: value }))}
               onSend={send}
