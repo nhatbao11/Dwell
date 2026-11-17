@@ -7,12 +7,18 @@ export function MessageComposer({
   onSend,
   recipientLabel = 'chủ nhà',
   sending = false,
+  onFocus,
+  onBlur,
+  isKeyboardOpen = false,
 }: {
   value: string;
   onChange: (value: string) => void;
   onSend: () => void;
   recipientLabel?: string;
   sending?: boolean;
+  onFocus?: () => void;
+  onBlur?: () => void;
+  isKeyboardOpen?: boolean;
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
@@ -33,7 +39,9 @@ export function MessageComposer({
       action="#"
       method="post"
       onSubmit={submit}
-      className="shrink-0 border-t border-border bg-white px-3 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:px-5 sm:py-3"
+      className={`shrink-0 border-t border-border bg-white px-3 pt-2.5 sm:px-5 sm:py-3 ${
+        isKeyboardOpen ? 'pb-2.5' : 'pb-[max(0.75rem,env(safe-area-inset-bottom))]'
+      }`}
       aria-label="Soạn tin nhắn"
     >
       <div className="flex items-end gap-2">
@@ -48,6 +56,8 @@ export function MessageComposer({
           maxLength={2000}
           value={value}
           onChange={(event) => onChange(event.target.value)}
+          onFocus={onFocus}
+          onBlur={onBlur}
           onKeyDown={(event) => {
             if (
               event.key === 'Enter' &&

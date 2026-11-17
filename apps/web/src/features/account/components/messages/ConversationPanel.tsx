@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, ArrowUpRight } from '@/components/ui/icons';
@@ -41,6 +41,7 @@ export function ConversationPanel({
   onConversationsRefresh,
   onAppointmentProposed,
   history: messageHistory,
+  isKeyboardOpen = false,
 }: {
   thread: ContactThread;
   mobileOpen: boolean;
@@ -53,6 +54,7 @@ export function ConversationPanel({
   connectionStatus?: CommunicationsStatus;
   onConversationsRefresh?: () => Promise<void>;
   onAppointmentProposed?: (appointment: import('@dwell/types').ViewingAppointment) => void;
+  isKeyboardOpen?: boolean;
   history?: {
     hasMore: boolean;
     loading: boolean;
@@ -89,6 +91,40 @@ export function ConversationPanel({
       element.scrollTop = element.scrollHeight;
     previousScroll.current = { id: thread.id, first, last, height: element.scrollHeight };
   }, [thread.id, thread.messages, viewings.length, mobileOpen, audience]);
+
+  // When mobile virtual keyboard opens, smoothly keep timeline scrolled to bottom
+  useEffect(() => {
+    if (!isKeyboardOpen) return;
+    const scrollDown = () => {
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    };
+    scrollDown();
+    const t1 = setTimeout(scrollDown, 80);
+    const t2 = setTimeout(scrollDown, 260);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
+  }, [isKeyboardOpen]);
+
+  const handleComposerFocus = useCallback(() => {
+    window.scrollTo(0, 0);
+    document.body.scrollTop = 0;
+    setTimeout(() => {
+      window.scrollTo(0, 0);
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    }, 100);
+    setTimeout(() => {
+      window.scrollTo(0, 0);
+      if (scrollRef.current) {
+        scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+      }
+    }, 280);
+  }, []);
   const outgoingSender = audience === 'tenant' ? 'tenant' : 'owner';
   const detailsHref = roomDetailsHref(thread.room.id);
   const history = thread.messages.filter((message) => message.delivery !== 'preview');
@@ -354,6 +390,8 @@ export function ConversationPanel({
         onSend={onSend}
         recipientLabel={audience === 'landlord' ? 'người thuê' : 'chủ nhà'}
         sending={sending}
+        onFocus={handleComposerFocus}
+        isKeyboardOpen={isKeyboardOpen}
       />
     </div>
   );
