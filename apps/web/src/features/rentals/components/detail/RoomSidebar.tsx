@@ -9,46 +9,27 @@ import { ShareListingButton } from '@/features/rentals/components/detail/ShareLi
 export function RoomSidebar({ room }: { room: RentalListingDetail }) {
   const isCommercial =
     room.typeLabel === 'Mặt bằng' || room.property?.propertyType === 'COMMERCIAL_SPACE';
-  const unitPricePerSqm =
-    room.areaSqm > 0 ? Math.round(room.basePriceMonthly / room.areaSqm) : null;
 
-  const questions = isCommercial
-    ? [
-        ...room.fees
-          .filter((fee) => fee.kind === 'UNKNOWN')
-          .map((fee) => `${fee.name} được tính như thế nào?`),
-        ...(!room.availableFrom ? ['Mặt bằng có thể bàn giao từ ngày nào?'] : []),
-        'Có hỗ trợ thời gian thi công / setup mặt bằng không?',
-        'Có thể xuất hóa đơn VAT hoặc hợp đồng doanh nghiệp không?',
-        ...(!room.depositReturnPolicy ? ['Điều kiện hoàn cọc và thanh lý hợp đồng ra sao?'] : []),
-      ]
-    : [
-        ...room.fees
-          .filter((fee) => fee.kind === 'UNKNOWN')
-          .map((fee) => `${fee.name} được tính như thế nào?`),
-        ...(room.foreignTenantsAllowed === null ? ['Khách nước ngoài có được thuê không?'] : []),
-        ...(!room.availableFrom ? ['Ngày nào có thể vào ở?'] : []),
-        ...(!room.depositReturnPolicy ? ['Điều kiện hoàn cọc được quy định ra sao?'] : []),
-      ];
+  const questions = [
+    ...room.fees
+      .filter((fee) => fee.kind === 'UNKNOWN')
+      .map((fee) => `${fee.name} được tính như thế nào?`),
+    ...(!isCommercial && room.foreignTenantsAllowed === null
+      ? ['Khách nước ngoài có được thuê không?']
+      : []),
+    ...(!room.availableFrom ? ['Ngày nào có thể vào ở?'] : []),
+    ...(!room.depositReturnPolicy ? ['Điều kiện hoàn cọc được quy định ra sao?'] : []),
+  ];
 
   return (
     <aside aria-label="Giá thuê và người đăng" className="min-w-0">
       <div className="space-y-4 lg:sticky lg:top-[80px]">
         <div className="hidden rounded-xl border border-border p-5 lg:block">
-          <p className="text-label text-muted">
-            {isCommercial ? 'Tiền thuê mặt bằng' : 'Tiền thuê mỗi tháng'}
-          </p>
+          <p className="text-label text-muted">Tiền thuê mỗi tháng</p>
           <p className="mt-2 text-[28px] leading-snug font-semibold tabular-nums text-navy">
             {formatMoney(room.basePriceMonthly)}
           </p>
-          {isCommercial && unitPricePerSqm ? (
-            <p className="mt-0.5 text-label font-medium text-navy">
-              ~{formatMoney(unitPricePerSqm)}/m²/tháng · {room.areaSqm} m²
-            </p>
-          ) : null}
-          <p className="mt-1 text-caption text-muted">
-            {isCommercial ? 'Chưa gồm phí dịch vụ và tiền cọc' : 'Chưa gồm phí định kỳ và tiền cọc'}
-          </p>
+          <p className="mt-1 text-caption text-muted">Chưa gồm phí định kỳ và tiền cọc</p>
           <dl className="mt-5 space-y-3 border-t border-border pt-4 text-label">
             <div className="flex flex-wrap justify-between gap-2">
               <dt className="text-muted">Chi phí cố định đã biết</dt>
@@ -63,7 +44,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
               </dd>
             </div>
             <div className="flex flex-wrap justify-between gap-2">
-              <dt className="text-muted">{isCommercial ? 'Tiền cọc mặt bằng' : 'Tiền cọc'}</dt>
+              <dt className="text-muted">Tiền cọc</dt>
               <dd className="font-medium text-ink">{formatRentalCost(room.depositAmount)}</dd>
             </div>
           </dl>
@@ -77,10 +58,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
             Xem chi tiết các khoản phí <ArrowDown size={14} />
           </a>
           <div className="mt-3">
-            <ContactLandlord
-              room={room}
-              label={isCommercial ? 'Liên hệ thuê mặt bằng' : undefined}
-            />
+            <ContactLandlord room={room} />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-2">
             <SaveListingButton id={room.id} title={room.title} listing={room} variant="outline" />
@@ -157,17 +135,10 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
 }
 
 export function MobileRoomContact({ room }: { room: RentalListingDetail }) {
-  const isCommercial =
-    room.typeLabel === 'Mặt bằng' || room.property?.propertyType === 'COMMERCIAL_SPACE';
-  const unitPricePerSqm =
-    room.areaSqm > 0 ? Math.round(room.basePriceMonthly / room.areaSqm) : null;
-
   return (
     <div
       className="mobile-room-contact border-t border-border bg-white/95 shadow-[0_-6px_24px_rgb(14_33_64/0.08)] backdrop-blur-md lg:hidden"
-      aria-label={
-        isCommercial ? 'Giá thuê và liên hệ chủ mặt bằng' : 'Tiền thuê và liên hệ chủ nhà'
-      }
+      aria-label="Tiền thuê và liên hệ chủ nhà"
     >
       <div className="page-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-2 sm:gap-3 sm:py-3">
         <div className="min-w-0">
@@ -175,22 +146,16 @@ export function MobileRoomContact({ room }: { room: RentalListingDetail }) {
             {formatMoney(room.basePriceMonthly)}
             <span className="ml-1 text-[11px] font-normal text-muted sm:text-caption">/tháng</span>
           </p>
-          {isCommercial && unitPricePerSqm ? (
-            <p className="truncate text-[10.5px] font-medium text-navy sm:text-caption">
-              ~{formatMoney(unitPricePerSqm)}/m² · {room.areaSqm} m²
-            </p>
-          ) : (
-            <a
-              href="#chi-phi"
-              className="inline-block truncate text-[10.5px] text-muted underline underline-offset-2 sm:text-caption"
-            >
-              Chi phí cố định đã biết: {formatMoney(fixedMonthlyCost(room))}
-            </a>
-          )}
+          <a
+            href="#chi-phi"
+            className="inline-block truncate text-[10.5px] text-muted underline underline-offset-2 sm:text-caption"
+          >
+            Chi phí cố định đã biết: {formatMoney(fixedMonthlyCost(room))}
+          </a>
         </div>
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <SaveListingButton id={room.id} title={room.title} listing={room} variant="bar" />
-          <ContactLandlord room={room} compact label={isCommercial ? 'Liên hệ thuê' : undefined} />
+          <ContactLandlord room={room} compact />
         </div>
       </div>
     </div>

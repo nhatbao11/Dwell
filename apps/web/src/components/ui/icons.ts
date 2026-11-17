@@ -36,6 +36,7 @@ export {
   Boxes,
   Briefcase,
   BriefcaseBusiness,
+  Building,
   Building2,
   Calculator,
   CalendarCheck,

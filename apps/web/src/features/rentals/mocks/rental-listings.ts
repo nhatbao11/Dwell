@@ -217,12 +217,60 @@ export const MOCK_RENTAL_LISTINGS: RentalListing[] = [
       image: '/images/boarding-balcony.jpg',
       maxTenants: 2,
     },
+    {
+      id: 'mat-bang-ben-thanh',
+      title: 'Mặt bằng tầng trệt mặt tiền Nguyễn Trãi, vỉa hè rộng 4m',
+      typeLabel: 'Mặt bằng',
+      areaSqm: 65,
+      basePriceMonthly: 22000000,
+      ward: 'Phường Bến Thành',
+      district: 'Quận 1',
+      image: '/images/studio-loft.jpg',
+      maxTenants: null,
+    },
+    {
+      id: 'mat-bang-ao-cuoi-phu-nhuan',
+      title: 'Mặt bằng kinh doanh thời trang & showroom đường Phan Xích Long',
+      typeLabel: 'Mặt bằng',
+      areaSqm: 80,
+      basePriceMonthly: 28000000,
+      ward: 'Phường 2',
+      district: 'Quận Phú Nhuận',
+      image: '/images/serviced-apartment.jpg',
+      maxTenants: null,
+    },
+    {
+      id: 'mat-bang-van-phong-thu-duc',
+      title: 'Mặt bằng văn phòng & cửa hàng dịch vụ gần Xa lộ Hà Nội',
+      typeLabel: 'Mặt bằng',
+      areaSqm: 95,
+      basePriceMonthly: 18500000,
+      ward: 'Phường Thảo Điền',
+      district: 'TP. Thủ Đức',
+      image: '/images/metro-studio.jpg',
+      maxTenants: null,
+    },
+    {
+      id: 'mat-bang-goc-2-mat-tien-q7',
+      title: 'Mặt bằng góc 2 mặt tiền khu dân cư Tân Phong, có điện 3 pha',
+      typeLabel: 'Mặt bằng',
+      areaSqm: 110,
+      basePriceMonthly: 32000000,
+      ward: 'Phường Tân Phong',
+      district: 'Quận 7',
+      image: '/images/student-room.jpg',
+      maxTenants: null,
+    },
   ].map((room): RentalListing => ({
     id: room.id,
     title: room.title,
     property: {
       propertyType:
-        room.typeLabel === 'Phòng trọ' ? PropertyType.BOARDING_HOUSE : PropertyType.MINI_APARTMENT,
+        room.typeLabel === 'Mặt bằng'
+          ? PropertyType.COMMERCIAL_SPACE
+          : room.typeLabel === 'Phòng trọ'
+            ? PropertyType.BOARDING_HOUSE
+            : PropertyType.MINI_APARTMENT,
       province: 'TP. Hồ Chí Minh',
       district: room.district,
       ward: room.ward,
@@ -237,11 +285,14 @@ export const MOCK_RENTAL_LISTINGS: RentalListing[] = [
       alt: `Ảnh minh họa ${room.title}`,
       credit: 'Ảnh mẫu từ bộ ảnh Dwell / Pexels',
     },
-    amenities: ['air_conditioner', 'parking'],
+    amenities:
+      room.typeLabel === 'Mặt bằng'
+        ? ['storefront', 'private_entrance', 'three_phase_power', 'parking']
+        : ['air_conditioner', 'parking'],
     fees: [],
     costNote: 'Các khoản phí chi tiết cần đối chiếu hồ sơ người đăng.',
     availableFrom: '2026-11-01',
-    minimumLeaseMonths: 6,
+    minimumLeaseMonths: room.typeLabel === 'Mặt bằng' ? 12 : 6,
     updatedAt: '2026-10-20',
   })),
 ];

@@ -7,16 +7,38 @@
 }
 
 .modalPreview {
+  position: static !important;
   display: flex !important;
   flex-direction: column;
-  gap: 18px;
+  gap: 16px;
   min-width: 0;
   width: 100%;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .modalPreview > section {
   min-width: 0;
   width: 100%;
+}
+
+.modalPreview dl {
+  margin-top: 10px;
+  border-top: 1px solid #edf0f4;
+}
+
+.modalPreview dl > div {
+  min-width: 0;
+  padding: 8px 0;
+}
+
+.modalPreview dt {
+  flex-shrink: 0;
+}
+
+.modalPreview dd {
+  min-width: 0;
+  word-break: break-word;
 }
 
 @media (min-width: 1280px) {

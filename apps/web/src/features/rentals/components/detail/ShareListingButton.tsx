@@ -38,10 +38,14 @@ export function ShareListingButton({ id, title }: { id: string; title: string })
     }
   }
   return (
-    <div className="relative min-w-0">
-      <button type="button" className="button-outline w-full" onClick={share}>
+    <div className="relative min-w-0 shrink-0">
+      <button
+        type="button"
+        className="button-outline w-full shrink-0 whitespace-nowrap"
+        onClick={share}
+      >
         {copied ? <Check size={17} /> : <Share2 size={17} />}
-        <span>{copied ? 'Đã sao chép' : 'Chia sẻ'}</span>
+        <span className="whitespace-nowrap">{copied ? 'Đã sao chép' : 'Chia sẻ'}</span>
       </button>
       {manualLink && (
         <div className="fixed inset-x-4 top-24 z-50 mt-2 rounded-lg sm:absolute sm:inset-x-auto sm:top-full sm:right-0 sm:w-64 border border-border bg-white p-3 shadow-lg">

@@ -4,8 +4,6 @@ import type { RentalListingDetail } from '@dwell/types';
 import { googleMapsLinks } from '../../utils/google-maps';
 
 export function RoomLocation({ room }: { room: RentalListingDetail }) {
-  const isCommercial =
-    room.typeLabel === 'Mặt bằng' || room.property.propertyType === 'COMMERCIAL_SPACE';
   const address = fullPublicLocationLabel(room.property);
   const maps = googleMapsLinks(room.location, address);
   return (
@@ -41,16 +39,10 @@ export function RoomLocation({ room }: { room: RentalListingDetail }) {
           )}
           <p className="text-label leading-6 text-muted">
             {maps?.hasPoint
-              ? isCommercial
-                ? 'Bản đồ theo vị trí người đăng đã xác nhận. Bạn nên xác nhận vị trí và hẹn khảo sát với chủ mặt bằng trước khi đến.'
-                : 'Bản đồ theo vị trí người đăng đã xác nhận. Bạn nên xác nhận đường đi với chủ nhà trước khi đến xem.'
+              ? 'Bản đồ theo vị trí người đăng đã xác nhận. Bạn nên xác nhận đường đi với chủ nhà trước khi đến xem.'
               : maps
-                ? isCommercial
-                  ? 'Bản đồ tìm theo địa chỉ người đăng cung cấp. Hãy xác nhận vị trí chính xác với chủ mặt bằng.'
-                  : 'Bản đồ tìm theo địa chỉ người đăng cung cấp. Hãy xác nhận vị trí chính xác với chủ nhà.'
-                : isCommercial
-                  ? 'Người đăng chưa cung cấp vị trí. Liên hệ chủ mặt bằng để được hướng dẫn.'
-                  : 'Người đăng chưa cung cấp vị trí. Liên hệ chủ nhà để được hướng dẫn.'}
+                ? 'Bản đồ tìm theo địa chỉ người đăng cung cấp. Hãy xác nhận vị trí chính xác với chủ nhà.'
+                : 'Người đăng chưa cung cấp vị trí. Liên hệ chủ nhà để được hướng dẫn.'}
           </p>
           {!room.property.addressLine?.trim() && (
             <p className="text-label text-muted">Người đăng chưa cung cấp số nhà hoặc tên đường.</p>
@@ -59,7 +51,7 @@ export function RoomLocation({ room }: { room: RentalListingDetail }) {
         {maps && (
           <iframe
             src={maps.embed}
-            title={`Google Maps: ${address || (isCommercial ? 'Vị trí mặt bằng' : 'Vị trí căn nhà')}`}
+            title={`Google Maps: ${address || 'Vị trí căn nhà'}`}
             loading="lazy"
             referrerPolicy="strict-origin-when-cross-origin"
             allowFullScreen

@@ -3,7 +3,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type FormEvent } from 'react';
+import {
+  memo,
+  useCallback,
+  useEffect,
+  useId,
+  useMemo,
+  useRef,
+  useState,
+  type FormEvent,
+} from 'react';
 import type {
   DraftFee,
   FeeMode,
@@ -72,6 +81,23 @@ import styles from './wizard/StepOne.module.css';
 import propStyles from './wizard/PropertyStep.module.css';
 import sidebarStyles from './wizard/PropertySidebar.module.css';
 import formStyles from './CommercialListingForm.module.css';
+
+const LocationFieldsMemo = memo(
+  LocationFields,
+  (prev, next) =>
+    prev.draft.province === next.draft.province &&
+    prev.draft.district === next.draft.district &&
+    prev.draft.ward === next.draft.ward &&
+    prev.draft.address === next.draft.address &&
+    prev.draft.latitude === next.draft.latitude &&
+    prev.draft.longitude === next.draft.longitude &&
+    prev.draft.locationConfirmed === next.draft.locationConfirmed &&
+    prev.draft.type === next.draft.type &&
+    prev.errors.province === next.errors.province &&
+    prev.errors.ward === next.errors.ward &&
+    prev.errors.address === next.errors.address &&
+    prev.errors.location === next.errors.location,
+);
 
 const FEATURES = [
   'Mặt tiền',
@@ -233,10 +259,10 @@ function MoneyInput({
   const composing = useRef(false);
 
   function commit(element: HTMLInputElement, inputType?: string) {
-    const digits = element.value.replace(/\D/g, '');
+    const digits = element.value.replace(/[.\s]/g, '').replace(/\D/g, '');
     const formatted = applyInputFormat(
       element,
-      (raw) => formatMoneyInput(raw.replace(/\D/g, '')),
+      (raw) => formatMoneyInput(raw.replace(/[.\s]/g, '').replace(/\D/g, '')),
       inputType,
     );
     setInput(formatted);
@@ -257,8 +283,8 @@ function MoneyInput({
         placeholder={placeholder || (disabled ? 'Chưa cung cấp' : '0')}
         className={`input-field tabular-nums ${suffix ? (suffix.length > 2 ? '!pr-20' : '!pr-10') : ''} ${className}`}
         value={disabled ? '' : editing ? input : formatMoneyInput(value)}
-        onFocus={(event) => {
-          setInput(event.currentTarget.value);
+        onFocus={() => {
+          setInput(formatMoneyInput(value));
           setEditing(true);
         }}
         onCompositionStart={() => {
@@ -459,12 +485,11 @@ export function CommercialListingForm({
   useEffect(
     () =>
       backgroundUploads.subscribe(() => {
-        const ids = new Map(
-          backgroundUploads
-            .getSnapshot()
-            .filter((entry) => entry.status === 'uploaded' && entry.assetId)
-            .map((entry) => [entry.file, entry.assetId!]),
-        );
+        const uploadedEntries = backgroundUploads
+          .getSnapshot()
+          .filter((entry) => entry.status === 'uploaded' && entry.assetId);
+        if (!uploadedEntries.length) return;
+        const ids = new Map(uploadedEntries.map((entry) => [entry.file, entry.assetId!]));
         const attach = <T extends LocalPhoto | LocalVideo>(item: T | null): T | null => {
           const assetId = item?.file ? ids.get(item.file) : undefined;
           return item && assetId && item.assetId !== assetId ? { ...item, assetId } : item;
@@ -473,7 +498,10 @@ export function CommercialListingForm({
           const next = old.map((item) => attach(item)!);
           return next.some((item, index) => item !== old[index]) ? next : old;
         });
-        setVideo(attach);
+        setVideo((old) => {
+          const next = attach(old);
+          return next !== old ? next : old;
+        });
       }),
     [backgroundUploads],
   );
@@ -545,7 +573,7 @@ export function CommercialListingForm({
   const currentUrl = useRef('');
   useEffect(() => {
     currentUrl.current = window.location.href;
-  });
+  }, []);
 
   useEffect(() => {
     function beforeLeave(event: BeforeUnloadEvent) {
@@ -638,10 +666,17 @@ export function CommercialListingForm({
   }
 
   function updateFee(id: string, patch: Partial<DraftFee>) {
-    update(
-      'fees',
-      draft.fees.map((f) => (f.id === id ? { ...f, ...patch } : f)),
-    );
+    setDraft((previous) => ({
+      ...previous,
+      fees: previous.fees.map((f) => (f.id === id ? { ...f, ...patch } : f)),
+    }));
+    setErrors((previous) => {
+      if (!previous.fees) return previous;
+      const next = { ...previous };
+      delete next.fees;
+      return next;
+    });
+    setDirty(true);
   }
 
   function checkpoint(listing: OwnerListing) {
@@ -1039,9 +1074,12 @@ export function CommercialListingForm({
               draft.rent ? `${formatMoney(knownFixedMonthly)}/tháng` : 'Chưa cung cấp',
             ],
           ].map(([label, value]) => (
-            <div key={label}>
-              <dt>{label}</dt>
-              <dd>{value}</dd>
+            <div
+              key={label}
+              className="flex items-baseline justify-between gap-3 border-b border-[#edf0f4] py-2 text-xs sm:text-sm"
+            >
+              <dt className="shrink-0 text-muted">{label}</dt>
+              <dd className="min-w-0 break-words text-right font-medium text-navy">{value}</dd>
             </div>
           ))}
         </dl>
@@ -1297,7 +1335,7 @@ export function CommercialListingForm({
                     </fieldset>
 
                     <div className={`border-t border-border pt-5 ${styles.fields}`}>
-                      <LocationFields draft={draft} update={update} errors={errors} />
+                      <LocationFieldsMemo draft={draft} update={update} errors={errors} />
                     </div>
                   </div>
                 </section>
@@ -1326,11 +1364,6 @@ export function CommercialListingForm({
                           error={Boolean(errors.rent)}
                           onChange={(val) => {
                             update('rent', val);
-                            if (draft.depositBasis === '1 tháng tiền thuê') {
-                              update('deposit', val);
-                            } else if (draft.depositBasis === '2 tháng tiền thuê') {
-                              update('deposit', val ? String(Number(val) * 2) : '');
-                            }
                           }}
                         />
                       </Field>
@@ -1958,7 +1991,7 @@ export function CommercialListingForm({
               <X size={18} />
             </button>
           </div>
-          {renderPreviewContent(true)}
+          {previewOpen && renderPreviewContent(true)}
         </div>
       </DialogSurface>
 

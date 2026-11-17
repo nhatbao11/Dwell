@@ -10,6 +10,10 @@ import { fullPublicLocationLabel } from '@/lib/location-label';
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 
 const AMENITY_DISPLAY_PRIORITY = [
+  ['storefront', 'Mặt tiền kinh doanh', 'Mặt tiền'],
+  ['private_entrance', 'Lối đi riêng biệt', 'Lối đi riêng'],
+  ['three_phase_power', 'Nguồn điện 3 pha', 'Điện 3 pha'],
+  ['private_restroom', 'Nhà vệ sinh riêng', 'WC riêng'],
   ['wifi', 'Wifi/Internet', 'Wifi'],
   ['air_conditioner', 'Máy lạnh'],
   ['washing_machine', 'Máy giặt'],
