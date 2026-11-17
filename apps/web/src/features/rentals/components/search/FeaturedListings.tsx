@@ -49,6 +49,7 @@ function HorizontalListingCarousel({
   const scrollerRef = useRef<HTMLDivElement | null>(null);
   const [canScrollLeft, setCanScrollLeft] = useState(false);
   const [canScrollRight, setCanScrollRight] = useState(false);
+  const [scrollProgress, setScrollProgress] = useState(0);
   const dragStateRef = useRef<{
     isDown: boolean;
     startX: number;
@@ -67,6 +68,9 @@ function HorizontalListingCarousel({
     const maxScrollLeft = el.scrollWidth - el.clientWidth;
     setCanScrollLeft(el.scrollLeft > 6);
     setCanScrollRight(maxScrollLeft - el.scrollLeft > 6);
+    if (maxScrollLeft > 0) {
+      setScrollProgress(Math.min(1, Math.max(0, el.scrollLeft / maxScrollLeft)));
+    }
   }, []);
 
   useEffect(() => {
@@ -138,7 +142,9 @@ function HorizontalListingCarousel({
               href={viewAllHref}
               className="inline-flex items-center gap-1.5 py-1 text-label font-medium text-navy transition-colors hover:text-[#31588a]"
             >
-              <span className="sm:hidden">Xem thêm</span>
+              <span className="sm:hidden">
+                Xem thêm{listings.length > 0 ? ` (${listings.length})` : ''}
+              </span>
               <span className="hidden sm:inline">{viewAllLabel}</span>
               <ArrowRight size={15} className="shrink-0" />
             </Link>
@@ -150,55 +156,74 @@ function HorizontalListingCarousel({
       </div>
 
       {listings.length > 0 ? (
-        <div
-          ref={scrollerRef}
-          onMouseDown={(e) => {
-            if (e.button !== 0 || !scrollerRef.current) return;
-            dragStateRef.current = {
-              isDown: true,
-              startX: e.pageX - scrollerRef.current.offsetLeft,
-              scrollLeft: scrollerRef.current.scrollLeft,
-              dragged: false,
-            };
-          }}
-          onMouseMove={(e) => {
-            const state = dragStateRef.current;
-            const el = scrollerRef.current;
-            if (!state.isDown || !el) return;
-            const x = e.pageX - el.offsetLeft;
-            const walk = x - state.startX;
-            if (Math.abs(walk) > 8) {
-              state.dragged = true;
-              el.scrollLeft = state.scrollLeft - walk;
-            }
-          }}
-          onMouseUp={() => {
-            dragStateRef.current.isDown = false;
-            window.setTimeout(() => {
-              dragStateRef.current.dragged = false;
-            }, 0);
-          }}
-          onMouseLeave={() => {
-            dragStateRef.current.isDown = false;
-          }}
-          onDragStart={(e) => e.preventDefault()}
-          onClickCapture={(e) => {
-            if (dragStateRef.current.dragged) {
-              e.preventDefault();
-              e.stopPropagation();
-            }
-          }}
-          className="mt-6 flex gap-3 overflow-x-auto scroll-smooth pb-3 snap-x snap-mandatory overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-7 sm:gap-5 sm:pb-2 lg:gap-7"
-        >
-          {listings.map((listing, idx) => (
-            <div
-              key={listing.id}
-              className="w-[calc(50%-6px)] shrink-0 snap-start sm:w-[calc(50%-10px)] lg:w-[calc((100%-56px)/3)]"
-            >
-              <RoomCard listing={listing} priority={priorityFirstRow && idx < 4} showAvailability />
+        <>
+          <div
+            ref={scrollerRef}
+            onMouseDown={(e) => {
+              if (e.button !== 0 || !scrollerRef.current) return;
+              dragStateRef.current = {
+                isDown: true,
+                startX: e.pageX - scrollerRef.current.offsetLeft,
+                scrollLeft: scrollerRef.current.scrollLeft,
+                dragged: false,
+              };
+            }}
+            onMouseMove={(e) => {
+              const state = dragStateRef.current;
+              const el = scrollerRef.current;
+              if (!state.isDown || !el) return;
+              const x = e.pageX - el.offsetLeft;
+              const walk = x - state.startX;
+              if (Math.abs(walk) > 8) {
+                state.dragged = true;
+                el.scrollLeft = state.scrollLeft - walk;
+              }
+            }}
+            onMouseUp={() => {
+              dragStateRef.current.isDown = false;
+              window.setTimeout(() => {
+                dragStateRef.current.dragged = false;
+              }, 0);
+            }}
+            onMouseLeave={() => {
+              dragStateRef.current.isDown = false;
+            }}
+            onDragStart={(e) => e.preventDefault()}
+            onClickCapture={(e) => {
+              if (dragStateRef.current.dragged) {
+                e.preventDefault();
+                e.stopPropagation();
+              }
+            }}
+            className="mt-6 flex gap-3 overflow-x-auto scroll-smooth pb-3 snap-x snap-mandatory overscroll-x-contain select-none [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mt-7 sm:gap-5 sm:pb-2 lg:gap-7"
+          >
+            {listings.map((listing, idx) => (
+              <div
+                key={listing.id}
+                className="w-[calc(50%-24px)] shrink-0 snap-start sm:w-[calc(50%-10px)] lg:w-[calc((100%-56px)/3)]"
+              >
+                <RoomCard
+                  listing={listing}
+                  priority={priorityFirstRow && idx < 4}
+                  showAvailability
+                />
+              </div>
+            ))}
+          </div>
+
+          {listings.length > 2 && (
+            <div className="mt-2.5 flex items-center justify-center sm:hidden" aria-hidden="true">
+              <div className="h-1 w-12 overflow-hidden rounded-full bg-border/90">
+                <div
+                  className="h-full w-4 rounded-full bg-navy/60 transition-transform duration-75 ease-out"
+                  style={{
+                    transform: `translateX(${scrollProgress * (48 - 16)}px)`,
+                  }}
+                />
+              </div>
             </div>
-          ))}
-        </div>
+          )}
+        </>
       ) : (
         <div className="mt-4 rounded-xl border border-dashed border-border bg-surface/60 px-4 py-8 text-center sm:mt-5 sm:py-10">
           <p className="text-sm text-muted">{emptyMessage}</p>
@@ -287,7 +312,7 @@ export function FeaturedListings({
       {(!active || commercial.length > 0) && (
         <section
           aria-label="Thuê mặt bằng kinh doanh"
-          className="mt-8 border-y border-border/80 bg-[#f0f4f9] py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14"
+          className="mt-8 border-t border-border bg-surface py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14"
         >
           <div className="page-container">
             <HorizontalListingCarousel
@@ -316,20 +341,20 @@ export function FeaturedListingsSkeleton() {
           {[1, 2, 3].map((n) => (
             <div
               key={n}
-              className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-surface sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
+              className="h-[240px] w-[calc(50%-24px)] shrink-0 animate-pulse rounded-2xl bg-surface sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
             />
           ))}
         </div>
       </div>
 
-      <div className="mt-8 border-y border-border/80 bg-[#f0f4f9] py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14">
+      <div className="mt-8 border-t border-border bg-surface py-8 sm:mt-12 sm:py-12 lg:mt-14 lg:py-14">
         <div className="page-container">
           <div className="h-7 w-56 animate-pulse rounded-lg bg-white" />
           <div className="mt-6 flex gap-3 overflow-hidden sm:mt-7 sm:gap-5 lg:gap-7">
             {[1, 2, 3].map((n) => (
               <div
                 key={n}
-                className="h-[240px] w-[calc(50%-6px)] shrink-0 animate-pulse rounded-2xl bg-white sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
+                className="h-[240px] w-[calc(50%-24px)] shrink-0 animate-pulse rounded-2xl bg-white sm:h-[420px] sm:w-[calc(50%-10px)] sm:rounded-xl lg:w-[calc((100%-56px)/3)]"
               />
             ))}
           </div>
