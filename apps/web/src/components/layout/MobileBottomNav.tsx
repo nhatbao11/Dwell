@@ -81,6 +81,7 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
   // Hide on pages that own their own dedicated sticky bottom action bar or fullscreen flow
   const isRoomDetail = pathname.startsWith('/rooms/');
   const isWizard = pathname.startsWith('/landlord/listings/new');
+  const isRecruitmentBuilder = pathname === '/tuyen-dung' || pathname.startsWith('/tuyen-dung/');
   const isAuthPage =
     pathname === '/login' ||
     pathname === '/register' ||
@@ -90,7 +91,13 @@ function MobileBottomNavInner({ unreadCount: overrideUnread }: { unreadCount?: n
     (pathname === '/account/messages' || pathname === '/landlord/messages') &&
     searchParams.has('conversation');
 
-  const isVisible = !(isRoomDetail || isWizard || isAuthPage || isFullscreenChat);
+  const isVisible = !(
+    isRoomDetail ||
+    isWizard ||
+    isRecruitmentBuilder ||
+    isAuthPage ||
+    isFullscreenChat
+  );
   const liveUnreadCount = useUnreadMessagesCount();
   const unreadCount = overrideUnread ?? liveUnreadCount;
 

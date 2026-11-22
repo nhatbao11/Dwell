@@ -602,8 +602,18 @@ dialog::backdrop {
 .has-mobile-bottom-nav {
   padding-bottom: calc(3.625rem + env(safe-area-inset-bottom));
 }
-.has-mobile-bottom-nav:has(.room-page) {
+.has-mobile-bottom-nav:has(.room-page),
+.has-mobile-bottom-nav:has(.recruitment-page) {
   padding-bottom: 0;
+}
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+  body {
+    background: #fff !important;
+  }
 }
 @media (min-width: 64rem) {
   .has-mobile-bottom-nav {

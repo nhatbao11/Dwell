@@ -24,6 +24,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ pag
       const entries = new Map<string, { url: string; lastModified?: string }>([
         ['/', { url: absoluteUrl('/') }],
         ['/cam-nang', { url: absoluteUrl('/cam-nang') }],
+        ['/tuyen-dung', { url: absoluteUrl('/tuyen-dung') }],
         ['/chinh-sach-cookie', { url: absoluteUrl('/chinh-sach-cookie') }],
       ]);
       if (areas.some((area) => area.listingCount > 0)) {
