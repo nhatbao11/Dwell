@@ -372,7 +372,14 @@ async function renderSoYeuLyLichCanvases(
     y,
     CONTENT_WIDTH,
   );
-  y = drawLabeledField(ctx, '7. Chỗ ở hiện nay:', profile.currentAddress, MARGIN_X, y, CONTENT_WIDTH);
+  y = drawLabeledField(
+    ctx,
+    '7. Chỗ ở hiện nay:',
+    profile.currentAddress,
+    MARGIN_X,
+    y,
+    CONTENT_WIDTH,
+  );
 
   drawLabeledField(ctx, '8. Điện thoại:', profile.phone, MARGIN_X, y, CONTENT_WIDTH * 0.36, {
     boldValue: true,

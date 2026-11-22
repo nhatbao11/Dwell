@@ -132,10 +132,10 @@ export const SELF_INTRO_TEMPLATES: { label: string; content: string }[] = [
   },
 ];
 
-export function createInitialRecruitmentProfile(now = new Date()): RecruitmentProfileData {
-  const day = String(now.getDate()).padStart(2, '0');
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const year = String(now.getFullYear());
+export function createInitialRecruitmentProfile(now?: Date): RecruitmentProfileData {
+  const day = now ? String(now.getDate()).padStart(2, '0') : '';
+  const month = now ? String(now.getMonth() + 1).padStart(2, '0') : '';
+  const year = now ? String(now.getFullYear()) : '2026';
 
   return {
     fullName: '',
@@ -201,7 +201,7 @@ export function createInitialRecruitmentProfile(now = new Date()): RecruitmentPr
   };
 }
 
-export function createSampleRecruitmentProfile(now = new Date()): RecruitmentProfileData {
+export function createSampleRecruitmentProfile(now?: Date): RecruitmentProfileData {
   const base = createInitialRecruitmentProfile(now);
   return {
     ...base,
