@@ -65,11 +65,13 @@ function ActiveDesktopNavigation({ items, activeNav }: { items: NavItem[]; activ
       ? '/search'
       : pathname === '/cam-nang' || pathname.startsWith('/cam-nang/')
         ? '/cam-nang'
-        : pathname === '/saved'
-          ? '/saved'
-          : pathname === '/' && hash === '#chi-phi'
-            ? '/cam-nang'
-            : undefined);
+        : pathname === '/tuyen-dung' || pathname.startsWith('/tuyen-dung/')
+          ? '/tuyen-dung'
+          : pathname === '/saved'
+            ? '/saved'
+            : pathname === '/' && hash === '#chi-phi'
+              ? '/cam-nang'
+              : undefined);
 
   return <DesktopNavLinks items={items} currentNav={currentNav} />;
 }
@@ -87,7 +89,7 @@ export function Header({ activeNav, wide = false }: { activeNav?: string; wide?:
   );
 
   return (
-    <header className="sticky top-0 z-40 bg-navy text-white">
+    <header className="sticky top-0 z-40 bg-navy text-white print:hidden">
       <div
         className={`page-container flex h-[52px] items-center justify-between gap-2 sm:h-16 lg:h-[68px] ${wide ? 'max-w-[1352px]' : ''}`}
       >

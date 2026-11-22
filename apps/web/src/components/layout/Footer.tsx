@@ -18,7 +18,7 @@ export function Footer({
 }) {
   if (variant === 'compact')
     return (
-      <footer className="mt-auto bg-surface">
+      <footer className="mt-auto bg-surface print:hidden">
         <div
           className={`mx-auto w-full border-t border-border ${wide ? 'max-w-[1352px]' : 'max-w-[76rem]'}`}
         >
@@ -106,6 +106,9 @@ export function Footer({
               ))}
               <li>
                 <Link href="/cam-nang">Cẩm nang thuê nhà</Link>
+              </li>
+              <li>
+                <Link href="/tuyen-dung">Tạo hồ sơ xin việc (PDF)</Link>
               </li>
             </ul>
           </div>
