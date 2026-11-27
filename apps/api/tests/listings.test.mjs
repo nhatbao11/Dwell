@@ -2,10 +2,9 @@ import "reflect-metadata";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { randomUUID, createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { transpileModule, ModuleKind } from "typescript";
 import { Test } from "@nestjs/testing";
 import sharp from "sharp";
+import { createFormDraft } from "./listing-fixture.mjs";
 import { AppModule } from "../dist/app.module.js";
 import { AuthConfig } from "../dist/config/auth.config.js";
 import { testAuthConfig } from "./auth-fixture.mjs";
@@ -201,22 +200,8 @@ test(
         });
       });
       // Read the existing form's defaults: UI is the data blueprint, not a new replacement form.
-      const source = await readFile(
-        new URL(
-          "../../web/src/features/landlord/wizard/model.ts",
-          import.meta.url,
-        ),
-        "utf8",
-      );
-      const compiled = transpileModule(source, {
-        compilerOptions: { module: ModuleKind.ESNext },
-      }).outputText;
-      const { createDraft } = await import(
-        "data:text/javascript;base64," +
-          Buffer.from(compiled).toString("base64")
-      );
       const draft = {
-        ...createDraft(),
+        ...(await createFormDraft()),
         type: "Phòng trọ",
         district: "Quận Bình Thạnh",
         ward: "Phường 25",
