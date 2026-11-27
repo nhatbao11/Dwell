@@ -15,9 +15,15 @@ export function validateSubmission(d: ListingDraftDto) {
   ] as const)
     if (!d[key].trim()) errors.push(`Thiếu ${key}.`);
   if (
-    !["Phòng trọ", "Studio", "Căn hộ dịch vụ", "Căn hộ", "Mặt bằng"].includes(
-      d.type,
-    )
+    ![
+      "Phòng trọ",
+      "Studio",
+      "Căn hộ dịch vụ",
+      "Villa",
+      "Biệt thự",
+      "Căn hộ",
+      "Mặt bằng",
+    ].includes(d.type)
   )
     errors.push("Loại hình không hợp lệ.");
   if (d.title.trim().length < 15 || d.title.length > 100)
@@ -43,6 +49,11 @@ export function validateSubmission(d: ListingDraftDto) {
     Number.isFinite(Number(value)) &&
     Number(value) >= min &&
     Number(value) <= max;
+  if (
+    ["Căn hộ", "Căn hộ dịch vụ", "Villa", "Biệt thự"].includes(d.type) &&
+    (!number(d.bedrooms ?? "", 1, 100) || !Number.isInteger(Number(d.bedrooms)))
+  )
+    errors.push("Số phòng ngủ phải là số nguyên từ 1 đến 100.");
   if (!number(d.area, 0.1, 100000)) errors.push("Diện tích không hợp lệ.");
   if (
     !commercial &&

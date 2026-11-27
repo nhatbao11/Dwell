@@ -256,13 +256,18 @@ export function PropertyStep({
         </Row>
       </Section>
       <Section title="Cấu trúc căn nhà" note={`Theo loại hình: ${d.type || 'chưa chọn'}`}>
-        {(d.type === 'Căn hộ' || d.type === 'Căn hộ dịch vụ') && (
-          <Segments
-            label="Số phòng ngủ *"
-            value={d.bedrooms ?? ''}
-            options={['1', '2', '3', '4', '5']}
-            onChange={(v) => u('bedrooms', v)}
-          />
+        {['Căn hộ', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự'].includes(d.type) && (
+          <Row label="Số phòng ngủ" required error={e.bedrooms}>
+            <input
+              aria-label="Số phòng ngủ"
+              type="number"
+              min={1}
+              max={100}
+              step={1}
+              value={d.bedrooms ?? ''}
+              onChange={(event) => u('bedrooms', event.target.value)}
+            />
+          </Row>
         )}
         {(d.type === 'Studio' || d.type === 'Phòng trọ') && (
           <>

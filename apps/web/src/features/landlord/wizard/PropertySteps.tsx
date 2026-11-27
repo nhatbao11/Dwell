@@ -31,11 +31,15 @@ export function LocationStep({ draft: d, update: u, errors: e }: StepProps) {
               icon: Building2,
               desc: 'Căn hộ có dịch vụ quản lý, thường đã có nội thất.',
             },
+            { name: 'Villa', icon: Home, desc: 'Villa cho thuê nguyên căn, có không gian riêng.' },
             {
-              name: 'Căn hộ',
-              icon: Building2,
-              desc: 'Căn hộ trong chung cư hoặc dự án, có phòng ngủ riêng.',
+              name: 'Biệt thự',
+              icon: Home,
+              desc: 'Biệt thự cho thuê nguyên căn, có nhiều phòng ngủ.',
             },
+            ...(d.type === 'Căn hộ'
+              ? [{ name: 'Căn hộ', icon: Building2, desc: 'Loại hình của tin hiện tại.' }]
+              : []),
           ].map((t) => (
             <label key={t.name} className={styles.radioCard}>
               <input

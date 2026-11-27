@@ -89,3 +89,32 @@ test("public detail uses the published cover and current advertiser metadata inc
     "cached media must not bypass publication visibility",
   );
 });
+
+test("villa and mansion public records and property filters keep their distinct types", async () => {
+  const draft = await validDraft();
+  const service = new PublicListingsService(
+    {},
+    { publicUrl: (key) => `https://media.example.test/${key}` },
+  );
+  for (const [type, propertyType] of [
+    ["Villa", "VILLA"],
+    ["Biệt thự", "MANSION"],
+  ]) {
+    const row = {
+      id: "listing",
+      revision: 1,
+      draft: { ...draft, type, bedrooms: "6" },
+      media: [{ assetId: "photo", slot: "photo-0" }],
+      cover: 0,
+      submittedAt: new Date(),
+    };
+    const detail = service.record(row);
+    assert.equal(detail.property.propertyType, propertyType);
+    assert.equal(detail.typeLabel, type);
+    assert.equal(detail.bedroomDescription, "6 phòng ngủ");
+    const filters = service.conditions({ propertyType });
+    const sql = filters.map((filter) => filter.sql).join(" ");
+    assert.ok(sql.includes(`WHEN '${type}' THEN '${propertyType}'`));
+    assert.ok(filters.some((filter) => filter.values.includes(propertyType)));
+  }
+});

@@ -285,7 +285,7 @@ export function FeaturedListings({
             description="Phòng trọ, studio, căn hộ dịch vụ và căn hộ ghi rõ tiền thuê cùng các khoản phí cố định đã biết."
             icon={Home}
             listings={residential}
-            viewAllHref="/search?types=Ph%C3%B2ng+tr%E1%BB%8D%2CStudio%2CC%C4%83n+h%E1%BB%99+d%E1%BB%8Bch+v%E1%BB%A5%2CC%C4%83n+h%E1%BB%99"
+            viewAllHref="/search?types=Ph%C3%B2ng+tr%E1%BB%8D&amp;types=Studio&amp;types=C%C4%83n+h%E1%BB%99+d%E1%BB%8Bch+v%E1%BB%A5&amp;types=Villa&amp;types=Bi%E1%BB%87t+th%E1%BB%B1&amp;types=C%C4%83n+h%E1%BB%99"
             viewAllLabel="Xem tất cả nhà ở"
             emptyMessage="Chưa có tin thuê nhà ở phù hợp với bộ lọc hiện tại."
             priorityFirstRow

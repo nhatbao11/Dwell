@@ -63,7 +63,7 @@ export const BASIC_EQUIPMENT = ['Máy lạnh', 'Tủ lạnh', 'Bếp nấu'];
 export function withListingTitleType(title: string, type: string) {
   if (!type) return title;
   const body = title
-    .replace(/^(?:Phòng trọ|Studio|Căn hộ dịch vụ|Căn hộ)(?:\s*-\s*|\s+|$)/u, '')
+    .replace(/^(?:Phòng trọ|Studio|Căn hộ dịch vụ|Căn hộ|Villa|Biệt thự)(?:\s*-\s*|\s+|$)/u, '')
     .trim();
   return `${type} - ${body}`;
 }
@@ -227,8 +227,11 @@ export function validateStep(
       errors.title = `Nhập đúng mẫu: ${d.type || 'Loại hình'} - Đặc điểm nổi bật - Khu vực.`;
     if (!Number.isFinite(Number(d.area)) || Number(d.area) <= 0)
       errors.area = 'Nhập diện tích lớn hơn 0.';
-    if ((d.type === 'Căn hộ' || d.type === 'Căn hộ dịch vụ') && !d.bedrooms)
-      errors.bedrooms = 'Chọn số phòng ngủ.';
+    if (
+      ['Căn hộ', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự'].includes(d.type) &&
+      (!Number.isInteger(Number(d.bedrooms)) || Number(d.bedrooms) < 1 || Number(d.bedrooms) > 100)
+    )
+      errors.bedrooms = 'Nhập số phòng ngủ từ 1 đến 100.';
     if (d.loft === 'Có' && (!(Number(d.loftArea) > 0) || Number(d.loftArea) > Number(d.area)))
       errors.loftArea = 'Diện tích gác phải lớn hơn 0 và không vượt diện tích sử dụng.';
     if (d.description.trim().length < 50) errors.description = 'Mô tả cần ít nhất 50 ký tự.';

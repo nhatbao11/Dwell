@@ -185,6 +185,8 @@ export function getRentalSearchBadges(query: RentalSearchQuery): string[] {
 export function getSelectedRentalTypes(query: RentalSearchQuery): string[] {
   if (query.types.length) return query.types;
   if (query.typeLabel) return [query.typeLabel];
+  if (query.propertyType === PropertyType.VILLA) return ['Villa'];
+  if (query.propertyType === PropertyType.MANSION) return ['Biệt thự'];
   if (query.propertyType === PropertyType.COMMERCIAL_SPACE) return ['Mặt bằng'];
   if (query.propertyType === PropertyType.BOARDING_HOUSE) return ['Phòng trọ'];
   if (query.propertyType === PropertyType.MINI_APARTMENT) return ['Studio'];
