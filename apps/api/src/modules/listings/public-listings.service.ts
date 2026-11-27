@@ -82,7 +82,11 @@ export class PublicListingsService {
               ? "BOARDING_HOUSE"
               : d.type === "Studio"
                 ? "MINI_APARTMENT"
-                : "APARTMENT",
+                : d.type === "Villa"
+                  ? "VILLA"
+                  : d.type === "Biệt thự"
+                    ? "MANSION"
+                    : "APARTMENT",
         province: d.province,
         district: d.district,
         ward: d.ward,
@@ -130,9 +134,13 @@ export class PublicListingsService {
       ...(detailed
         ? {
             bedroomDescription:
-              d.loft === "Có"
-                ? `Gác lửng${d.loftArea ? ` ${d.loftArea} m²` : ""}`
-                : null,
+              ["Căn hộ", "Căn hộ dịch vụ", "Villa", "Biệt thự"].includes(
+                d.type,
+              ) && d.bedrooms
+                ? `${d.bedrooms} phòng ngủ`
+                : d.loft === "Có"
+                  ? `Gác lửng${d.loftArea ? ` ${d.loftArea} m²` : ""}`
+                  : null,
             furnishingDescription: d.furnishing || null,
             description: [d.description],
             paymentTerms: null,
@@ -308,7 +316,7 @@ export class PublicListingsService {
         conditions.push(Prisma.sql`r.draft->>'type'=${q.typeLabel}`);
       if (q.propertyType)
         conditions.push(
-          Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' WHEN 'Mặt bằng' THEN 'COMMERCIAL_SPACE' ELSE 'APARTMENT' END)=${q.propertyType}`,
+          Prisma.sql`(CASE r.draft->>'type' WHEN 'Phòng trọ' THEN 'BOARDING_HOUSE' WHEN 'Studio' THEN 'MINI_APARTMENT' WHEN 'Mặt bằng' THEN 'COMMERCIAL_SPACE' WHEN 'Villa' THEN 'VILLA' WHEN 'Biệt thự' THEN 'MANSION' ELSE 'APARTMENT' END)=${q.propertyType}`,
         );
     }
     for (const [field, min, max] of [

@@ -27,7 +27,11 @@ export function managedListing(entry: OwnerListing): ManagedListing {
             ? PropertyType.BOARDING_HOUSE
             : d.type === 'Studio'
               ? PropertyType.MINI_APARTMENT
-              : PropertyType.APARTMENT,
+              : d.type === 'Villa'
+                ? PropertyType.VILLA
+                : d.type === 'Biệt thự'
+                  ? PropertyType.MANSION
+                  : PropertyType.APARTMENT,
       province: d.province,
       district: d.district,
       ward: d.ward,
@@ -57,7 +61,10 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     availableFrom: d.availability === 'date' ? d.availableDate : null,
     minimumLeaseMonths: d.minLease ? Number(d.minLease) : null,
     updatedAt: entry.updatedAt,
-    bedroomDescription: null,
+    bedroomDescription:
+      ['Căn hộ', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự'].includes(d.type) && d.bedrooms
+        ? `${d.bedrooms} phòng ngủ`
+        : null,
     furnishingDescription: d.furnishing,
     description: [d.description],
     paymentTerms: null,

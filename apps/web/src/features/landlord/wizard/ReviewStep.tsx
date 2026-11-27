@@ -120,8 +120,10 @@ export function ReviewStep({
       <ReviewBlock title="Thông tin căn nhà" step={2} onEdit={onEdit}>
         <h3 className={styles.title}>{d.title || 'Chưa nhập tiêu đề'}</h3>
         <p className={styles.propertySummary}>
-          {d.area ? `${d.area} m²` : 'Chưa nhập diện tích'} · {d.furnishing} · Nhà vệ sinh{' '}
-          {d.bathroom.toLowerCase()} · Bếp {d.kitchen.toLowerCase()}
+          {d.area ? `${d.area} m²` : 'Chưa nhập diện tích'}
+          {['Căn hộ', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự'].includes(d.type) &&
+            ` · ${d.bedrooms ? `${d.bedrooms} phòng ngủ` : 'Chưa nhập số phòng ngủ'}`}{' '}
+          · {d.furnishing} · Nhà vệ sinh {d.bathroom.toLowerCase()} · Bếp {d.kitchen.toLowerCase()}
         </p>
         <details className={styles.description}>
           <summary>Xem mô tả và tiện ích</summary>

@@ -6,7 +6,7 @@ import { transpileModule, ModuleKind, ScriptTarget } from 'typescript';
 const propertyTypeModule =
   'data:text/javascript,' +
   encodeURIComponent(
-    'export const PropertyType={BOARDING_HOUSE:"BOARDING_HOUSE",MINI_APARTMENT:"MINI_APARTMENT",APARTMENT:"APARTMENT"};',
+    'export const PropertyType={BOARDING_HOUSE:"BOARDING_HOUSE",MINI_APARTMENT:"MINI_APARTMENT",APARTMENT:"APARTMENT",VILLA:"VILLA",MANSION:"MANSION",COMMERCIAL_SPACE:"COMMERCIAL_SPACE"};',
   );
 const searchOptionsSource = await readFile(
   new URL('../src/features/rentals/config/search-options.ts', import.meta.url),
@@ -43,7 +43,8 @@ const compiled = transpileModule(
   { compilerOptions: { module: ModuleKind.ESNext, target: ScriptTarget.ES2022 } },
 ).outputText;
 const moduleUrl = 'data:text/javascript;base64,' + Buffer.from(compiled).toString('base64');
-const { parseRentalSearchParams, rentalSearchHref, getRentalFilterChips } = await import(moduleUrl);
+const { parseRentalSearchParams, rentalSearchHref, getRentalFilterChips, getSelectedRentalTypes } =
+  await import(moduleUrl);
 
 test('multi-value filters survive URL serialization and parsing', () => {
   const query = parseRentalSearchParams({
@@ -109,4 +110,19 @@ test('listing code / keyword query q is preserved in URL and filter chips', () =
   assert.equal(chips.length, 1);
   assert.equal(chips[0].label, 'Mã/Từ khóa: LST001');
   assert.equal(chips[0].href, '/search');
+});
+
+test('villa and mansion filters preserve distinct type labels and legacy property links', () => {
+  const query = parseRentalSearchParams({ types: ['Villa', 'Biệt thự'] });
+  assert.deepEqual(query.types, ['Biệt thự', 'Villa']);
+  const roundTrip = parseRentalSearchParams({
+    types: new URL(rentalSearchHref(query), 'https://dwell.test').searchParams.getAll('types'),
+  });
+  assert.deepEqual(roundTrip.types, query.types);
+  for (const [propertyType, label] of [
+    ['VILLA', 'Villa'],
+    ['MANSION', 'Biệt thự'],
+  ]) {
+    assert.deepEqual(getSelectedRentalTypes(parseRentalSearchParams({ propertyType })), [label]);
+  }
 });

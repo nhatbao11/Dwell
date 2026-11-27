@@ -190,6 +190,10 @@ try {
     await page.getByRole('searchbox').fill(name);
     await page.getByRole('option', { name, exact: true }).click();
   };
+  for (const name of ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự']) {
+    await page.getByRole('radio', { name, exact: true }).waitFor();
+  }
+  assert.equal(await page.getByRole('radio', { name: 'Căn hộ', exact: true }).count(), 0);
   await page.getByRole('radio', { name: 'Studio', exact: true }).check();
   await page.getByRole('radio', { name: 'Chủ nhà', exact: true }).check();
   for (const width of [320, 375, 390, 414]) {
@@ -220,13 +224,13 @@ try {
   await choose(page.getByRole('combobox', { name: /Phường\/Xã\/Đặc khu/ }), 'Phường Bến Thành');
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).fill('96 Nguyễn Trãi');
   await page
-    .getByRole('button', { name: 'Tôi xác nhận ghim đúng vị trí căn trọ', exact: true })
+    .getByRole('button', { name: 'Tôi xác nhận ghim đúng vị trí bất động sản', exact: true })
     .click();
   const confirmed = await page.getByText(/Đã xác nhận vị trí:/).innerText();
   const geoCount = lookups.length;
   await page.setViewportSize({ width: 375, height: 1000 });
   await page
-    .getByRole('button', { name: 'Tôi xác nhận ghim đúng vị trí căn trọ', exact: true })
+    .getByRole('button', { name: 'Tôi xác nhận ghim đúng vị trí bất động sản', exact: true })
     .scrollIntoViewIfNeeded();
   await page.screenshot({ path: '/tmp/dwell-step-one-mobile.png', fullPage: true });
   await page.getByLabel('Địa chỉ chi tiết', { exact: true }).focus();
@@ -250,6 +254,26 @@ try {
     await page.getByLabel('Tiêu đề tin đăng', { exact: true }).inputValue(),
     'Phòng trọ - Thoáng sáng, bếp và cửa sổ riêng - Bến Thành',
   );
+  for (const type of ['Villa', 'Biệt thự']) {
+    await nav().nth(0).click();
+    await page.getByRole('radio', { name: type, exact: true }).check();
+    await nav().nth(1).click();
+    assert.equal(
+      await page.getByLabel('Tiêu đề tin đăng', { exact: true }).inputValue(),
+      `${type} - Thoáng sáng, bếp và cửa sổ riêng - Bến Thành`,
+    );
+    await page.getByLabel('Số phòng ngủ', { exact: true }).fill('6');
+    await page.setViewportSize({ width: 375, height: 812 });
+    assert.equal(
+      await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+      true,
+    );
+    await page.screenshot({
+      path: `/tmp/dwell-${type === 'Villa' ? 'villa' : 'biet-thu'}-mobile.png`,
+      fullPage: true,
+    });
+    await page.setViewportSize({ width: 1440, height: 1000 });
+  }
   await nav().nth(0).click();
   await page.getByRole('radio', { name: 'Studio', exact: true }).check();
   await nav().nth(1).click();

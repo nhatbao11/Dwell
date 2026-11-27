@@ -17,6 +17,8 @@ export enum PropertyType {
   BOARDING_HOUSE = 'BOARDING_HOUSE', // Dãy nhà trọ truyền thống
   MINI_APARTMENT = 'MINI_APARTMENT', // Chung cư mini
   APARTMENT = 'APARTMENT',           // Căn hộ dịch vụ / Chung cư
+  VILLA = 'VILLA',                  // Villa
+  MANSION = 'MANSION',              // Biệt thự
   DORMITORY = 'DORMITORY',           // Ký túc xá (ở theo giường/bunk bed)
   SHARED_HOUSE = 'SHARED_HOUSE',     // Nhà nguyên căn ở ghép
 }

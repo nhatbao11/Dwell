@@ -49,7 +49,14 @@ export class ListingDraftDto {
   @IsOptional()
   @IsBoolean()
   locationConfirmed?: boolean;
-  @ApiProperty() @IsString() @MaxLength(1000) type!: string;
+  @ApiProperty({
+    description:
+      "Loại hình nhà ở: Phòng trọ, Studio, Căn hộ dịch vụ, Villa, Biệt thự. Vẫn hỗ trợ Căn hộ cho tin cũ và Mặt bằng cho tin thương mại; bản nháp có thể để trống.",
+    example: "Villa",
+  })
+  @IsString()
+  @MaxLength(1000)
+  type!: string;
   @ApiProperty() @IsString() @MaxLength(1000) province!: string;
   @ApiProperty() @IsString() @MaxLength(1000) district!: string;
   @ApiProperty() @IsString() @MaxLength(1000) ward!: string;
@@ -64,7 +71,11 @@ export class ListingDraftDto {
   @MaxLength(1000)
   title!: string;
   @ApiProperty() @IsString() @MaxLength(1000) area!: string;
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description:
+      "Bắt buộc khi gửi duyệt Căn hộ dịch vụ, Villa, Biệt thự hoặc Căn hộ: số nguyên từ 1 đến 100.",
+    example: "3",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
