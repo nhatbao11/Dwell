@@ -15,6 +15,7 @@ import {
 } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../database/prisma.service.js";
 import { PaginatedResult } from "../../common/pagination/paginated-result.js";
+import { generateNextListingId } from "../../common/listing-id.js";
 import { MediaService } from "./media.service.js";
 import { GeocodingService } from "./geocoding.service.js";
 import { validateSubmission } from "./listing-validation.js";
@@ -103,7 +104,7 @@ export class ListingsService {
     return row;
   }
   private async lock(tx: Prisma.TransactionClient, id: string) {
-    await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${id}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${id} FOR UPDATE`;
   }
   private async assets(
     ownerId: string,
@@ -205,14 +206,26 @@ export class ListingsService {
   async create(ownerId: string, input: ListingWriteDto) {
     if (input.version !== 0) throw stale();
     await this.assets(ownerId, input.media, this.db, false);
-    const row = await this.db.listing.create({
-      data: {
-        ownerId,
-        draft: json(storedDraft(input.draft)),
-        media: json(input.media),
-        cover: input.cover,
+    const createListing = async (
+      client: Pick<PrismaService, "listing"> & {
+        $executeRaw?: PrismaService["$executeRaw"];
       },
-    });
+    ) => {
+      const id = await generateNextListingId(client);
+      return client.listing.create({
+        data: {
+          id,
+          ownerId,
+          draft: json(storedDraft(input.draft)),
+          media: json(input.media),
+          cover: input.cover,
+        },
+      });
+    };
+    const row =
+      typeof this.db.$transaction === "function"
+        ? await this.db.$transaction((tx) => createListing(tx))
+        : await createListing(this.db);
     return this.serialize(row);
   }
   async detail(ownerId: string, id: string) {
@@ -670,7 +683,7 @@ export class ListingsService {
       });
       await tx.$queryRaw<
         { user_id: string }[]
-      >`UPDATE dwell.listing_grants SET consumed=consumed+1, quantity=GREATEST(quantity, consumed+1) WHERE user_id=${ownerId}::uuid RETURNING user_id`;
+      >`UPDATE dwell.listing_grants SET consumed=consumed+1, quantity=GREATEST(quantity, consumed+1) WHERE user_id=${ownerId} RETURNING user_id`;
       await tx.listingPublication.updateMany({
         where: { listingId: id, status: { in: ["ACTIVE", "PAUSED"] } },
         data: { status: "ENDED" },

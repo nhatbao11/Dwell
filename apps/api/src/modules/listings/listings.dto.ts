@@ -1,5 +1,6 @@
 import { Transform, Type } from "class-transformer";
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
+import { LISTING_ID_REGEX } from "../../common/listing-id.js";
 import {
   ArrayMaxSize,
   ArrayUnique,
@@ -457,13 +458,15 @@ export class PageDto {
     "expired",
   ])
   state?: string;
-}
-export class ModerationQueryDto extends PageDto {
-  @ApiPropertyOptional()
+  @ApiPropertyOptional({
+    description: "Mã bài viết (VD: LST001) hoặc từ khóa tiêu đề/địa chỉ",
+  })
   @IsOptional()
   @IsString()
   @MaxLength(100)
   q?: string;
+}
+export class ModerationQueryDto extends PageDto {
   @ApiPropertyOptional({
     enum: ["all", "pending", "approved", "changes_requested", "rejected"],
   })
@@ -660,7 +663,10 @@ export class SubmissionFileDto extends UploadDto {
 }
 export class PrepareSubmissionDto extends ListingWriteDto {
   @ApiProperty() @IsUUID() requestId!: string;
-  @ApiPropertyOptional() @IsOptional() @IsUUID() listingId?: string;
+  @ApiPropertyOptional({ example: "LST001" })
+  @IsOptional()
+  @Matches(LISTING_ID_REGEX)
+  listingId?: string;
   @ApiProperty({ type: [SubmissionFileDto] })
   @IsArray()
   @ArrayMaxSize(26)

@@ -105,6 +105,7 @@ test(
       assert.equal(await prisma.user.count({ where: { email } }), 0);
       const result = await req(path, "POST", input, admin.token);
       assert.equal(result.status, 201);
+      assert.match(result.data.id, /^CTV\d{3,}$/);
       ids.push(result.data.id);
       assert.deepEqual(result.data.roles, ["COLLABORATOR"]);
       assert.equal(result.data.email, email);

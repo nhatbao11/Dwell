@@ -74,12 +74,14 @@ export function parseRentalSearchParams(params: RentalSearchParams): RentalSearc
   const rawProvince = singleValue(params.province);
   const ward = singleValue(params.ward);
   const district = singleValue(params.district);
+  const q = singleValue(params.q).trim().slice(0, 100);
 
   const matchedProv =
     findProvince(rawProvince) || inferProvinceFromArea(district) || inferProvinceFromArea(ward);
   const province = matchedProv ? matchedProv.name : rawProvince;
 
   return {
+    ...(q ? { q } : {}),
     province,
     ward,
     district,
@@ -129,6 +131,7 @@ export function getRentalFilterChips(query: RentalSearchQuery) {
       label,
       href: rentalSearchHref(query, { ...patch, page: 1 }),
     });
+  if (query.q) add(`Mã/Từ khóa: ${query.q}`, { q: '' });
   if (query.province) add(query.province, { province: '', ward: '', district: '' });
   if (query.ward) add(query.ward, { ward: '' });
   if (query.district && query.district !== query.province && query.district !== query.ward)

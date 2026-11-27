@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { PrismaService } from "../../database/prisma.service.js";
+import { isValidUserId } from "../../common/user-id.js";
 import { ServicesService } from "../services/services.service.js";
 import type {
   CreateFinanceSessionDto,
@@ -16,9 +17,6 @@ interface FinancePkgRow {
   group: string;
   status: string;
 }
-
-const UUID_REGEX =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 @Injectable()
 export class FinanceService {
@@ -338,7 +336,7 @@ export class FinanceService {
     );
 
     let resolvedUserName = dto.userName?.trim() || "";
-    if (!resolvedUserName && UUID_REGEX.test(dto.userId)) {
+    if (!resolvedUserName && isValidUserId(dto.userId)) {
       const user = await this.db.user.findUnique({
         where: { id: dto.userId },
         select: { fullName: true },
@@ -403,7 +401,7 @@ export class FinanceService {
         isPaid &&
         activation === "Đã kích hoạt" &&
         pkgCredits > 0 &&
-        UUID_REGEX.test(dto.userId)
+        isValidUserId(dto.userId)
       ) {
         const userExists = await tx.user.findUnique({
           where: { id: dto.userId },

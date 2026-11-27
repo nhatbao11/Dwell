@@ -60,9 +60,11 @@ test('public detail proxy preserves visibility errors, forwards the exact public
     const hidden = await GET(request(), { params: Promise.resolve({ id }) });
     assert.equal(hidden.status, 404);
     assert.equal((await hidden.json()).data, undefined);
+    const formatted = await GET(request(), { params: Promise.resolve({ id: 'LST001' }) });
+    assert.equal(formatted.status, 404);
     const invalid = await GET(request(), { params: Promise.resolve({ id: '../admin/users' }) });
     assert.equal(invalid.status, 404);
-    assert.equal(calls.length, 2);
+    assert.equal(calls.length, 3);
   } finally {
     if (previous === undefined) delete process.env.API_BASE_URL;
     else process.env.API_BASE_URL = previous;

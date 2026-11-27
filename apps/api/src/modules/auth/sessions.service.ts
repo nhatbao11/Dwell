@@ -11,6 +11,7 @@ import {
   REFRESH_AUDIENCE,
 } from "../../config/auth.config.js";
 import { Prisma } from "../../generated/prisma/client.js";
+import { isValidUserId } from "../../common/user-id.js";
 import { PasswordService } from "./password.service.js";
 import type { LoginDto } from "./dto/login.dto.js";
 import type { AuthPrincipal } from "./auth.interface.js";
@@ -79,7 +80,7 @@ export class SessionsService {
     await this.prisma.$transaction(async (tx) => {
       // Serialize account disabling/deletion with session creation.
       const active = await tx.$queryRaw<{ id: string }[]>(
-        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id}::uuid AND disabled_at IS NULL AND password_hash = ${user.passwordHash} FOR UPDATE`,
+        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${user.id} AND disabled_at IS NULL AND password_hash = ${user.passwordHash} FOR UPDATE`,
       );
       if (!active.length) throw new UnauthorizedException();
       await tx.authSession.create({
@@ -123,8 +124,7 @@ export class SessionsService {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     if (
       claims.type !== type ||
-      typeof claims.sub !== "string" ||
-      !uuid.test(claims.sub) ||
+      !isValidUserId(claims.sub) ||
       typeof claims.sid !== "string" ||
       !uuid.test(claims.sid) ||
       typeof claims.jti !== "string" ||
@@ -218,7 +218,7 @@ export class SessionsService {
         u.created_at AS "createdAt",
         ARRAY(SELECT r.role_code FROM dwell.user_roles r WHERE r.user_id = u.id ORDER BY r.role_code) AS roles
       FROM dwell.auth_sessions s JOIN dwell.users u ON u.id = s.user_id
-      WHERE s.id = ${claims.sid}::uuid AND s.user_id = ${claims.sub}::uuid
+      WHERE s.id = ${claims.sid}::uuid AND s.user_id = ${claims.sub}
         AND s.revoked_at IS NULL AND s.expires_at > now() AND u.disabled_at IS NULL
     `;
     if (!user) throw new UnauthorizedException();

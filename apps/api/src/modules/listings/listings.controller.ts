@@ -1,6 +1,7 @@
 import { AdministrativeUnitsService } from "./administrative-units.service.js";
 import { GeocodingService } from "./geocoding.service.js";
 import { PublicListingsService } from "./public-listings.service.js";
+import { ParseListingIdPipe } from "../../common/listing-id.js";
 import {
   BadRequestException,
   Body,
@@ -142,7 +143,7 @@ export class ListingsController {
   @ApiResponse({ status: 200, description: "Chi tiết tin, media và version" })
   detail(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
   ) {
     return this.listings.detail(actor.user.id, id);
   }
@@ -161,7 +162,7 @@ export class ListingsController {
   })
   update(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
     @Body() input: ListingWriteDto,
   ) {
     return this.listings.update(actor.user.id, id, input);
@@ -173,7 +174,7 @@ export class ListingsController {
   @ApiResponse({ status: 200, description: "Tin chờ duyệt" })
   submit(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
     @Body() input: VersionDto,
   ) {
     return this.listings.submit(actor.user.id, id, input.version);
@@ -187,7 +188,7 @@ export class ListingsController {
   @ApiResponse({ status: 200, description: "Tin công khai hoặc lỗi hết lượt" })
   publish(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
     @Body() input: PublicationDto,
   ) {
     return this.listings.publish(actor.user.id, id, input.version, input.renew);
@@ -198,7 +199,7 @@ export class ListingsController {
   @ApiResponse({ status: 200, description: "Kết quả thao tác" })
   action(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
     @Param("action") action: string,
     @Body() input: VersionDto,
   ) {
@@ -295,7 +296,7 @@ export class ModerationController {
     status: 200,
     description: "Snapshot không phụ thuộc bản nháp hiện tại",
   })
-  review(@Param("id", new ParseUUIDPipe()) id: string) {
+  review(@Param("id", new ParseListingIdPipe()) id: string) {
     return this.listings.review(id);
   }
   @Post(":id/decision")
@@ -310,7 +311,7 @@ export class ModerationController {
   })
   decide(
     @CurrentUser() a: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id", new ParseListingIdPipe()) id: string,
     @Body() b: DecisionDto,
   ) {
     return this.listings.decide(a.user.id, id, b);
@@ -401,7 +402,7 @@ export class PublicListingsController {
     status: 200,
     description: "Chi tiết tin; 404 nếu đã ẩn/hết hạn",
   })
-  detail(@Param("id", new ParseUUIDPipe()) id: string) {
+  detail(@Param("id", new ParseListingIdPipe()) id: string) {
     return this.rentals.detail(id);
   }
 }

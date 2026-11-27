@@ -308,6 +308,7 @@ export function RentalFilterFields({
   const activeQuery = isReset
     ? {
         ...query,
+        q: '',
         province: '',
         ward: '',
         district: '',
@@ -368,6 +369,22 @@ export function RentalFilterFields({
             Bộ lọc chính
           </p>
         )}
+
+        {/* Mã bài viết / Từ khóa */}
+        <div className="filter-group">
+          <label htmlFor={`${prefix}-q`} className="filter-legend">
+            Mã bài viết / Từ khóa
+          </label>
+          <input
+            id={`${prefix}-q`}
+            name="q"
+            type="text"
+            maxLength={100}
+            defaultValue={activeQuery.q || ''}
+            placeholder="VD: LST001 hoặc tiêu đề, tên đường…"
+            className="filter-input clear-both mt-1"
+          />
+        </div>
 
         {/* Tỉnh / Thành phố */}
         <div className="filter-group">

@@ -5,11 +5,11 @@ import {
   Header,
   HttpCode,
   Param,
-  ParseUUIDPipe,
   Put,
   Query,
   UseGuards,
 } from "@nestjs/common";
+import { ParseListingIdPipe } from "../../common/listing-id.js";
 import {
   ApiBearerAuth,
   ApiOperation,
@@ -48,7 +48,7 @@ export class TenantSavedController {
   @ApiOperation({ summary: "Lưu tin; gọi lặp lại không tạo bản ghi trùng" })
   saveListing(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("listingId", new ParseUUIDPipe()) listingId: string,
+    @Param("listingId", new ParseListingIdPipe()) listingId: string,
   ) {
     return this.saved.saveListing(actor.user.id, listingId);
   }
@@ -58,7 +58,7 @@ export class TenantSavedController {
   @ApiOperation({ summary: "Bỏ lưu tin" })
   removeListing(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("listingId", new ParseUUIDPipe()) listingId: string,
+    @Param("listingId", new ParseListingIdPipe()) listingId: string,
   ) {
     return this.saved.removeListing(actor.user.id, listingId);
   }

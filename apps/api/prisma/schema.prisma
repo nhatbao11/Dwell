@@ -9,7 +9,7 @@ datasource db {
 }
 
 model User {
-  id              String        @id @default(uuid()) @db.Uuid
+  id              String        @id @db.VarChar(40)
   fullName        String        @map("full_name") @db.VarChar(100)
   email           String        @unique @db.VarChar(254)
   phone           String        @db.VarChar(10)
@@ -52,7 +52,7 @@ model Role {
 }
 
 model UserRole {
-  userId    String   @map("user_id") @db.Uuid
+  userId    String   @map("user_id") @db.VarChar(40)
   roleCode  String   @map("role_code") @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -66,7 +66,7 @@ model UserRole {
 
 model AuthSession {
   id        String         @id @default(uuid()) @db.Uuid
-  userId    String         @map("user_id") @db.Uuid
+  userId    String         @map("user_id") @db.VarChar(40)
   expiresAt DateTime       @map("expires_at") @db.Timestamptz(3)
   revokedAt DateTime?      @map("revoked_at") @db.Timestamptz(3)
   createdAt DateTime       @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -96,8 +96,8 @@ model RefreshToken {
 // Append-only through the application; role mutation and event share one transaction.
 model UserAudit {
   id           String   @id @default(uuid()) @db.Uuid
-  actorUserId  String?  @map("actor_user_id") @db.Uuid
-  targetUserId String   @map("target_user_id") @db.Uuid
+  actorUserId  String?  @map("actor_user_id") @db.VarChar(40)
+  targetUserId String   @map("target_user_id") @db.VarChar(40)
   roleCode     String?  @map("role_code") @db.VarChar(40)
   details      Json?
   action       String   @db.VarChar(30)
@@ -113,7 +113,7 @@ model UserAudit {
 
 model PasswordReset {
   id        String @id @default(uuid()) @db.Uuid
-  userId    String @map("user_id") @db.Uuid
+  userId    String @map("user_id") @db.VarChar(40)
   tokenHash String @unique @map("token_hash") @db.Char(64)
   expiresAt DateTime @map("expires_at") @db.Timestamptz(3)
   usedAt    DateTime? @map("used_at") @db.Timestamptz(3)
@@ -129,8 +129,8 @@ model PasswordReset {
 model Listing {
   roomId String? @unique @map("room_id") @db.Uuid
   room Room? @relation(fields: [roomId], references: [id], onDelete: Restrict)
-  id String @id @default(uuid()) @db.Uuid
-  ownerId String @map("owner_id") @db.Uuid
+  id String @id @db.VarChar(40)
+  ownerId String @map("owner_id") @db.VarChar(40)
   version Int @default(1)
   draft Json
   media Json @default("[]")
@@ -150,8 +150,8 @@ model Listing {
 }
 
 model SavedListing {
-  tenantId String @map("tenant_id") @db.Uuid
-  listingId String @map("listing_id") @db.Uuid
+  tenantId String @map("tenant_id") @db.VarChar(40)
+  listingId String @map("listing_id") @db.VarChar(40)
   savedAt DateTime @default(now()) @map("saved_at") @db.Timestamptz(3)
   tenant User @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Cascade)
@@ -168,7 +168,7 @@ model ListingRevision {
   submissionHash String? @map("submission_hash") @db.VarChar(64)
   mediaCheckAt DateTime? @map("media_check_at") @db.Timestamptz(3)
   id String @id @default(uuid()) @db.Uuid
-  listingId String @map("listing_id") @db.Uuid
+  listingId String @map("listing_id") @db.VarChar(40)
   revision Int
   draft Json
   media Json
@@ -178,7 +178,7 @@ model ListingRevision {
   status String @default("pending") @db.VarChar(30)
   checks String[] @default([])
   reason String?
-  decidedBy String? @map("decided_by") @db.Uuid
+  decidedBy String? @map("decided_by") @db.VarChar(40)
   decidedAt DateTime? @map("decided_at") @db.Timestamptz(3)
   submittedAt DateTime @default(now()) @map("submitted_at") @db.Timestamptz(3)
   listing Listing @relation(fields: [listingId], references: [id], onDelete: Restrict)
@@ -192,7 +192,7 @@ model ListingRevision {
 }
 model ListingPublication {
   id String @id @default(uuid()) @db.Uuid
-  listingId String @map("listing_id") @db.Uuid
+  listingId String @map("listing_id") @db.VarChar(40)
   revisionId String @map("revision_id") @db.Uuid
   status String @default("ACTIVE") @db.VarChar(20)
   startsAt DateTime @default(now()) @map("starts_at") @db.Timestamptz(3)
@@ -205,7 +205,7 @@ model ListingPublication {
   @@schema("dwell")
 }
 model ListingGrant {
-  userId String @id @map("user_id") @db.Uuid
+  userId String @id @map("user_id") @db.VarChar(40)
   quantity Int @default(3)
   consumed Int @default(0)
   campaign String @default("landlord-welcome-v1")
@@ -216,7 +216,7 @@ model ListingGrant {
 }
 model ListingUsage {
   publicationId String @id @map("publication_id") @db.Uuid
-  userId String @map("user_id") @db.Uuid
+  userId String @map("user_id") @db.VarChar(40)
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   publication ListingPublication @relation(fields: [publicationId], references: [id], onDelete: Restrict)
   grant ListingGrant @relation(fields: [userId], references: [userId], onDelete: Restrict)
@@ -225,7 +225,7 @@ model ListingUsage {
 }
 model MediaAsset {
   id String @id @default(uuid()) @db.Uuid
-  ownerId String @map("owner_id") @db.Uuid
+  ownerId String @map("owner_id") @db.VarChar(40)
   stagingKey String @unique @map("staging_key")
   // Retained read-only for an explicitly reviewed migration of former private objects.
   legacyStorageKey String? @map("storage_key")
@@ -253,7 +253,7 @@ model MediaAsset {
 
 model Property {
  id String @id @default(uuid()) @db.Uuid
- landlordId String @map("landlord_id") @db.Uuid
+ landlordId String @map("landlord_id") @db.VarChar(40)
  address String
  ward String
  district String
@@ -286,10 +286,10 @@ model Room {
 
 model Conversation {
  id String @id @default(uuid()) @db.Uuid
- listingId String @map("listing_id") @db.Uuid
+ listingId String @map("listing_id") @db.VarChar(40)
  roomId String @map("room_id") @db.Uuid
- tenantId String @map("tenant_id") @db.Uuid
- landlordId String @map("landlord_id") @db.Uuid
+ tenantId String @map("tenant_id") @db.VarChar(40)
+ landlordId String @map("landlord_id") @db.VarChar(40)
  status String @default("ACTIVE") @db.VarChar(20)
  lastMessageAt DateTime? @map("last_message_at") @db.Timestamptz(3)
  tenantLastReadAt DateTime? @map("tenant_last_read_at") @db.Timestamptz(3)
@@ -313,7 +313,7 @@ model Conversation {
 model ConversationMessage {
  id String @id @default(uuid()) @db.Uuid
  conversationId String @map("conversation_id") @db.Uuid
- senderId String @map("sender_id") @db.Uuid
+ senderId String @map("sender_id") @db.VarChar(40)
  clientMessageId String? @map("client_message_id") @db.Uuid
  type String @default("TEXT") @db.VarChar(30)
  content String @db.VarChar(2000)
@@ -330,11 +330,11 @@ model ConversationMessage {
 model RoomViewingAppointment {
  id String @id @default(uuid()) @db.Uuid
  conversationId String @map("conversation_id") @db.Uuid
- listingId String @map("listing_id") @db.Uuid
+ listingId String @map("listing_id") @db.VarChar(40)
  roomId String @map("room_id") @db.Uuid
- tenantId String @map("tenant_id") @db.Uuid
- landlordId String @map("landlord_id") @db.Uuid
- proposedById String @map("proposed_by_id") @db.Uuid
+ tenantId String @map("tenant_id") @db.VarChar(40)
+ landlordId String @map("landlord_id") @db.VarChar(40)
+ proposedById String @map("proposed_by_id") @db.VarChar(40)
  scheduledAt DateTime @map("scheduled_at") @db.Timestamptz(3)
  note String? @db.VarChar(1000)
  status String @default("PENDING") @db.VarChar(30)
@@ -367,7 +367,7 @@ model RoomViewingAppointment {
 model AppointmentCareEvent {
  id String @id @default(uuid()) @db.Uuid
  appointmentId String @map("appointment_id") @db.Uuid
- actorId String? @map("actor_id") @db.Uuid
+ actorId String? @map("actor_id") @db.VarChar(40)
  author String @db.VarChar(100)
  body String @db.VarChar(2000)
  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -380,7 +380,7 @@ model AppointmentCareEvent {
 
 model Feedback {
  id String @id @db.VarChar(40)
- userId String @map("user_id") @db.Uuid
+ userId String @map("user_id") @db.VarChar(40)
  role String @db.VarChar(20)
  category String @db.VarChar(30)
  subject String @db.VarChar(150)
@@ -409,7 +409,7 @@ model Feedback {
 model FeedbackEvent {
  id String @id @default(uuid()) @db.Uuid
  recordId String @map("record_id") @db.VarChar(40)
- userId String? @map("user_id") @db.Uuid
+ userId String? @map("user_id") @db.VarChar(40)
  author String @db.VarChar(100)
  kind String @db.VarChar(20)
  title String? @db.VarChar(200)
@@ -456,7 +456,7 @@ model ServicePackage {
 model ServicePackageEvent {
  id String @id @default(uuid()) @db.Uuid
  packageId String @map("package_id") @db.VarChar(40)
- actorId String? @map("actor_id") @db.Uuid
+ actorId String? @map("actor_id") @db.VarChar(40)
  author String @db.VarChar(100)
  kind String @default("status") @db.VarChar(20)
  body String @db.VarChar(500)
@@ -470,7 +470,7 @@ model ServicePackageEvent {
 
 model ServiceSubscription {
  id String @id @db.VarChar(40)
- userId String @map("user_id") @db.Uuid
+ userId String @map("user_id") @db.VarChar(40)
  packageId String @map("package_id") @db.VarChar(40)
  packageName String @map("package_name") @db.VarChar(100)
  price Int @default(0)

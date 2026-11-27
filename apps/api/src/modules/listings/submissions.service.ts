@@ -9,6 +9,7 @@ import {
 } from "@nestjs/common";
 import { createHash } from "node:crypto";
 import { PrismaService } from "../../database/prisma.service.js";
+import { generateNextListingId } from "../../common/listing-id.js";
 import { MediaService } from "./media.service.js";
 import { StorageService } from "./storage.service.js";
 import { ListingsService } from "./listings.service.js";
@@ -150,7 +151,7 @@ export class SubmissionsService {
         }
         let listing;
         if (input.listingId) {
-          await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${input.listingId}::uuid FOR UPDATE`;
+          await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${input.listingId} FOR UPDATE`;
           listing = await tx.listing.findFirst({
             where: { id: input.listingId, ownerId, archivedAt: null },
           });
@@ -179,8 +180,10 @@ export class SubmissionsService {
             });
         } else {
           if (input.version !== 0) throw new ConflictException();
+          const id = await generateNextListingId(tx);
           listing = await tx.listing.create({
             data: {
+              id,
               ownerId,
               draft: json(storedDraft(input.draft)),
               media: [],
@@ -330,7 +333,7 @@ export class SubmissionsService {
       (asset) => asset.status === "READY" && asset.mediaKey,
     );
     await this.db.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${row.listingId}::uuid FOR UPDATE`;
+      await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${row.listingId} FOR UPDATE`;
       const changed = await tx.listingRevision.updateMany({
         where: { id: requestId, status: "uploading" },
         data: {

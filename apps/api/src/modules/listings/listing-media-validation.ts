@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 
-/** Premises need three distinct photos; residential tours retain five photos and video. */
+/** Premises need three distinct photos; residential tours retain five photos with optional video. */
 export function validateListingMedia(
   type: string,
   slots: string[],
@@ -9,7 +9,7 @@ export function validateListingMedia(
   const required =
     type === "Mặt bằng"
       ? ["photo-0", "photo-1", "photo-2"]
-      : ["photo-0", "photo-1", "photo-2", "photo-3", "photo-4", "video"];
+      : ["photo-0", "photo-1", "photo-2", "photo-3", "photo-4"];
   if (
     slots.length > 26 ||
     new Set(slots).size !== slots.length ||
@@ -19,6 +19,6 @@ export function validateListingMedia(
     throw new BadRequestException(
       type === "Mặt bằng"
         ? "Cần tối thiểu 3 ảnh và ảnh bìa hợp lệ."
-        : "Cần đủ 5 góc ảnh, video và ảnh bìa hợp lệ.",
+        : "Cần đủ 5 góc ảnh và ảnh bìa hợp lệ.",
     );
 }

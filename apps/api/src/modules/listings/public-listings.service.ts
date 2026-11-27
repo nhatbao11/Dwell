@@ -194,7 +194,7 @@ export class PublicListingsService {
            JOIN dwell.rooms sr ON sr.id=sibling.room_id
            WHERE sibling.owner_id=l.owner_id AND sibling.archived_at IS NULL
              AND sp.status='ACTIVE' AND sp.expires_at>now() AND sr.status='AVAILABLE') AS "activeListingsCount"
-          ${this.from([Prisma.sql`l.id=${id}::uuid`])}`,
+          ${this.from([Prisma.sql`l.id=${id}`])}`,
       ),
     );
     if (!visible) throw new NotFoundException();
@@ -203,7 +203,7 @@ export class PublicListingsService {
       60000,
       async () => {
         const [snapshot] = await this.db.$queryRaw<PublicRow[]>(Prisma.sql`
-        SELECT ${id}::uuid AS id,r.revision,r.draft,r.media,r.cover,r.latitude,r.longitude,
+        SELECT ${id}::text AS id,r.revision,r.draft,r.media,r.cover,r.latitude,r.longitude,
           r.submitted_at AS "submittedAt",
           (SELECT a.seconds FROM dwell.media_assets a WHERE a.id=(SELECT (m->>'assetId')::uuid FROM jsonb_array_elements(r.media) m WHERE m->>'slot'='video' LIMIT 1)) AS "videoSeconds"
         FROM dwell.listing_revisions r WHERE r.id=${visible.revisionId}::uuid`);
@@ -220,6 +220,17 @@ export class PublicListingsService {
   }
   private conditions(q: PublicQueryDto) {
     const conditions: Prisma.Sql[] = [];
+    if (q.q) {
+      const raw = q.q.trim().replace(/^#/, "");
+      if (raw) {
+        const escaped = raw.replace(/[\\%_]/g, "\\$&");
+        const pattern = `%${escaped}%`;
+        const codePattern = /^\d+$/.test(raw) ? `LST%${escaped}` : pattern;
+        conditions.push(
+          Prisma.sql`(l.id ILIKE ${pattern} OR l.id ILIKE ${codePattern} OR r.draft->>'title' ILIKE ${pattern} OR r.draft->>'address' ILIKE ${pattern} OR r.draft->>'ward' ILIKE ${pattern} OR r.draft->>'district' ILIKE ${pattern})`,
+        );
+      }
+    }
     if (q.province) {
       const trimmed = q.province.trim();
       const core = trimmed.replace(/^(thành phố|tỉnh|tp\.?)\s+/i, "").trim();
@@ -385,9 +396,7 @@ export class PublicListingsService {
       (Omit<PublicRow, "submittedAt"> & { submittedAt: string })[]
     >(Prisma.sql`WITH eligible AS (
       SELECT DISTINCT ON (l.id) l.id, r.id AS revision_id
-      ${this.from([
-        Prisma.sql`l.id IN (${Prisma.join(ids.map((id) => Prisma.sql`${id}::uuid`))})`,
-      ])}
+      ${this.from([Prisma.sql`l.id IN (${Prisma.join(ids)})`])}
       ORDER BY l.id, p.starts_at DESC
     )
     SELECT eligible.id,r.revision,r.submitted_at AS "submittedAt",r.cover,r.latitude,r.longitude,

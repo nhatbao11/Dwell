@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 /** Forward only the public detail endpoint; visibility remains enforced by the API. */
 export async function GET(request: NextRequest, context: { params: Promise<{ id: string }> }) {
   const { id } = await context.params;
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
+  if (!/^(?:LST\d{3,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id))
     return NextResponse.json(
       { success: false, error: { code: 'LISTING_NOT_FOUND', message: 'Không tìm thấy tin đăng.' } },
       { status: 404 },

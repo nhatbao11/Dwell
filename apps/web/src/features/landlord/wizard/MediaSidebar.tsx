@@ -24,7 +24,7 @@ export function MediaSidebar({
         .toString()
         .padStart(2, '0')}`
     : '';
-  const ready = count === 5 && video && !video.validationError && draft.mediaConsent;
+  const ready = count === 5 && !video?.validationError && draft.mediaConsent;
   return (
     <div className={`${styles.cards} ${styles.mediaCards}`}>
       <section>
@@ -73,13 +73,11 @@ export function MediaSidebar({
               'Trạng thái',
               count < 5
                 ? 'Chưa đủ ảnh bắt buộc'
-                : !video
-                  ? 'Chưa có video'
-                  : video.validationError
-                    ? 'Video cần kiểm tra'
-                    : !draft.mediaConsent
-                      ? 'Chưa xác nhận nội dung'
-                      : 'Đã đủ nội dung',
+                : video?.validationError
+                  ? 'Video cần kiểm tra'
+                  : !draft.mediaConsent
+                    ? 'Chưa xác nhận nội dung'
+                    : 'Đã đủ nội dung',
             ],
           ].map(([label, value]) => (
             <div key={label}>

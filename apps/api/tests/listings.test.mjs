@@ -581,7 +581,7 @@ test(
       assert.deepEqual(ownerEmptyPage.data, []);
       assert.equal(ownerEmptyPage.meta.total, 1);
       const property =
-        await db.$queryRaw`SELECT ST_X(location) AS longitude,ST_Y(location) AS latitude FROM dwell.properties WHERE landlord_id=${a.id}::uuid`;
+        await db.$queryRaw`SELECT ST_X(location) AS longitude,ST_Y(location) AS latitude FROM dwell.properties WHERE landlord_id=${a.id}`;
       assert.equal(property[0].latitude, 10.8);
       result = await req(
         `/landlord/listings/${listing.id}/hide`,
@@ -1125,7 +1125,7 @@ test(
       });
       const originalLock = service.lock.bind(service);
       const blocker = db.$transaction(async (tx) => {
-        await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${boundary.id}::uuid FOR UPDATE`;
+        await tx.$queryRaw`SELECT id FROM dwell.listings WHERE id=${boundary.id} FOR UPDATE`;
         await tx.listingPublication.updateMany({
           where: { listingId: boundary.id },
           data: { expiresAt: new Date(Date.now() - 1000) },

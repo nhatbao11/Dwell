@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import "dotenv/config";
 import { PrismaService } from "../database/prisma.service.js";
+import { generateNextUserId, rolePrefix } from "../common/user-id.js";
 
 export async function bootstrapAdmin(prisma: PrismaService, email: string) {
   return prisma.$transaction(
@@ -23,31 +24,43 @@ export async function bootstrapAdmin(prisma: PrismaService, email: string) {
         where: { userId: user.id },
       });
       await tx.userRole.deleteMany({ where: { userId: user.id } });
+      const adminPrefix = rolePrefix("ADMIN");
+      let targetUserId = user.id;
+      if (
+        !targetUserId.toUpperCase().startsWith(adminPrefix) &&
+        typeof tx.user?.update === "function"
+      ) {
+        targetUserId = await generateNextUserId(tx, "ADMIN");
+        await tx.user.update({
+          where: { id: user.id },
+          data: { id: targetUserId },
+        });
+      }
       for (const role of previousRoles)
         await tx.userAudit.create({
           data: {
-            targetUserId: user.id,
+            targetUserId,
             roleCode: role.roleCode,
             action: "REVOKE",
             reason: "Tách tài khoản Admin đầu tiên khỏi vai trò khách hàng",
           },
         });
       await tx.authSession.updateMany({
-        where: { userId: user.id, revokedAt: null },
+        where: { userId: targetUserId, revokedAt: null },
         data: { revokedAt: new Date() },
       });
       await tx.userRole.create({
-        data: { userId: user.id, roleCode: "ADMIN" },
+        data: { userId: targetUserId, roleCode: "ADMIN" },
       });
       await tx.userAudit.create({
         data: {
-          targetUserId: user.id,
+          targetUserId,
           roleCode: "ADMIN",
           action: "BOOTSTRAP_ADMIN",
           reason: "Khởi tạo Admin đầu tiên bằng lệnh nội bộ",
         },
       });
-      return user.id;
+      return targetUserId;
     },
     { timeout: 15000 },
   );

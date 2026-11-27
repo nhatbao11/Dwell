@@ -97,8 +97,8 @@ test(
         reason: "Thao tác quản trị trong kiểm thử tích hợp",
         currentPassword: password,
       };
-      const root = "/admin/users",
-        rolePath = `${root}/${target.id}/roles/`;
+      const root = "/admin/users";
+      let rolePath = `${root}/${target.id}/roles/`;
       assert.equal((await req(root)).status, 401);
       assert.equal((await req(root, "GET", customer.token)).status, 403);
       assert.equal(
@@ -251,12 +251,18 @@ test(
       );
       assert.equal(conversion.status, 200);
       assert.deepEqual(conversion.data.roles, ["COLLABORATOR"]);
+      assert.match(conversion.data.id, /^CTV\d{3,}$/);
+      target.id = conversion.data.id;
+      ids.push(target.id);
+      rolePath = `${root}/${target.id}/roles/`;
       assert.equal((await req("/auth/me", "GET", target.token)).status, 401);
       target.token = await login(target.email);
       assert.equal((await req(root, "GET", target.token)).status, 403);
-      await prisma.userRole.create({
-        data: { userId: customer.id, roleCode: "LANDLORD" },
-      });
+      await assert.rejects(
+        prisma.userRole.create({
+          data: { userId: customer.id, roleCode: "LANDLORD" },
+        }),
+      );
       await assert.rejects(
         prisma.userRole.create({
           data: { userId: customer.id, roleCode: "ADMIN" },
@@ -267,23 +273,12 @@ test(
           data: { userId: target.id, roleCode: "TENANT" },
         }),
       );
-      assert.equal(
-        (await req(`${root}?q=${suffix}&role=both`, "GET", admin.token)).meta
-          .total,
-        1,
-      );
-      assert.equal(
-        (
-          await req(
-            `${root}?q=${suffix}&role=both&group=staff`,
-            "GET",
-            admin.token,
-          )
-        ).meta.total,
-        0,
-      );
       const promotion = await req(rolePath + "ADMIN", "PUT", admin.token, body);
       assert.deepEqual(promotion.data.roles, ["ADMIN"]);
+      assert.match(promotion.data.id, /^EMP\d{3,}$/);
+      target.id = promotion.data.id;
+      ids.push(target.id);
+      rolePath = `${root}/${target.id}/roles/`;
       assert.equal(
         (await req(rolePath + "ADMIN", "PUT", admin.token, body)).data.changed,
         false,
@@ -386,6 +381,12 @@ test(
         ),
         req(`${root}/${admin.id}/roles/COLLABORATOR`, "PUT", peerToken, body),
       ]);
+      for (const res of crossChanges) {
+        if (res.status === 200 && res.data?.id) {
+          ids.push(res.data.id);
+          target.id = res.data.id;
+        }
+      }
       assert.equal(
         crossChanges.filter((result) => result.status === 200).length,
         1,

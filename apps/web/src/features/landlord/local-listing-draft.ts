@@ -127,7 +127,9 @@ export function readLocalListingDraft(
       cover: Number.isInteger(raw.cover) && raw.cover >= 0 && raw.cover < 5 ? raw.cover : 0,
       serverId:
         typeof raw.serverId === 'string' &&
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(raw.serverId)
+        /^(?:LST\d{3,}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(
+          raw.serverId,
+        )
           ? raw.serverId
           : null,
       serverVersion:

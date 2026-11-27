@@ -1,5 +1,6 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
 import { Type } from "class-transformer";
+import { LISTING_ID_REGEX } from "../../common/listing-id.js";
 import {
   IsBoolean,
   IsDateString,
@@ -8,6 +9,7 @@ import {
   IsOptional,
   IsString,
   IsUUID,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -15,8 +17,8 @@ import {
 } from "class-validator";
 
 export class CreateConversationDto {
-  @ApiProperty({ format: "uuid" })
-  @IsUUID()
+  @ApiProperty({ example: "LST001" })
+  @Matches(LISTING_ID_REGEX)
   listingId!: string;
 
   @ApiPropertyOptional({ maxLength: 2000 })
