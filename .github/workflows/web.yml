@@ -37,8 +37,6 @@ jobs:
         run: npm run lint --workspace=@dwell/web
       - name: Test shared preview state
         run: npm run test --workspace=@dwell/web
-      - name: Build shared types
-        run: npm run build --workspace=@dwell/types
       - name: Generate route types
         run: npm exec --workspace=@dwell/web -- next typegen
       - name: Check TypeScript
