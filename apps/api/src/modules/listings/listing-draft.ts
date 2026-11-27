@@ -1,3 +1,4 @@
+import { normalizeListingFees } from "@dwell/types";
 import type { ListingDraftDto } from "./listings.dto.js";
 
 const OPTIONAL_TEXT = [
@@ -75,20 +76,9 @@ export function storedDraft(input: ListingDraftDto) {
   for (const key of OPTIONAL_TEXT) {
     if (!draft[key]?.trim()) delete draft[key];
   }
-  draft.fees = input.fees
-    .filter(
-      (fee) =>
-        !(
-          fee.mode === "UNKNOWN" &&
-          !fee.amount.trim() &&
-          (!fee.name.trim() || fee.name.trim() === "Phí khác")
-        ),
-    )
-    .map((fee) => ({
-      ...fee,
-      name: fee.name.trim(),
-      amount: ["UNKNOWN", "NEGOTIATED"].includes(fee.mode) ? "" : fee.amount,
-    }));
+  draft.fees = normalizeListingFees(input.fees).filter(
+    (fee) => !(fee.mode === "UNKNOWN" && fee.name === "Phí khác"),
+  );
   if (input.type === "Mặt bằng") {
     delete draft.bedrooms;
     delete draft.loft;

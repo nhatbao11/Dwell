@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { useState } from 'react';
 import Image from 'next/image';
@@ -117,7 +118,7 @@ export function CompareModal({ isOpen, onClose, items }: CompareModalProps) {
                     key={listing.id}
                     className={`${cellClass} font-semibold text-navy tabular-nums`}
                   >
-                    {formatMoney(listing.basePriceMonthly)}
+                    {formatListingPrice(listing)}
                   </td>
                 ))}
               </tr>

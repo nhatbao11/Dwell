@@ -1,3 +1,4 @@
+import { rentalPriceAmount } from "@dwell/types";
 import {
   BadRequestException,
   ConflictException,
@@ -274,7 +275,8 @@ export class CommunicationsService {
         listing: {
           id: row.listing.id,
           title: draft.title || "Tin cho thuê",
-          basePriceMonthly: Number(room?.basePriceMonthly ?? draft.rent ?? 0),
+          basePriceMonthly: rentalPriceAmount(draft.rent || ""),
+          priceLabel: draft.rent || null,
           areaSqm: Number(room?.areaSqm ?? draft.area ?? 0),
           locationLabel: [
             room?.property.ward ?? draft.ward,
@@ -727,7 +729,8 @@ export class CommunicationsService {
         id: row.listing.id,
         title: draft.title?.trim() || "Tin đăng phòng trọ",
         locationLabel: location,
-        basePriceMonthly: Number(draft.rent || 0),
+        basePriceMonthly: rentalPriceAmount(draft.rent || ""),
+        priceLabel: draft.rent || null,
       },
       tenant: row.tenant,
       landlord: row.landlord,

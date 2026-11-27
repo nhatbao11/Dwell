@@ -524,10 +524,9 @@ function WizardEditor({
       if (field === 'type' && typeof value === 'string')
         next.title = withListingTitleType(old.title, value);
       if (field === 'rent' && next.depositBasis !== 'Số tiền cụ thể')
-        next.deposit =
-          value === ''
-            ? ''
-            : String(Number(value) * (next.depositBasis === '2 tháng tiền thuê' ? 2 : 1));
+        next.deposit = !/^\d+$/.test(String(value))
+          ? ''
+          : String(Number(value) * (next.depositBasis === '2 tháng tiền thuê' ? 2 : 1));
       return next;
     });
     setErrors((old) => {
@@ -962,7 +961,7 @@ function WizardEditor({
     'Chọn đúng loại hình và nhập số nhà, tên đường. Địa chỉ và ghim bản đồ sẽ hiển thị công khai trên tin đăng.',
     'Cung cấp thông tin về diện tích, không gian và tiện ích để người thuê hiểu rõ căn nhà trước khi liên hệ.',
     'Đăng tải hình ảnh và video thực tế để người thuê có cái nhìn rõ ràng, đầy đủ về căn nhà trước khi liên hệ.',
-    'Mỗi khoản cần số tiền và cách tính riêng. Khoản chưa có, chọn Chưa cung cấp thay vì nhập 0.',
+    'Chỉ tiền thuê là bắt buộc ở bước này. Phí chưa có thông tin có thể để trống; chỉ nhập 0 khi khoản đó miễn phí.',
     'Đây là những gì người thuê sẽ thấy nếu tin được duyệt. Bạn vẫn có thể sửa từng phần trước khi gửi.',
   ];
   if (submitted && receipt)
@@ -1070,7 +1069,7 @@ function WizardEditor({
             step={step}
             summary={[draft.type, draft.ward, draft.province].filter(Boolean).join(', ')}
             costsSummary={
-              draft.rent
+              /^\d+$/.test(draft.rent)
                 ? `${new Intl.NumberFormat('vi-VN').format(fixedPreview(draft))} đ chi phí cố định`
                 : undefined
             }

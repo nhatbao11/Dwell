@@ -97,10 +97,6 @@ export function MediaStep({
     setFeedback('Đang đọc ảnh trên thiết bị…');
     try {
       const p = await readPhoto(file);
-      if (photoState.current.some((old, i) => i !== index && old?.fingerprint === p.fingerprint)) {
-        URL.revokeObjectURL(p.src);
-        throw new Error('Ảnh này đã dùng cho góc chụp khác. Chọn ảnh riêng cho từng góc.');
-      }
       trackUrl(p.src);
       if (!photoState.current[cover]) setCover(index);
       photoState.current = photoState.current.map((old, i) => (i === index ? p : old));
@@ -378,7 +374,7 @@ export function MediaStep({
           <div className={styles.extrasGrid}>
             {extras.map((item, index) => (
               <div
-                key={item.src}
+                key={`${item.src}:${index}`}
                 draggable={!busyExtras}
                 onDragStart={() => setDragging(index)}
                 onDragEnd={() => setDragging(null)}

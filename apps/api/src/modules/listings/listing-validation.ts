@@ -1,3 +1,4 @@
+import { isValidRentalPrice, normalizeListingFees } from "@dwell/types";
 import { BadRequestException } from "@nestjs/common";
 import type { ListingDraftDto } from "./listings.dto.js";
 
@@ -61,8 +62,8 @@ export function validateSubmission(d: ListingDraftDto) {
     !number(d.loftArea, 0.1, Number(d.area))
   )
     errors.push("Diện tích gác không hợp lệ.");
-  if (!number(d.rent, 1, 100000000000) || !Number.isInteger(Number(d.rent)))
-    errors.push("Tiền thuê không hợp lệ.");
+  if (!isValidRentalPrice(d.rent))
+    errors.push("Nhập tiền thuê hợp lệ hoặc ghi Thương lượng / Liên hệ.");
   if (
     d.deposit !== "" &&
     (!number(d.deposit, 0, 100000000000) ||
@@ -71,7 +72,7 @@ export function validateSubmission(d: ListingDraftDto) {
     errors.push("Tiền cọc không hợp lệ.");
   if (commercial && d.deposit === "" && d.depositBasis !== "Thỏa thuận")
     errors.push("Nhập tiền cọc hoặc chọn Thỏa thuận.");
-  for (const fee of d.fees)
+  for (const fee of normalizeListingFees(d.fees))
     if (
       !fee.name.trim() ||
       (["FIXED", "USAGE"].includes(fee.mode) &&

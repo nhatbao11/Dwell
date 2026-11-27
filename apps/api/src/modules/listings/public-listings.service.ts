@@ -1,3 +1,5 @@
+import { rentalPriceAmount } from "@dwell/types";
+import { normalizeListingFees } from "@dwell/types";
 import {
   Injectable,
   NotFoundException,
@@ -41,7 +43,10 @@ export class PublicListingsService {
     const d = row.draft as unknown as ListingDraftDto;
     const refs = row.media as unknown as MediaRefDto[];
     const image = (m: MediaRefDto) => ({
-      id: m.assetId,
+      id:
+        refs.filter((ref) => ref.assetId === m.assetId).length > 1
+          ? `${m.assetId}:${m.slot}`
+          : m.assetId,
       src: this.storage.publicUrl(
         !detailed && row.thumbnailKey
           ? row.thumbnailKey
@@ -70,7 +75,8 @@ export class PublicListingsService {
       id: row.id,
       title: d.title,
       areaSqm: Number(d.area),
-      basePriceMonthly: Number(d.rent),
+      basePriceMonthly: rentalPriceAmount(d.rent),
+      priceLabel: rentalPriceAmount(d.rent) === null ? d.rent.trim() : null,
       depositAmount: d.deposit === "" ? null : Number(d.deposit),
       maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
       amenities: [...new Set([...(d.amenities || []), ...(d.equipment || [])])],
@@ -110,7 +116,7 @@ export class PublicListingsService {
               : null,
           }
         : {}),
-      fees: d.fees.map((f) => ({
+      fees: normalizeListingFees(d.fees).map((f) => ({
         name: f.name,
         kind: ["UNKNOWN", "NEGOTIATED"].includes(f.mode) ? "UNKNOWN" : f.mode,
         amount: ["UNKNOWN", "NEGOTIATED"].includes(f.mode)
@@ -320,7 +326,11 @@ export class PublicListingsService {
         );
     }
     for (const [field, min, max] of [
-      [Prisma.sql`(r.draft->>'rent')::numeric`, q.minPrice, q.maxPrice],
+      [
+        Prisma.sql`(CASE WHEN r.draft->>'rent' ~ '^[0-9]+$' THEN (r.draft->>'rent')::numeric ELSE NULL END)`,
+        q.minPrice,
+        q.maxPrice,
+      ],
       [Prisma.sql`(r.draft->>'area')::numeric`, q.minArea, q.maxArea],
     ] as const) {
       if (min !== undefined) conditions.push(Prisma.sql`${field}>=${min}`);
@@ -431,7 +441,7 @@ export class PublicListingsService {
       q.sort === "distance" && q.latitude !== undefined
         ? distance
         : q.sort === "price-asc" || q.sort === "price-desc"
-          ? Prisma.sql`(r.draft->>'rent')::numeric`
+          ? Prisma.sql`(CASE WHEN r.draft->>'rent' ~ '^[0-9]+$' THEN (r.draft->>'rent')::numeric ELSE NULL END)`
           : q.sort === "area-desc"
             ? Prisma.sql`(r.draft->>'area')::numeric`
             : Prisma.sql`p.starts_at`;
@@ -451,7 +461,7 @@ export class PublicListingsService {
       SELECT l.id, r.id AS revision_id, ${sortKey} AS sort_key
       ${from}
     ), page AS (
-      SELECT * FROM eligible ORDER BY sort_key ${direction}, id
+      SELECT * FROM eligible ORDER BY sort_key ${direction} NULLS LAST, id
       LIMIT ${q.limit} OFFSET ${(q.page - 1) * q.limit}
     ) SELECT (SELECT count(*)::int FROM eligible) AS total,
       COALESCE((SELECT jsonb_agg(jsonb_build_object(
@@ -465,7 +475,7 @@ export class PublicListingsService {
           'type',r.draft->'type','province',r.draft->'province','district',r.draft->'district','ward',r.draft->'ward','address',r.draft->'address',
           'fees',r.draft->'fees','availability',r.draft->'availability','availableDate',r.draft->'availableDate','minLease',r.draft->'minLease'
         )
-      ) ORDER BY page.sort_key ${direction},page.id)
+      ) ORDER BY page.sort_key ${direction} NULLS LAST,page.id)
       FROM page JOIN dwell.listing_revisions r ON r.id=page.revision_id),'[]'::jsonb) AS rows`);
     return new PaginatedResult(
       result.rows.map((row) => {
@@ -478,6 +488,7 @@ export class PublicListingsService {
           title: detail.title,
           areaSqm: detail.areaSqm,
           basePriceMonthly: detail.basePriceMonthly,
+          priceLabel: detail.priceLabel,
           depositAmount: detail.depositAmount,
           maxTenants: detail.maxTenants,
           amenities: detail.amenities,

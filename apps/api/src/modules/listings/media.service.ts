@@ -107,7 +107,11 @@ export class MediaService implements OnModuleDestroy {
       b: UploadDto,
     ) =>
       a.fingerprint === b.fingerprint && a.mime === b.mime && a.size === b.size;
-    const fresh = inputs.filter((v) => !existing.some((a) => matches(a, v)));
+    const fresh = inputs.filter(
+      (v, index) =>
+        !existing.some((a) => matches(a, v)) &&
+        inputs.findIndex((other) => matches(other, v)) === index,
+    );
     if (fresh.length) {
       if (!process.env.REDIS_URL)
         throw new ServiceUnavailableException(

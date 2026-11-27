@@ -1,5 +1,7 @@
 'use client';
+import { formatDraftPrice } from '@/lib/format';
 
+import { isValidRentalPrice, normalizeListingFees } from '@dwell/types';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -242,6 +244,7 @@ function MoneyInput({
   placeholder,
   className = '',
   suffix,
+  allowText = false,
 }: {
   id?: string;
   'aria-label'?: string;
@@ -253,12 +256,18 @@ function MoneyInput({
   placeholder?: string;
   className?: string;
   suffix?: string;
+  allowText?: boolean;
 }) {
   const [editing, setEditing] = useState(false);
   const [input, setInput] = useState('');
   const composing = useRef(false);
 
   function commit(element: HTMLInputElement, inputType?: string) {
+    if (allowText && /\p{L}/u.test(element.value)) {
+      setInput(element.value);
+      onChange(element.value);
+      return;
+    }
     const digits = element.value.replace(/[.\s]/g, '').replace(/\D/g, '');
     const formatted = applyInputFormat(
       element,
@@ -278,13 +287,21 @@ function MoneyInput({
         aria-label={ariaLabel}
         aria-invalid={isInvalid}
         type="text"
-        inputMode="numeric"
+        inputMode={allowText ? 'text' : 'numeric'}
         disabled={disabled}
         placeholder={placeholder || (disabled ? 'Chưa cung cấp' : '0')}
         className={`input-field tabular-nums ${suffix ? (suffix.length > 2 ? '!pr-20' : '!pr-10') : ''} ${className}`}
-        value={disabled ? '' : editing ? input : formatMoneyInput(value)}
+        value={
+          disabled
+            ? ''
+            : editing
+              ? input
+              : allowText && /\p{L}/u.test(value)
+                ? value
+                : formatMoneyInput(value)
+        }
         onFocus={() => {
-          setInput(formatMoneyInput(value));
+          setInput(allowText && /\p{L}/u.test(value) ? value : formatMoneyInput(value));
           setEditing(true);
         }}
         onCompositionStart={() => {
@@ -307,7 +324,7 @@ function MoneyInput({
           setEditing(false);
         }}
       />
-      {suffix && (
+      {suffix && !(allowText && /\p{L}/u.test(value)) && (
         <span
           aria-hidden="true"
           className="pointer-events-none absolute right-3 text-xs font-medium text-muted select-none"
@@ -649,10 +666,9 @@ export function CommercialListingForm({
         key === 'rent' &&
         (next.depositBasis === '1 tháng tiền thuê' || next.depositBasis === '2 tháng tiền thuê')
       ) {
-        next.deposit =
-          value === ''
-            ? ''
-            : String(Number(value) * (next.depositBasis === '2 tháng tiền thuê' ? 2 : 1));
+        next.deposit = !/^\d+$/.test(String(value))
+          ? ''
+          : String(Number(value) * (next.depositBasis === '2 tháng tiền thuê' ? 2 : 1));
       }
       return next;
     });
@@ -708,13 +724,8 @@ export function CommercialListingForm({
       Number(draft.area) > 100000
     )
       next.area = 'Diện tích từ 0,1 đến 100.000 m².';
-    if (
-      !draft.rent.trim() ||
-      !Number.isInteger(Number(draft.rent)) ||
-      Number(draft.rent) < 1 ||
-      Number(draft.rent) > 100000000000
-    )
-      next.rent = 'Nhập giá thuê theo tháng hợp lệ.';
+    if (!isValidRentalPrice(draft.rent))
+      next.rent = 'Nhập giá thuê hoặc ghi Thương lượng / Liên hệ.';
     if (
       draft.depositBasis !== 'Thỏa thuận' &&
       (!draft.deposit.trim() ||
@@ -732,7 +743,7 @@ export function CommercialListingForm({
       next.minLease = 'Thời hạn từ 1 đến 120 tháng.';
     if (draft.availability === 'date' && !draft.availableDate)
       next.availableDate = 'Chọn ngày dự kiến có thể bàn giao mặt bằng.';
-    for (const fee of draft.fees) {
+    for (const fee of normalizeListingFees(draft.fees)) {
       if (!fee.name.trim()) {
         next.fees = 'Nhập tên cho khoản phí bổ sung hoặc xóa dòng trống.';
       } else if (
@@ -769,25 +780,8 @@ export function CommercialListingForm({
     }
     try {
       const results = await Promise.all(selected.map(readCommercialPhoto));
-      const existingHashes = new Set(photos.map((p) => p.fingerprint));
-      const uniqueNew: LocalPhoto[] = [];
-      let skippedDuplicate = false;
-      for (const item of results) {
-        if (existingHashes.has(item.fingerprint)) {
-          URL.revokeObjectURL(item.src);
-          skippedDuplicate = true;
-          continue;
-        }
-        existingHashes.add(item.fingerprint);
-        trackUrl(item.src);
-        uniqueNew.push(item);
-      }
-      if (skippedDuplicate) {
-        notify({
-          tone: 'warning',
-          message: 'Đã bỏ qua ảnh trùng lặp. Mỗi góc chụp cần một ảnh khác nhau.',
-        });
-      }
+      const uniqueNew = results;
+      uniqueNew.forEach((item) => trackUrl(item.src));
       if (uniqueNew.length > 0) {
         setPhotos((previous) => [...previous, ...uniqueNew]);
         setErrors((previous) => {
@@ -1051,7 +1045,7 @@ export function CommercialListingForm({
           {[
             ['Loại hình', 'Mặt bằng kinh doanh'],
             ['Diện tích', draft.area ? `${draft.area} m²` : 'Chưa cung cấp'],
-            ['Giá thuê', draft.rent ? `${formatMoney(Number(draft.rent))}/tháng` : 'Chưa cung cấp'],
+            ['Giá thuê', draft.rent ? `${formatDraftPrice(draft.rent)}/tháng` : 'Chưa cung cấp'],
             [
               'Tiền cọc',
               draft.depositBasis === 'Thỏa thuận'
@@ -1071,7 +1065,9 @@ export function CommercialListingForm({
             ],
             [
               'Chi phí cố định',
-              draft.rent ? `${formatMoney(knownFixedMonthly)}/tháng` : 'Chưa cung cấp',
+              /^\d+$/.test(draft.rent)
+                ? `${formatMoney(knownFixedMonthly)}/tháng`
+                : 'Chưa cung cấp',
             ],
           ].map(([label, value]) => (
             <div
@@ -1358,7 +1354,8 @@ export function CommercialListingForm({
                         <MoneyInput
                           id="commercial-rent"
                           aria-label="Giá thuê mỗi tháng (đ)"
-                          placeholder="Nhập giá thuê / tháng"
+                          placeholder="Nhập số tiền hoặc Thương lượng"
+                          allowText
                           value={draft.rent}
                           suffix="đ/tháng"
                           error={Boolean(errors.rent)}
@@ -1385,7 +1382,7 @@ export function CommercialListingForm({
                             ) {
                               update(
                                 'deposit',
-                                draft.rent
+                                /^\d+$/.test(draft.rent)
                                   ? String(
                                       Number(draft.rent) * (basis === '2 tháng tiền thuê' ? 2 : 1),
                                     )
@@ -1642,7 +1639,7 @@ export function CommercialListingForm({
                   <div className="mt-3.5 grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                     {photos.map((photo, index) => (
                       <div
-                        key={photo.src}
+                        key={`${photo.src}:${index}`}
                         className={`relative overflow-hidden rounded-xl border bg-white ${
                           cover === index ? 'border-navy ring-2 ring-navy/15' : 'border-border'
                         }`}

@@ -5,11 +5,12 @@ import L from 'leaflet';
 import type { WorkplaceListing, WorkplaceLocation } from './types';
 import 'leaflet/dist/leaflet.css';
 
-function shortPrice(n: number) {
+function shortPrice(n: number | null) {
+  if (n === null) return 'Thương lượng';
   return (n / 1000000).toFixed(1).replace('.0', '').replace('.', ',') + ' tr';
 }
 
-function pinIcon(price: number, active: boolean) {
+function pinIcon(price: number | null, active: boolean) {
   return L.divIcon({
     className: `dwell-pin${active ? ' is-active' : ''}`,
     html: `<span class="pin-price">${shortPrice(price)}</span>`,

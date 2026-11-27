@@ -1,3 +1,4 @@
+import { normalizeListingFees } from '@dwell/types';
 import { useRef, useState } from 'react';
 import { Plus, Trash2, Check, EyeOff, ChevronDown } from '@/components/ui/icons';
 import { FieldError } from '@/components/ui/FieldError';
@@ -19,7 +20,8 @@ const FEE_UNITS = [
   { value: 'đ/xe/tháng', label: 'đ/xe/tháng', description: 'đồng cho mỗi xe mỗi tháng' },
   { value: 'đ/lần', label: 'đ/lần', description: 'đồng cho mỗi lần sử dụng' },
 ];
-export const formatAmount = formatMoneyInput;
+export const formatAmount = (value: string) =>
+  /\p{L}/u.test(value) ? value : formatMoneyInput(value);
 function Amount({
   label,
   value,
@@ -49,6 +51,11 @@ function Amount({
   const free = !prominent && value !== '' && Number(value) === 0;
 
   function commit(element: HTMLInputElement, inputType?: string) {
+    if (prominent && /\p{L}/u.test(element.value)) {
+      setInput(element.value);
+      onChange(element.value);
+      return;
+    }
     const digits = element.value.replace(/[.\s]/g, '');
     if (/^\d*$/.test(digits)) {
       setInput(
@@ -75,7 +82,7 @@ function Amount({
           }
           aria-label={label}
           aria-invalid={Boolean(error)}
-          inputMode="numeric"
+          inputMode={prominent ? 'text' : 'numeric'}
           value={disabled ? '' : editing ? input : free ? 'Miễn phí' : formatAmount(value)}
           disabled={disabled}
           placeholder={placeholder || (disabled ? 'Chưa cung cấp' : 'Nhập số tiền')}
@@ -102,7 +109,7 @@ function Amount({
             setEditing(false);
           }}
         />
-        {children || <span>{unit}</span>}
+        {children || (!(prominent && /\p{L}/u.test(value)) && <span>{unit}</span>)}
       </div>
       {hint && <p className={styles.unitHint}>{hint}</p>}
       {error && <FieldError message={error} />}
@@ -116,8 +123,9 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
       d.fees.map((f) => (f.id === id ? { ...f, [key]: value } : f)),
     );
   }
-  const known = d.fees.filter((f) => f.mode !== 'UNKNOWN').length;
-  const missing = d.fees
+  const normalizedFees = normalizeListingFees(d.fees);
+  const known = normalizedFees.filter((f) => f.mode !== 'UNKNOWN').length;
+  const missing = normalizedFees
     .filter((f) => f.mode === 'UNKNOWN')
     .map((f) => f.name)
     .filter(Boolean);
@@ -135,6 +143,7 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
             unit="đ/tháng"
             error={e.rent}
             prominent
+            placeholder="Nhập số tiền hoặc Thương lượng"
           />
         </div>
         <p className={styles.hint}>
@@ -147,7 +156,8 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
           <span>Số tiền và cách tính</span>
         </div>
         <p className={styles.hint}>
-          Nhập số tiền theo đơn vị bên phải. Chạm vào đơn vị để đổi cách tính.
+          Các khoản phí này không bắt buộc. Để trống số tiền nếu chưa có thông tin; người thuê sẽ
+          thấy “Chưa cung cấp”. Chạm vào đơn vị để đổi cách tính.
         </p>
         {d.fees.map((f) => (
           <div className={styles.feeRow} key={f.id}>
@@ -243,7 +253,7 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
           <Check size={17} />
           <div>
             <strong>
-              Đã có thông tin cho {known}/{d.fees.length} khoản phí
+              Đã có thông tin cho {known}/{normalizedFees.length} khoản phí
             </strong>
             <p>
               {missing.length
@@ -290,7 +300,7 @@ export function CostsStep({ draft: d, update: u, errors: e }: StepProps) {
                 if (ev.target.value !== 'Số tiền cụ thể')
                   u(
                     'deposit',
-                    d.rent
+                    /^\d+$/.test(d.rent)
                       ? String(Number(d.rent) * (ev.target.value === '2 tháng tiền thuê' ? 2 : 1))
                       : '',
                   );

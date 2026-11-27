@@ -1,3 +1,4 @@
+import { rentalPriceAmount } from "@dwell/types";
 import { validateListingMedia } from "./listing-media-validation.js";
 import { readDraft, storedDraft } from "./listing-draft.js";
 import {
@@ -119,7 +120,7 @@ export class ListingsService {
         ...(requireReady ? { status: "READY" as const } : {}),
       },
     });
-    if (rows.length !== refs.length)
+    if (rows.length !== new Set(refs.map((ref) => ref.assetId)).size)
       throw new BadRequestException(
         "Có tệp chưa sẵn sàng hoặc không thuộc tài khoản này.",
       );
@@ -318,12 +319,7 @@ export class ListingsService {
       })
     )
       throw new ConflictException("Tin đang chờ duyệt.");
-    const readyAssets = await this.assets(ownerId, refs);
-    const images = readyAssets.filter((asset) => asset.kind === "IMAGE");
-    if (
-      new Set(images.map((asset) => asset.fingerprint)).size !== images.length
-    )
-      throw new BadRequestException("Các góc ảnh phải khác nhau.");
+    await this.assets(ownerId, refs);
     const location = await this.geo.locate(draft);
     await this.db.$transaction(async (tx) => {
       await this.lock(tx, id);
@@ -338,13 +334,7 @@ export class ListingsService {
         })
       )
         throw new ConflictException("Tin đang chờ duyệt.");
-      const assets = await this.assets(ownerId, refs, tx);
-      if (
-        new Set(
-          assets.filter((a) => a.kind === "IMAGE").map((a) => a.fingerprint),
-        ).size !== assets.filter((a) => a.kind === "IMAGE").length
-      )
-        throw new BadRequestException("Các góc ảnh phải khác nhau.");
+      await this.assets(ownerId, refs, tx);
       const latestRevision = await tx.listingRevision.findFirst({
         where: { listingId: id },
         orderBy: { revision: "desc" },
@@ -706,7 +696,7 @@ export class ListingsService {
           propertyId: property.id,
           roomNumber: "1",
           areaSqm: d.area,
-          basePriceMonthly: d.rent,
+          basePriceMonthly: rentalPriceAmount(d.rent),
           depositAmount: d.deposit || null,
           maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
         },
@@ -718,7 +708,7 @@ export class ListingsService {
         where: { id: current.roomId },
         data: {
           areaSqm: d.area,
-          basePriceMonthly: d.rent,
+          basePriceMonthly: rentalPriceAmount(d.rent),
           depositAmount: d.deposit || null,
           maxTenants: d.type === "Mặt bằng" ? null : Number(d.maxTenants),
         },

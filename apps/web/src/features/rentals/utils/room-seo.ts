@@ -46,14 +46,18 @@ export function roomStructuredData(room: RentalListingDetail, url: string) {
           '@type': 'Offer',
           url,
           businessFunction: 'http://purl.org/goodrelations/v1#LeaseOut',
-          priceSpecification: {
-            '@type': 'UnitPriceSpecification',
-            price: room.basePriceMonthly,
-            priceCurrency: 'VND',
-            unitText: 'tháng',
-            description:
-              'Giá thuê cơ bản mỗi tháng; tiền cọc và các khoản phí được liệt kê riêng trong tin đăng.',
-          },
+          ...(room.basePriceMonthly === null
+            ? { description: room.priceLabel || 'Thương lượng' }
+            : {
+                priceSpecification: {
+                  '@type': 'UnitPriceSpecification',
+                  price: room.basePriceMonthly,
+                  priceCurrency: 'VND',
+                  unitText: 'tháng',
+                  description:
+                    'Giá thuê cơ bản mỗi tháng; tiền cọc và các khoản phí được liệt kê riêng trong tin đăng.',
+                },
+              }),
         },
       },
       {

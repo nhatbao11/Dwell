@@ -1,11 +1,11 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import type { ApiResponse, RentalListing, RentalListingDetail } from '@dwell/types';
 import { Alert } from '@/components/ui/Alert';
 import { MapPin, ArrowUpRight, Navigation, X } from '@/components/ui/icons';
-import { formatMoney } from '@/lib/format';
 import { fullPublicLocationLabel } from '@/lib/location-label';
 import { ContactLandlord } from '../detail/ContactLandlord';
 import { RentalImage } from '../RentalImage';
@@ -92,7 +92,7 @@ export function MapListingDetails({
             {room.title}
           </h3>
           <p className="mt-2 text-base font-semibold text-navy">
-            {formatMoney(room.basePriceMonthly)}
+            {formatListingPrice(room)}
             <span className="text-xs font-normal text-muted"> /tháng</span>
           </p>
           {distanceKm !== undefined && (

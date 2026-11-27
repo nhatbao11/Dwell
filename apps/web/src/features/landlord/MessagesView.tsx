@@ -116,7 +116,8 @@ export function MessagesView() {
         room: {
           id: thread.listingId || thread.roomId,
           title: listing?.title || managed!.room.title,
-          basePriceMonthly: listing?.basePriceMonthly || managed!.room.basePriceMonthly,
+          basePriceMonthly: listing ? listing.basePriceMonthly : managed!.room.basePriceMonthly,
+          priceLabel: listing ? listing.priceLabel : managed!.room.priceLabel,
           areaSqm: listing?.areaSqm || managed!.room.areaSqm,
           image: listing
             ? {

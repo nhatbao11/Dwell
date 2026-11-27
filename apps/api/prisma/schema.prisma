@@ -272,7 +272,7 @@ model Room {
  roomNumber String @map("room_number")
  status String @default("AVAILABLE") @db.VarChar(20)
  areaSqm Decimal @map("area_sqm") @db.Decimal(10,2)
- basePriceMonthly Decimal @map("base_price_monthly") @db.Decimal(14,0)
+ basePriceMonthly Decimal? @map("base_price_monthly") @db.Decimal(14,0)
  depositAmount Decimal? @map("deposit_amount") @db.Decimal(14,0)
  maxTenants Int? @map("max_tenants")
  property Property @relation(fields: [propertyId], references: [id], onDelete: Restrict)

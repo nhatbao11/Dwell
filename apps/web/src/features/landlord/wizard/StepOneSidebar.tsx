@@ -1,6 +1,6 @@
+import { formatDraftPrice } from '@/lib/format';
 import { fullPublicLocationLabel } from '@/lib/location-label';
 import { Eye, LockKeyhole, MapPin } from '@/components/ui/icons';
-import { formatMoney } from '@/lib/format';
 import type { ListingDraft } from './model';
 import styles from './StepOne.module.css';
 
@@ -51,7 +51,7 @@ export function StepOneSidebar({ draft, photoCount }: { draft: ListingDraft; pho
           <dl className="mt-2.5 space-y-1.5 border-t border-border pt-2.5">
             <div className="flex justify-between gap-2">
               <dt>Tiền thuê</dt>
-              <dd>{draft.rent ? formatMoney(Number(draft.rent)) : 'chưa nhập'}</dd>
+              <dd>{draft.rent ? formatDraftPrice(draft.rent) : 'chưa nhập'}</dd>
             </div>
             <div className="flex justify-between gap-2">
               <dt>Hình ảnh</dt>

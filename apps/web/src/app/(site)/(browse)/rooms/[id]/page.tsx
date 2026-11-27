@@ -1,3 +1,4 @@
+import { formatListingPrice } from '@/lib/format';
 import { publicPageMetadata } from '@/lib/seo';
 import type { Metadata } from 'next';
 import type { RentalListing } from '@dwell/types';
@@ -10,7 +11,6 @@ import {
 } from '@/features/rentals/data/rentals.server';
 import { RentalUnavailable } from '@/features/rentals/components/RentalUnavailable';
 import { publicAreaLabel } from '@/lib/location-label';
-import { formatMoney } from '@/lib/format';
 
 interface RoomPageProps {
   params: Promise<{ id: string }>;
@@ -26,7 +26,7 @@ export async function generateMetadata({ params }: RoomPageProps): Promise<Metad
     return { title: 'Dwell', robots: { index: false, follow: false } };
   }
   if (!room) return { title: 'Dwell', robots: { index: false, follow: false } };
-  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${publicAreaLabel(room.property)}, giá ${formatMoney(room.basePriceMonthly)}/tháng. Xem ảnh thực tế, tiền cọc, tiện ích và các khoản phí trên Dwell.`;
+  const description = `${room.typeLabel} ${room.areaSqm} m² tại ${publicAreaLabel(room.property)}, giá ${formatListingPrice(room)}/tháng. Xem ảnh thực tế, tiền cọc, tiện ích và các khoản phí trên Dwell.`;
   return publicPageMetadata({
     title: room.title,
     description,

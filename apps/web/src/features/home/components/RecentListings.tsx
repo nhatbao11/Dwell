@@ -1,7 +1,8 @@
+import { formatListingPrice } from '@/lib/format';
 import Link from 'next/link';
 import { ArrowRight, CalendarDays, MapPin } from '@/components/ui/icons';
 import type { RentalListing } from '@dwell/types';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 import { SaveListingButton } from '@/features/rentals/components/SaveListingButton';
@@ -49,7 +50,7 @@ export function RecentListings({ listings: recent }: { listings: RentalListing[]
 
             <div className="flex min-w-0 flex-1 flex-col px-0.5 pt-2 pb-1 sm:p-4">
               <p className="flex items-baseline gap-1 whitespace-nowrap text-[15px] leading-tight font-bold tabular-nums text-navy sm:text-[17px] sm:font-semibold">
-                {formatMoney(listing.basePriceMonthly)}
+                {formatListingPrice(listing)}
                 <span className="text-[11px] font-normal text-muted sm:text-xs">/tháng</span>
               </p>
 

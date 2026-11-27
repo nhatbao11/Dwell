@@ -37,7 +37,8 @@ export interface ConversationSummary {
   listing: {
     id: string;
     title: string;
-    basePriceMonthly: number;
+    basePriceMonthly: number | null;
+    priceLabel?: string | null;
     areaSqm: number;
     locationLabel: string;
     imageUrl: string | null;

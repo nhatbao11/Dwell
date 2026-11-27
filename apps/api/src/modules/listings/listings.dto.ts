@@ -237,7 +237,14 @@ export class ListingDraftDto {
   @MaxLength(1000)
   availableDate!: string;
   @ApiProperty() @IsString() @MaxLength(10000) description!: string;
-  @ApiProperty() @IsString() @MaxLength(1000) rent!: string;
+  @ApiProperty({
+    description:
+      "Giá thuê theo tháng dạng số hoặc ghi chú giá, ví dụ Thương lượng, Liên hệ.",
+    example: "Thương lượng",
+  })
+  @IsString()
+  @MaxLength(1000)
+  rent!: string;
   @ApiProperty() @IsString() @MaxLength(1000) deposit!: string;
   @ApiPropertyOptional({
     description: "Nhà ở: bắt buộc; mặt bằng: có thể bỏ qua.",
@@ -395,7 +402,11 @@ export class ListingDraftDto {
   amenities: string[] = [];
   @ApiProperty() @IsBoolean() consent!: boolean;
   @ApiProperty() @IsBoolean() mediaConsent!: boolean;
-  @ApiProperty({ type: [FeeDto] })
+  @ApiProperty({
+    type: [FeeDto],
+    description:
+      "Phí không bắt buộc. Số tiền trống được coi là Chưa cung cấp; dòng trống hoàn toàn được bỏ qua. Số 0 có nghĩa là miễn phí.",
+  })
   @IsArray()
   @ArrayMaxSize(30)
   @ValidateNested({ each: true })
@@ -426,7 +437,6 @@ export class ListingWriteDto {
   @IsArray()
   @ArrayMaxSize(26)
   @ArrayUnique((v: MediaRefDto) => v.slot)
-  @ArrayUnique((v: MediaRefDto) => v.assetId)
   @ValidateNested({ each: true })
   @Type(() => MediaRefDto)
   media!: MediaRefDto[];

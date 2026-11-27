@@ -168,8 +168,10 @@ export async function getSavedRentalCatalog(): Promise<import('../types').SavedL
       imageUrl: listing.image.src,
       savedAt: '',
       fixedCostMonthly:
-        listing.basePriceMonthly +
-        listing.fees.reduce((sum, f) => sum + (f.kind === 'FIXED' ? f.amount : 0), 0),
+        listing.basePriceMonthly === null
+          ? null
+          : listing.basePriceMonthly +
+            listing.fees.reduce((sum, f) => sum + (f.kind === 'FIXED' ? f.amount : 0), 0),
       costNote: listing.costNote,
     };
   });

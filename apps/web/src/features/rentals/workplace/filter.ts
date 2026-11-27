@@ -108,7 +108,10 @@ export function nearbyRooms(
       if (facts.status !== 'published' || facts.lat === null || facts.lng === null) return [];
       const distance = distanceKm(place, { lat: facts.lat, lng: facts.lng });
       if (distance > radiusKm) return [];
-      const price = listing.basePriceMonthly;
+      const quotedPrice = listing.basePriceMonthly;
+      const price = quotedPrice ?? 0;
+      if (quotedPrice === null && (filters.price || filters.minPrice || filters.maxPrice))
+        return [];
       if (
         (filters.price === 'lt3' && price >= 3000000) ||
         (filters.price === '3-5' && (price < 3000000 || price >= 5000000)) ||
@@ -147,9 +150,9 @@ export function nearbyRooms(
     })
     .sort((a, b) =>
       sort === 'priceAsc'
-        ? a.listing.basePriceMonthly - b.listing.basePriceMonthly
+        ? (a.listing.basePriceMonthly ?? Infinity) - (b.listing.basePriceMonthly ?? Infinity)
         : sort === 'priceDesc'
-          ? b.listing.basePriceMonthly - a.listing.basePriceMonthly
+          ? (b.listing.basePriceMonthly ?? -Infinity) - (a.listing.basePriceMonthly ?? -Infinity)
           : sort === 'newest'
             ? b.facts.postedAt.localeCompare(a.facts.postedAt)
             : a.distance - b.distance,

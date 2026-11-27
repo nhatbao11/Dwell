@@ -1,3 +1,4 @@
+import { formatListingPrice } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import Link from 'next/link';
 import { CalendarDays, MapPin, Users } from '@/components/ui/icons';
@@ -104,7 +105,7 @@ export function RoomCard({
                 : 'text-[15.5px] leading-tight sm:text-[17.5px]'
             }`}
           >
-            {formatMoney(listing.basePriceMonthly)}
+            {formatListingPrice(listing)}
             <span
               className={`${searchCard ? 'text-[11px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
             >

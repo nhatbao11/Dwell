@@ -1,6 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 
-/** Premises need three distinct photos; residential tours retain five photos with optional video. */
+/** Premises need three photo slots; residential tours retain five photos with optional video. */
 export function validateListingMedia(
   type: string,
   slots: string[],

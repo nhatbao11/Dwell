@@ -1,11 +1,11 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { ArrowLeft, ArrowUpRight } from '@/components/ui/icons';
 import { ViewingRequestAction } from './ViewingRequestAction';
-import { formatMoney } from '@/lib/format';
 import { roomDetailsHref } from '@/lib/routes';
 import type { ContactThread } from '../../types';
 import { MessageBubble } from './MessageBubble';
@@ -255,7 +255,7 @@ export function ConversationPanel({
           </div>
           <p className="mt-0.5 flex items-center gap-1.5 truncate text-[11.5px] text-muted sm:text-xs">
             <span className="font-semibold tabular-nums text-navy">
-              {formatMoney(thread.room.basePriceMonthly)}/tháng
+              {formatListingPrice(thread.room)}/tháng
             </span>
             {thread.room.areaSqm !== undefined && (
               <>
