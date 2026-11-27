@@ -108,9 +108,22 @@ export function UserManagementActions({
         currentPassword: password,
         ...(action === 'role' && !staff(selected) ? { confirmEmail: email.trim() } : {}),
       };
-      if (action === 'role')
-        await accessRequest<ChangeRoleResult>(`/${selected.id}/roles/${role}`, 'PUT', body);
-      else if (action === 'status')
+      if (action === 'role') {
+        const res = await accessRequest<ChangeRoleResult>(
+          `/${selected.id}/roles/${role}`,
+          'PUT',
+          body,
+        );
+        if (
+          res.data?.id &&
+          res.data.id !== selected.id &&
+          typeof window !== 'undefined' &&
+          window.location.pathname === `/admin/users/${selected.id}`
+        ) {
+          window.location.replace(`/admin/users/${res.data.id}`);
+          return;
+        }
+      } else if (action === 'status')
         await accessRequest(`/${selected.id}/status`, 'PATCH', {
           ...body,
           disabled: !selected.disabledAt,

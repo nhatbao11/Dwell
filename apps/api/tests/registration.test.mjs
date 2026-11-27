@@ -55,6 +55,7 @@ test("unit: registration normalizes identity, selects safe fields and translates
   const result = await service.register(
     input({ email: "  BAO@example.com  ", fullName: "  Bảo  " }),
   );
+  assert.equal(query.data.id, "TEN001");
   assert.equal(query.data.email, "bao@example.com");
   assert.equal(query.data.fullName, "Bảo");
   assert.equal(query.data.passwordHash, "hashed-password");
@@ -138,6 +139,10 @@ test(
         assert.equal(response.status, 201);
         const body = await response.json();
         assert.equal(body.success, true);
+        assert.match(
+          body.data.id,
+          initialRole === "LANDLORD" ? /^LOR\d{3,}$/ : /^TEN\d{3,}$/,
+        );
         assert.equal(body.data.email, data.email.trim().toLowerCase());
         assert.deepEqual(body.data.roles, [initialRole]);
         assert.equal(body.data.emailVerifiedAt, null);

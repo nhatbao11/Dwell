@@ -111,7 +111,7 @@ export interface RoleAuditEntry {
   actor: { fullName: string; email: string } | null;
 }
 export interface ChangeRoleRequest { reason: string; currentPassword?: string; confirmEmail?: string; }
-export interface ChangeRoleResult { changed: boolean; roles: string[]; }
+export interface ChangeRoleResult { changed: boolean; id?: string; roles: string[]; }
 
 export interface AccountSummary { total: number; customers: number; staff: number; disabled: number; tenants: number; landlords: number; needsReview: number; }
 export interface ManagedUserDetail extends AccessUser {

@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { Prisma } from "../../generated/prisma/client.js";
 import { PrismaService } from "../../database/prisma.service.js";
+import { generateNextUserId } from "../../common/user-id.js";
 import { PasswordService } from "./password.service.js";
 import type { RegisterDto } from "./dto/register.dto.js";
 import type {
@@ -37,16 +38,30 @@ export class AuthService {
     try {
       // Nested creation is atomic: the account and role both succeed or roll back.
       // The database unique constraint also protects simultaneous registrations.
-      const user = await this.prisma.user.create({
-        data: {
-          fullName: input.fullName.trim(),
-          email: input.email.trim().toLowerCase(),
-          phone: input.phone,
-          passwordHash,
-          roles: { create: { role: { connect: { code: input.initialRole } } } },
+      const createAccount = async (
+        client: Pick<PrismaService, "user"> & {
+          $executeRaw?: PrismaService["$executeRaw"];
         },
-        select: publicUserSelect,
-      });
+      ) => {
+        const id = await generateNextUserId(client, input.initialRole);
+        return client.user.create({
+          data: {
+            id,
+            fullName: input.fullName.trim(),
+            email: input.email.trim().toLowerCase(),
+            phone: input.phone,
+            passwordHash,
+            roles: {
+              create: { role: { connect: { code: input.initialRole } } },
+            },
+          },
+          select: publicUserSelect,
+        });
+      };
+      const user =
+        typeof this.prisma.$transaction === "function"
+          ? await this.prisma.$transaction((tx) => createAccount(tx))
+          : await createAccount(this.prisma);
       return { ...user, roles: user.roles.map((role) => role.roleCode) };
     } catch (error) {
       if (
@@ -67,7 +82,7 @@ export class AuthService {
     const phone = input.phone;
     return this.prisma.$transaction(async (tx) => {
       const [current] = await tx.$queryRaw<{ id: string; phone: string }[]>(
-        Prisma.sql`SELECT id, phone FROM dwell.users WHERE id = ${userId}::uuid AND disabled_at IS NULL FOR UPDATE`,
+        Prisma.sql`SELECT id, phone FROM dwell.users WHERE id = ${userId} AND disabled_at IS NULL FOR UPDATE`,
       );
       if (!current) throw new UnauthorizedException();
       const updated = await tx.user.update({
@@ -110,7 +125,7 @@ export class AuthService {
     const passwordHash = await this.passwords.hash(input.newPassword);
     await this.prisma.$transaction(async (tx) => {
       const [locked] = await tx.$queryRaw<{ id: string }[]>(
-        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${account.id}::uuid AND disabled_at IS NULL AND password_hash = ${account.passwordHash} FOR UPDATE`,
+        Prisma.sql`SELECT id FROM dwell.users WHERE id = ${account.id} AND disabled_at IS NULL AND password_hash = ${account.passwordHash} FOR UPDATE`,
       );
       if (!locked) {
         throw new BadRequestException({

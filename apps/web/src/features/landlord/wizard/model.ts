@@ -240,8 +240,7 @@ export function validateStep(
   }
   if (step === 3) {
     if (photos.some((p) => !p)) errors.photos = 'Bổ sung đủ 5 góc chụp bắt buộc.';
-    if (!video) errors.video = 'Thêm video thực tế của căn nhà.';
-    else if (video.validationError) errors.video = video.validationError;
+    if (video?.validationError) errors.video = video.validationError;
     if (!d.mediaConsent)
       errors.mediaConsent = 'Xác nhận quyền sử dụng và tính thực tế của ảnh, video.';
   }

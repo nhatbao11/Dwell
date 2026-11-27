@@ -351,4 +351,30 @@ test('rental term validation belongs to step 2 and contact validation belongs to
   assert.ok(reviewErrors.contactName);
   assert.ok(reviewErrors.phone);
   assert.equal(reviewErrors.contractMonths, undefined);
+
+  const photos = Array.from({ length: 5 }, (_, i) => ({
+    fingerprint: `fp-${i}`,
+    src: `blob:${i}`,
+    name: `p-${i}.jpg`,
+    width: 1280,
+    height: 720,
+    size: 1000,
+  }));
+  assert.deepEqual(
+    validateStep(3, { ...draft, mediaConsent: true }, photos, null),
+    {},
+    'step 3 allows submitting without a video when 5 photos and consent are present',
+  );
+  assert.equal(
+    validateStep(3, { ...draft, mediaConsent: true }, photos, {
+      src: 'blob:v',
+      name: 'v.mp4',
+      seconds: 10,
+      size: 1000,
+      width: 640,
+      height: 360,
+      validationError: 'Video cần tối thiểu HD: 1280 × 720 hoặc 720 × 1280 px.',
+    }).video,
+    'Video cần tối thiểu HD: 1280 × 720 hoặc 720 × 1280 px.',
+  );
 });

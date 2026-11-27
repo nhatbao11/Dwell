@@ -162,7 +162,7 @@ export function ReviewStep({
           <Info size={13} />
           {video
             ? `Video: ${video.name}${video.seconds ? ` · ${Math.round(video.seconds)} giây` : ''}${video.validationError ? ` · ${video.validationError}` : ''}`
-            : 'Chưa có video tổng quan căn nhà bắt buộc.'}
+            : 'Chưa đính kèm video tổng quan (không bắt buộc).'}
         </p>
       </ReviewBlock>
       <ReviewBlock title="Tiền thuê và các khoản phí" step={4} onEdit={onEdit}>

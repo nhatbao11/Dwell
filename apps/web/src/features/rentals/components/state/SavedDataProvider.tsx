@@ -50,7 +50,8 @@ const Context = createContext<SavedContext | null>(null);
 const event = 'dwell:saved:v2';
 const memory: Record<string, string> = {};
 const empty: SavedData = { rooms: [] };
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const uuid =
+  /^(?:LST\d{3,}|[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})$/i;
 
 function subscribe(callback: () => void) {
   window.addEventListener('storage', callback);

@@ -436,14 +436,12 @@ export function MediaStep({
       </section>
       <section className={styles.section}>
         <div className={styles.sectionHeading}>
-          <h2>
-            Video tổng quan căn nhà <span className="text-error">*</span>
-          </h2>
-          <span>{video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Bắt buộc'}</span>
+          <h2>Video tổng quan căn nhà (không bắt buộc)</h2>
+          <span>{video ? `Đã chọn${duration ? ` · ${duration}` : ''}` : 'Tùy chọn'}</span>
         </div>
         <p className={styles.hint}>
-          Một video quay thực tế, liên tục, không giới hạn thời lượng. Video là yêu cầu riêng, không
-          thay thế bằng ảnh.
+          Một video quay thực tế, liên tục, không giới hạn thời lượng giúp người thuê hình dung rõ
+          hơn không gian căn nhà.
         </p>
         <div className={video ? styles.videoRow : styles.videoEmpty}>
           {video && (

@@ -19,6 +19,7 @@ import {
   ChevronLeft,
   ChevronRight,
   Plus,
+  Search,
 } from '@/components/ui/icons';
 import { Alert } from '@/components/ui/Alert';
 import { DialogSurface } from '@/components/ui/DialogSurface';
@@ -73,6 +74,7 @@ export function ListingsView() {
   const [deleting, setDeleting] = useState<ManagedListing | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [feedbackError, setFeedbackError] = useState('');
+  const [searchKeyword, setSearchKeyword] = useState('');
   const listTopRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -146,13 +148,18 @@ export function ListingsView() {
     }
   }
 
+  const normalizedKeyword = searchKeyword.trim().replace(/^#/, '').toLowerCase();
   const visibleListings = listings.filter(
     (l) =>
-      status === 'all' ||
-      (status === 'pending'
-        ? ['pending', 'processing', 'uploading'].includes(l.server?.moderationStatus || '') ||
-          ['pending', 'processing', 'uploading'].includes(l.state)
-        : l.state === status),
+      (status === 'all' ||
+        (status === 'pending'
+          ? ['pending', 'processing', 'uploading'].includes(l.server?.moderationStatus || '') ||
+            ['pending', 'processing', 'uploading'].includes(l.state)
+          : l.state === status)) &&
+      (!normalizedKeyword ||
+        l.id.toLowerCase().includes(normalizedKeyword) ||
+        l.room.title.toLowerCase().includes(normalizedKeyword) ||
+        publicAreaLabel(l.room.property).toLowerCase().includes(normalizedKeyword)),
   );
 
   const issueListings = visibleListings.filter((l) => l.issue);
@@ -272,11 +279,27 @@ export function ListingsView() {
               );
             })}
           </div>
-          <p className="hidden bg-surface/40 px-4 py-2 text-caption text-muted sm:block sm:px-5 xl:shrink-0 xl:bg-transparent xl:px-0 xl:py-0">
-            {totalItems > 0
-              ? `Hiển thị ${rangeStart}–${rangeEnd} / ${totalItems} tin · ${PAGE_SIZE} tin/trang`
-              : '0 tin đăng'}
-          </p>
+          <div className="flex flex-col gap-2 border-t border-border/60 px-3 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5 xl:shrink-0 xl:border-t-0 xl:py-0">
+            <div className="relative min-w-0 sm:w-64">
+              <Search
+                size={15}
+                className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted"
+              />
+              <input
+                type="search"
+                value={searchKeyword}
+                onChange={(e) => setSearchKeyword(e.target.value)}
+                placeholder="Tìm mã tin (VD: LST001) hoặc tiêu đề…"
+                aria-label="Tìm theo mã bài viết hoặc tiêu đề"
+                className="h-9 w-full rounded-lg border border-border bg-surface/50 pr-3 pl-8 text-xs text-navy placeholder:text-muted focus:border-navy focus:bg-white focus:outline-none sm:text-[13px]"
+              />
+            </div>
+            <p className="hidden text-caption text-muted sm:block xl:shrink-0">
+              {totalItems > 0
+                ? `Hiển thị ${rangeStart}–${rangeEnd} / ${totalItems} tin · ${PAGE_SIZE} tin/trang`
+                : '0 tin đăng'}
+            </p>
+          </div>
         </div>
       </div>
 
@@ -365,12 +388,18 @@ export function ListingsView() {
                               /tháng
                             </span>
                           </p>
-                          <p className="mt-0.5 text-xs text-muted sm:text-caption">
-                            {l.room.areaSqm} m²
-                            <span className="mx-1.5 text-border" aria-hidden="true">
+                          <p className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted sm:text-caption">
+                            <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11px] font-semibold text-navy">
+                              {l.id}
+                            </span>
+                            <span className="text-border" aria-hidden="true">
                               ·
                             </span>
-                            {l.room.typeLabel}
+                            <span>{l.room.areaSqm} m²</span>
+                            <span className="text-border" aria-hidden="true">
+                              ·
+                            </span>
+                            <span>{l.room.typeLabel}</span>
                           </p>
                         </div>
 

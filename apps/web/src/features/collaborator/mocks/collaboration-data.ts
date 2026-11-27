@@ -5,8 +5,8 @@ export const COLLABORATION_PREVIEW = {
   snapshot: '2026-11-02T08:40:00+07:00',
   profiles: [
     {
-      id: 'CTV-000214',
-      userId: 'USR-CTV-000214',
+      id: 'CTV001',
+      userId: 'CTV001',
       name: 'Trần Minh Quân',
       phone: '090 xxx 3374',
       areas: ['Quận 1', 'Quận 3', 'Quận Bình Thạnh', 'Quận Phú Nhuận'],
@@ -87,8 +87,8 @@ export const COLLABORATION_PREVIEW = {
       updatedAt: '2026-11-01T20:15:00+07:00',
     },
     {
-      id: 'CTV-000207',
-      userId: 'USR-CTV-000207',
+      id: 'CTV002',
+      userId: 'CTV002',
       name: 'Lê Thanh Phong',
       phone: '091 xxx 268',
       areas: ['Quận 3', 'Quận 10'],
@@ -165,8 +165,8 @@ export const COLLABORATION_PREVIEW = {
       updatedAt: '2026-10-30T19:05:00+07:00',
     },
     {
-      id: 'CTV-000219',
-      userId: 'USR-CTV-000219',
+      id: 'CTV003',
+      userId: 'CTV003',
       name: 'Nguyễn Hải Yến',
       phone: '093 xxx 512',
       areas: ['Quận 7', 'Huyện Nhà Bè'],
@@ -223,8 +223,8 @@ export const COLLABORATION_PREVIEW = {
       updatedAt: '2026-10-28T16:20:00+07:00',
     },
     {
-      id: 'CTV-000226',
-      userId: 'USR-CTV-000226',
+      id: 'CTV004',
+      userId: 'CTV004',
       name: 'Đinh Quốc Khánh',
       phone: '097 xxx 604',
       areas: ['Quận 1', 'Quận 4'],
@@ -301,8 +301,8 @@ export const COLLABORATION_PREVIEW = {
       updatedAt: '2026-10-31T21:10:00+07:00',
     },
     {
-      id: 'CTV-000203',
-      userId: 'USR-CTV-000203',
+      id: 'CTV005',
+      userId: 'CTV005',
       name: 'Võ Minh Thư',
       phone: '090 xxx 331',
       areas: ['Quận Bình Thạnh'],
@@ -589,7 +589,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0088',
       status: 'open',
-      tenantId: 'USR-CTV-T-000214',
+      tenantId: 'TEN001',
       tenantName: 'Nguyễn Thu Hà',
       phone: '09xx xxx 214',
       areas: ['Quận 1', 'Quận 3'],
@@ -603,7 +603,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0091',
       status: 'open',
-      tenantId: 'USR-CTV-T-000237',
+      tenantId: 'TEN002',
       tenantName: 'Lê Quốc Bảo',
       phone: '09xx xxx 237',
       areas: ['Quận Bình Thạnh'],
@@ -617,7 +617,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1030-0084',
       status: 'open',
-      tenantId: 'USR-CTV-T-000262',
+      tenantId: 'TEN003',
       tenantName: 'Đặng Thuỳ Dương',
       phone: '09xx xxx 262',
       areas: ['Quận 7'],
@@ -631,7 +631,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1031-0084',
       status: 'open',
-      tenantId: 'USR-CTV-T-000241',
+      tenantId: 'TEN004',
       tenantName: 'Phạm Ngọc Ánh',
       phone: '09xx xxx 241',
       areas: ['Quận 1'],
@@ -645,7 +645,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1031-0086',
       status: 'open',
-      tenantId: 'USR-CTV-T-000248',
+      tenantId: 'TEN005',
       tenantName: 'Vũ Hoàng Nam',
       phone: '09xx xxx 248',
       areas: ['Quận Bình Thạnh'],
@@ -659,7 +659,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1101-0089',
       status: 'open',
-      tenantId: 'USR-CTV-T-000273',
+      tenantId: 'TEN006',
       tenantName: 'Bùi Minh Châu',
       phone: '09xx xxx 273',
       areas: ['Quận Phú Nhuận'],
@@ -673,7 +673,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1101-0090',
       status: 'open',
-      tenantId: 'USR-CTV-T-000281',
+      tenantId: 'TEN007',
       tenantName: 'Ngô Thanh Tùng',
       phone: '09xx xxx 281',
       areas: ['Quận 3'],
@@ -687,7 +687,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1029-0079',
       status: 'open',
-      tenantId: 'USR-CTV-T-000288',
+      tenantId: 'TEN008',
       tenantName: 'Đỗ Thị Kim Ngân',
       phone: '09xx xxx 288',
       areas: ['Quận 10'],
@@ -701,7 +701,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1021-0061',
       status: 'closed',
-      tenantId: 'USR-CTV-T-000294',
+      tenantId: 'TEN009',
       tenantName: 'Trịnh Gia Hân',
       phone: '09xx xxx 294',
       areas: ['Quận 1'],
@@ -715,7 +715,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1018-0054',
       status: 'closed',
-      tenantId: 'USR-CTV-T-000301',
+      tenantId: 'TEN010',
       tenantName: 'Hồ Nhật Minh',
       phone: '09xx xxx 301',
       areas: ['Quận 3'],
@@ -729,7 +729,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1015-0042',
       status: 'closed',
-      tenantId: 'USR-CTV-T-000309',
+      tenantId: 'TEN011',
       tenantName: 'Lý Bảo Trân',
       phone: '09xx xxx 309',
       areas: ['Quận Bình Thạnh'],
@@ -743,7 +743,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1010-0031',
       status: 'closed',
-      tenantId: 'USR-CTV-T-000317',
+      tenantId: 'TEN012',
       tenantName: 'Tạ Quang Huy',
       phone: '09xx xxx 317',
       areas: ['Quận Phú Nhuận'],
@@ -757,7 +757,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-0928-0018',
       status: 'closed',
-      tenantId: 'USR-CTV-T-000324',
+      tenantId: 'TEN013',
       tenantName: 'Mai Phương Thảo',
       phone: '09xx xxx 324',
       areas: ['Quận 7'],
@@ -771,7 +771,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1101-0092',
       status: 'open',
-      tenantId: 'USR-CTV-T-000345',
+      tenantId: 'TEN014',
       tenantName: 'Bùi Thanh Tâm',
       phone: '09xx xxx 345',
       areas: ['Quận 3'],
@@ -785,7 +785,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0093',
       status: 'open',
-      tenantId: 'USR-CTV-T-000351',
+      tenantId: 'TEN015',
       tenantName: 'Hà Gia Bảo',
       phone: '09xx xxx 351',
       areas: ['Quận 10'],
@@ -799,7 +799,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1031-0087',
       status: 'open',
-      tenantId: 'USR-CTV-T-000357',
+      tenantId: 'TEN016',
       tenantName: 'Đinh Yến Nhi',
       phone: '09xx xxx 357',
       areas: ['Quận 1'],
@@ -813,7 +813,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0094',
       status: 'open',
-      tenantId: 'USR-CTV-T-000331',
+      tenantId: 'TEN017',
       tenantName: 'Nguyễn Trúc Linh',
       phone: '09xx xxx 331',
       areas: ['Quận 4'],
@@ -827,7 +827,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0096',
       status: 'open',
-      tenantId: 'USR-CTV-T-000338',
+      tenantId: 'TEN018',
       tenantName: 'Trần Hữu Đạt',
       phone: '09xx xxx 338',
       areas: ['Quận 7'],
@@ -841,7 +841,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'RQ-2026-1102-0098',
       status: 'open',
-      tenantId: 'USR-CTV-T-000342',
+      tenantId: 'TEN019',
       tenantName: 'Lâm Khánh Vy',
       phone: '09xx xxx 342',
       areas: ['Quận 1'],
@@ -857,7 +857,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1102-0031',
       requestId: 'RQ-2026-1102-0088',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-11-02T08:05:00+07:00',
       acceptanceDeadline: '2026-11-03T08:05:00+07:00',
       contactDeadline: '2026-11-04T18:00:00+07:00',
@@ -873,7 +873,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1101-0034',
       requestId: 'RQ-2026-1102-0091',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-11-01T16:05:00+07:00',
       acceptanceDeadline: '2026-11-02T16:05:00+07:00',
       contactDeadline: '2026-11-04T18:00:00+07:00',
@@ -889,7 +889,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1030-0027',
       requestId: 'RQ-2026-1030-0084',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-30T15:10:00+07:00',
       acceptanceDeadline: '2026-10-31T15:10:00+07:00',
       contactDeadline: '2026-11-02T18:00:00+07:00',
@@ -905,7 +905,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1031-0028',
       requestId: 'RQ-2026-1031-0084',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-31T09:20:00+07:00',
       acceptanceDeadline: '2026-11-01T09:20:00+07:00',
       contactDeadline: '2026-11-01T18:00:00+07:00',
@@ -926,7 +926,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1031-0029',
       requestId: 'RQ-2026-1031-0086',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-31T11:40:00+07:00',
       acceptanceDeadline: '2026-11-01T11:40:00+07:00',
       contactDeadline: '2026-11-01T12:15:00+07:00',
@@ -947,7 +947,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1101-0032',
       requestId: 'RQ-2026-1101-0089',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-11-01T09:00:00+07:00',
       acceptanceDeadline: '2026-11-02T09:00:00+07:00',
       contactDeadline: '2026-11-02T15:00:00+07:00',
@@ -968,7 +968,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1101-0033',
       requestId: 'RQ-2026-1101-0090',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-11-01T14:20:00+07:00',
       acceptanceDeadline: '2026-11-02T14:20:00+07:00',
       contactDeadline: '2026-11-02T15:05:00+07:00',
@@ -989,7 +989,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1029-0025',
       requestId: 'RQ-2026-1029-0079',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-29T08:00:00+07:00',
       acceptanceDeadline: '2026-10-30T08:00:00+07:00',
       contactDeadline: '2026-10-30T08:40:00+07:00',
@@ -1017,7 +1017,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1021-0019',
       requestId: 'RQ-2026-1021-0061',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-21T09:00:00+07:00',
       acceptanceDeadline: '2026-10-22T09:00:00+07:00',
       contactDeadline: '2026-10-22T09:35:00+07:00',
@@ -1045,7 +1045,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1018-0016',
       requestId: 'RQ-2026-1018-0054',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-18T10:00:00+07:00',
       acceptanceDeadline: '2026-10-19T10:00:00+07:00',
       contactDeadline: '2026-10-19T10:30:00+07:00',
@@ -1073,7 +1073,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1015-0012',
       requestId: 'RQ-2026-1015-0042',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-15T08:30:00+07:00',
       acceptanceDeadline: '2026-10-16T08:30:00+07:00',
       contactDeadline: '2026-10-16T09:00:00+07:00',
@@ -1101,7 +1101,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1010-0008',
       requestId: 'RQ-2026-1010-0031',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-10-10T14:00:00+07:00',
       acceptanceDeadline: '2026-10-11T14:00:00+07:00',
       contactDeadline: '2026-11-04T18:00:00+07:00',
@@ -1117,7 +1117,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-0928-0004',
       requestId: 'RQ-2026-0928-0018',
-      collaboratorId: 'CTV-000214',
+      collaboratorId: 'CTV001',
       assignedAt: '2026-09-28T10:00:00+07:00',
       acceptanceDeadline: '2026-09-29T10:00:00+07:00',
       contactDeadline: '2026-11-04T18:00:00+07:00',
@@ -1133,7 +1133,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1101-0036',
       requestId: 'RQ-2026-1101-0092',
-      collaboratorId: 'CTV-000207',
+      collaboratorId: 'CTV002',
       assignedAt: '2026-11-01T10:15:00+07:00',
       acceptanceDeadline: '2026-11-02T10:15:00+07:00',
       contactDeadline: '2026-11-02T16:00:00+07:00',
@@ -1154,7 +1154,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1102-0038',
       requestId: 'RQ-2026-1102-0093',
-      collaboratorId: 'CTV-000207',
+      collaboratorId: 'CTV002',
       assignedAt: '2026-11-02T07:50:00+07:00',
       acceptanceDeadline: '2026-11-03T07:50:00+07:00',
       contactDeadline: '2026-11-04T18:00:00+07:00',
@@ -1170,7 +1170,7 @@ export const COLLABORATION_PREVIEW = {
     {
       id: 'ASG-2026-1031-0030',
       requestId: 'RQ-2026-1031-0087',
-      collaboratorId: 'CTV-000226',
+      collaboratorId: 'CTV004',
       assignedAt: '2026-10-31T13:30:00+07:00',
       acceptanceDeadline: '2026-11-01T13:30:00+07:00',
       contactDeadline: '2026-11-01T18:30:00+07:00',
@@ -1380,7 +1380,7 @@ export const COLLABORATION_PREVIEW = {
       at: '2026-11-02T08:05:00+07:00',
       actor: 'Nguyễn Thu Trang',
       title: 'Admin phân công',
-      note: 'Phân công cho CTV-000214',
+      note: 'Phân công cho CTV001',
     },
     {
       id: 'event-1',
@@ -1388,7 +1388,7 @@ export const COLLABORATION_PREVIEW = {
       at: '2026-11-01T16:05:00+07:00',
       actor: 'Nguyễn Thu Trang',
       title: 'Admin phân công',
-      note: 'Phân công cho CTV-000214',
+      note: 'Phân công cho CTV001',
     },
     {
       id: 'event-2',
@@ -1396,7 +1396,7 @@ export const COLLABORATION_PREVIEW = {
       at: '2026-10-30T15:10:00+07:00',
       actor: 'Nguyễn Thu Trang',
       title: 'Admin phân công',
-      note: 'Phân công cho CTV-000214',
+      note: 'Phân công cho CTV001',
     },
     {
       id: 'event-3',

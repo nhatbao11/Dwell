@@ -54,6 +54,9 @@ export function RoomHeading({ room }: { room: RentalListingDetail }) {
       <div className="mt-1.5 flex flex-col justify-between gap-2.5 sm:mt-2 sm:gap-4 lg:flex-row lg:gap-8">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center rounded-md bg-surface px-2 py-0.5 font-mono text-[11px] font-semibold text-navy sm:text-caption">
+              Mã tin: {room.id}
+            </span>
             <span className="inline-flex items-center gap-1 rounded-md border border-dashed border-navy/25 px-2 py-0.5 text-[11px] text-muted sm:text-caption">
               <CircleDashed size={12} />
               Thông tin do người đăng cung cấp

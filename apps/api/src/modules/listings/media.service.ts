@@ -85,7 +85,7 @@ export class MediaService implements OnModuleDestroy {
         input.size > 10 * 1024 * 1024
       )
         throw new BadRequestException("Ảnh tối đa 10 MB.");
-    await tx.$queryRaw`SELECT id FROM dwell.users WHERE id=${ownerId}::uuid FOR UPDATE`;
+    await tx.$queryRaw`SELECT id FROM dwell.users WHERE id=${ownerId} FOR UPDATE`;
     const existing = await tx.mediaAsset.findMany({
       where: {
         ownerId,

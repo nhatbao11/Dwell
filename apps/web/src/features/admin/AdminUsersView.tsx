@@ -200,9 +200,12 @@ export function AdminUsersView() {
             {initials(u.fullName)}
           </span>
           <span className="min-w-0">
-            <span className="block font-semibold">
-              {u.fullName}
-              {u.id === session?.id && <span className="ml-1 text-xs text-muted">(Bạn)</span>}
+            <span className="flex flex-wrap items-center gap-1.5 font-semibold">
+              <span>{u.fullName}</span>
+              <span className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11px] font-medium text-navy">
+                {u.id}
+              </span>
+              {u.id === session?.id && <span className="text-xs text-muted">(Bạn)</span>}
             </span>
             <span title={u.email} className="block max-w-48 truncate text-muted">
               {u.email}
@@ -296,14 +299,14 @@ export function AdminUsersView() {
         <StatCard
           label="Tổng tài khoản"
           value={summary?.total ?? '—'}
-          note="User ID duy nhất"
+          note="User ID theo định dạng vai trò"
           icon={Users}
           onClick={reset}
         />
         <StatCard
-          label="Có vai trò đi thuê"
+          label="Bên đi thuê (TEN)"
           value={summary?.tenants ?? '—'}
-          note="Bao gồm tài khoản có cả hai vai trò"
+          note="Mã định danh TEN001, TEN002…"
           icon={House}
           active={filter.role === 'TENANT'}
           onClick={() => {
@@ -311,9 +314,9 @@ export function AdminUsersView() {
           }}
         />
         <StatCard
-          label="Có vai trò cho thuê"
+          label="Bên cho thuê (LOR)"
           value={summary?.landlords ?? '—'}
-          note="Bao gồm tài khoản có cả hai vai trò"
+          note="Mã định danh LOR001, LOR002…"
           icon={KeyRound}
           active={filter.role === 'LANDLORD'}
           onClick={() => {
@@ -395,11 +398,10 @@ export function AdminUsersView() {
                 }}
               >
                 <option value="">Tất cả vai trò</option>
-                <option value={'TENANT'}>Đi thuê</option>
-                <option value={'LANDLORD'}>Cho thuê</option>
-                <option value="both">Đi thuê và cho thuê</option>
-                <option value="ADMIN">Admin</option>
-                <option value="COLLABORATOR">Cộng tác viên</option>
+                <option value={'TENANT'}>Đi thuê (TEN)</option>
+                <option value={'LANDLORD'}>Cho thuê (LOR)</option>
+                <option value="ADMIN">Nhân viên / Admin (EMP)</option>
+                <option value="COLLABORATOR">Cộng tác viên (CTV)</option>
               </select>
             </span>
           </label>

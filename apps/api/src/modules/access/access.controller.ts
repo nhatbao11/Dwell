@@ -9,7 +9,6 @@ import {
   Param,
   Patch,
   Post,
-  ParseUUIDPipe,
   Put,
   Query,
   UseGuards,
@@ -111,7 +110,7 @@ export class AccessController {
   @ApiOkResponse({
     description: "Thông tin an toàn, không gồm mật khẩu hoặc token",
   })
-  detail(@Param("id", new ParseUUIDPipe()) id: string) {
+  detail(@Param("id") id: string) {
     return this.access.detail(id);
   }
 
@@ -123,7 +122,7 @@ export class AccessController {
   @ApiOkResponse({ description: "Trạng thái tài khoản mới" })
   status(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id") id: string,
     @Body() input: AccountStatusDto,
   ) {
     return this.access.status(
@@ -144,7 +143,7 @@ export class AccessController {
   @ApiOkResponse({ description: "Số phiên đã thu hồi" })
   revokeSessions(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id") id: string,
     @Body() input: ChangeRoleDto,
   ) {
     return this.access.revokeSessions(
@@ -167,7 +166,7 @@ export class AccessController {
   @ApiOkResponse({ type: RoleChangeResponseDto })
   grant(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id") id: string,
     @Param("role") role: string,
     @Body() input: ChangeRoleDto,
   ) {
@@ -194,7 +193,7 @@ export class AccessController {
   @ApiOkResponse({ type: RoleChangeResponseDto })
   revoke(
     @CurrentUser() actor: AuthPrincipal,
-    @Param("id", new ParseUUIDPipe()) id: string,
+    @Param("id") id: string,
     @Param("role") role: string,
     @Body() input: ChangeRoleDto,
   ) {
@@ -216,10 +215,7 @@ export class AccessController {
       "Lịch sử vai trò, khóa/mở khóa và thu hồi phiên; chỉ đọc, có phân trang",
   })
   @ApiOkResponse({ type: RoleAuditResponseDto })
-  history(
-    @Param("id", new ParseUUIDPipe()) id: string,
-    @Query() query: AccessQueryDto,
-  ) {
+  history(@Param("id") id: string, @Query() query: AccessQueryDto) {
     return this.access.history(id, query);
   }
 }

@@ -218,7 +218,7 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                 <span className="text-muted">
                   {commercial
                     ? 'Tối thiểu 3 ảnh thực tế; video không bắt buộc.'
-                    : 'Tối thiểu 5 ảnh và video tổng quan.'}
+                    : 'Tối thiểu 5 ảnh thực tế; video không bắt buộc.'}
                 </span>
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -246,10 +246,10 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                   </button>
                 ))}
               </div>
-              {(!commercial || video) && (
+              {video && (
                 <section aria-label="Video tổng quan" className="space-y-2">
                   <h3 className="text-sm font-medium">Video tổng quan · {duration}</h3>
-                  {video?.url ? (
+                  {video.url ? (
                     <video
                       src={video.url}
                       controls

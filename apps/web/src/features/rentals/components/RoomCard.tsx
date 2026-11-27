@@ -96,20 +96,30 @@ export function RoomCard({
       <div
         className={`flex min-w-0 flex-1 flex-col ${searchCard ? 'px-0.5 pt-2 pb-1 sm:p-4' : 'p-3 sm:p-4'}`}
       >
-        <p
-          className={`flex items-baseline gap-1 whitespace-nowrap font-bold tabular-nums text-navy sm:font-semibold ${
-            searchCard
-              ? 'text-[15px] leading-tight sm:text-[18.5px] sm:leading-none'
-              : 'text-[15.5px] leading-tight sm:text-[17.5px]'
-          }`}
-        >
-          {formatMoney(listing.basePriceMonthly)}
-          <span
-            className={`${searchCard ? 'text-[11px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
+        <div className="flex items-center justify-between gap-1.5">
+          <p
+            className={`flex items-baseline gap-1 whitespace-nowrap font-bold tabular-nums text-navy sm:font-semibold ${
+              searchCard
+                ? 'text-[15px] leading-tight sm:text-[18.5px] sm:leading-none'
+                : 'text-[15.5px] leading-tight sm:text-[17.5px]'
+            }`}
           >
-            /tháng
-          </span>
-        </p>
+            {formatMoney(listing.basePriceMonthly)}
+            <span
+              className={`${searchCard ? 'text-[11px] sm:text-[12.5px]' : 'text-[11px]'} font-normal text-muted`}
+            >
+              /tháng
+            </span>
+          </p>
+          {/^LST\d+$/i.test(listing.id) && (
+            <span
+              className="shrink-0 rounded bg-surface px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-navy sm:text-[11px]"
+              title={`Mã bài viết: ${listing.id.toUpperCase()}`}
+            >
+              {listing.id.toUpperCase()}
+            </span>
+          )}
+        </div>
         <h3
           className={`min-w-0 font-medium ${
             searchCard

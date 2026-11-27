@@ -12,6 +12,7 @@ import { MOCK_RENTAL_LISTINGS } from './rental-listings';
 
 /** Temporary mock search; real search/ranking will belong to the REST API. */
 export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult {
+  const rawQ = (query.q || '').trim().replace(/^#/, '').toLowerCase();
   const listings = MOCK_RENTAL_LISTINGS.filter((listing) => {
     const detail = getMockRoomDetail(listing.id);
     const amenities = [...listing.amenities, ...(detail?.additionalAmenities || [])];
@@ -28,6 +29,12 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
             ? 'none'
             : null;
     return (
+      (!rawQ ||
+        listing.id.toLowerCase().includes(rawQ) ||
+        listing.title.toLowerCase().includes(rawQ) ||
+        (listing.property.addressLine || '').toLowerCase().includes(rawQ) ||
+        (listing.property.ward || '').toLowerCase().includes(rawQ) ||
+        (listing.property.district || '').toLowerCase().includes(rawQ)) &&
       (!query.province ||
         listing.property.province === query.province ||
         listing.property.province.toLowerCase().includes(query.province.toLowerCase())) &&

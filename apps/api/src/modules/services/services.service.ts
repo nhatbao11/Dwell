@@ -587,7 +587,7 @@ export class ServicesService {
         CREATE TABLE IF NOT EXISTS "dwell"."service_package_events" (
           "id" UUID NOT NULL DEFAULT gen_random_uuid(),
           "package_id" VARCHAR(40) NOT NULL,
-          "actor_id" UUID,
+          "actor_id" VARCHAR(40),
           "author" VARCHAR(100) NOT NULL,
           "kind" VARCHAR(20) NOT NULL DEFAULT 'status',
           "body" VARCHAR(500) NOT NULL,
@@ -598,7 +598,7 @@ export class ServicesService {
       await this.prisma.$executeRawUnsafe(`
         CREATE TABLE IF NOT EXISTS "dwell"."service_subscriptions" (
           "id" VARCHAR(40) NOT NULL,
-          "user_id" UUID NOT NULL,
+          "user_id" VARCHAR(40) NOT NULL,
           "package_id" VARCHAR(40) NOT NULL,
           "package_name" VARCHAR(100) NOT NULL,
           "price" INTEGER NOT NULL DEFAULT 0,

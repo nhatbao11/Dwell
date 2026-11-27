@@ -233,11 +233,11 @@ export class CommunicationsService {
             FROM dwell.conversation_messages m
             JOIN dwell.conversations c ON c.id = m.conversation_id
             WHERE c.id IN (${Prisma.join(pageRows.map((row) => Prisma.sql`${row.id}::uuid`))})
-              AND m.sender_id <> ${userId}::uuid
+              AND m.sender_id <> ${userId}
               AND m.type = 'TEXT'
               AND m.created_at > COALESCE(
                 CASE
-                  WHEN c.tenant_id = ${userId}::uuid THEN c.tenant_last_read_at
+                  WHEN c.tenant_id = ${userId} THEN c.tenant_last_read_at
                   ELSE c.landlord_last_read_at
                 END,
                 '-infinity'::timestamptz

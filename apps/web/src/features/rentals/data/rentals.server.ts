@@ -35,6 +35,7 @@ function queryString(query: RentalSearchQuery) {
     sort: ['price-asc', 'price-desc', 'area-desc'].includes(query.sort) ? query.sort : 'newest',
   });
   for (const name of [
+    'q',
     'province',
     'ward',
     'district',
@@ -111,7 +112,7 @@ export const searchRentals = cache(
 
 export const getRoomDetail = cache(async (id: string): Promise<RentalListingDetail | undefined> => {
   if (preview) return getMockRoomDetail(id);
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return undefined;
+  if (!/^(?:LST\d{3,}|[0-9a-f-]{36})$/i.test(id)) return undefined;
   try {
     return (await api<RentalListingDetail>(`/${id}`)).data;
   } catch (error) {

@@ -87,7 +87,7 @@ test("commercial submission rejects bad prices, unconfirmed deposit, short descr
     );
 });
 
-test("commercial media requires three photos, a real cover and unique slots; residential still needs video", () => {
+test("commercial media requires three photos, a real cover and unique slots; residential requires five photos and allows optional video", () => {
   assert.doesNotThrow(() =>
     validateListingMedia("Mặt bằng", ["photo-0", "photo-1", "photo-2"], 1),
   );
@@ -104,10 +104,24 @@ test("commercial media requires three photos, a real cover and unique slots; res
     [["photo-0", "photo-1", "photo-2", "photo-2"], 0],
   ])
     assert.throws(() => validateListingMedia("Mặt bằng", slots, cover));
-  assert.throws(() =>
+  assert.doesNotThrow(() =>
     validateListingMedia(
       "Phòng trọ",
       ["photo-0", "photo-1", "photo-2", "photo-3", "photo-4"],
+      0,
+    ),
+  );
+  assert.doesNotThrow(() =>
+    validateListingMedia(
+      "Phòng trọ",
+      ["photo-0", "photo-1", "photo-2", "photo-3", "photo-4", "video"],
+      0,
+    ),
+  );
+  assert.throws(() =>
+    validateListingMedia(
+      "Phòng trọ",
+      ["photo-0", "photo-1", "photo-2", "photo-3"],
       0,
     ),
   );

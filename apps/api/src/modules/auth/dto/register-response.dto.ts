@@ -1,7 +1,7 @@
 import { ApiProperty } from "@nestjs/swagger";
 
 export class RegisteredUserDto {
-  @ApiProperty({ format: "uuid" }) id!: string;
+  @ApiProperty({ example: "TEN001" }) id!: string;
   @ApiProperty() fullName!: string;
   @ApiProperty({ format: "email" }) email!: string;
   @ApiProperty() phone!: string;

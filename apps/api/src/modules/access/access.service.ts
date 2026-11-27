@@ -1,6 +1,12 @@
 import { PasswordService } from "../auth/password.service.js";
 import { PaginatedResult } from "../../common/pagination/paginated-result.js";
 import {
+  generateNextUserId,
+  isValidUserId,
+  rolePrefix,
+} from "../../common/user-id.js";
+import {
+  BadRequestException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -20,6 +26,12 @@ export class AccessService {
     private readonly passwords: PasswordService,
   ) {}
 
+  private assertUserId(id: string) {
+    if (!isValidUserId(id)) {
+      throw new BadRequestException("User ID không hợp lệ.");
+    }
+  }
+
   async createCollaborator(actorId: string, input: CreateCollaboratorDto) {
     await this.reauthenticate(actorId, input.currentPassword);
     const passwordHash = await this.passwords.hash(input.password);
@@ -27,8 +39,10 @@ export class AccessService {
       return await this.prisma.$transaction(
         async (tx) => {
           await this.requireActor(tx, actorId);
+          const id = await generateNextUserId(tx, "COLLABORATOR");
           const user = await tx.user.create({
             data: {
+              id,
               fullName: input.fullName.trim(),
               email: input.email.trim().toLowerCase(),
               phone: input.phone,
@@ -85,14 +99,8 @@ export class AccessService {
     if (q) {
       // Escape LIKE wildcards so searching for % or _ remains a literal search.
       const pattern = `%${q.replace(/[\\%_]/g, "\\$&")}%`;
-      const id =
-        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-          q,
-        )
-          ? Prisma.sql` OR u.id = ${q}::uuid`
-          : Prisma.empty;
       conditions.push(
-        Prisma.sql`(u.full_name ILIKE ${pattern} OR u.email ILIKE ${pattern} OR u.phone LIKE ${pattern}${id})`,
+        Prisma.sql`(u.id ILIKE ${pattern} OR u.full_name ILIKE ${pattern} OR u.email ILIKE ${pattern} OR u.phone LIKE ${pattern})`,
       );
     }
     if (role === "both") {
@@ -209,7 +217,7 @@ export class AccessService {
   private async target(tx: Prisma.TransactionClient, id: string) {
     const rows = await tx.$queryRaw<
       { id: string }[]
-    >`SELECT id FROM dwell.users WHERE id = ${id}::uuid FOR NO KEY UPDATE`;
+    >`SELECT id FROM dwell.users WHERE id = ${id} FOR NO KEY UPDATE`;
     if (!rows.length) throw new NotFoundException("Không tìm thấy tài khoản.");
     return tx.user.findUniqueOrThrow({
       where: { id },
@@ -276,6 +284,7 @@ export class AccessService {
   }
 
   async detail(id: string) {
+    this.assertUserId(id);
     const [user] = await this.prisma.$queryRaw<
       {
         id: string;
@@ -296,7 +305,7 @@ export class AccessService {
         ARRAY(SELECT r.role_code FROM dwell.user_roles r WHERE r.user_id = u.id ORDER BY r.role_code) AS roles,
         (SELECT count(*)::int FROM dwell.auth_sessions s WHERE s.user_id = u.id AND s.revoked_at IS NULL AND s.expires_at > now()) AS "activeSessions",
         (SELECT s.created_at FROM dwell.auth_sessions s WHERE s.user_id = u.id ORDER BY s.created_at DESC LIMIT 1) AS "lastLoginAt"
-      FROM dwell.users u WHERE u.id = ${id}::uuid
+      FROM dwell.users u WHERE u.id = ${id}
     `;
     if (!user) throw new NotFoundException("Không tìm thấy tài khoản.");
     return user;
@@ -311,6 +320,7 @@ export class AccessService {
     currentPassword?: string,
     confirmEmail?: string,
   ) {
+    this.assertUserId(targetId);
     if (!["ADMIN", "COLLABORATOR"].includes(role))
       throw new ForbiddenException("Chỉ được quản lý vai trò nội bộ tại đây.");
     await this.reauthenticate(actorId, currentPassword);
@@ -330,7 +340,7 @@ export class AccessService {
             "Cần mở khóa tài khoản trước khi đổi vai trò.",
           );
         if (previous.length === 1 && previous[0] === role)
-          return { changed: false, roles: previous };
+          return { changed: false, id: targetId, roles: previous };
         if (previous.includes("ADMIN"))
           await this.protectAdmin(tx, actorId, targetId);
         const customer = !previous.some((r) =>
@@ -346,11 +356,21 @@ export class AccessService {
               "Dùng tài khoản riêng cho nhân sự. Nếu xác nhận chuyển tài khoản này sang nội bộ, hãy nhập chính xác email tài khoản.",
           });
         await tx.userRole.deleteMany({ where: { userId: targetId } });
+        const nextPrefix = rolePrefix(role);
+        const nextId = targetId.toUpperCase().startsWith(nextPrefix)
+          ? targetId
+          : await generateNextUserId(tx, role);
+        if (nextId !== targetId) {
+          await tx.user.update({
+            where: { id: targetId },
+            data: { id: nextId },
+          });
+        }
         for (const old of previous)
           await tx.userAudit.create({
             data: {
               actorUserId: actorId,
-              targetUserId: targetId,
+              targetUserId: nextId,
               roleCode: old,
               action: "REVOKE",
               reason,
@@ -358,12 +378,12 @@ export class AccessService {
             },
           });
         await tx.userRole.create({
-          data: { userId: targetId, roleCode: role },
+          data: { userId: nextId, roleCode: role },
         });
         await tx.userAudit.create({
           data: {
             actorUserId: actorId,
-            targetUserId: targetId,
+            targetUserId: nextId,
             roleCode: role,
             action: "GRANT",
             reason,
@@ -371,10 +391,10 @@ export class AccessService {
           },
         });
         await tx.authSession.updateMany({
-          where: { userId: targetId, revokedAt: null },
+          where: { userId: nextId, revokedAt: null },
           data: { revokedAt: new Date() },
         });
-        return { changed: true, roles: [role] };
+        return { changed: true, id: nextId, roles: [role] };
       },
       { maxWait: 10000, timeout: 15000 },
     );
@@ -386,6 +406,7 @@ export class AccessService {
     reason: string,
     password?: string,
   ) {
+    this.assertUserId(id);
     await this.reauthenticate(actorId, password);
     return this.prisma.$transaction(
       async (tx) => {
@@ -425,6 +446,7 @@ export class AccessService {
     reason: string,
     password?: string,
   ) {
+    this.assertUserId(id);
     await this.reauthenticate(actorId, password);
     return this.prisma.$transaction(
       async (tx) => {
@@ -451,6 +473,7 @@ export class AccessService {
   }
 
   async history(userId: string, { page, limit }: AccessQueryDto) {
+    this.assertUserId(userId);
     const [result] = await this.prisma.$queryRaw<
       {
         exists: boolean;
@@ -468,11 +491,11 @@ export class AccessService {
     >`
       WITH events AS MATERIALIZED (
         SELECT id, role_code, action, reason, created_at, details, actor_user_id
-        FROM dwell.user_audits WHERE target_user_id = ${userId}::uuid
+        FROM dwell.user_audits WHERE target_user_id = ${userId}
       ), page AS (
         SELECT * FROM events ORDER BY created_at DESC, id DESC LIMIT ${limit} OFFSET ${(page - 1) * limit}
       )
-      SELECT EXISTS(SELECT 1 FROM dwell.users WHERE id = ${userId}::uuid) AS exists,
+      SELECT EXISTS(SELECT 1 FROM dwell.users WHERE id = ${userId}) AS exists,
         (SELECT count(*)::int FROM events) AS total,
         COALESCE((SELECT jsonb_agg(jsonb_build_object(
           'id', p.id, 'roleCode', p.role_code, 'action', p.action, 'reason', p.reason,

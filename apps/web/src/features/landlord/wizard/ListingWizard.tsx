@@ -949,13 +949,11 @@ function WizardEditor({
     step === 3
       ? photos.filter(Boolean).length < 5
         ? `Thiếu ${5 - photos.filter(Boolean).length} ảnh bắt buộc`
-        : !video
-          ? 'Chưa có video'
-          : video.validationError
-            ? 'Video chưa đạt yêu cầu'
-            : !draft.mediaConsent
-              ? 'Chưa xác nhận nội dung'
-              : ''
+        : video?.validationError
+          ? 'Video chưa đạt yêu cầu'
+          : !draft.mediaConsent
+            ? 'Chưa xác nhận nội dung'
+            : ''
       : '';
   const props = { draft, update, errors: visibleErrors };
   const titles = [...STEPS];

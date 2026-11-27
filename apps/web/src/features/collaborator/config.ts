@@ -1,6 +1,6 @@
 import { AppointmentStatus } from '@dwell/types';
 import type { Assignment, AvailabilityDay, CollaboratorProfile } from './types';
-export const CURRENT_COLLABORATOR_ID = 'CTV-000214';
+export const CURRENT_COLLABORATOR_ID = 'CTV001';
 export const COLLABORATION_ADMIN = 'Nguyễn Thu Trang';
 export const DAYS = ['Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy', 'Chủ nhật'];
 export const AREAS = [

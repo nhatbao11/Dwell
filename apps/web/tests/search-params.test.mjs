@@ -99,3 +99,14 @@ test('chips for distinct fields keep unique keys even when labels match', () => 
   assert.equal(chips.length, 2);
   assert.equal(new Set(chips.map((chip) => chip.key)).size, 2);
 });
+
+test('listing code / keyword query q is preserved in URL and filter chips', () => {
+  const query = parseRentalSearchParams({ q: '  LST001  ' });
+  assert.equal(query.q, 'LST001');
+  const href = rentalSearchHref(query);
+  assert.equal(href, '/search?q=LST001');
+  const chips = getRentalFilterChips(query);
+  assert.equal(chips.length, 1);
+  assert.equal(chips[0].label, 'Mã/Từ khóa: LST001');
+  assert.equal(chips[0].href, '/search');
+});

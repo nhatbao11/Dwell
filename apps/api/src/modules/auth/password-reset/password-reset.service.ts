@@ -57,7 +57,7 @@ export class PasswordResetService {
         // Same lock order as login/reset: user first, then reset rows.
         const [user] = await tx.$queryRaw<
           { id: string }[]
-        >`SELECT id FROM dwell.users WHERE id = ${account.id}::uuid AND email = ${payload.email} AND disabled_at IS NULL FOR UPDATE`;
+        >`SELECT id FROM dwell.users WHERE id = ${account.id} AND email = ${payload.email} AND disabled_at IS NULL FOR UPDATE`;
         if (!user) return null;
         const existing = await tx.passwordReset.findUnique({
           where: { id: payload.id },
@@ -113,7 +113,7 @@ export class PasswordResetService {
       async (tx) => {
         const [user] = await tx.$queryRaw<
           { id: string }[]
-        >`SELECT id FROM dwell.users WHERE id = ${reset.userId}::uuid AND disabled_at IS NULL FOR UPDATE`;
+        >`SELECT id FROM dwell.users WHERE id = ${reset.userId} AND disabled_at IS NULL FOR UPDATE`;
         if (!user) throw invalid();
         const consumed = await tx.passwordReset.updateMany({
           where: { tokenHash, usedAt: null, expiresAt: { gt: new Date() } },
