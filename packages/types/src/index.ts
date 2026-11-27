@@ -5,3 +5,4 @@ export * from './listings';
 export * from './tenant-saved';
 export * from './landlord';
 export * from './communications';
+export * from './rental-price';

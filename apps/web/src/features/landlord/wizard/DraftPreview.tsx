@@ -1,3 +1,5 @@
+import { formatDraftPrice } from '@/lib/format';
+import { normalizeListingFees } from '@dwell/types';
 import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedPreview, type ListingDraft, type LocalPhoto } from './model';
@@ -38,7 +40,7 @@ export function DraftPreview({
           {fullPublicLocationLabel({ ...d, addressLine: d.address }) || 'Chưa chọn khu vực'}
         </p>
         <p className="mt-4 border-t border-border pt-3 text-lg font-semibold text-navy">
-          {d.rent ? `${formatMoney(Number(d.rent))}/tháng` : 'Chưa nhập tiền thuê'}
+          {d.rent ? `${formatDraftPrice(d.rent)}/tháng` : 'Chưa nhập tiền thuê'}
         </p>
         {step <= 3 && (
           <dl className="mt-3 divide-y divide-border">
@@ -68,7 +70,7 @@ export function DraftPreview({
         {step >= 4 && (
           <>
             <dl className="mt-3 divide-y divide-border">
-              {d.fees.map((f) => (
+              {normalizeListingFees(d.fees).map((f) => (
                 <div
                   key={f.id}
                   className="flex flex-wrap justify-between gap-x-3 gap-y-1 py-3 text-sm"
@@ -96,7 +98,7 @@ export function DraftPreview({
             <div className="mt-2 rounded-lg bg-surface p-3">
               <p className="text-sm font-medium text-navy">Chi phí cố định đã biết</p>
               <p className="mt-1 font-semibold tabular-nums text-navy">
-                {d.rent ? `${formatMoney(fixedPreview(d))}/tháng` : 'Chưa cung cấp'}
+                {/^\d+$/.test(d.rent) ? `${formatMoney(fixedPreview(d))}/tháng` : 'Chưa cung cấp'}
               </p>
               <p className="mt-2 text-caption text-muted">
                 Không gồm cọc, phí sử dụng, thỏa thuận và khoản chưa cung cấp. Tính mẫu cho 1 người,

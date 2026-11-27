@@ -6,6 +6,25 @@ export interface DraftFee {
   unit: string;
   mode: FeeMode;
 }
+/** Empty optional fees are unknown, never zero; unused extra rows are omitted. */
+export function normalizeListingFees(fees: readonly DraftFee[]): DraftFee[] {
+  return fees
+    .filter((fee) => fee.name.trim() !== "" || fee.amount.trim() !== "")
+    .map((fee) => {
+      const unknown =
+        (fee.mode === "FIXED" || fee.mode === "USAGE") &&
+        fee.amount.trim() === "";
+      const mode = unknown ? "UNKNOWN" : fee.mode;
+      return {
+        ...fee,
+        name: fee.name.trim(),
+        mode,
+        amount:
+          mode === "UNKNOWN" || mode === "NEGOTIATED" ? "" : fee.amount.trim(),
+      };
+    });
+}
+
 export interface ListingDraft {
   latitude?: number;
   longitude?: number;

@@ -30,7 +30,8 @@ export function UserRentalActivity({ user }: { user: AdminUser }) {
   const filtered = saved.filter(
     (r) =>
       budget === 'all' ||
-      (budget === 'under' ? r.basePriceMonthly < 6000000 : r.basePriceMonthly >= 6000000),
+      (r.basePriceMonthly !== null &&
+        (budget === 'under' ? r.basePriceMonthly < 6000000 : r.basePriceMonthly >= 6000000)),
   );
   const paging = usePage(filtered, 5);
   const searches = user.searches.filter((s) => searchType === 'all' || s.type.includes(searchType));

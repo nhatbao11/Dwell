@@ -1,4 +1,5 @@
 'use client';
+import { rentalPriceAmount } from '@dwell/types';
 import { usePathname } from 'next/navigation';
 import { accessRequest, useSession } from '@/lib/auth-session';
 import type { ModerationListing, PaginationMeta } from '@dwell/types';
@@ -105,7 +106,7 @@ export function AdminProvider({
               alt: r.draft.title,
               credit: 'Chủ nhà cung cấp',
             },
-            basePriceMonthly: Number(r.draft.rent),
+            basePriceMonthly: rentalPriceAmount(r.draft.rent),
             area: [r.draft.ward, r.draft.district, r.draft.province].filter(Boolean).join(', '),
             areaSqm: Number(r.draft.area),
             typeLabel: r.draft.type,

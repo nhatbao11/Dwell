@@ -1,3 +1,4 @@
+import { formatListingPrice } from '@/lib/format';
 import { ArrowDown, CircleDashed, LockKeyhole, UserRound } from '@/components/ui/icons';
 import type { RentalListingDetail } from '@dwell/types';
 import { formatMoney, formatRentalCost } from '@/lib/format';
@@ -27,7 +28,7 @@ export function RoomSidebar({ room }: { room: RentalListingDetail }) {
         <div className="hidden rounded-xl border border-border p-5 lg:block">
           <p className="text-label text-muted">Tiền thuê mỗi tháng</p>
           <p className="mt-2 text-[28px] leading-snug font-semibold tabular-nums text-navy">
-            {formatMoney(room.basePriceMonthly)}
+            {formatListingPrice(room)}
           </p>
           <p className="mt-1 text-caption text-muted">Chưa gồm phí định kỳ và tiền cọc</p>
           <dl className="mt-5 space-y-3 border-t border-border pt-4 text-label">
@@ -143,7 +144,7 @@ export function MobileRoomContact({ room }: { room: RentalListingDetail }) {
       <div className="page-container grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1.5 py-2 sm:gap-3 sm:py-3">
         <div className="min-w-0">
           <p className="truncate text-[15.5px] leading-snug font-semibold tabular-nums text-navy sm:text-[20px]">
-            {formatMoney(room.basePriceMonthly)}
+            {formatListingPrice(room)}
             <span className="ml-1 text-[11px] font-normal text-muted sm:text-caption">/tháng</span>
           </p>
           <a

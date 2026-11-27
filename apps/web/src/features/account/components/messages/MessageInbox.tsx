@@ -110,6 +110,7 @@ export function MessageInbox({ initialThreads }: { initialThreads: ContactThread
             id: conversation.listing.id,
             title: conversation.listing.title,
             basePriceMonthly: conversation.listing.basePriceMonthly,
+            priceLabel: conversation.listing.priceLabel,
             areaSqm: conversation.listing.areaSqm,
             locationLabel: conversation.listing.locationLabel,
             isActive: conversation.listing.isActive,

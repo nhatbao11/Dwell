@@ -50,8 +50,10 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
       (!query.propertyType || listing.property.propertyType === query.propertyType) &&
       (!query.typeLabel || listing.typeLabel === query.typeLabel) &&
       (!query.types.length || query.types.includes(listing.typeLabel)) &&
-      (!query.minPrice || listing.basePriceMonthly >= query.minPrice) &&
-      (!query.maxPrice || listing.basePriceMonthly <= query.maxPrice) &&
+      (!query.minPrice ||
+        (listing.basePriceMonthly !== null && listing.basePriceMonthly >= query.minPrice)) &&
+      (!query.maxPrice ||
+        (listing.basePriceMonthly !== null && listing.basePriceMonthly <= query.maxPrice)) &&
       (!query.minArea || listing.areaSqm >= query.minArea) &&
       (!query.maxArea || listing.areaSqm <= query.maxArea) &&
       (!query.furnishing || furnishing === query.furnishing) &&
@@ -63,8 +65,10 @@ export function searchMockRentals(query: RentalSearchQuery): RentalSearchResult 
         (listing.availableFrom !== null && listing.availableFrom <= query.availableBy))
     );
   }).sort((a, b) => {
-    if (query.sort === 'price-asc') return a.basePriceMonthly - b.basePriceMonthly;
-    if (query.sort === 'price-desc') return b.basePriceMonthly - a.basePriceMonthly;
+    if (query.sort === 'price-asc')
+      return (a.basePriceMonthly ?? Infinity) - (b.basePriceMonthly ?? Infinity);
+    if (query.sort === 'price-desc')
+      return (b.basePriceMonthly ?? -Infinity) - (a.basePriceMonthly ?? -Infinity);
     if (query.sort === 'area-desc') return b.areaSqm - a.areaSqm;
     return b.updatedAt.localeCompare(a.updatedAt);
   });
@@ -123,8 +127,8 @@ export function getMockRelatedRentals(room: RentalListing, limit: number): Renta
     .sort(
       (a, b) =>
         score(b) - score(a) ||
-        Math.abs(a.basePriceMonthly - room.basePriceMonthly) -
-          Math.abs(b.basePriceMonthly - room.basePriceMonthly),
+        Math.abs((a.basePriceMonthly ?? 0) - (room.basePriceMonthly ?? 0)) -
+          Math.abs((b.basePriceMonthly ?? 0) - (room.basePriceMonthly ?? 0)),
     )
     .slice(0, limit);
 }

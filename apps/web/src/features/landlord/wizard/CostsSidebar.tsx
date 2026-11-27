@@ -1,3 +1,5 @@
+import { formatDraftPrice } from '@/lib/format';
+import { normalizeListingFees } from '@dwell/types';
 import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatRentalCost } from '@/lib/format';
 import { useRef } from 'react';
@@ -14,10 +16,10 @@ export function CostsSidebar({
   photo?: LocalPhoto | null;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const known = d.rent !== '' && Number(d.rent) > 0;
+  const known = /^\d+$/.test(d.rent) && Number(d.rent) > 0;
   const fees = (
     <dl className={styles.fees}>
-      {d.fees.map((f) => (
+      {normalizeListingFees(d.fees).map((f) => (
         <div key={f.id}>
           <dt>{f.name || 'Khoản phí khác'}</dt>
           <dd>
@@ -64,7 +66,7 @@ export function CostsSidebar({
         </div>
       </div>
       <p className={styles.rent}>
-        {known ? `${formatAmount(d.rent)} đ` : 'Chưa cung cấp'}
+        {formatDraftPrice(d.rent)}
         <span>/tháng</span>
       </p>
       {fees}
@@ -75,7 +77,7 @@ export function CostsSidebar({
         </p>
         <span>
           Chưa gồm điện, nước theo sử dụng và phí chưa cung cấp.
-          {d.fees.some((f) => f.mode === 'FIXED' && /người|xe/.test(f.unit))
+          {normalizeListingFees(d.fees).some((f) => f.mode === 'FIXED' && /người|xe/.test(f.unit))
             ? ' Tạm tính cho 1 người, 1 xe.'
             : ''}
         </span>
@@ -112,9 +114,7 @@ export function CostsSidebar({
           </button>
         </div>
         <h3>{d.title || 'Tin chưa có tiêu đề'}</h3>
-        <p className={styles.rent}>
-          {known ? `${formatAmount(d.rent)} đ/tháng` : 'Chưa cung cấp tiền thuê'}
-        </p>
+        <p className={styles.rent}>{formatDraftPrice(d.rent)}</p>
         {fees}
         <div className={styles.deposit}>
           <p>Tiền cọc</p>

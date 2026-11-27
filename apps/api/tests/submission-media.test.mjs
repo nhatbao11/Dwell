@@ -142,11 +142,52 @@ for (const [reason, change] of [
   });
 }
 
-test("duplicate assets across photo slots report distinct-angle validation", async () => {
+test("duplicate assets across required and extra photo slots are accepted", async () => {
   const f = await fixture();
   f.input.media[1].assetId = f.input.media[0].assetId;
-  await assert.rejects(
-    f.service.prepare(f.ownerId, f.input),
-    /Các góc ảnh phải khác nhau/,
+  f.input.media.push({ slot: "extra-0", assetId: f.input.media[0].assetId });
+  assert.deepEqual(await f.service.prepare(f.ownerId, f.input), {
+    accepted: true,
+  });
+});
+
+test("completion accepts repeated asset references and still rejects a missing asset", async () => {
+  const ownerId = randomUUID();
+  const asset = {
+    id: randomUUID(),
+    status: "READY",
+    mediaKey: "media/photo.webp",
+  };
+  const row = {
+    status: "uploading",
+    listingId: "LST001",
+    media: [
+      { slot: "photo-0", assetId: asset.id },
+      { slot: "extra-0", assetId: asset.id },
+    ],
+  };
+  let available = true;
+  const tx = {
+    $queryRaw: async () => [],
+    listingRevision: { updateMany: async () => ({ count: 1 }) },
+    mediaAsset: { updateMany: async () => ({ count: 0 }) },
+  };
+  const db = {
+    listingRevision: { findFirst: async () => row },
+    mediaAsset: { findMany: async () => (available ? [asset] : []) },
+    $transaction: async (fn) => fn(tx),
+  };
+  const service = new SubmissionsService(
+    db,
+    {},
+    {},
+    { detail: async () => ({ state: "pending" }) },
+    {},
+    { dispatch: async () => {} },
   );
+  assert.deepEqual(await service.complete(ownerId, randomUUID()), {
+    state: "pending",
+  });
+  available = false;
+  await assert.rejects(service.complete(ownerId, randomUUID()), /Thiếu tệp/);
 });

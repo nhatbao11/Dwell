@@ -1,5 +1,5 @@
 import type { RentalListing } from '@dwell/types';
-import { formatMoney, formatRentalCost } from '@/lib/format';
+import { formatListingPrice, formatMoney, formatRentalCost } from '@/lib/format';
 import { fixedMonthlyCost } from '@/features/rentals/utils/costs';
 
 export function CostBreakdown({
@@ -16,7 +16,7 @@ export function CostBreakdown({
   const formatNames = (names: string[]) =>
     new Intl.ListFormat('vi-VN', { style: 'long', type: 'conjunction' }).format(names);
   const included = formatNames([
-    'tiền thuê',
+    ...(listing.basePriceMonthly === null ? [] : ['tiền thuê']),
     ...listing.fees
       .filter((fee) => fee.kind === 'FIXED')
       .map((fee) => fee.name.toLocaleLowerCase('vi-VN')),
@@ -56,7 +56,9 @@ export function CostBreakdown({
             <dd className="max-w-[58%] shrink-0 text-right sm:max-w-[60%]">
               <p className="break-words text-[12.5px] font-medium tabular-nums text-ink sm:whitespace-nowrap sm:text-body">
                 {row.amount === null
-                  ? 'Chưa cung cấp'
+                  ? row.name === 'Tiền thuê'
+                    ? formatListingPrice(listing)
+                    : 'Chưa cung cấp'
                   : formatRentalCost(
                       row.amount,
                       row.kind === 'USAGE'
@@ -68,11 +70,13 @@ export function CostBreakdown({
                 <span
                   className={`mt-1 inline-block whitespace-nowrap rounded px-1.5 py-0.5 text-caption sm:mt-1.5 sm:px-2 ${row.kind === 'FIXED' ? 'bg-info-soft text-info' : row.kind === 'USAGE' ? 'bg-warning-soft text-warning' : 'border border-dashed border-border text-muted'}`}
                 >
-                  {row.kind === 'FIXED'
-                    ? 'Cố định'
-                    : row.kind === 'USAGE'
-                      ? 'Theo sử dụng'
-                      : 'Chưa cung cấp'}
+                  {row.name === 'Tiền thuê' && listing.basePriceMonthly === null
+                    ? 'Thương lượng'
+                    : row.kind === 'FIXED'
+                      ? 'Cố định'
+                      : row.kind === 'USAGE'
+                        ? 'Theo sử dụng'
+                        : 'Chưa cung cấp'}
                 </span>
               )}
             </dd>
@@ -112,7 +116,10 @@ export function CostBreakdown({
           </p>
         </div>
         <p className="mt-1 text-[11.5px] leading-[17px] text-muted sm:mt-1.5 sm:text-[12.5px] sm:leading-[19px]">
-          Đã cộng {included}.{listing.fixedCostBasis && ` ${listing.fixedCostBasis}.`}
+          {listing.basePriceMonthly === null
+            ? 'Chưa xác định tổng vì giá thuê cần trao đổi.'
+            : `Đã cộng ${included}.`}
+          {listing.fixedCostBasis && ` ${listing.fixedCostBasis}.`}
           {usage && ` Chưa gồm ${usage} vì tính theo sử dụng.`}
           {unknown && ` Chưa gồm ${unknown} vì chưa có mức phí xác định.`} Tiền cọc không nằm trong
           con số này.

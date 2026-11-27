@@ -1,9 +1,10 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import Link from 'next/link';
 import { ArrowUpRight, MessageSquare } from '@/components/ui/icons';
 import { useSession } from '@/lib/auth-session';
-import { formatDate, formatMoney } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { contactMessagesHref, roomDetailsHref } from '@/lib/routes';
 import { publicAreaLabel } from '@/lib/location-label';
 import { getViewingStatus } from '../../config/viewing-status';
@@ -62,9 +63,7 @@ export function ViewingAppointmentCard({
         </h3>
         <p className="mt-0.5 text-[12.5px] text-muted sm:mt-1 sm:text-sm">
           Liên hệ: <span className="font-medium text-ink">{item.ownerName}</span> ·{' '}
-          <span className="font-semibold text-navy">
-            {formatMoney(item.room.basePriceMonthly)}/tháng
-          </span>
+          <span className="font-semibold text-navy">{formatListingPrice(item.room)}/tháng</span>
           {areaLabel ? ` · ${areaLabel}` : ''}
         </p>
         {item.note && (

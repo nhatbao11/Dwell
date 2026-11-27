@@ -191,11 +191,6 @@ export class SubmissionsService {
             },
           });
         }
-        if (
-          new Set(input.media.map((ref) => ref.assetId)).size !==
-          input.media.length
-        )
-          throw new BadRequestException("Các góc ảnh phải khác nhau.");
         const reused = await tx.mediaAsset.findMany({
           where: {
             ownerId,
@@ -237,11 +232,6 @@ export class SubmissionsService {
             assetId: assets[i].id,
           })),
         ];
-        if (new Set(refs.map((r) => r.assetId)).size !== refs.length)
-          throw new BadRequestException("Các góc ảnh phải khác nhau.");
-        const all = [...assets, ...reused].filter((a) => a.kind === "IMAGE");
-        if (new Set(all.map((a) => a.fingerprint)).size !== all.length)
-          throw new BadRequestException("Các góc ảnh phải khác nhau.");
         const latestRevision = await tx.listingRevision.findFirst({
           where: { listingId: listing.id },
           orderBy: { revision: "desc" },
@@ -301,7 +291,7 @@ export class SubmissionsService {
     const assets = await this.db.mediaAsset.findMany({
       where: { ownerId, id: { in: refs.map((r) => r.assetId) } },
     });
-    if (assets.length !== refs.length)
+    if (assets.length !== new Set(refs.map((ref) => ref.assetId)).size)
       throw new BadRequestException("Thiếu tệp.");
     // Bounded HEAD requests confirm durability, length and MIME; workers verify contents/hash later.
     let cursor = 0;

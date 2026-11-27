@@ -152,7 +152,9 @@ export default function SavedMapView({
         icon.textContent =
           group.length > 1
             ? `${group.length} tin`
-            : `${Number((first.basePriceMonthly / 1000000).toFixed(2)).toLocaleString('vi-VN')} tr`;
+            : first.basePriceMonthly === null
+              ? first.priceLabel || 'Thương lượng'
+              : `${Number((first.basePriceMonthly / 1000000).toFixed(2)).toLocaleString('vi-VN')} tr`;
         const bounds = L.latLngBounds(
           group.map((listing) => [listing.location.latitude, listing.location.longitude]),
         );

@@ -1,4 +1,5 @@
-import { PropertyType, type OwnerListing } from '@dwell/types';
+import { rentalPriceAmount } from '@dwell/types';
+import { normalizeListingFees, PropertyType, type OwnerListing } from '@dwell/types';
 import type { ManagedListing, ManagedRentalPreview } from '../types';
 export function managedListing(entry: OwnerListing): ManagedListing {
   const d = entry.draft;
@@ -15,7 +16,8 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     id: entry.id,
     title: d.title || 'Bản nháp chưa có tiêu đề',
     areaSqm: Number(d.area || 0),
-    basePriceMonthly: Number(d.rent || 0),
+    basePriceMonthly: rentalPriceAmount(d.rent),
+    priceLabel: rentalPriceAmount(d.rent) === null ? d.rent.trim() : null,
     depositAmount: d.deposit === '' ? null : Number(d.deposit),
     maxTenants: d.type === 'Mặt bằng' ? null : Number(d.maxTenants || 1),
     amenities: d.amenities,
@@ -40,7 +42,10 @@ export function managedListing(entry: OwnerListing): ManagedListing {
     image: image(cover),
     gallery: photos.map(({ ref, asset }) => ({
       ...image(asset!.url!),
-      id: ref.assetId,
+      id:
+        entry.media.filter((item) => item.assetId === ref.assetId).length > 1
+          ? `${ref.assetId}:${ref.slot}`
+          : ref.assetId,
       category:
         d.type === 'Mặt bằng'
           ? 'SPACE'
@@ -52,7 +57,7 @@ export function managedListing(entry: OwnerListing): ManagedListing {
                 ? 'ENTRANCE'
                 : 'LIVING',
     })),
-    fees: d.fees.map((f) =>
+    fees: normalizeListingFees(d.fees).map((f) =>
       f.mode === 'UNKNOWN' || f.mode === 'NEGOTIATED'
         ? { name: f.name, kind: 'UNKNOWN', amount: null, unit: f.unit }
         : { name: f.name, kind: f.mode, amount: Number(f.amount || 0), unit: f.unit },
