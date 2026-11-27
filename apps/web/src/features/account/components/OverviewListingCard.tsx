@@ -1,3 +1,4 @@
+import { formatListingPrice } from '@/lib/format';
 import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, ArrowRight } from '@/components/ui/icons';
@@ -35,7 +36,7 @@ export function OverviewListingCard({
       </Link>
       <div className="flex min-w-0 flex-1 flex-col sm:p-4">
         <p className="text-[15px] font-semibold tabular-nums text-navy sm:text-price">
-          {formatMoney(listing.basePriceMonthly)}
+          {formatListingPrice(listing)}
           <span className="ml-1 text-xs font-normal text-muted sm:text-label">/tháng</span>
         </p>
         <h3 className="mt-1 line-clamp-2 text-[13.5px] font-medium leading-[18px] sm:mt-2 sm:text-card-title">

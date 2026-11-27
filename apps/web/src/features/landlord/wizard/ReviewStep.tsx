@@ -1,3 +1,5 @@
+import { formatDraftPrice } from '@/lib/format';
+import { normalizeListingFees } from '@dwell/types';
 import { fullPublicLocationLabel } from '@/lib/location-label';
 import { formatRentalCost } from '@/lib/format';
 import { FieldError } from '@/components/ui/FieldError';
@@ -172,11 +174,11 @@ export function ReviewStep({
         <FeeLine
           name="Tiền thuê"
           hint="Thanh toán hằng tháng"
-          amount={money(d.rent)}
-          mode="FIXED"
+          amount={formatDraftPrice(d.rent)}
+          mode={/^\d+$/.test(d.rent) ? 'FIXED' : 'NEGOTIATED'}
           free={d.rent !== '' && Number(d.rent) === 0}
         />
-        {d.fees.map((f) => (
+        {normalizeListingFees(d.fees).map((f) => (
           <FeeLine
             key={f.id}
             name={f.name || 'Khoản phí khác'}
@@ -216,11 +218,13 @@ export function ReviewStep({
         <div className={styles.total}>
           <p>
             <strong>Chi phí cố định đã biết</strong>
-            <strong>{d.rent ? `${money(String(fixedPreview(d)))}/tháng` : 'Chưa cung cấp'}</strong>
+            <strong>
+              {/^\d+$/.test(d.rent) ? `${money(String(fixedPreview(d)))}/tháng` : 'Chưa cung cấp'}
+            </strong>
           </p>
           <small>
             Chưa gồm phí theo sử dụng và phí chưa cung cấp. Tiền cọc tính riêng.
-            {d.fees.some((f) => f.mode === 'FIXED' && /người|xe/.test(f.unit))
+            {normalizeListingFees(d.fees).some((f) => f.mode === 'FIXED' && /người|xe/.test(f.unit))
               ? ' Tạm tính cho 1 người, 1 xe.'
               : ''}
           </small>

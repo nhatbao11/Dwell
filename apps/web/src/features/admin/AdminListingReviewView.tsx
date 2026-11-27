@@ -307,10 +307,12 @@ export function AdminListingReviewView({ listingId }: { listingId: string }) {
                 </span>
                 <strong>
                   {adminMoney(
-                    listing.basePriceMonthly +
-                      (real?.draft.fees || [])
-                        .filter((f) => f.mode === 'FIXED')
-                        .reduce((sum, f) => sum + Number(f.amount), 0),
+                    listing.basePriceMonthly === null
+                      ? null
+                      : listing.basePriceMonthly +
+                          (real?.draft.fees || [])
+                            .filter((f) => f.mode === 'FIXED')
+                            .reduce((sum, f) => sum + Number(f.amount), 0),
                   )}
                   /tháng
                 </strong>

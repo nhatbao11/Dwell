@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
@@ -94,7 +95,7 @@ export function SavedListingCard({
         <div className="flex min-w-0 flex-1 flex-col sm:p-4 sm:pb-0">
           {/* Listing price */}
           <p className="tabular-nums text-[15.5px] font-semibold leading-none text-navy sm:text-price">
-            {formatMoney(listing.basePriceMonthly)}
+            {formatListingPrice(listing)}
             <span className="text-xs font-normal text-muted sm:text-caption">/tháng</span>
           </p>
 

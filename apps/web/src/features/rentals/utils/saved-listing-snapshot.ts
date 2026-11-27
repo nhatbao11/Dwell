@@ -10,10 +10,12 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
     )
   )
     return;
+  if ([v.areaSqm].some((n) => typeof n !== 'number' || !Number.isFinite(n) || n < 0)) return;
   if (
-    [v.areaSqm, v.basePriceMonthly].some(
-      (n) => typeof n !== 'number' || !Number.isFinite(n) || n < 0,
-    )
+    v.basePriceMonthly !== null &&
+    (typeof v.basePriceMonthly !== 'number' ||
+      !Number.isFinite(v.basePriceMonthly) ||
+      v.basePriceMonthly < 0)
   )
     return;
   if (
@@ -64,6 +66,7 @@ export function savedListingSnapshot(value: unknown): RentalListing | undefined 
     typeLabel: v.typeLabel!,
     areaSqm: v.areaSqm!,
     basePriceMonthly: v.basePriceMonthly!,
+    ...(typeof v.priceLabel === 'string' ? { priceLabel: v.priceLabel } : {}),
     maxTenants: v.maxTenants ?? null,
     depositAmount: v.depositAmount!,
     minimumLeaseMonths: v.minimumLeaseMonths ?? null,

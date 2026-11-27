@@ -66,7 +66,8 @@ export interface Room {
   roomNumber: string;
   floor: number;
   areaSqm: number;
-  basePriceMonthly: number;
+  basePriceMonthly: number | null;
+  priceLabel?: string | null;
   depositAmount: number;
   maxTenants: number | null;
   electricityRate: number; // VNĐ / kWh

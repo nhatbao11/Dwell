@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import Link from 'next/link';
 import { useCallback, useEffect, useState } from 'react';
@@ -6,7 +7,6 @@ import { CalendarDays, CheckCircle, Headphones, XCircle } from '@/components/ui/
 import { Alert } from '@/components/ui/Alert';
 import { useToast } from '@/components/providers/ToastProvider';
 import { accessRequest, useSession } from '@/lib/auth-session';
-import { formatMoney } from '@/lib/format';
 import {
   AdminDialog,
   Badge,
@@ -48,7 +48,8 @@ interface AdminAppointmentRecord {
     id: string;
     title: string;
     locationLabel: string;
-    basePriceMonthly: number;
+    basePriceMonthly: number | null;
+    priceLabel?: string | null;
   };
   tenant: {
     id: string;
@@ -486,8 +487,8 @@ export function AdminAppointmentsView() {
                     {a.listing.title}
                   </p>
                   <p className="truncate text-xs text-muted">
-                    {a.listing.basePriceMonthly > 0
-                      ? `${formatMoney(a.listing.basePriceMonthly)}/tháng`
+                    {a.listing.basePriceMonthly === null || a.listing.basePriceMonthly > 0
+                      ? `${formatListingPrice(a.listing)}/tháng`
                       : a.listing.id.slice(0, 8)}
                     {a.listing.locationLabel ? ` · ${a.listing.locationLabel}` : ''}
                   </p>

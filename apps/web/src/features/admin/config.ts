@@ -47,6 +47,7 @@ export function adminDate(value: string | null, time = false) {
   }).format(date);
   return `${day} · ${clock}`;
 }
-export function adminMoney(value: number) {
+export function adminMoney(value: number | null) {
+  if (value === null) return 'Thương lượng';
   return `${new Intl.NumberFormat('vi-VN').format(value)} đ`;
 }

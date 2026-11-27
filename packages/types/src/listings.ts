@@ -2,6 +2,7 @@ import type { Property, Room } from './models';
 
 /** Public listing summary; excludes private tenant and landlord information. */
 export interface RentalListing extends Pick<Room, 'id' | 'areaSqm' | 'basePriceMonthly' | 'maxTenants' | 'amenities'> {
+  priceLabel?: string | null;
   depositAmount: number | null;
   title: string;
   /** Published street address; optional for legacy summaries and local snapshots. */

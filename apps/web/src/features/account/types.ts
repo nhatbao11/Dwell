@@ -80,7 +80,10 @@ export interface ContactThreadSource extends OverviewConversation {
   messages: ContactMessage[];
 }
 export interface ContactThread extends ContactThreadSource {
-  room: Pick<import('@dwell/types').RentalListing, 'id' | 'title' | 'basePriceMonthly'> & {
+  room: Pick<
+    import('@dwell/types').RentalListing,
+    'id' | 'title' | 'basePriceMonthly' | 'priceLabel'
+  > & {
     areaSqm?: number;
     image?: import('@dwell/types').RentalListingImage;
     property?: import('@dwell/types').RentalListing['property'];
@@ -95,7 +98,7 @@ export interface ViewingAppointmentItem extends OverviewViewing {
   note?: string;
   room: Pick<
     import('@dwell/types').RentalListing,
-    'id' | 'title' | 'basePriceMonthly' | 'property'
+    'id' | 'title' | 'basePriceMonthly' | 'priceLabel' | 'property'
   >;
   conversationId?: string;
 }

@@ -8,9 +8,15 @@ export async function validDraft() {
   const { createDraft } = await import(
     "data:text/javascript;base64," +
       Buffer.from(
-        transpileModule(source, {
-          compilerOptions: { module: ModuleKind.ESNext },
-        }).outputText,
+        transpileModule(
+          source.replaceAll(
+            "from '@dwell/types'",
+            `from "${import.meta.resolve("@dwell/types")}"`,
+          ),
+          {
+            compilerOptions: { module: ModuleKind.ESNext },
+          },
+        ).outputText,
       ).toString("base64")
   );
   return {

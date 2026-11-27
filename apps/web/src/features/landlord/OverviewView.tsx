@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 import { LANDLORD_PLANS_ENABLED } from '@/config/features';
 import { useEffect, useState } from 'react';
 import Image from 'next/image';
@@ -17,7 +18,6 @@ import {
   Settings,
 } from '@/components/ui/icons';
 import { useSession } from '@/lib/auth-session';
-import { formatMoney } from '@/lib/format';
 import { publicAreaLabel } from '@/lib/location-label';
 import { roomDetailsHref } from '@/lib/routes';
 import { useLandlord } from './components/LandlordProvider';
@@ -354,7 +354,7 @@ export function OverviewView() {
                         className={`${styles.listingPrice} flex items-center justify-between gap-1.5`}
                       >
                         <p className="text-[15px] font-semibold tabular-nums text-navy sm:text-price">
-                          {formatMoney(item.room.basePriceMonthly)}
+                          {formatListingPrice(item.room)}
                           <span className="ml-1 text-xs font-normal text-muted sm:text-label">
                             /tháng
                           </span>

@@ -28,7 +28,7 @@ export function RoomDetailView({ room, relatedRooms }: RoomDetailViewProps) {
       data-dwell-room-province={room.property.province || ''}
       data-dwell-room-district={room.property.ward || room.property.district || ''}
       data-dwell-room-type={room.typeLabel || ''}
-      data-dwell-room-price={String(room.basePriceMonthly || 0)}
+      data-dwell-room-price={String(room.basePriceMonthly ?? '')}
     >
       <main id="noi-dung" className="page-container">
         <RoomHeading key={`heading-${room.id}`} room={room} />

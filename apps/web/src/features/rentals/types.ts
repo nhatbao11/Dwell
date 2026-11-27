@@ -42,7 +42,7 @@ export interface SavedListingItem {
   listing: RentalListing;
   imageUrl?: string;
   savedAt: string;
-  fixedCostMonthly: number;
+  fixedCostMonthly: number | null;
   costNote: string;
   hasUnknownFeeIcon?: boolean;
   changeAlert?: {

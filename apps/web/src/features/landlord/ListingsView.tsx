@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
@@ -24,7 +25,7 @@ import {
 import { Alert } from '@/components/ui/Alert';
 import { DialogSurface } from '@/components/ui/DialogSurface';
 import { useToast } from '@/components/providers/ToastProvider';
-import { formatMoney, formatDate } from '@/lib/format';
+import { formatDate } from '@/lib/format';
 import { publicAreaLabel } from '@/lib/location-label';
 import { useLandlord } from './components/LandlordProvider';
 import { StateBadge, PageHeading } from './components/DashboardUI';
@@ -383,7 +384,7 @@ export function ListingsView() {
                             <StateBadge state={l.state} />
                           </div>
                           <p className="text-[15.5px] font-semibold tabular-nums text-navy sm:text-price">
-                            {formatMoney(l.room.basePriceMonthly)}
+                            {formatListingPrice(l.room)}
                             <span className="ml-1 text-xs font-normal text-muted sm:text-label">
                               /tháng
                             </span>
@@ -619,7 +620,7 @@ export function ListingsView() {
                 <div className="flex items-center gap-2">
                   <StateBadge state={sheetListing.state} />
                   <span className="text-sm font-semibold tabular-nums text-navy">
-                    {formatMoney(sheetListing.room.basePriceMonthly)}/tháng
+                    {formatListingPrice(sheetListing.room)}/tháng
                   </span>
                 </div>
                 <p className="mt-1 line-clamp-1 text-sm font-medium text-ink">

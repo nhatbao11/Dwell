@@ -17,3 +17,21 @@ export function formatDate(value: string): string {
     timeZone: 'Asia/Ho_Chi_Minh',
   }).format(new Date(value));
 }
+
+/** Format the quoted price without pretending that a negotiable listing is free. */
+export function formatListingPrice(listing: {
+  basePriceMonthly: number | null;
+  priceLabel?: string | null;
+}): string {
+  return listing.basePriceMonthly === null
+    ? listing.priceLabel || 'Thương lượng'
+    : formatMoney(listing.basePriceMonthly);
+}
+export function formatDraftPrice(value: string): string {
+  return value.trim()
+    ? formatListingPrice({
+        basePriceMonthly: /^\d+$/.test(value.trim()) ? Number(value) : null,
+        priceLabel: value.trim(),
+      })
+    : 'Chưa cung cấp';
+}

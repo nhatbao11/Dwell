@@ -12,7 +12,7 @@ export interface WorkplaceFacts {
   area: string;
   lat: number | null;
   lng: number | null;
-  price: number;
+  price: number | null;
   type: string;
   size: number;
   postedAt: string;

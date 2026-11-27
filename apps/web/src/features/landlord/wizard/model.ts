@@ -1,3 +1,4 @@
+import { isValidRentalPrice, rentalPriceAmount, normalizeListingFees } from '@dwell/types';
 import type { ManagedRentalPreview } from '../types';
 export const STEPS = [
   'Loại hình và địa điểm',
@@ -121,7 +122,11 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
     availability: room?.availableFrom ? 'date' : 'now',
     availableDate: room?.availableFrom?.slice(0, 10) || '',
     description: room?.description.join('\n\n') || '',
-    rent: room ? String(room.basePriceMonthly) : '',
+    rent: room
+      ? room.basePriceMonthly === null
+        ? room.priceLabel || 'Thương lượng'
+        : String(room.basePriceMonthly)
+      : '',
     fees: (() => {
       const used = new Set<string>();
       const rows = feeNames.map((name, i) => {
@@ -185,8 +190,8 @@ export function createDraft(room?: ManagedRentalPreview): ListingDraft {
 }
 export function fixedPreview(draft: ListingDraft) {
   return (
-    Number(draft.rent || 0) +
-    draft.fees
+    (rentalPriceAmount(draft.rent) ?? 0) +
+    normalizeListingFees(draft.fees)
       .filter((f) => f.mode === 'FIXED' && f.unit.includes('tháng'))
       .reduce((sum, f) => sum + Number(f.amount || 0), 0)
   );
@@ -248,10 +253,11 @@ export function validateStep(
       errors.mediaConsent = 'Xác nhận quyền sử dụng và tính thực tế của ảnh, video.';
   }
   if (step === 4) {
-    if (!(Number(d.rent) > 0)) errors.rent = 'Nhập tiền thuê lớn hơn 0.';
+    if (!isValidRentalPrice(d.rent))
+      errors.rent = 'Nhập tiền thuê hoặc ghi Thương lượng / Liên hệ.';
     if (d.deposit !== '' && (!Number.isFinite(Number(d.deposit)) || Number(d.deposit) < 0))
       errors.deposit = 'Tiền cọc phải là số không âm.';
-    d.fees.forEach((f) => {
+    normalizeListingFees(d.fees).forEach((f) => {
       if (!f.name.trim()) errors[f.id] = 'Nhập tên khoản phí.';
       else if (
         (f.mode === 'FIXED' || f.mode === 'USAGE') &&

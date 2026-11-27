@@ -1,4 +1,5 @@
 'use client';
+import { formatListingPrice } from '@/lib/format';
 
 import { RentalImage } from '@/features/rentals/components/RentalImage';
 import Link from 'next/link';
@@ -68,7 +69,7 @@ export function WorkplaceRoomCard({
           <div className="flex items-start justify-between gap-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <p className="num text-[15.5px] font-bold leading-none text-[#193158] sm:text-[16.5px]">
-                {formatMoney(listing.basePriceMonthly)}
+                {formatListingPrice(listing)}
                 <span className="text-[11px] font-normal text-[#667085]">/tháng</span>
               </p>
               <span className="num inline-flex items-center gap-1 rounded-full bg-[#EEF3FA] px-2 py-0.5 text-[11px] font-semibold text-[#193158]">
