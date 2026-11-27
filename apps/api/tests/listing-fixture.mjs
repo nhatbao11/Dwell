@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { transpileModule, ModuleKind } from "typescript";
-export async function validDraft() {
+export async function createFormDraft() {
   const source = await readFile(
     new URL("../../web/src/features/landlord/wizard/model.ts", import.meta.url),
     "utf8",
@@ -19,8 +19,12 @@ export async function validDraft() {
         ).outputText,
       ).toString("base64")
   );
+  return createDraft();
+}
+
+export async function validDraft() {
   return {
-    ...createDraft(),
+    ...(await createFormDraft()),
     type: "Phòng trọ",
     province: "Thành phố Hồ Chí Minh",
     district: "",
