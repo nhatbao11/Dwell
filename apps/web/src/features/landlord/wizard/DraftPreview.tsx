@@ -45,6 +45,9 @@ export function DraftPreview({
             {[
               ['Loại hình', d.type || 'Chưa chọn'],
               ['Diện tích', d.area ? `${d.area} m²` : 'Chưa nhập'],
+              ...(['Căn hộ', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự'].includes(d.type)
+                ? [['Số phòng ngủ', d.bedrooms || 'Chưa nhập']]
+                : []),
               ['Nhà vệ sinh', d.bathroom],
               ['Bếp', d.kitchen],
               ['Nội thất', d.furnishing],

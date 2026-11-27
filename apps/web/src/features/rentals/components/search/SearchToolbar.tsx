@@ -8,6 +8,8 @@ function selectedPropertyType(query: RentalSearchQuery) {
   if (query.propertyType) return query.propertyType;
   const selected = getSelectedRentalTypes(query);
   if (selected.length === 1 && selected[0] === 'Phòng trọ') return PropertyType.BOARDING_HOUSE;
+  if (selected.length === 1 && selected[0] === 'Villa') return PropertyType.VILLA;
+  if (selected.length === 1 && selected[0] === 'Biệt thự') return PropertyType.MANSION;
   if (selected.length === 1 && selected[0] === 'Studio') return PropertyType.MINI_APARTMENT;
   if (selected.length && selected.every((value) => ['Căn hộ', 'Căn hộ dịch vụ'].includes(value)))
     return PropertyType.APARTMENT;

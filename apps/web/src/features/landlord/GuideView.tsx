@@ -60,7 +60,7 @@ const preparation = [
 ];
 const instructions = [
   [
-    'Chọn Phòng trọ, Studio, Căn hộ dịch vụ hoặc Căn hộ.',
+    'Chọn Phòng trọ, Studio, Căn hộ dịch vụ, Villa hoặc Biệt thự.',
     'Chọn tỉnh/thành phố và phường/xã/đặc khu theo đơn vị hành chính hiện hành.',
     'Nhập địa chỉ chi tiết, xác nhận ghim bản đồ và chọn tư cách Chủ nhà hoặc Người được ủy quyền.',
   ],

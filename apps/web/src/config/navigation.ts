@@ -41,5 +41,6 @@ export const FOOTER_RENTAL_LINKS = [
   { label: 'Phòng trọ', propertyType: PropertyType.BOARDING_HOUSE },
   { label: 'Studio', propertyType: PropertyType.MINI_APARTMENT },
   { label: 'Căn hộ dịch vụ', propertyType: PropertyType.APARTMENT, typeLabel: 'Căn hộ dịch vụ' },
-  { label: 'Căn hộ', propertyType: PropertyType.APARTMENT, typeLabel: 'Căn hộ' },
+  { label: 'Villa', propertyType: PropertyType.VILLA },
+  { label: 'Biệt thự', propertyType: PropertyType.MANSION },
 ];

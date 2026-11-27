@@ -56,7 +56,7 @@ async function FeaturedSection({ searchParams }: { searchParams: Promise<RentalS
       const [residentialResult, commercialResult] = await Promise.all([
         searchRentals({
           ...query,
-          types: ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Căn hộ'],
+          types: ['Phòng trọ', 'Studio', 'Căn hộ dịch vụ', 'Villa', 'Biệt thự', 'Căn hộ'],
           propertyType: '',
           typeLabel: '',
         }),
