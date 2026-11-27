@@ -136,7 +136,7 @@ test(
         ).status,
         400,
       );
-      const draft = await validDraft();
+      const draft = { ...(await validDraft()), rent: "Thương Lượng" };
       const input = {
         requestId: randomUUID(),
         version: 0,
@@ -174,6 +174,7 @@ test(
         where: { id: input.requestId },
       });
       for (const saved of [savedRow, savedRevision]) {
+        assert.equal(saved.draft.rent, "Thương Lượng");
         assert.equal(Object.hasOwn(saved.draft, "closeTime"), false);
         assert.equal(Object.hasOwn(saved.draft, "otherRules"), false);
         assert.equal(
