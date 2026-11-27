@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { PrismaService } from "../dist/database/prisma.service.js";
+import { generateNextUserId } from "../dist/common/user-id.js";
+import { generateNextListingId } from "../dist/common/listing-id.js";
 import { CommunicationsService } from "../dist/modules/communications/communications.service.js";
 import { SessionsService } from "../dist/modules/auth/sessions.service.js";
 import { validDraft } from "./listing-fixture.mjs";
@@ -31,16 +33,19 @@ test(
     );
     try {
       for (const label of ["tenant", "owner-a", "owner-b", "outsider"]) {
+        const roleCode = label.startsWith("owner") ? "LANDLORD" : "TENANT";
+        const id = await generateNextUserId(db, roleCode);
         users.push(
           await db.user.create({
             data: {
+              id,
               email: `${label}-${randomUUID()}@example.test`,
               fullName: label,
               phone: "0912345678",
               passwordHash: "test-only",
               roles: {
                 create: {
-                  roleCode: label.startsWith("owner") ? "LANDLORD" : "TENANT",
+                  roleCode,
                 },
               },
             },
@@ -71,8 +76,10 @@ test(
             maxTenants: 2,
           },
         });
+        const listingId = await generateNextListingId(db);
         const listing = await db.listing.create({
           data: {
+            id: listingId,
             ownerId: owner.id,
             roomId: room.id,
             draft,
