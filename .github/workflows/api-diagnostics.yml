@@ -12,7 +12,7 @@ jobs:
     timeout-minutes: 5
     environment: production
     env:
-      VERCEL_TOKEN: ${{ secrets.DWELL || secrets.VERCEL_TOKEN }}
+      VERCEL_TOKEN: ${{ secrets.DWELL_TOKEN || secrets.DWELL || secrets.VERCEL_TOKEN }}
       VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
     steps:
       - uses: actions/setup-node@v4
