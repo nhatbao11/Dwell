@@ -3,6 +3,11 @@ name: API CI/CD
 on:
   workflow_call:
   workflow_dispatch:
+    inputs:
+      candidate_only:
+        description: Build and check a candidate without promoting production
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -12,6 +17,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
+      redis:
+        image: redis:7-alpine
+        ports: ["6379:6379"]
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s --health-timeout 5s --health-retries 10
       postgres:
         image: postgis/postgis:16-3.6
         env:
@@ -27,6 +38,7 @@ jobs:
       JWT_ACCESS_SECRET: ci-only-access-key-not-for-production-1234567890
       JWT_REFRESH_SECRET: ci-only-refresh-key-not-for-production-0987654321
       TEST_DATABASE_URL: postgresql://dwell:local_ci_only@127.0.0.1:5432/dwell_test
+      TEST_COMMUNICATIONS_REDIS_URL: redis://127.0.0.1:6379/0
     steps:
       - uses: actions/checkout@v4
         with:
@@ -45,7 +57,7 @@ jobs:
   deploy:
     name: Deploy NestJS API
     needs: checks
-    if: vars.VERCEL_API_DEPLOY_ENABLED == 'true' && github.ref == 'refs/heads/production' && github.event_name != 'pull_request'
+    if: vars.VERCEL_API_DEPLOY_ENABLED == 'true' && (github.ref == 'refs/heads/production' || inputs.candidate_only == true) && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     concurrency:
@@ -94,6 +106,7 @@ jobs:
       - name: Prepare database TLS for release migration
         run: node .github/scripts/vercel-api.mjs migration
       - name: Apply release migrations
+        if: inputs.candidate_only != true
         run: npm run db:migrate --workspace=@dwell/api
       - name: Build API candidate without moving production traffic
         id: candidate
@@ -107,11 +120,13 @@ jobs:
           CANDIDATE_API_URL: ${{ steps.candidate.outputs.url }}
         run: node .github/scripts/vercel-api.mjs check-candidate
       - name: Promote healthy API to production
+        if: inputs.candidate_only != true
         env:
           VERCEL_PROJECT_ID: ${{ steps.configure.outputs.project_id }}
           CANDIDATE_API_URL: ${{ steps.candidate.outputs.url }}
         run: npm exec --yes --package=vercel@65.9.0 -- vercel promote "$CANDIDATE_API_URL" --yes --token="$VERCEL_TOKEN"
       - name: Check API and connect Web
+        if: inputs.candidate_only != true
         id: connect
         env:
           VERCEL_API_PROJECT_ID: ${{ steps.configure.outputs.project_id }}

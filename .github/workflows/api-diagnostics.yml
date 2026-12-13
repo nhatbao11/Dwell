@@ -2,12 +2,18 @@ name: API runtime diagnostics
 
 on:
   workflow_dispatch:
+    inputs:
+      legacy_media:
+        description: Compare and recover media configuration from the legacy Vercel account
+        type: boolean
+        default: false
 
 permissions:
   contents: read
 
 jobs:
   logs:
+    if: inputs.legacy_media != true
     runs-on: ubuntu-latest
     timeout-minutes: 5
     environment: production
@@ -23,3 +29,23 @@ jobs:
           npm exec --yes --package=vercel@65.9.0 -- vercel logs
           --project=dwell-api --scope="$VERCEL_ORG_ID"
           --since=5m --limit=30 --json --token="$VERCEL_TOKEN"
+
+  legacy-media:
+    if: inputs.legacy_media == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compare legacy production media configuration without logging values
+        env:
+          LEGACY_DWELL_TOKEN: ${{ secrets.DWELL }}
+          LEGACY_VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_TOKEN: ${{ secrets.DWELL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+        run: node .github/scripts/vercel-legacy-media.mjs

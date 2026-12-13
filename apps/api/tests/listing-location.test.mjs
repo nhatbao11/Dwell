@@ -279,6 +279,29 @@ test("storage drops optional placeholders and inactive fields without inventing 
   assert.equal(storedDraft(draft).quietStart, "22:00");
 });
 
+test("workplace search uses Photon's default language and preserves Vietnamese queries", async (t) => {
+  const { service, calls } = setup(t);
+  t.mock.method(globalThis, "fetch", async (url) => {
+    const u = new URL(url);
+    calls.push(u);
+    if (u.searchParams.has("lang"))
+      return Response.json({ lang: "Unsupported language" }, { status: 400 });
+    return Response.json({
+      features: [
+        {
+          geometry: { coordinates: [106.75, 10.85] },
+          properties: { name: "Đại học Thủ Đức", countrycode: "VN" },
+        },
+      ],
+    });
+  });
+  const results = await service.searchWorkplaces(" Thủ Đức ");
+  assert.equal(results[0].name, "Đại học Thủ Đức");
+  assert.equal(calls[0].searchParams.get("q"), "Thủ Đức");
+  assert.equal(calls[0].searchParams.get("countrycode"), "VN");
+  assert.equal(calls[0].searchParams.has("lang"), false);
+});
+
 test("Photon forward search is bounded to the selected ward and coalesces simultaneous requests", async (t) => {
   const { service, calls } = setup(t);
   const query = { mode: "forward", province, ward, address: "96 Nguyễn Trãi" };
