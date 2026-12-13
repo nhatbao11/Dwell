@@ -13,11 +13,11 @@ async function request(token, path, team, method = "GET", body) {
   if (!r.ok) throw new Error(`Vercel ${method} ${url.pathname}: HTTP ${r.status}`);
   return r.json();
 }
-async function values(token, team, project) {
+async function values(token, team, project, selectedKeys = keys) {
   const {envs} = await request(token, `/v9/projects/${project}/env`, team);
   const result = {};
   console.log("Production env names", project, envs.filter(e => e.target?.includes("production")).map(e => e.key));
-  for (const key of keys) {
+  for (const key of selectedKeys) {
     const e = envs.find(e => e.key === key && e.target?.includes("production"));
     if (e) {
       const value = await request(token, `/v1/projects/${project}/env/${e.id}`, team);
@@ -44,6 +44,20 @@ for (const token of new Set([process.env.LEGACY_DWELL_TOKEN, process.env.LEGACY_
     if (!project) continue;
     found = true;
     const source = await values(token, team, project.id);
+    const routingKeys = ["PHOTON_BASE_URL", "REDIS_URL"];
+    const oldApiRouting = await values(token, team, project.id, routingKeys);
+    const newApiRouting = await values(currentToken, currentTeam, current.id, routingKeys);
+    for (const key of routingKeys) console.log("Legacy API routing comparison", key, {present: !!oldApiRouting[key], same: oldApiRouting[key] === newApiRouting[key]});
+    const oldWeb = projects.find(p => p.name === "dwell-web");
+    const newWeb = await request(currentToken, "/v9/projects/dwell-web", currentTeam);
+    for (const [label, t, scope, id] of [["legacy", token, team, oldWeb?.id], ["current", currentToken, currentTeam, newWeb.id]]) {
+      if (!id) continue;
+      const webRouting = await values(t, scope, id, ["API_BASE_URL", "NEXT_PUBLIC_API_WS_URL"]);
+      for (const [key, value] of Object.entries(webRouting)) {
+        const url = new URL(value);
+        console.log("Web backend routing", label, key, url.origin + url.pathname);
+      }
+    }
     for (const key of keys) console.log("Legacy comparison", key, {present: !!source[key], same: source[key] === target[key]});
     if (!keys.every(key => source[key])) throw new Error("Legacy API media configuration is incomplete; no changes made.");
     if (keys.some(key => source[key] !== target[key])) {
