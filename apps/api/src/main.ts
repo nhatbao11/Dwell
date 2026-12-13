@@ -19,7 +19,17 @@ async function bootstrap(): Promise<Server> {
     await adapter.connect(process.env.REDIS_URL);
     app.useWebSocketAdapter(adapter);
   }
-  await app.listen(environment.port, environment.host);
+  await app.init();
+  const listening = app.listen(environment.port, environment.host);
+  // Vercel intercepts listen() while importing this module and starts the server
+  // after import completes. Awaiting that callback here would deadlock startup.
+  if (process.env.VERCEL) {
+    void listening.catch((error: unknown) => {
+      Logger.error(error instanceof Error ? error.message : "Listen failed");
+    });
+  } else {
+    await listening;
+  }
   return app.getHttpServer() as Server;
 }
 
