@@ -5,21 +5,33 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { configureApp } from "./configure-app.js";
 import { readEnvironment } from "./config/environment.js";
+import type { Server } from "node:http";
+import { RedisIoAdapter } from "./modules/communications/redis-io.adapter.js";
 
-async function bootstrap(): Promise<void> {
+async function bootstrap(): Promise<Server> {
   const environment = readEnvironment(process.env);
   const app = await NestFactory.create(AppModule, {
     forceCloseConnections: true,
   });
   configureApp(app, environment);
+  if (process.env.REDIS_URL) {
+    const adapter = new RedisIoAdapter(app);
+    await adapter.connect(process.env.REDIS_URL);
+    app.useWebSocketAdapter(adapter);
+  }
   await app.listen(environment.port, environment.host);
+  return app.getHttpServer() as Server;
 }
 
-bootstrap().catch((error: unknown) => {
+// Export the HTTP server itself so the host can forward WebSocket upgrades,
+// rather than treating the app as an HTTP-only request handler.
+const server = await bootstrap().catch((error: unknown) => {
   Logger.error(
     error instanceof Error ? error.message : "Startup failed",
     undefined,
     "Bootstrap",
   );
-  process.exitCode = 1;
+  throw error;
 });
+
+export default server;

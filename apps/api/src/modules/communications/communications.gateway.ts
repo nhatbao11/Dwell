@@ -31,7 +31,7 @@ export class CommunicationsGateway
   constructor(private readonly sessions: SessionsService) {}
 
   onModuleDestroy(): void {
-    this.server?.disconnectSockets?.(true);
+    this.server?.local?.disconnectSockets(true);
   }
 
   async handleConnection(client: AuthenticatedSocket): Promise<void> {

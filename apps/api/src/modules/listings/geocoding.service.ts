@@ -130,7 +130,6 @@ export class GeocodingService {
       q: query.trim(),
       limit: "8",
       countrycode: "VN",
-      lang: "vi",
     }).toString();
     const data = await this.photon(url);
     return data.features.flatMap((feature) => {
