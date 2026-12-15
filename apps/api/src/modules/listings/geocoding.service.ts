@@ -40,6 +40,18 @@ const addressKey = (value: string) =>
     .replace(/^duong\s+/, "")
     .replace(/[^a-z0-9]/g, "");
 
+// House and alley numbers are often absent from the provider's index.
+// Keep numbered road names such as "Đường số 8" intact.
+const streetSearch = (address: string) =>
+  address
+    .trim()
+    .replace(
+      /^(?:(?:số(?:\s+nhà)?|so(?:\s+nha)?|hẻm|hem|ngõ|ngo|ngách|ngach)\s+)?\d+[\p{L}\d/.-]*\s+/iu,
+      "",
+    )
+    .replace(/^(?:đường|duong)\s+(?!(?:số|so)(?:\s|$))/iu, "")
+    .trim();
+
 @Injectable()
 export class GeocodingService {
   constructor(private readonly administrative: AdministrativeUnitsService) {}
@@ -235,60 +247,71 @@ export class GeocodingService {
       params.set("lon", String(selected.ward.longitude));
       params.set("zoom", "15");
     }
-    url.search = params.toString();
-    const data = await this.photon(url);
-    for (const feature of data.features || []) {
-      const p = feature.properties;
-      const point = feature.geometry?.coordinates;
-      if (
-        !p ||
-        p.countrycode?.toUpperCase() !== "VN" ||
-        !["house", "street"].includes(p.type || "") ||
-        !point ||
-        !validPoint(point[1], point[0])
-      )
-        continue;
-      // Photon POI names are not street addresses. Only map street/house fields.
-      const street = p.street || (p.type === "street" ? p.name : "");
-      if (!street) continue;
-      const address = [p.housenumber, street].filter(Boolean).join(" ");
-      if (!addressKey(query.address!).includes(addressKey(street))) continue;
-      if (p.housenumber) {
-        const requestedNumber =
-          query.address!.match(/^\s*(\d+[\w/.-]*)\s/)?.[1];
+    const requestedAddress = query.address!.trim();
+    const street = streetSearch(requestedAddress);
+    const searches = [...new Set([requestedAddress, street].filter(Boolean))];
+    for (const [attempt, search] of searches.entries()) {
+      params.set("q", search);
+      if (attempt > 0) {
+        params.delete("layer");
+        params.append("layer", "street");
+      }
+      url.search = params.toString();
+      const data = await this.photon(url);
+      for (const feature of data.features || []) {
+        const p = feature.properties;
+        const point = feature.geometry?.coordinates;
         if (
-          requestedNumber &&
-          requestedNumber.toLowerCase() !== p.housenumber.toLowerCase()
+          !p ||
+          p.countrycode?.toUpperCase() !== "VN" ||
+          !["house", "street"].includes(p.type || "") ||
+          (attempt > 0 && p.type !== "street") ||
+          !point ||
+          !validPoint(point[1], point[0])
         )
           continue;
+        // Photon POI names are not street addresses. Only map street/house fields.
+        const street = p.street || (p.type === "street" ? p.name : "");
+        if (!street) continue;
+        const address = [p.housenumber, street].filter(Boolean).join(" ");
+        if (!addressKey(query.address!).includes(addressKey(street))) continue;
+        if (p.housenumber) {
+          const requestedNumber =
+            query.address!.match(/^\s*(\d+[\w/.-]*)\s/)?.[1];
+          if (
+            requestedNumber &&
+            requestedNumber.toLowerCase() !== p.housenumber.toLowerCase()
+          )
+            continue;
+        }
+        const [lng, lat] = point;
+        let units;
+        try {
+          units = await this.administrative.check(
+            lat,
+            lng,
+            selected.province.name,
+            selected.ward.name,
+          );
+        } catch (error) {
+          if (error instanceof ServiceUnavailableException) throw error;
+          continue;
+        }
+        const value: ListingLocation = {
+          latitude: lat,
+          longitude: lng,
+          address,
+          province: units.province.name,
+          ward: units.ward.name,
+          district: "",
+          label: [address, units.ward.name, units.province.name].join(", "),
+          precision: p.housenumber ? "address" : "street",
+        };
+        if (this.cache.size >= 500)
+          this.cache.delete(this.cache.keys().next().value!);
+        this.cache.set(key, { expires: Date.now() + 300000, value });
+        return value;
       }
-      const [lng, lat] = point;
-      let units;
-      try {
-        units = await this.administrative.check(
-          lat,
-          lng,
-          selected.province.name,
-          selected.ward.name,
-        );
-      } catch (error) {
-        if (error instanceof ServiceUnavailableException) throw error;
-        continue;
-      }
-      const value: ListingLocation = {
-        latitude: lat,
-        longitude: lng,
-        address,
-        province: units.province.name,
-        ward: units.ward.name,
-        district: "",
-        label: [address, units.ward.name, units.province.name].join(", "),
-        precision: p.housenumber ? "address" : "street",
-      };
-      if (this.cache.size >= 500)
-        this.cache.delete(this.cache.keys().next().value!);
-      this.cache.set(key, { expires: Date.now() + 300000, value });
-      return value;
     }
     throw failure(
       "Chưa tìm thấy địa chỉ trong phường/xã đã chọn. Kiểm tra lại địa chỉ hoặc chạm bản đồ để chọn đúng căn nhà.",
