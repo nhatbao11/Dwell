@@ -364,3 +364,72 @@ test("manual pins and confirmation work when Photon is unavailable or has no mat
     assert.equal(confirmation.address, "12/34 Con hẻm chưa có dữ liệu");
   }
 });
+
+test("detailed addresses fall back to the street in the selected ward without claiming a house match", async (t) => {
+  const { admin, calls } = setup(t);
+  globalThis.fetch.mock.mockImplementation(async (url) => {
+    const u = new URL(url);
+    calls.push(u);
+    return Response.json(
+      u.searchParams.get("q") === "Nguyễn Trãi" ||
+        u.searchParams.get("q") === "Nguyen Trai"
+        ? geocoder("", [106.6915, 10.7735], "street")
+        : { features: [] },
+    );
+  });
+  for (const address of [
+    "96/12 Nguyễn Trãi",
+    "Hẻm 96 Nguyễn Trãi",
+    "96/12 đường Nguyễn Trãi",
+    "Số nhà 96A Nguyễn Trãi",
+    "hem 96 Nguyen Trai",
+  ]) {
+    const query = { mode: "forward", province, ward, address };
+    const result = await new GeocodingService(admin).resolve(query);
+    assert.equal(result.precision, "street");
+    assert.equal(result.address, "Nguyễn Trãi");
+    assert.equal(result.ward, ward);
+    assert.equal(query.address, address);
+    const [exact, fallback] = calls.splice(0);
+    assert.equal(exact.searchParams.get("q"), address);
+    assert.deepEqual(fallback.searchParams.getAll("layer"), ["street"]);
+    assert.equal(
+      fallback.searchParams.get("bbox"),
+      exact.searchParams.get("bbox"),
+    );
+  }
+});
+
+test("street fallback rejects roads outside the selected ward and preserves numbered road names", async (t) => {
+  const { admin, calls } = setup(t);
+  globalThis.fetch.mock.mockImplementation(async (url) => {
+    const u = new URL(url);
+    calls.push(u);
+    return Response.json(geocoder("", [107, 11], "street"));
+  });
+  await assert.rejects(
+    new GeocodingService(admin).resolve({
+      mode: "forward",
+      province,
+      ward,
+      address: "96/12 Nguyễn Trãi",
+    }),
+  );
+  calls.length = 0;
+  globalThis.fetch.mock.mockImplementation(async (url) => {
+    calls.push(new URL(url));
+    return Response.json({ features: [] });
+  });
+  await assert.rejects(
+    new GeocodingService(admin).resolve({
+      mode: "forward",
+      province,
+      ward,
+      address: "123 Đường số 8",
+    }),
+  );
+  assert.deepEqual(
+    calls.map((url) => url.searchParams.get("q")),
+    ["123 Đường số 8", "Đường số 8"],
+  );
+});
